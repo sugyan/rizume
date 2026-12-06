@@ -1,4 +1,4 @@
-# AGENTS.md — Daily Skyscrapers
+# AGENTS.md — Rizume
 
 Instructions for coding agents (Claude Code, Codex, and others) working in this
 repository. Claude Code v2.1.277 or later reads this file directly, so there is
@@ -9,13 +9,14 @@ Claude Code stop reading this file. For personal instructions in
 
 ## Project
 
-A daily logic puzzle site where players compare times and watch each other's
-solves. [Skyscrapers](https://www.nikoli.co.jp/en/puzzles/skyscrapers/) is the
-first genre; other genres may be added later (docs/design.md, section 2).
-"Daily Skyscrapers" is a working title until the site has a name. When it
-gets one, keep the brand-neutral infrastructure names: the Worker, the D1
-database and the root npm package stay `daily-puzzles`, and the session
-cookie stays `session` (see "Origin and OAuth client id" below).
+Rizume is a daily logic puzzle site where players compare times and watch
+each other's solves. The name is the Japanese 理詰め, "by pure logic".
+[Skyscrapers](https://www.nikoli.co.jp/en/puzzles/skyscrapers/) is the first
+genre; other genres may be added later (docs/design.md, section 2). The
+infrastructure keeps brand-neutral names that don't follow the site's name:
+the Worker, the D1 database and the root npm package are `daily-puzzles`, and
+the session cookie is `session`. Don't rename them to match the site (see
+"Origin and OAuth client id" below).
 
 - Three Skyscrapers puzzles every day: beginner 4×4 (Easy–Medium), intermediate
   5×5 (Hard), advanced 6×6 (Expert). Everyone gets the same puzzle for a given

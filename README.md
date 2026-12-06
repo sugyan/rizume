@@ -1,14 +1,14 @@
-# Daily Skyscrapers
+# Rizume
 
 A daily logic puzzle site. Every day brings new puzzles that can be solved by
-pure logic. Everyone gets the same puzzles, so after solving you can compare
-your time with other players and watch replays of how they solved them.
-Skyscrapers comes first, with three puzzles a day; other genres may follow.
+pure logic, 理詰め (*rizume*) in Japanese, which gives the site its name.
+Everyone gets the same puzzles, so after solving you can compare your time with
+other players and watch replays of how they solved them. Skyscrapers comes
+first, with three puzzles a day; other genres may follow.
 
-> **Status:** not launched yet, and "Daily Skyscrapers" is a working title. The
-> site is being built in phases, following [`docs/design.md`](docs/design.md),
-> which also marks what is decided and what is still open. This README
-> describes the planned first version.
+> **Status:** not launched yet. The site is being built in phases, following
+> [`docs/design.md`](docs/design.md), which also marks what is decided and what
+> is still open. This README describes the planned first version.
 
 ## Skyscrapers
 

@@ -1,8 +1,8 @@
-# Daily Skyscrapers — Design
+# Rizume — Design
 
 Draft as of 2026-11-28. Updated on 2026-12-05, when the owner widened the
 scope from Skyscrapers to a daily logic puzzle site with Skyscrapers as its
-first genre.
+first genre, and on 2026-12-06, when the owner named the site Rizume.
 
 Labels used below:
 
@@ -14,10 +14,10 @@ Labels used below:
 
 ## 1. Summary
 
-Daily Skyscrapers (a working title; section 13) is a daily logic puzzle site.
-Every player gets the same puzzles each day, then compares times and watches
-replays. Skyscrapers is the first genre, with three puzzles a day, one per
-tier. Other genres may be added later (section 2).
+Rizume is a daily logic puzzle site. Its name is the Japanese 理詰め, "by pure
+logic". Every player gets the same puzzles each day, then compares times and
+watches replays. Skyscrapers is the first genre, with three puzzles a day, one
+per tier. Other genres may be added later (section 2).
 
 Everything runs on Cloudflare's free plan. One Rust Worker handles the API and
 Bluesky login (through atrium-oauth), D1 stores all data, and the React
@@ -30,6 +30,8 @@ solves puzzles. In the browser, the existing skyscrapers player and solver
 
 **Decided**
 
+- The site is called Rizume. (Named on 2026-12-06; until then the working
+  title was Daily Skyscrapers.) The domain is Open (section 13).
 - Skyscrapers is the first genre. Other puzzle genres may be added later;
   which ones, and when, is Open (section 13). Skyscrapers itself may also grow
   through variant rules (special cells, non-square boards). (Changed on
@@ -101,6 +103,14 @@ in a stored row or a URL; the genre's display name is UI text and can change.
 v1 has one genre, `skyscrapers`. All genres share one origin, one Worker, one
 D1 database, one session cookie and one OAuth client: a genre is a value in
 the data and a segment in URLs, never a subdomain or a separate deployment.
+
+Names (Proposed): infrastructure names are brand-neutral and don't follow the
+site's name (section 2), so they stay the same if the name or the domain
+changes. The Worker, the D1 database and the root npm package are
+`daily-puzzles`, and the session cookie is `session`. Until the custom domain
+arrives in Phase 5, the Worker's name also sets the site's origin,
+`https://daily-puzzles.<subdomain>.workers.dev`, and with it the OAuth client
+id (4.2).
 
 Page URLs (Proposed): pages that belong to a genre live under its id, for
 example `/skyscrapers` for today's Skyscrapers puzzles and
@@ -513,7 +523,7 @@ with anonymous ids, so phases 1 and 2 can swap if login gets stuck.
 | 2. Daily puzzles           | Every device gets the same three Skyscrapers puzzles on the same day, and tomorrow's can't be fetched         | Day boundary (5.3), tier filters (5.1) |
 | 3. Records                 | Plays and move logs are saved; history and streak show correctly over several days                            | Log codec (6.2), hidden-tab rule (6.1) |
 | 4. Leaderboard and replays | Another account's play appears in the leaderboard and its replay plays back                                   | Open items in 6.3                      |
-| 5. Launch prep             | Share text, archive, solution walkthrough and custom domain are in place, so the site can be shared           | Site name and domain (section 13)      |
+| 5. Launch prep             | Share text, archive, solution walkthrough and custom domain are in place, so the site can be shared           | Domain (section 13)                    |
 
 Phase 0 checklist:
 
@@ -550,7 +560,7 @@ Work that runs alongside the phases: the upstream changes in section 10.
 | Whether Skyscrapers' beginner tier shows times (6.3)                           | Phase 4                             |
 | Display names (6.3)                                                            | Phase 4                             |
 | When other players' replays become visible (6.3)                               | Phase 4                             |
-| Site name and domain (one origin for all genres, section 3)                    | Phase 5, or before Phase 1 if ready |
+| Domain (one origin for all genres, section 3)                                  | Phase 5, or before Phase 1 if ready |
 | Which other genres to add, and when (section 2)                                | Any time                            |
 | How several genres share a day: a daily set per genre, or one combined set     | When a second genre is chosen       |
 | Whether a streak spans genres (Proposed: yes, 6.4)                             | When a second genre is chosen       |
