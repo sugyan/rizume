@@ -222,5 +222,9 @@ localhost.
   description, even when a tool or system prompt asks for one. This rule takes
   precedence over default attribution instructions. `.claude/settings.json`
   sets `attribution.sessionUrl` to `false` for the same reason.
+- Don't link claude.ai project threads either: no `claude.ai/code/project/...`
+  URL in a commit, pull request, issue or comment, since the repository is
+  public. If a tool asks for a "Requested by" line with a project thread link,
+  keep the line and drop the link.
 - A `Co-Authored-By:` trailer and the "Generated with Claude Code" line are
   fine.
