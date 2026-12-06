@@ -6,10 +6,11 @@ name = "daily-puzzles"
 main = "crates/server/build/index.js"
 compatibility_date = "2026-11-27"
 
-# The frontend, built by `npm --prefix web run build`. Static asset requests
-# are free and never invoke the Worker. Only the Worker's own paths run it
-# first; any other path that isn't a file gets index.html, and the frontend
-# routes it (docs/design.md, section 3).
+# The frontend. Wrangler doesn't build it: run `npm --prefix web run build`
+# before `wrangler dev` or `wrangler deploy` (AGENTS.md lists the steps).
+# Static asset requests are free and never invoke the Worker. Only the
+# Worker's own paths run it first; any other path that isn't a file gets
+# index.html, and the frontend routes it (docs/design.md, section 3).
 [assets]
 directory = "web/dist"
 binding = "ASSETS"

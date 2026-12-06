@@ -4,7 +4,8 @@
 // skyscrapers-player ships the engine interface but no implementation, so
 // each host owns one. This file follows skyscrapers-web's WasmEngine
 // (skyscrapers-web/src/engine/wasm-engine.ts at the pinned rev); keep the two
-// in step when the engine interface changes.
+// in step when the engine interface changes. Unlike that one, it retries a
+// failed WebAssembly load.
 
 import init, { generate_puzzle, next_hint } from "skyscrapers-generator";
 import {
@@ -23,7 +24,15 @@ let initPromise: Promise<void> | null = null;
 
 async function ensureInit(): Promise<void> {
   if (!initPromise) {
-    initPromise = init().then(() => {});
+    initPromise = init().then(
+      () => {},
+      (error: unknown) => {
+        // Let the next call load the WebAssembly again, for example after a
+        // network error, instead of failing until the page is reloaded.
+        initPromise = null;
+        throw error;
+      },
+    );
   }
   await initPromise;
 }

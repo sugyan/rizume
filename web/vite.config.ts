@@ -17,9 +17,11 @@ export default defineConfig({
     exclude: ["skyscrapers-generator", "skyscrapers-player"],
   },
   server: {
+    // The paths `run_worker_first` in wrangler.toml sends to the Worker.
+    // Keys starting with ^ are regular expressions.
     proxy: {
-      "/api": WORKER_ORIGIN,
-      "/oauth": WORKER_ORIGIN,
+      "^/api/": WORKER_ORIGIN,
+      "^/oauth/": WORKER_ORIGIN,
     },
   },
   test: {
