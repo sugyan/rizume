@@ -5,6 +5,8 @@
 # Node and the frontend build
 node_modules/
 /web/dist/
+# Built by scripts/build-engine-wasm.sh
+/web/vendor/
 
 # Local state and secrets for Wrangler and Vite
 .wrangler/

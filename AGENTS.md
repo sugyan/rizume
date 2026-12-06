@@ -65,7 +65,8 @@ section in the same PR.
 │   ├── server/          daily-server: the Worker (routing, D1, OAuth). wasm32 only
 │   └── gen/             daily-gen: native CLI that generates daily puzzles
 │                        and emits SQL for D1
-├── web/                 Frontend (Vite + React)
+├── web/                 Frontend (Vite + React). web/vendor/ holds the
+│                        generator wasm that scripts/ builds (gitignored)
 ├── migrations/          D1 migrations (`wrangler d1 migrations`)
 ├── scripts/             build-engine-wasm.sh: builds the generator wasm from
 │                        the pinned skyscrapers commit
@@ -98,7 +99,9 @@ rustup target add wasm32-unknown-unknown   # once
 cargo clippy -p daily-server --target wasm32-unknown-unknown -- -D warnings
 ```
 
-Frontend, in `web/`:
+Frontend, in `web/`. `web/package.json` installs the generator WebAssembly
+from `web/vendor/`, so run `scripts/build-engine-wasm.sh` (needs `wasm-pack`)
+before `npm ci`:
 
 ```bash
 npm ci
@@ -114,6 +117,7 @@ Local development:
 ```bash
 npm ci                                    # wrangler, at the repo root
 scripts/build-engine-wasm.sh              # generator wasm for web/ (needs wasm-pack)
+npm --prefix web ci
 npx wrangler d1 migrations apply DB --local
 npm --prefix web run build                # or `npm --prefix web run dev`, which proxies /api and /oauth
 npx wrangler dev                          # Worker + web/dist + local D1 on http://127.0.0.1:8787
@@ -168,7 +172,8 @@ localhost.
 - **sugyan/skyscrapers** provides the generator, the solver and
   `skyscrapers-player`. They are not on crates.io or npm. The Rust crates are
   git dependencies pinned by `rev` in the workspace `Cargo.toml`. The player
-  comes from the `player-dist` branch, pinned by commit. The generator
+  comes from the `player-dist` branch, pinned by commit in `web/package.json`:
+  use the build of the same `rev`, whose commit message names it. The generator
   WebAssembly is built by `scripts/build-engine-wasm.sh` from the same `rev`,
   so daily-gen and the browser use the same generator and solver. When the player or the engine needs
   a change (recording hooks, replay mode, 4×4 encoding), make it upstream
