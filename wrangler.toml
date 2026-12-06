@@ -17,6 +17,14 @@ binding = "ASSETS"
 not_found_handling = "single-page-application"
 run_worker_first = ["/api/*", "/oauth/*"]
 
+# The database. The binding names it, but there is no database_id: Wrangler
+# looks the database up by name in the account it deploys to, so this file
+# stays free of account-specific ids. The deploy workflow creates the
+# database on its first run.
+[[d1_databases]]
+binding = "DB"
+database_name = "daily-puzzles"
+
 [build]
 command = "cargo install -q \"worker-build@^0.9\" && worker-build --release crates/server"
 # The default, ./src, doesn't exist at the root. Watch the sources only: the

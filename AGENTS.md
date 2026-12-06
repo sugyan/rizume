@@ -128,6 +128,13 @@ doc's Configuration section lists them. For local login, set
 `OAUTH_CLIENT_MODE=loopback`; Bluesky does not accept a confidential client on
 localhost.
 
+Deploying: `.github/workflows/deploy.yml` deploys `main` after CI passes on it.
+It builds the frontend, creates the D1 database if it is missing, applies the
+migrations with `wrangler d1 migrations apply DB --remote`, then runs
+`wrangler deploy`. It needs the GitHub secrets `CLOUDFLARE_API_TOKEN` and
+`CLOUDFLARE_ACCOUNT_ID`. CI's `worker` job runs `wrangler deploy --dry-run` on
+every pull request.
+
 ## Constraints that are easy to get wrong
 
 - **CPU:** Workers Free allows 10 ms of CPU time per request. Time spent waiting

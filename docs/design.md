@@ -481,6 +481,12 @@ page needs to load the puzzle.
 | `ASSETS`                                        | assets binding    | `web/dist`                                                            |
 | `CLOUDFLARE_API_TOKEN`, `CLOUDFLARE_ACCOUNT_ID` | GitHub secrets    | Deploys, migrations and daily-gen                                     |
 
+`wrangler.toml` names the database without a `database_id`: Wrangler looks it
+up by name in the account it deploys to, so the repository holds no
+account-specific ids. The deploy workflow creates the database on its first
+run with the location hint `apac` (Asia Pacific), near the first players. A D1
+database can't move after it is created.
+
 ## 10. Upstream changes
 
 | Repository        | Change                                                                                                                                                                 | Needed by |
@@ -541,8 +547,9 @@ Phase 0 checklist:
   and local development both use it.
 - An empty first migration.
 - CI for the native Rust checks, wasm32 clippy and the frontend checks.
-- Deploy workflow: on `main`, run `wrangler d1 migrations apply DB --remote`,
-  then `wrangler deploy`.
+- Deploy workflow: after CI passes on `main`, create the database if it is
+  missing, run `wrangler d1 migrations apply DB --remote`, then
+  `wrangler deploy`.
 
 Work that runs alongside the phases: the upstream changes in section 10.
 

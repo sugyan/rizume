@@ -1,0 +1,6 @@
+-- Migration number: 0001 	 2026-12-06T23:35:45.466Z
+--
+-- Empty on purpose. Phase 0 sets up the migration pipeline: wrangler records
+-- this migration in d1_migrations, and later migrations add the tables each
+-- phase needs (docs/design.md, section 7). Never edit a migration that has
+-- been applied anywhere; add a new one.
