@@ -1,6 +1,7 @@
 //! The Cloudflare Worker: the API under `/api/*` and, from Phase 1, Bluesky
-//! login under `/oauth/*`. Once wrangler.toml serves web/dist as static assets
-//! (docs/design.md, section 3), no other path reaches it.
+//! login under `/oauth/*`. wrangler.toml serves web/dist as static assets and
+//! runs the Worker first only for these two prefixes (docs/design.md,
+//! section 3), so no other path reaches it.
 
 use serde_json::json;
 use worker::{Context, Env, Request, Response, Result, event};

@@ -1,0 +1,3 @@
+/* The site's own Tailwind build. The player brings its own pre-built styles
+   (imported in App.tsx); this one covers index.html and our components. */
+@import "tailwindcss";

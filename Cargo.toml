@@ -17,3 +17,8 @@ publish = false
 [workspace.dependencies]
 serde_json = "1"
 worker = "0.9"
+# The Skyscrapers engine, pinned by commit. scripts/build-engine-wasm.sh builds
+# the browser's generator WebAssembly from this same rev, and web/package.json
+# pins the player-dist commit built from it, so daily-gen, the browser and the
+# player agree. Change all three together.
+skyscrapers-generator = { git = "https://github.com/sugyan/skyscrapers", rev = "bb8824d94530f4a43e93659ecd2e1b294144cc37" }
