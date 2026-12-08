@@ -1,46 +1,42 @@
-import { useEffect, useMemo, useState } from "react";
-import { PuzzleApp } from "skyscrapers-player";
-import { WasmEngine } from "./engine/wasm-engine";
-import { freePlaySearch, parseFreePlaySearch } from "./free-play-url";
+import { useEffect } from "react";
+import type { Page } from "./routes";
+import Home from "./pages/Home";
+import NotFound from "./pages/NotFound";
+import SkyscrapersFreePlay from "./pages/SkyscrapersFreePlay";
 
-/** Puts `search` in the address bar as a new history entry. */
-function pushSearch(search: string) {
-  const url = new URL(window.location.href);
-  url.search = search;
-  window.history.pushState({}, "", url);
-}
+const TITLES: Record<Page, string> = {
+  home: "Rizume",
+  "skyscrapers-free-play": "Skyscrapers free play – Rizume",
+  "not-found": "Page not found – Rizume",
+};
 
-/** The puzzle the address bar names, numbered so each visit is distinct. */
-function readHistoryEntry(key: number) {
-  return { key, request: parseFreePlaySearch(window.location.search) };
-}
-
-/**
- * Skyscrapers free play: the shared `<PuzzleApp>` from skyscrapers-player
- * with the WebAssembly engine. The current puzzle's parameters live in the
- * URL's query string, so a reload or a shared link brings the puzzle back.
- */
-export default function App() {
-  const engine = useMemo(() => new WasmEngine(), []);
-
-  // `PuzzleApp` reads `initialRequest` only on its first render. When Back or
-  // Forward changes the URL, remount it with the puzzle the URL now names.
-  const [entry, setEntry] = useState(() => readHistoryEntry(0));
-  useEffect(() => {
-    const onPopState = () => setEntry((prev) => readHistoryEntry(prev.key + 1));
-    window.addEventListener("popstate", onPopState);
-    return () => window.removeEventListener("popstate", onPopState);
-  }, []);
-
+/** The site's name, linking to the top page, above every other page. */
+function SiteHeader() {
   return (
-    <PuzzleApp
-      key={entry.key}
-      engine={engine}
-      initialRequest={entry.request}
-      onGenerated={(n, seed, difficulty) =>
-        pushSearch(freePlaySearch(n, seed, difficulty))
-      }
-      onCleared={() => pushSearch("")}
-    />
+    <header className="border-b border-gray-200 dark:border-slate-700">
+      <div className="mx-auto max-w-3xl px-5 py-3">
+        <a href="/" className="font-bold hover:underline">
+          Rizume
+        </a>
+      </div>
+    </header>
+  );
+}
+
+export default function App({ page }: { page: Page }) {
+  useEffect(() => {
+    document.title = TITLES[page];
+  }, [page]);
+
+  if (page === "home") return <Home />;
+  return (
+    <>
+      <SiteHeader />
+      {page === "skyscrapers-free-play" ? (
+        <SkyscrapersFreePlay />
+      ) : (
+        <NotFound />
+      )}
+    </>
   );
 }

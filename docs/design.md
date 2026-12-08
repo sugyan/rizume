@@ -112,13 +112,23 @@ that players never see stay brand-neutral and don't follow the site's name
 (Proposed): the D1 database and the root npm package are `daily-puzzles`, and
 the session cookie is `session`.
 
-Page URLs (Proposed): pages that belong to a genre live under its id, for
-example `/skyscrapers` for today's Skyscrapers puzzles and
-`/skyscrapers/{date}` for a past day, so links shared in v1 keep working after
-a second genre arrives. The single-page-application fallback already serves
-these pages, so they need no Worker route. `/` is the site's front page; in v1
-it can simply show today's Skyscrapers puzzles. A genre id must not equal
-another top-level path, such as `api`, `oauth` or `assets`.
+Page URLs: `/` is the site's top page. It introduces the site and links to
+each genre, and Skyscrapers is served at `/skyscrapers`. The owner decided this
+on 2026-12-08, since more genres are planned (Decided); until then `/` was to
+show today's Skyscrapers puzzles. Pages that belong to a genre live under its
+id, so links shared in v1 keep working after a second genre arrives
+(Proposed):
+
+| Path                  | Page                                                                                               |
+| --------------------- | -------------------------------------------------------------------------------------------------- |
+| `/skyscrapers`        | Today's Skyscrapers puzzles, from Phase 2. Until then it redirects to free play                    |
+| `/skyscrapers/{date}` | A past day's puzzles, with `{date}` as `YYYY-MM-DD`                                                |
+| `/skyscrapers/free`   | Free play. The query string names the puzzle, as in `?n=7&seed=123&difficulty=hard`                |
+
+The single-page-application fallback serves every page, so pages need no
+Worker route; `web/src/routes.ts` maps paths to pages in the browser. A genre
+id must not equal another top-level path, such as `api`, `oauth` or `assets`,
+and no path under a genre may look like a date.
 
 ## 4. Identity and sessions
 
