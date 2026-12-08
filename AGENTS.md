@@ -13,9 +13,11 @@ Rizume is a daily logic puzzle site where players compare times and watch
 each other's solves. The name is the Japanese 理詰め, "by pure logic".
 [Skyscrapers](https://www.nikoli.co.jp/en/puzzles/skyscrapers/) is the first
 genre; other genres may be added later (docs/design.md, section 2). The
-infrastructure keeps brand-neutral names that don't follow the site's name:
-the Worker, the D1 database and the root npm package are `daily-puzzles`, and
-the session cookie is `session`. Don't rename them to match the site (see
+Worker is `rizume`, so until the custom domain arrives the site lives at
+`https://rizume.sugyan.workers.dev`. Names that players never see are
+brand-neutral and don't follow the site's name: the D1 database and the root
+npm package are `daily-puzzles`, and the session cookie is `session`. Don't
+rename any of these; renaming the Worker changes the site's origin (see
 "Origin and OAuth client id" below).
 
 - Three Skyscrapers puzzles every day: beginner 4×4 (Easy–Medium), intermediate
@@ -128,6 +130,13 @@ doc's Configuration section lists them. For local login, set
 `OAUTH_CLIENT_MODE=loopback`; Bluesky does not accept a confidential client on
 localhost.
 
+Deploying: `.github/workflows/deploy.yml` deploys `main` after CI passes on it.
+It builds the frontend, creates the D1 database if it is missing, applies the
+migrations with `wrangler d1 migrations apply DB --remote`, then runs
+`wrangler deploy`. It needs the GitHub secrets `CLOUDFLARE_API_TOKEN` and
+`CLOUDFLARE_ACCOUNT_ID`. CI's `worker` job runs `wrangler deploy --dry-run` on
+every pull request.
+
 ## Constraints that are easy to get wrong
 
 - **CPU:** Workers Free allows 10 ms of CPU time per request. Time spent waiting
@@ -156,13 +165,13 @@ localhost.
   token live only in Wrangler secrets, GitHub secrets and `.dev.vars`. Never
   commit or print them.
 - **Origin and OAuth client id:** until the custom domain arrives (Phase 5),
-  the site's origin is `https://daily-puzzles.<subdomain>.workers.dev`, set by
-  `name` in `wrangler.toml`. The `client_id` is the URL of
-  `/oauth/client-metadata.json` on that origin, built from the `PUBLIC_URL`
-  var, and the session cookie is host-only. Renaming the Worker or changing
-  the domain therefore means updating `PUBLIC_URL`, changes the client id and
-  drops every player's session. A renamed Worker is a new Worker, so its
-  secrets have to be set again.
+  the site's origin is `https://rizume.sugyan.workers.dev`, set by `name` in
+  `wrangler.toml` and the account's workers.dev subdomain. The `client_id` is
+  the URL of `/oauth/client-metadata.json` on that origin, built from the
+  `PUBLIC_URL` var, and the session cookie is host-only. Renaming the Worker
+  or changing the domain therefore means updating `PUBLIC_URL`, changes the
+  client id and drops every player's session. A renamed Worker is a new
+  Worker, so its secrets have to be set again.
 - **Bundle size:** with atrium, the Worker is about 1.7 MB uncompressed. Run
   `npx wrangler deploy --dry-run --outdir /tmp/ds-dry` when you add Rust
   dependencies, and mention notable growth in the PR.

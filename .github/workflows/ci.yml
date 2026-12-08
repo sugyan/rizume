@@ -73,3 +73,29 @@ jobs:
       - name: Build
         working-directory: web
         run: npm run build
+
+  # Builds the Worker bundle the way `wrangler deploy` does, without
+  # uploading it, so a PR that breaks wrangler.toml or the bundle fails here
+  # rather than in the deploy after merging.
+  worker:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@de0fac2e4500dabe0009e67214ff5f5447ce83dd # v6.0.2
+      - name: Set up Rust
+        uses: dtolnay/rust-toolchain@stable
+        with:
+          targets: wasm32-unknown-unknown
+      - name: Set up Node
+        uses: actions/setup-node@53b83947a5a98c8d113130e565377fae1a50d02f # v6.3.0
+        with:
+          node-version: lts/*
+          cache: npm
+          cache-dependency-path: package-lock.json
+      - name: Install Wrangler
+        run: npm ci
+      # The web job builds and checks the frontend. Here an empty web/dist is
+      # enough for the assets directory to exist.
+      - name: Dry-run deploy
+        run: |
+          mkdir -p web/dist
+          npx wrangler deploy --dry-run --outdir "$RUNNER_TEMP/worker"

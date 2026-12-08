@@ -1,8 +1,9 @@
-# The Worker's name, which also sets the hostname
-# daily-puzzles.<subdomain>.workers.dev: the site's origin until the custom
-# domain arrives (Phase 5). Keep it whatever the site is called: renaming it
-# creates a new Worker and changes the OAuth client id (AGENTS.md).
-name = "daily-puzzles"
+# The Worker's name, which with the account's workers.dev subdomain sets the
+# hostname rizume.sugyan.workers.dev: the site's origin until the custom
+# domain arrives (Phase 5). Renaming it creates a new Worker, changes the
+# origin and the OAuth client id, and drops every player's session
+# (AGENTS.md).
+name = "rizume"
 main = "crates/server/build/index.js"
 compatibility_date = "2026-11-27"
 
@@ -16,6 +17,14 @@ directory = "web/dist"
 binding = "ASSETS"
 not_found_handling = "single-page-application"
 run_worker_first = ["/api/*", "/oauth/*"]
+
+# The database. The binding names it, but there is no database_id: Wrangler
+# looks the database up by name in the account it deploys to, so this file
+# stays free of account-specific ids. The deploy workflow creates the
+# database on its first run.
+[[d1_databases]]
+binding = "DB"
+database_name = "daily-puzzles"
 
 [build]
 command = "cargo install -q \"worker-build@^0.9\" && worker-build --release crates/server"
