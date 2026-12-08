@@ -1,8 +1,9 @@
-# The Worker's name, which also sets the hostname
-# daily-puzzles.<subdomain>.workers.dev: the site's origin until the custom
-# domain arrives (Phase 5). Keep it whatever the site is called: renaming it
-# creates a new Worker and changes the OAuth client id (AGENTS.md).
-name = "daily-puzzles"
+# The Worker's name, which with the account's workers.dev subdomain sets the
+# hostname rizume.sugyan.workers.dev: the site's origin until the custom
+# domain arrives (Phase 5). Renaming it creates a new Worker, changes the
+# origin and the OAuth client id, and drops every player's session
+# (AGENTS.md).
+name = "rizume"
 main = "crates/server/build/index.js"
 compatibility_date = "2026-11-27"
 

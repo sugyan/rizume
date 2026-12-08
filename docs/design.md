@@ -104,13 +104,13 @@ v1 has one genre, `skyscrapers`. All genres share one origin, one Worker, one
 D1 database, one session cookie and one OAuth client: a genre is a value in
 the data and a segment in URLs, never a subdomain or a separate deployment.
 
-Names (Proposed): infrastructure names are brand-neutral and don't follow the
-site's name (section 2), so they stay the same if the name or the domain
-changes. The Worker, the D1 database and the root npm package are
-`daily-puzzles`, and the session cookie is `session`. Until the custom domain
-arrives in Phase 5, the Worker's name also sets the site's origin,
-`https://daily-puzzles.<subdomain>.workers.dev`, and with it the OAuth client
-id (4.2).
+Names: the Worker is `rizume`, so until the custom domain arrives in Phase 5
+the site's origin is `https://rizume.sugyan.workers.dev`, and the OAuth client
+id is built from it (4.2). The owner chose this name on 2026-12-08, before the
+first deploy (Decided); until then the Worker was to be `daily-puzzles`. Names
+that players never see stay brand-neutral and don't follow the site's name
+(Proposed): the D1 database and the root npm package are `daily-puzzles`, and
+the session cookie is `session`.
 
 Page URLs (Proposed): pages that belong to a genre live under its id, for
 example `/skyscrapers` for today's Skyscrapers puzzles and
