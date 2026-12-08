@@ -112,13 +112,23 @@ that players never see stay brand-neutral and don't follow the site's name
 (Proposed): the D1 database and the root npm package are `daily-puzzles`, and
 the session cookie is `session`.
 
-Page URLs (Proposed): pages that belong to a genre live under its id, for
-example `/skyscrapers` for today's Skyscrapers puzzles and
-`/skyscrapers/{date}` for a past day, so links shared in v1 keep working after
-a second genre arrives. The single-page-application fallback already serves
-these pages, so they need no Worker route. `/` is the site's front page; in v1
-it can simply show today's Skyscrapers puzzles. A genre id must not equal
-another top-level path, such as `api`, `oauth` or `assets`.
+Page URLs: `/` is the site's top page. It introduces the site and links to
+each genre, and Skyscrapers is served at `/skyscrapers`. The owner decided this
+on 2026-12-08, since more genres are planned (Decided); until then `/` was to
+show today's Skyscrapers puzzles. Pages that belong to a genre live under its
+id, so links shared in v1 keep working after a second genre arrives
+(Proposed):
+
+| Path                  | Page                                                                                               |
+| --------------------- | -------------------------------------------------------------------------------------------------- |
+| `/skyscrapers`        | Today's Skyscrapers puzzles, from Phase 2. Until then it redirects to free play                    |
+| `/skyscrapers/{date}` | A past day's puzzles, with `{date}` as `YYYY-MM-DD`                                                |
+| `/skyscrapers/free`   | Free play. The query string names the puzzle, as in `?n=7&seed=123&difficulty=hard`                |
+
+The single-page-application fallback serves every page, so pages need no
+Worker route; `web/src/routes.ts` maps paths to pages in the browser. A genre
+id must not equal another top-level path, such as `api`, `oauth` or `assets`,
+and no path under a genre may look like a date.
 
 ## 4. Identity and sessions
 
@@ -497,6 +507,7 @@ database can't move after it is created.
 | sugyan/skyscrapers | Optional: publish the generator WebAssembly the way `player-dist` publishes the player. Until then, CI builds it with `wasm-pack` from the pinned commit             | Phase 0–2 |
 | sugyan/skyscrapers | Keep every `player-dist` build reachable, for example by committing on top of the previous build or tagging each one. Each build is now a new root commit that replaces the branch, so the commit `web/package.json` pins stops being on any branch at the next build, and GitHub may eventually delete it | Before the pin breaks |
 | sugyan/skyscrapers | Optional: ship skyscrapers-web's `WasmEngine` with the generator WebAssembly or the player, so `web/src/engine/wasm-engine.ts` needn't copy it                       | Any time  |
+| sugyan/skyscrapers | Optional: export the player's source stylesheet (`src/styles/app.css`) from its `package.json`, for hosts that run their own Tailwind build. The package exports only the pre-built `styles.css`, which can't share a page with a second Tailwind build, so `web/src/index.css` imports the source file by its path inside `node_modules` | Any time  |
 | atrium-rs/atrium   | On wasm32, drop the `Send + Sync` bounds on `OAuthClient`'s type parameters, so `SendWrapper` is unnecessary                                                          | Any time  |
 | atrium-rs/atrium   | Document that `getrandom`'s `js` feature is needed when `default-client` is off                                                                                       | Any time  |
 | atrium-rs/atrium   | Consider a crate with a Workers `HttpClient` and D1 stores, extracted from this repository                                                                            | After Phase 1 |
