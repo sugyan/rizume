@@ -115,20 +115,71 @@ the session cookie is `session`.
 Page URLs: `/` is the site's top page. It introduces the site and links to
 each genre, and Skyscrapers is served at `/skyscrapers`. The owner decided this
 on 2026-12-08, since more genres are planned (Decided); until then `/` was to
-show today's Skyscrapers puzzles. Pages that belong to a genre live under its
-id, so links shared in v1 keep working after a second genre arrives
-(Proposed):
+show today's Skyscrapers puzzles.
 
-| Path                  | Page                                                                                               |
-| --------------------- | -------------------------------------------------------------------------------------------------- |
-| `/skyscrapers`        | Today's Skyscrapers puzzles, from Phase 2. Until then it redirects to free play                    |
-| `/skyscrapers/{date}` | A past day's puzzles, with `{date}` as `YYYY-MM-DD`                                                |
-| `/skyscrapers/free`   | Free play. The query string names the puzzle, as in `?n=7&seed=123&difficulty=hard`                |
+Rules for page URLs (Proposed):
+
+- Pages that belong to a genre live under its id, so links shared in v1 keep
+  working after a second genre arrives.
+- The path names the page. The query string carries only what the page shows
+  inside it, such as free play's puzzle.
+- A link to a puzzle shows the same puzzle for as long as the site exists.
+  Daily puzzles meet this, because the stored puzzle is canonical (5.2). Free
+  play links don't yet; see below.
+- Share texts link to a dated page, such as `/skyscrapers/{date}/{tier}`,
+  never to today's page, whose puzzles change every day.
+- A path that may have been shared keeps working. A page that moves leaves a
+  redirect in `web/src/routes.ts`.
+
+| Path                                          | Page                                                                            | Phase |
+| --------------------------------------------- | ------------------------------------------------------------------------------- | ----- |
+| `/`                                           | Top page                                                                        | 0     |
+| `/skyscrapers`                                | Today's puzzles. Until Phase 2, a redirect to free play                         | 2     |
+| `/skyscrapers/{date}`                         | One day's puzzles, one per tier, with the player's results                      | 2     |
+| `/skyscrapers/{date}/{tier}`                  | One daily puzzle: play it, then see the result, the leaderboard and replays     | 2–4   |
+| `/skyscrapers/{date}/{tier}/replays/{playId}` | One play's replay                                                               | 4     |
+| `/skyscrapers/archive`                        | Past days                                                                       | 5     |
+| `/skyscrapers/free`                           | Free play, with the puzzle in the query string: `?n=7&seed=123&difficulty=hard` | 0     |
+
+- `{date}` is `YYYY-MM-DD` in the site's day (5.3). A future date's page says
+  that its puzzles aren't out yet; the API doesn't serve them (5.4).
+- `/skyscrapers` puts today's dated path in the address bar, so a link copied
+  from it stays on that day.
+
+Free play links (Open): a seed reproduces a puzzle only with the engine
+version that generated it (5.2). When the pinned sugyan/skyscrapers commit
+changes, an old `?seed=` link may show a different puzzle, and nothing tells
+the player. Decide before free play gets a share button (Phase 5):
+
+- Keep seed links, and accept that they can change.
+- Add the engine version to the link. The page can then say that a link comes
+  from another version, but it still can't show the old puzzle.
+- Put the puzzle itself in the link, in the player's compact encoding (78
+  digits for 7×7, 97 for 8×8), which no engine change can alter. The player
+  also needs the solution: either the generator WebAssembly gains a call
+  that solves a puzzle, or the link carries the solution too, which nearly
+  doubles its length. `decodePuzzle` accepts only 5×5 to 9×9, which matters
+  while free play offers 4×4 (section 10). Seed links can stay in the
+  address bar, with the encoded form used for sharing.
+- Numbered puzzles, the owner's idea (2026-12-09), after the Endless mode of
+  tryhardpuzzles, whose puzzles have paths like `/river-loop/puzzles/672`.
+  Free play becomes an endless series of puzzles. Each one is stored with an
+  id the site issues, a short number as there, and lives at
+  `/skyscrapers/puzzles/{id}`. The stored puzzle is canonical, as a daily
+  puzzle is, so a link never changes, and each puzzle could also have times
+  and replays. The Worker can't generate puzzles (10 ms of CPU per request),
+  so new ones come from elsewhere. Either GitHub Actions keeps a stock of
+  unused puzzles for each size and difficulty, the way daily-gen keeps the
+  coming days filled (5.2), or the browser generates a puzzle and registers
+  it, which the Worker can store but can't check for a unique solution.
+  Times on these puzzles would need plays keyed by puzzle id instead of date
+  and tier (6.1, section 7).
 
 The single-page-application fallback serves every page, so pages need no
 Worker route; `web/src/routes.ts` maps paths to pages in the browser. A genre
-id must not equal another top-level path, such as `api`, `oauth` or `assets`,
-and no path under a genre may look like a date.
+id must not equal another top-level path, such as `api`, `oauth` or `assets`.
+No fixed path directly under a genre, such as `free` or `archive`, may look
+like a date.
 
 ## 4. Identity and sessions
 
@@ -504,6 +555,7 @@ database can't move after it is created.
 | sugyan/skyscrapers | `<Player>` hooks: observe every action that reaches the reducer, with a timestamp (including `FILL_ALL_CANDIDATES`, which the hint flow dispatches internally), hint requests, and completion | Phase 3   |
 | sugyan/skyscrapers | Export `gameReducer` and `createInitialState`, or add a read-only replay mode to `<Player>`                                                                           | Phase 4   |
 | sugyan/skyscrapers | `decodePuzzle` accepts only n = 5–9. Needed only if share URLs or storage use the compact encoding for 4×4                                                             | Phase 5   |
+| sugyan/skyscrapers | Optional: a call in the generator WebAssembly that solves a puzzle from its clues and givens, so free play can open a puzzle from its encoding without the solution in the link | If free play links carry the puzzle (section 3) |
 | sugyan/skyscrapers | Optional: publish the generator WebAssembly the way `player-dist` publishes the player. Until then, CI builds it with `wasm-pack` from the pinned commit             | Phase 0–2 |
 | sugyan/skyscrapers | Keep every `player-dist` build reachable, for example by committing on top of the previous build or tagging each one. Each build is now a new root commit that replaces the branch, so the commit `web/package.json` pins stops being on any branch at the next build, and GitHub may eventually delete it | Before the pin breaks |
 | sugyan/skyscrapers | Optional: ship skyscrapers-web's `WasmEngine` with the generator WebAssembly or the player, so `web/src/engine/wasm-engine.ts` needn't copy it                       | Any time  |
@@ -580,6 +632,7 @@ Work that runs alongside the phases: the upstream changes in section 10.
 | Whether Skyscrapers' beginner tier shows times (6.3)                           | Phase 4                             |
 | Display names (6.3)                                                            | Phase 4                             |
 | When other players' replays become visible (6.3)                               | Phase 4                             |
+| Free play: seed links, the puzzle in the link, or numbered puzzles (section 3) | Phase 5, before free play sharing   |
 | Domain (one origin for all genres, section 3)                                  | Phase 5, or before Phase 1 if ready |
 | Which other genres to add, and when (section 2)                                | Any time                            |
 | How several genres share a day: a daily set per genre, or one combined set     | When a second genre is chosen       |
