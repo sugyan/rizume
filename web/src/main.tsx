@@ -1,10 +1,19 @@
 import { StrictMode } from "react";
 import { createRoot } from "react-dom/client";
 import App from "./App.tsx";
+import { pageFor, redirectFor } from "./routes.ts";
 import "./index.css";
+
+// Put the page's own path in the address bar before anything reads the URL.
+// Free play reads its puzzle from the query string, so that stays.
+const redirect = redirectFor(window.location.pathname);
+if (redirect !== null) {
+  const { search, hash } = window.location;
+  window.history.replaceState(null, "", redirect + search + hash);
+}
 
 createRoot(document.getElementById("root")!).render(
   <StrictMode>
-    <App />
+    <App page={pageFor(window.location.pathname)} />
   </StrictMode>,
 );
