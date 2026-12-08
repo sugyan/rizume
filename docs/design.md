@@ -161,6 +161,19 @@ the player. Decide before free play gets a share button (Phase 5):
   doubles its length. `decodePuzzle` accepts only 5×5 to 9×9, which matters
   while free play offers 4×4 (section 10). Seed links can stay in the
   address bar, with the encoded form used for sharing.
+- Numbered puzzles, the owner's idea (2026-12-09), after the Endless mode of
+  tryhardpuzzles, whose puzzles have paths like `/river-loop/puzzles/672`.
+  Free play becomes an endless series of puzzles. Each one is stored with an
+  id the site issues, a short number as there, and lives at
+  `/skyscrapers/puzzles/{id}`. The stored puzzle is canonical, as a daily
+  puzzle is, so a link never changes, and each puzzle could also have times
+  and replays. The Worker can't generate puzzles (10 ms of CPU per request),
+  so new ones come from elsewhere. Either GitHub Actions keeps a stock of
+  unused puzzles for each size and difficulty, the way daily-gen keeps the
+  coming days filled (5.2), or the browser generates a puzzle and registers
+  it, which the Worker can store but can't check for a unique solution.
+  Times on these puzzles would need plays keyed by puzzle id instead of date
+  and tier (6.1, section 7).
 
 The single-page-application fallback serves every page, so pages need no
 Worker route; `web/src/routes.ts` maps paths to pages in the browser. A genre
@@ -619,7 +632,7 @@ Work that runs alongside the phases: the upstream changes in section 10.
 | Whether Skyscrapers' beginner tier shows times (6.3)                           | Phase 4                             |
 | Display names (6.3)                                                            | Phase 4                             |
 | When other players' replays become visible (6.3)                               | Phase 4                             |
-| Free play links: seed, seed and engine version, or the puzzle (section 3)      | Phase 5, before free play sharing   |
+| Free play: seed links, the puzzle in the link, or numbered puzzles (section 3) | Phase 5, before free play sharing   |
 | Domain (one origin for all genres, section 3)                                  | Phase 5, or before Phase 1 if ready |
 | Which other genres to add, and when (section 2)                                | Any time                            |
 | How several genres share a day: a daily set per genre, or one combined set     | When a second genre is chosen       |
