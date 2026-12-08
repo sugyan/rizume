@@ -1,6 +1,5 @@
 import { useEffect, useMemo, useState } from "react";
 import { PuzzleApp } from "skyscrapers-player";
-import "skyscrapers-player/styles.css";
 import { WasmEngine } from "./engine/wasm-engine";
 import { freePlaySearch, parseFreePlaySearch } from "./free-play-url";
 

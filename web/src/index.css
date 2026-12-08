@@ -1,3 +1,13 @@
-/* The site's own Tailwind build. The player brings its own pre-built styles
-   (imported in App.tsx); this one covers index.html and our components. */
-@import "tailwindcss";
+/* The site's only Tailwind build. It starts from the player's source
+   stylesheet, which imports Tailwind, adds the player's components to the
+   sources and defines its theme colors and component classes, so one build
+   covers the player, index.html and our own components.
+
+   Don't also import the player's pre-built `skyscrapers-player/styles.css`.
+   Two Tailwind builds on one page fight: the later build's copy of a utility
+   such as `bg-white` overrides the earlier build's `dark:bg-slate-800`, which
+   turned the player's form controls white in dark mode.
+
+   The path reaches into node_modules because the package exports only the
+   pre-built file (docs/design.md, section 10). */
+@import "../node_modules/skyscrapers-player/src/styles/app.css";
