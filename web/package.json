@@ -17,7 +17,7 @@
     "react": "^19.2.4",
     "react-dom": "^19.2.4",
     "skyscrapers-generator": "file:vendor/skyscrapers-generator",
-    "skyscrapers-player": "github:sugyan/skyscrapers#539d687f8e7958837784acf4a061f38d99db3896"
+    "skyscrapers-player": "github:sugyan/skyscrapers#a54e8c564bc2cf4ce2083423ff279b05cb1ff8d1"
   },
   "devDependencies": {
     "@eslint/js": "^9.39.4",
