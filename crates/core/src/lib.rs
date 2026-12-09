@@ -4,3 +4,7 @@
 //! Nothing here reads the clock or a random source. Callers pass in the
 //! current time (epoch milliseconds) and random bytes, so the whole crate can
 //! be tested natively.
+
+mod date;
+
+pub use date::{Date, UTC_OFFSET_MS};

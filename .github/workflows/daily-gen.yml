@@ -1,0 +1,84 @@
+name: Daily puzzles
+
+# Keeps the daily puzzles ready in D1 (docs/design.md, section 5.2). daily-gen
+# generates a puzzle for every tier in crates/gen/tiers.toml, for today and
+# each of the next 7 days in the site's day. The SQL it writes inserts only
+# the puzzles that are missing, so stored puzzles never change and a run that
+# finds every day filled changes nothing.
+#
+# Puzzles are secret until their date, and this repository is public, so
+# nothing here may print them: daily-gen writes them to a file in the
+# runner's temporary directory and prints only a count, wrangler's JSON
+# output carries only counts, and the file is never uploaded.
+#
+# Needs the CLOUDFLARE_API_TOKEN and CLOUDFLARE_ACCOUNT_ID secrets, as the
+# deploy does.
+on:
+  schedule:
+    # Every day at 03:17 UTC, 12:17 in Japan: far from the day boundary at
+    # midnight in Japan, and off the hour, when GitHub's scheduler is busiest.
+    # A late or missed run costs nothing, since a week of puzzles is ready.
+    - cron: "17 3 * * *"
+  # After each deploy, which may have added a tier or, the first time, the
+  # daily_puzzles table itself.
+  workflow_run:
+    workflows: ["Deploy"]
+    types: [completed]
+  # By hand, for main only.
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+# Runs one at a time. Two runs at once would still be safe: the first insert
+# for a date and tier wins, and the other's puzzle is dropped.
+concurrency:
+  group: daily-gen
+  cancel-in-progress: false
+
+jobs:
+  generate:
+    if: >-
+      github.event_name == 'schedule' ||
+      (github.event_name == 'workflow_run' &&
+       github.event.workflow_run.conclusion == 'success') ||
+      (github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/main')
+    runs-on: ubuntu-latest
+    env:
+      CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+      CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+    steps:
+      # Scheduled and workflow_run runs check out main's latest commit.
+      - uses: actions/checkout@de0fac2e4500dabe0009e67214ff5f5447ce83dd # v6.0.2
+      - name: Set up Rust
+        uses: dtolnay/rust-toolchain@stable
+      # --locked keeps the engine's RNG crates at the versions in Cargo.lock,
+      # the ones the browser's generator uses.
+      - name: Build daily-gen
+        run: cargo build --release --locked -p daily-gen
+      - name: Set up Node
+        uses: actions/setup-node@53b83947a5a98c8d113130e565377fae1a50d02f # v6.3.0
+        with:
+          node-version: lts/*
+          cache: npm
+          cache-dependency-path: package-lock.json
+      - name: Install Wrangler
+        run: npm ci
+      # The SQL file holds the puzzles: never print or upload it.
+      - name: Generate the puzzles
+        run: target/release/daily-gen "$RUNNER_TEMP/daily-puzzles.sql"
+      # --command sends the statements as one D1 query, which D1 runs as a
+      # single transaction. --file would go through D1's import instead,
+      # which makes the database unavailable while it runs. With --json,
+      # wrangler prints each statement's result, which for an INSERT holds
+      # only counts, and jq sums them up.
+      - name: Insert the missing puzzles into D1
+        run: |
+          npx wrangler d1 execute DB --remote --json \
+            --command "$(cat "$RUNNER_TEMP/daily-puzzles.sql")" \
+            | jq -r '"Inserted \(map(.meta.changes) | add // "?") of \(length) puzzles. The others were already stored."'
+      - name: Show the latest stored days
+        run: |
+          npx wrangler d1 execute DB --remote --json \
+            --command "SELECT date, COUNT(*) AS puzzles FROM daily_puzzles GROUP BY date ORDER BY date DESC LIMIT 10" \
+            | jq -r '.[0].results[] | "\(.date): \(.puzzles) puzzles"'

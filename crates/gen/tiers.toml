@@ -1,0 +1,26 @@
+# The daily puzzle tiers (docs/design.md, section 5.1). Each table,
+# [<genre>.<tier>], is one daily puzzle: daily-gen generates one for every
+# table here and every day.
+#
+# Genre and tier ids are lowercase slugs ([a-z0-9-]+). They are permanent once
+# a puzzle with them is stored, because they are part of the database's keys
+# and of page URLs. Removing a table stops new puzzles for that tier; the
+# stored ones stay.
+#
+# Skyscrapers tiers:
+#   n             Board size, 2 to 9.
+#   difficulties  The solver ratings the tier allows: easy, medium, hard,
+#                 expert or master. Each day's puzzle gets one of them, chosen
+#                 at random.
+
+[skyscrapers.beginner]
+n = 4
+difficulties = ["easy", "medium"]
+
+[skyscrapers.intermediate]
+n = 5
+difficulties = ["hard"]
+
+[skyscrapers.advanced]
+n = 6
+difficulties = ["expert"]

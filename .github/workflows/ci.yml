@@ -99,3 +99,16 @@ jobs:
         run: |
           mkdir -p web/dist
           npx wrangler deploy --dry-run --outdir "$RUNNER_TEMP/worker"
+      # Runs daily-gen's SQL the way the daily-gen workflow does, against a
+      # local D1 with every migration applied, so a schema change that breaks
+      # it fails here instead of in production. These puzzles are throwaway
+      # ones, but the output stays quiet anyway.
+      - name: Insert daily puzzles into a local D1
+        run: |
+          npx wrangler d1 migrations apply DB --local
+          cargo run --locked -p daily-gen -- "$RUNNER_TEMP/daily-puzzles.sql"
+          npx wrangler d1 execute DB --local --json \
+            --command "$(cat "$RUNNER_TEMP/daily-puzzles.sql")" > /dev/null
+          npx wrangler d1 execute DB --local --json \
+            --command "SELECT date, COUNT(*) AS puzzles FROM daily_puzzles GROUP BY date ORDER BY date" \
+            | jq -r '.[0].results | if length > 0 then .[] | "\(.date): \(.puzzles) puzzles" else error("no puzzles were inserted") end'
