@@ -1,41 +1,79 @@
 /**
- * The site's pages and their paths. Each page is its own document: links
- * between pages load a new page, and free play changes only the query string,
- * so the path is read once, when the page loads.
+ * The site's pages and their paths (docs/design.md, section 3). Each page is
+ * its own document: links between pages load a new page, and free play
+ * changes only the query string, so the path is read once, when the page
+ * loads.
  */
-export type Page = "home" | "skyscrapers-free-play" | "not-found";
+export type Route =
+  | { page: "home" }
+  /** A day's Skyscrapers puzzles. `date` is null for today's, at /skyscrapers. */
+  | { page: "skyscrapers-day"; date: string | null }
+  /** One daily Skyscrapers puzzle. */
+  | { page: "skyscrapers-daily"; date: string; tier: string }
+  | { page: "skyscrapers-free-play" }
+  | { page: "not-found" };
 
-const PAGES = new Map<string, Page>([
-  ["/", "home"],
-  ["/skyscrapers/free", "skyscrapers-free-play"],
-]);
+/**
+ * Whether `text` is a real date written `YYYY-MM-DD`. Whether that date's
+ * puzzles are out is the API's call.
+ */
+export function isDate(text: string): boolean {
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(text)) return false;
+  const [year, month, day] = text.split("-").map(Number);
+  const date = new Date(Date.UTC(year, month - 1, day));
+  return (
+    date.getUTCFullYear() === year &&
+    date.getUTCMonth() === month - 1 &&
+    date.getUTCDate() === day
+  );
+}
 
-/** Paths that show another path's page, and that path. */
-const REDIRECTS = new Map<string, string>([
-  // Today's Skyscrapers puzzles take this path in Phase 2 (docs/design.md,
-  // section 3). Until then, the genre's page is free play.
-  ["/skyscrapers", "/skyscrapers/free"],
-]);
+/** Whether `text` can be a tier id: a lowercase slug. */
+function isTier(text: string): boolean {
+  return /^[a-z0-9-]+$/.test(text);
+}
 
-/** The path of the page that `pathname` shows, or null if there is none. */
-function resolve(pathname: string): string | null {
-  const path = pathname.replace(/\/+$/, "") || "/";
-  const target = REDIRECTS.get(path) ?? path;
-  return PAGES.has(target) ? target : null;
+/** The route of a path without trailing slashes, or null if none. */
+function match(path: string): Route | null {
+  if (path === "/") return { page: "home" };
+  const [genre, ...rest] = path.slice(1).split("/");
+  if (genre !== "skyscrapers") return null;
+  if (rest.length === 0) return { page: "skyscrapers-day", date: null };
+  if (rest.length === 1 && rest[0] === "free") {
+    return { page: "skyscrapers-free-play" };
+  }
+  const [date, tier, ...more] = rest;
+  if (!isDate(date) || more.length > 0) return null;
+  if (tier === undefined) return { page: "skyscrapers-day", date };
+  return isTier(tier) ? { page: "skyscrapers-daily", date, tier } : null;
+}
+
+/** `pathname` without trailing slashes; "/" stays "/". */
+function trim(pathname: string): string {
+  return pathname.replace(/\/+$/, "") || "/";
 }
 
 /** The page to show for `pathname`. */
-export function pageFor(pathname: string): Page {
-  const path = resolve(pathname);
-  return (path !== null && PAGES.get(path)) || "not-found";
+export function routeFor(pathname: string): Route {
+  return match(trim(pathname)) ?? { page: "not-found" };
 }
 
 /**
  * The path the address bar should show instead of `pathname`, or null if it
- * should stay. Redirects and trailing slashes lead to a page's own path; a
- * path with no page stays as it is.
+ * should stay. A page's path has no trailing slash; a path with no page stays
+ * as it is.
  */
 export function redirectFor(pathname: string): string | null {
-  const path = resolve(pathname);
-  return path !== null && path !== pathname ? path : null;
+  const path = trim(pathname);
+  return path !== pathname && match(path) !== null ? path : null;
+}
+
+/** The path of a day's Skyscrapers puzzles. */
+export function dayPath(date: string): string {
+  return `/skyscrapers/${date}`;
+}
+
+/** The path of one daily Skyscrapers puzzle. */
+export function dailyPath(date: string, tier: string): string {
+  return `/skyscrapers/${date}/${tier}`;
 }

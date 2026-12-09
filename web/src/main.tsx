@@ -1,7 +1,7 @@
 import { StrictMode } from "react";
 import { createRoot } from "react-dom/client";
 import App from "./App.tsx";
-import { pageFor, redirectFor } from "./routes.ts";
+import { redirectFor, routeFor } from "./routes.ts";
 import "./index.css";
 
 // Put the page's own path in the address bar before anything reads the URL.
@@ -14,6 +14,6 @@ if (redirect !== null) {
 
 createRoot(document.getElementById("root")!).render(
   <StrictMode>
-    <App page={pageFor(window.location.pathname)} />
+    <App route={routeFor(window.location.pathname)} />
   </StrictMode>,
 );

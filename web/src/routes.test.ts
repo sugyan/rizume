@@ -1,47 +1,99 @@
 import { describe, expect, it } from "vitest";
-import { pageFor, redirectFor } from "./routes";
+import { dailyPath, dayPath, isDate, redirectFor, routeFor } from "./routes";
 
-describe("pageFor", () => {
+describe("routeFor", () => {
   it.each([
-    ["/", "home"],
-    ["/skyscrapers/free", "skyscrapers-free-play"],
-    ["/skyscrapers", "skyscrapers-free-play"],
-    ["/skyscrapers/", "skyscrapers-free-play"],
-    ["/skyscrapers/free/", "skyscrapers-free-play"],
-  ])("shows %s as %s", (pathname, page) => {
-    expect(pageFor(pathname)).toBe(page);
+    ["/", { page: "home" }],
+    ["/skyscrapers", { page: "skyscrapers-day", date: null }],
+    ["/skyscrapers/", { page: "skyscrapers-day", date: null }],
+    [
+      "/skyscrapers/2026-12-09",
+      { page: "skyscrapers-day", date: "2026-12-09" },
+    ],
+    [
+      "/skyscrapers/2026-12-09/",
+      { page: "skyscrapers-day", date: "2026-12-09" },
+    ],
+    [
+      "/skyscrapers/2026-12-09/beginner",
+      { page: "skyscrapers-daily", date: "2026-12-09", tier: "beginner" },
+    ],
+    [
+      "/skyscrapers/2026-12-09/tier-2",
+      { page: "skyscrapers-daily", date: "2026-12-09", tier: "tier-2" },
+    ],
+    ["/skyscrapers/free", { page: "skyscrapers-free-play" }],
+    ["/skyscrapers/free/", { page: "skyscrapers-free-play" }],
+  ])("shows %s as %j", (pathname, route) => {
+    expect(routeFor(pathname)).toEqual(route);
   });
 
   it.each([
     "/nope",
-    "/skyscrapers/2026-12-08",
     "/skyscrapers/free/extra",
+    "/skyscrapers/2026-12-9",
+    "/skyscrapers/2026-02-30",
+    "/skyscrapers/today",
+    "/skyscrapers/2026-12-09/Beginner",
+    "/skyscrapers/2026-12-09/beginner/extra",
+    "/skyscrapers//2026-12-09",
     "/Skyscrapers",
     "/api",
     "/index.html",
   ])("has no page at %s", (pathname) => {
-    expect(pageFor(pathname)).toBe("not-found");
+    expect(routeFor(pathname)).toEqual({ page: "not-found" });
   });
 });
 
 describe("redirectFor", () => {
-  it.each(["/", "/skyscrapers/free"])("keeps %s", (pathname) => {
+  it.each([
+    "/",
+    "/skyscrapers",
+    "/skyscrapers/free",
+    "/skyscrapers/2026-12-09",
+    "/skyscrapers/2026-12-09/advanced",
+  ])("keeps %s", (pathname) => {
     expect(redirectFor(pathname)).toBeNull();
   });
 
   it.each([
-    ["/skyscrapers", "/skyscrapers/free"],
-    ["/skyscrapers/", "/skyscrapers/free"],
+    ["/skyscrapers/", "/skyscrapers"],
     ["/skyscrapers/free/", "/skyscrapers/free"],
+    ["/skyscrapers/2026-12-09//", "/skyscrapers/2026-12-09"],
     ["//", "/"],
   ])("sends %s to %s", (pathname, target) => {
     expect(redirectFor(pathname)).toBe(target);
   });
 
-  it.each(["/nope", "/nope/", "//evil.example/", "/skyscrapers/2026-12-08"])(
+  it.each(["/nope", "/nope/", "//evil.example/", "/skyscrapers/2026-02-30/"])(
     "leaves %s, which has no page, alone",
     (pathname) => {
       expect(redirectFor(pathname)).toBeNull();
     },
   );
+});
+
+describe("isDate", () => {
+  it("accepts real dates only", () => {
+    expect(isDate("2026-12-09")).toBe(true);
+    expect(isDate("2028-02-29")).toBe(true);
+    expect(isDate("2026-02-29")).toBe(false);
+    expect(isDate("2026-13-01")).toBe(false);
+    expect(isDate("2026-1-01")).toBe(false);
+    expect(isDate("20261209")).toBe(false);
+  });
+});
+
+describe("paths", () => {
+  it("round-trips through routeFor", () => {
+    expect(routeFor(dayPath("2026-12-09"))).toEqual({
+      page: "skyscrapers-day",
+      date: "2026-12-09",
+    });
+    expect(routeFor(dailyPath("2026-12-09", "advanced"))).toEqual({
+      page: "skyscrapers-daily",
+      date: "2026-12-09",
+      tier: "advanced",
+    });
+  });
 });
