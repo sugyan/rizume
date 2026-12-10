@@ -4,8 +4,10 @@ Draft as of 2026-11-28. Updated on 2026-12-05, when the owner widened the
 scope from Skyscrapers to a daily logic puzzle site with Skyscrapers as its
 first genre, on 2026-12-06, when the owner named the site Rizume, on
 2026-12-09, when the owner chose to build daily puzzles before login
-(section 12), and on 2026-12-10, when the owner chose midnight UTC as the
-day boundary (5.3).
+(section 12), on 2026-12-10, when the owner chose midnight UTC as the day
+boundary (5.3), and on 2026-12-11, when the owner chose to keep solutions out
+of the API (5.4) and to count a puzzle as solved once the server has checked
+that it was solved step by step (section 6).
 
 Labels used below:
 
@@ -368,7 +370,7 @@ and daily-gen. `Date::at(now)` gives the date at a moment. `Date::at` and
   `date` is after today, and 404 with `not_found` when it isn't a date
   written `YYYY-MM-DD`.
 - `GET /api/daily` and `GET /api/daily/{date}` return
-  `{ date, endsAt, puzzles: [{ genre, tier, n, difficulty, puzzle, solution }, …] }`.
+  `{ date, endsAt, puzzles: [{ genre, tier, n, difficulty, puzzle }, …] }`.
   `puzzles` is a list, so another genre only adds entries. It is empty for a
   date with no stored puzzles. `endsAt` is when the date ends and the next
   date's puzzles come out, in epoch milliseconds: pages use it to count down
@@ -377,9 +379,15 @@ and daily-gen. `Date::at(now)` gives the date at a moment. `Date::at` and
   doesn't stop a response from being cached.
 - The query reads one date's rows from the primary key of `daily_puzzles`:
   as many rows read as puzzles that day.
-- The response includes the solution, because `<Player>` needs it for checks
-  and for detecting completion. Reading it from the network response is a
-  known cheat that the anti-cheat policy accepts.
+- **Decided (owner, 2026-12-11):** the response leaves out the solution, so
+  reading it from the network response no longer gives the answer away.
+  `<Player>` still needs the solution for completion, the Check button and
+  hints, so the page gets it from the generator WebAssembly's `solve_puzzle`
+  (added in sugyan/skyscrapers#84), which takes a few milliseconds on the
+  daily boards. This stops only the easiest cheat: the solver runs in the
+  browser and is open source, so anyone can still solve a puzzle by machine,
+  which the anti-cheat policy accepts. The stored solution stays on the
+  server, which checks plays against it (6.1).
 - A puzzle never changes once it is published, so responses can be cached at
   the edge. Today's list can still grow on the day itself, when daily-gen
   fills a missing day or a newly added tier (5.2), so cache today's response
@@ -387,6 +395,24 @@ and daily-gen. `Date::at(now)` gives the date at a moment. `Date::at` and
   doesn't, caching arrives with the custom domain in Phase 5.
 
 ## 6. Plays, leaderboard and replays
+
+**Decided (owner, 2026-12-11):** a puzzle counts as solved once the server
+has checked that it was solved step by step. The solver runs in the browser,
+so a player can still have it work out the answer and enter that; that much
+cheating is accepted (section 2).
+
+**Proposed:**
+
+- The check replays the play's move log (6.2) from the puzzle's givens: the
+  values it enters must end at the stored solution. A play that only says it
+  was solved, or that sends the finished board without the moves that built
+  it, doesn't count.
+- The streak (6.4) counts these solves, hints and checks included. Until
+  Phase 3 sends plays to the server, the browser keeps solves by itself, from
+  `<Player>`'s completion, which a player reaches only by entering values in
+  the player.
+- A time on the leaderboard (6.3) must also fit the server's clock (6.1), and
+  shows with its hint and check counts and its replay.
 
 ### 6.1 Recording a play (Proposed)
 
@@ -398,20 +424,27 @@ and daily-gen. `Date::at(now)` gives the date at a moment. `Date::at` and
   time, plus events outside the reducer: hint requested, `hide`, `show`. This
   needs new hooks in `skyscrapers-player` (section 10).
 - `POST /api/plays` body:
-  `{ date, genre, tier, timeMs, hintsUsed, checksUsed, finalBoard, log }`.
+  `{ date, genre, tier, timeMs, hintsUsed, checksUsed, log }`.
 - Server checks. They are cheap and intentionally minimal:
   - The puzzle (date, genre, tier) exists and its date is not in the future.
-  - `finalBoard` equals the stored solution. The frontend sends it in the
-    stored solution's JSON shape (for Skyscrapers, `{ n, cells }`), and the
-    Worker compares the two as parsed JSON values, so it needs no code per
-    genre. This works only if each genre's solution has a single JSON form.
+  - The log, replayed from the givens, ends at the stored solution
+    (section 6). This replaces comparing a finished board sent by the page,
+    which would show only that the page had the answer. The replay is code
+    per genre in the Worker, but it only applies changes to cell values, so
+    it costs well under a millisecond for a log of a few hundred events.
   - `timeMs` is at least a floor per genre and board size.
   - `log` is at most 64 KB.
   - One play per user, date, genre and tier; the first completion wins.
   - `official = 1` only when the play is submitted on the puzzle's date. Later
     plays (archive) are kept but not ranked.
-- Possible later addition: the puzzle response carries a signed start token,
-  so the server can check `timeMs` against its own clock.
+- **Decided (owner, 2026-12-11):** the server times plays with its own
+  clock. When the player presses Start, the page tells the Worker, which
+  records the start once per user and puzzle; the first one counts. A play's
+  time is then checked against the time from that start to the play's
+  arrival, so editing `timeMs` in the request can't make it shorter. How
+  strictly depends on the hidden-tab rule above: if the timer never pauses,
+  the server's time can be the play's time; if it pauses, the server can
+  only cap `timeMs`.
 
 ### 6.2 Replay log format (Proposed)
 
@@ -425,8 +458,11 @@ and daily-gen. `Date::at(now)` gives the date at a moment. `Date::at` and
   is roughly 3–8 KB.
 - Playback feeds the events through the player's `gameReducer`, which the
   player package must export (section 10).
-- The Worker stores the log as opaque text and checks only its size, to save
-  CPU.
+- The Worker replays only the log's changes to cell values (6.1), so the
+  codec records each change in a form the Worker can apply without the
+  player's reducer, including the values a hint, an undo or a reset changes.
+  The rest of the log stays opaque to the Worker, which also checks its
+  size.
 
 ### 6.3 Leaderboard (Proposed)
 
@@ -608,7 +644,6 @@ database can't move after it is created.
 | sugyan/skyscrapers | `<Player>` hooks: observe every action that reaches the reducer, with a timestamp (including `FILL_ALL_CANDIDATES`, which the hint flow dispatches internally), and hint requests | Phase 3   |
 | sugyan/skyscrapers | Export `gameReducer` and `createInitialState`, or add a read-only replay mode to `<Player>`                                                                           | Phase 4   |
 | sugyan/skyscrapers | `decodePuzzle` accepts only n = 5–9. Needed only if share URLs or storage use the compact encoding for 4×4                                                             | Phase 5   |
-| sugyan/skyscrapers | Optional: a call in the generator WebAssembly that solves a puzzle from its clues and givens, so free play can open a puzzle from its encoding without the solution in the link | If free play links carry the puzzle (section 3) |
 | sugyan/skyscrapers | Optional: publish the generator WebAssembly the way `player-dist` publishes the player. Until then, CI builds it with `wasm-pack` from the pinned commit             | Phase 0–2 |
 | sugyan/skyscrapers | Keep every `player-dist` build reachable, for example by committing on top of the previous build or tagging each one. Each build is now a new root commit that replaces the branch, so the commit `web/package.json` pins stops being on any branch at the next build, and GitHub may eventually delete it | Before the pin breaks |
 | sugyan/skyscrapers | Optional: ship skyscrapers-web's `WasmEngine` with the generator WebAssembly or the player, so `web/src/engine/wasm-engine.ts` needn't copy it                       | Any time  |
@@ -681,7 +716,7 @@ Work that runs alongside the phases: the upstream changes in section 10.
 | Whether the advanced tier may include Master (5.1)                             | Phase 2                             |
 | Tier filters for extreme puzzles (5.1)                                         | Phase 2                             |
 | Whether v1 ships a second genre (Proposed: no, section 2)                      | Phase 2                             |
-| Whether the timer pauses on hidden tabs (6.1)                                  | Phase 3                             |
+| Whether the timer pauses on hidden tabs, which also sets how strictly the server's clock checks times (6.1) | Phase 3 |
 | Whether solves kept in the browser are uploaded, so the streak carries over (6.4) | Phase 3                          |
 | How to stay under 500 MB per database as replay logs grow (6.2, section 11)    | Phase 3                             |
 | How hint and check use shows on the leaderboard (6.3)                          | Phase 4                             |
@@ -704,6 +739,11 @@ Work that runs alongside the phases: the upstream changes in section 10.
   1,000 writes a day.
 - **Generating daily puzzles in the Worker, or in the browser from a
   server-derived seed:** see 5.2.
+- **Checking answers and giving hints on the server, so the browser never
+  gets the solution** (tryhardpuzzles.com works this way): hints would have
+  to run in the Worker within its 10 ms of CPU, and the solver is open
+  source, so a determined player could still solve by machine. Leaving the
+  solution out of the API response (5.4) stops the easy cheat for much less.
 - **A sessions table instead of a signed cookie:** costs a D1 read on every
   request, and nothing in v1 needs server-side revocation.
 - **A public OAuth client:** it would need no key management, but a backend

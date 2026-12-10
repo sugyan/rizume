@@ -3,6 +3,7 @@ import {
   convertPuzzleResult,
   HowToPlayModal,
   Player,
+  type PuzzleResult,
 } from "skyscrapers-player";
 import {
   formatDate,
@@ -21,6 +22,7 @@ import {
   type Solves,
 } from "../streak";
 import { useDaily } from "../use-daily";
+import { useSolution } from "../use-solution";
 import { recordSolve, useSolves } from "../use-solves";
 
 const LINK =
@@ -42,14 +44,30 @@ export default function SkyscrapersDaily({
           (p) => p.genre === "skyscrapers" && p.tier === tier,
         )
       : undefined;
+  // The API doesn't send the solution, so the engine works it out.
+  const solution = useSolution(puzzle?.puzzle);
 
-  if (state.status === "ok" && puzzle) {
-    return <DailyPlayer daily={state.daily} puzzle={puzzle} />;
+  if (state.status === "ok" && puzzle && solution.status === "ok") {
+    return (
+      <DailyPlayer
+        daily={state.daily}
+        puzzle={puzzle}
+        solution={solution.solution}
+      />
+    );
   }
   return (
     <main className="mx-auto max-w-md px-5 pt-10">
-      {state.status === "loading" && <p>Loading the puzzle…</p>}
-      {state.status === "ok" && (
+      {(state.status === "loading" ||
+        (puzzle && solution.status === "solving")) && (
+        <p>Loading the puzzle…</p>
+      )}
+      {puzzle && solution.status === "error" && (
+        <p>
+          Couldn't load the puzzle ({solution.message}). Try reloading the page.
+        </p>
+      )}
+      {state.status === "ok" && !puzzle && (
         <p>
           There is no {tierName(tier)} puzzle on {formatDate(date)}.{" "}
           <a href={dayPath(date)} className={LINK}>
@@ -78,17 +96,25 @@ export default function SkyscrapersDaily({
 }
 
 /** The player for a loaded daily puzzle, under a link back to its day. */
-function DailyPlayer({ daily, puzzle }: { daily: Daily; puzzle: DailyPuzzle }) {
+function DailyPlayer({
+  daily,
+  puzzle,
+  solution,
+}: {
+  daily: Daily;
+  puzzle: DailyPuzzle;
+  solution: PuzzleResult["solution"];
+}) {
   // The engine only gives hints here: the puzzle comes from the API.
   const engine = useMemo(() => new WasmEngine(), []);
   const game = useMemo(
     () =>
       convertPuzzleResult({
         puzzle: puzzle.puzzle,
-        solution: puzzle.solution,
+        solution,
         difficulty: puzzle.difficulty,
       }),
-    [puzzle],
+    [puzzle, solution],
   );
   const [showHowToPlay, setShowHowToPlay] = useState(false);
 
