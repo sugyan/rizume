@@ -30,6 +30,6 @@ worker = "0.9"
 # the browser's generator WebAssembly from this same rev, and web/package.json
 # pins the player-dist commit built from it, so daily-gen, the browser and the
 # player agree. Change them all together; the three crates here share the rev.
-skyscrapers-generator = { git = "https://github.com/sugyan/skyscrapers", rev = "bb8824d94530f4a43e93659ecd2e1b294144cc37" }
-skyscrapers-core = { git = "https://github.com/sugyan/skyscrapers", rev = "bb8824d94530f4a43e93659ecd2e1b294144cc37" }
-skyscrapers-solver = { git = "https://github.com/sugyan/skyscrapers", rev = "bb8824d94530f4a43e93659ecd2e1b294144cc37" }
+skyscrapers-generator = { git = "https://github.com/sugyan/skyscrapers", rev = "1c0e16ccc8bc9687769a680ca7c8e1cd8b54eb5c" }
+skyscrapers-core = { git = "https://github.com/sugyan/skyscrapers", rev = "1c0e16ccc8bc9687769a680ca7c8e1cd8b54eb5c" }
+skyscrapers-solver = { git = "https://github.com/sugyan/skyscrapers", rev = "1c0e16ccc8bc9687769a680ca7c8e1cd8b54eb5c" }

@@ -1,16 +1,31 @@
-import { useMemo, useState } from "react";
+import { useCallback, useMemo, useState } from "react";
 import {
   convertPuzzleResult,
   HowToPlayModal,
   Player,
 } from "skyscrapers-player";
-import { formatDate, tierName, type Daily, type DailyPuzzle } from "../daily";
+import {
+  formatDate,
+  skyscrapersPuzzles,
+  tierName,
+  type Daily,
+  type DailyPuzzle,
+} from "../daily";
 import { WasmEngine } from "../engine/wasm-engine";
-import { dayPath } from "../routes";
+import { dailyPath, dayPath } from "../routes";
+import {
+  formatDays,
+  puzzleKey,
+  streak,
+  type Solve,
+  type Solves,
+} from "../streak";
 import { useDaily } from "../use-daily";
+import { recordSolve, useSolves } from "../use-solves";
 
 const LINK =
   "text-blue-600 underline hover:text-blue-800 dark:text-blue-400 dark:hover:text-blue-300";
+const SOLVED = "text-green-700 dark:text-green-400";
 
 /** One daily Skyscrapers puzzle, at /skyscrapers/{date}/{tier}. */
 export default function SkyscrapersDaily({
@@ -77,6 +92,19 @@ function DailyPlayer({ daily, puzzle }: { daily: Daily; puzzle: DailyPuzzle }) {
   );
   const [showHowToPlay, setShowHowToPlay] = useState(false);
 
+  const solves = useSolves();
+  const key = puzzleKey(puzzle.genre, puzzle.tier);
+  const solve = solves[daily.date]?.[key];
+  // Whether the board was completed on this visit. A solve from an earlier
+  // visit shows only as "Solved" beside the title, since the board starts
+  // empty again.
+  const [solvedHere, setSolvedHere] = useState(false);
+  const handleComplete = useCallback(() => {
+    const at = Date.now();
+    recordSolve(daily.date, key, { at, onDate: at < daily.endsAt });
+    setSolvedHere(true);
+  }, [daily, key]);
+
   return (
     <>
       {/* Lined up with the player's header, which has the same padding and
@@ -87,7 +115,11 @@ function DailyPlayer({ daily, puzzle }: { daily: Daily; puzzle: DailyPuzzle }) {
             {formatDate(daily.date)}
           </a>{" "}
           · {tierName(puzzle.tier)}, {puzzle.n}×{puzzle.n}
+          {solve && !solvedHere && <span className={SOLVED}> · ✓ Solved</span>}
         </nav>
+        {solve && solvedHere && (
+          <SolvedNote daily={daily} solve={solve} solves={solves} />
+        )}
       </div>
       <Player
         puzzle={game.puzzle}
@@ -95,10 +127,50 @@ function DailyPlayer({ daily, puzzle }: { daily: Daily; puzzle: DailyPuzzle }) {
         engine={engine}
         difficulty={game.difficulty}
         onShowHowToPlay={() => setShowHowToPlay(true)}
+        onComplete={handleComplete}
       />
       {showHowToPlay && (
         <HowToPlayModal onClose={() => setShowHowToPlay(false)} />
       )}
     </>
+  );
+}
+
+/**
+ * What a solve on this visit did: the streak it keeps, or why it doesn't
+ * count, and the day's next unsolved puzzle.
+ */
+function SolvedNote({
+  daily,
+  solve,
+  solves,
+}: {
+  daily: Daily;
+  /** The puzzle's stored solve, which is the first if it was solved before. */
+  solve: Solve;
+  solves: Solves;
+}) {
+  const next = skyscrapersPuzzles(daily).find(
+    (p) => !solves[daily.date]?.[puzzleKey(p.genre, p.tier)],
+  );
+  return (
+    <p
+      role="status"
+      className="mt-3 w-full max-w-md rounded-lg border border-green-600/40 bg-green-50 p-3 text-sm dark:border-green-400/40 dark:bg-green-950"
+    >
+      <span className={`font-semibold ${SOLVED}`}>Solved!</span>{" "}
+      {solve.onDate
+        ? `Your streak is ${formatDays(streak(solves, daily.date))}.`
+        : "This puzzle's day is over, so it doesn't count toward your streak."}{" "}
+      {next ? (
+        <a href={dailyPath(daily.date, next.tier)} className={LINK}>
+          Next: {tierName(next.tier)}
+        </a>
+      ) : solve.onDate ? (
+        "That's all of today's puzzles."
+      ) : (
+        "That's all of this day's puzzles."
+      )}
+    </p>
   );
 }

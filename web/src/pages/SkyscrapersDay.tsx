@@ -7,11 +7,20 @@ import {
   type Daily,
 } from "../daily";
 import { dailyPath, dayPath } from "../routes";
+import {
+  formatDays,
+  puzzleKey,
+  solvedOnDate,
+  streak,
+  type Solves,
+} from "../streak";
 import { useDaily, useNow } from "../use-daily";
+import { useSolves } from "../use-solves";
 
 const LINK =
   "text-blue-600 underline hover:text-blue-800 dark:text-blue-400 dark:hover:text-blue-300";
 const NOTE = "text-sm text-gray-600 dark:text-slate-400";
+const SOLVED = "text-green-700 dark:text-green-400";
 
 /**
  * A day's Skyscrapers puzzles, one per tier: today's at /skyscrapers, and any
@@ -74,12 +83,16 @@ function Day({ daily }: { daily: Daily }) {
   // The API serves no future dates, so a date that hasn't ended is today.
   const isToday = now < daily.endsAt;
   const puzzles = skyscrapersPuzzles(daily);
+  const solves = useSolves();
   return (
     <>
       <p className="mt-1 text-gray-600 dark:text-slate-400">
         {isToday && "Today, "}
         {formatDate(daily.date)}
       </p>
+      {isToday && puzzles.length > 0 && (
+        <Streak solves={solves} today={daily.date} />
+      )}
       {puzzles.length === 0 ? (
         <p className="mt-6">
           {isToday
@@ -96,6 +109,13 @@ function Day({ daily }: { daily: Daily }) {
               >
                 <span className="text-lg font-semibold">
                   {tierName(puzzle.tier)}
+                  {solves[daily.date]?.[
+                    puzzleKey(puzzle.genre, puzzle.tier)
+                  ] && (
+                    <span className={`ml-2 text-sm font-normal ${SOLVED}`}>
+                      ✓ Solved
+                    </span>
+                  )}
                 </span>
                 <span className={NOTE}>
                   {puzzle.n}×{puzzle.n} ·{" "}
@@ -119,5 +139,23 @@ function Day({ daily }: { daily: Daily }) {
         )}
       </p>
     </>
+  );
+}
+
+/** Today's streak, and what keeps it going. */
+function Streak({ solves, today }: { solves: Solves; today: string }) {
+  const days = streak(solves, today);
+  if (days === 0) {
+    return (
+      <p className="mt-4">Solve one of today's puzzles to start a streak.</p>
+    );
+  }
+  return (
+    <p className="mt-4">
+      <span className="font-semibold">Streak: {formatDays(days)}.</span>{" "}
+      {solvedOnDate(solves, today)
+        ? "Come back tomorrow to keep it going."
+        : "Solve one of today's puzzles to keep it going."}
+    </p>
   );
 }

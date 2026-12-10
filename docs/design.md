@@ -458,6 +458,20 @@ fixed number of days before today, which caps the streak the site can show:
 Unlike a `LIMIT`, the floor also bounds the rows read when a player has many
 archive plays.
 
+Until today ends, the streak still runs through yesterday, so it doesn't drop
+to zero each morning before the day's first solve. Today joins it once one of
+today's puzzles is solved.
+
+Until Phase 3 records plays, the browser keeps the streak by itself
+(`web/src/streak.ts`). When `<Player>` reports that the board matches the
+solution (`onComplete`, added in sugyan/skyscrapers#80), the daily page stores
+the solve in localStorage under `rizume.solves`: by date and `genre/tier`,
+with the time and whether it came before the API's `endsAt`. A puzzle keeps
+its first solve, as plays do. The day page shows today's streak and marks the
+solved tiers. The browser takes the date and `endsAt` from the API, so it
+never computes the site's day itself. Clearing site data, or a second device,
+starts the streak over.
+
 ## 7. Data model (D1)
 
 Each phase's migration adds the tables that phase needs:
@@ -591,7 +605,7 @@ database can't move after it is created.
 
 | Repository        | Change                                                                                                                                                                 | Needed by |
 | ----------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------- | --------- |
-| sugyan/skyscrapers | `<Player>` hooks: observe every action that reaches the reducer, with a timestamp (including `FILL_ALL_CANDIDATES`, which the hint flow dispatches internally), hint requests, and completion | Phase 3   |
+| sugyan/skyscrapers | `<Player>` hooks: observe every action that reaches the reducer, with a timestamp (including `FILL_ALL_CANDIDATES`, which the hint flow dispatches internally), and hint requests | Phase 3   |
 | sugyan/skyscrapers | Export `gameReducer` and `createInitialState`, or add a read-only replay mode to `<Player>`                                                                           | Phase 4   |
 | sugyan/skyscrapers | `decodePuzzle` accepts only n = 5–9. Needed only if share URLs or storage use the compact encoding for 4×4                                                             | Phase 5   |
 | sugyan/skyscrapers | Optional: a call in the generator WebAssembly that solves a puzzle from its clues and givens, so free play can open a puzzle from its encoding without the solution in the link | If free play links carry the puzzle (section 3) |
@@ -633,7 +647,7 @@ nothing in Phase 2 waits for Phase 1.
 | -------------------------- | ------------------------------------------------------------------------------------------------------------- | -------------------------------------- |
 | 0. Foundation              | The current web app (free play) is served by the Worker, `/api/health` responds, and a push to `main` deploys | —                                      |
 | 1. Login                   | The owner logs in with Bluesky on the deployed site, and login CPU time stays under 10 ms                     | Token retention (4.4)                  |
-| 2. Daily puzzles           | Every device gets the same three Skyscrapers puzzles on the same day, and tomorrow's can't be fetched         | Tier filters (5.1)                     |
+| 2. Daily puzzles           | Every device gets the same three Skyscrapers puzzles on the same day, tomorrow's can't be fetched, and solving one a day grows a streak kept in the browser | Tier filters (5.1) |
 | 3. Records                 | Plays and move logs are saved; history and streak show correctly over several days                            | Log codec (6.2), hidden-tab rule (6.1) |
 | 4. Leaderboard and replays | Another account's play appears in the leaderboard and its replay plays back                                   | Open items in 6.3                      |
 | 5. Launch prep             | Share text, archive, solution walkthrough and custom domain are in place, so the site can be shared           | Domain (section 13)                    |
@@ -668,6 +682,7 @@ Work that runs alongside the phases: the upstream changes in section 10.
 | Tier filters for extreme puzzles (5.1)                                         | Phase 2                             |
 | Whether v1 ships a second genre (Proposed: no, section 2)                      | Phase 2                             |
 | Whether the timer pauses on hidden tabs (6.1)                                  | Phase 3                             |
+| Whether solves kept in the browser are uploaded, so the streak carries over (6.4) | Phase 3                          |
 | How to stay under 500 MB per database as replay logs grow (6.2, section 11)    | Phase 3                             |
 | How hint and check use shows on the leaderboard (6.3)                          | Phase 4                             |
 | Whether Skyscrapers' beginner tier shows times (6.3)                           | Phase 4                             |
