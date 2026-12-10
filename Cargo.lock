@@ -71,6 +71,8 @@ dependencies = [
 name = "daily-server"
 version = "0.1.0"
 dependencies = [
+ "daily-core",
+ "serde",
  "serde_json",
  "worker",
 ]

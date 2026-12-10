@@ -137,7 +137,7 @@ Rules for page URLs (Proposed):
 | Path                                          | Page                                                                            | Phase |
 | --------------------------------------------- | ------------------------------------------------------------------------------- | ----- |
 | `/`                                           | Top page                                                                        | 0     |
-| `/skyscrapers`                                | Today's puzzles. Until Phase 2, a redirect to free play                         | 2     |
+| `/skyscrapers`                                | Today's puzzles. Until Phase 2, it redirected to free play                      | 2     |
 | `/skyscrapers/{date}`                         | One day's puzzles, one per tier, with the player's results                      | 2     |
 | `/skyscrapers/{date}/{tier}`                  | One daily puzzle: play it, then see the result, the leaderboard and replays     | 2–4   |
 | `/skyscrapers/{date}/{tier}/replays/{playId}` | One play's replay                                                               | 4     |
@@ -364,10 +364,19 @@ and daily-gen. `Date::at(now)` gives the date at a moment. `Date::at` and
 
 ### 5.4 Serving (Proposed)
 
-- `GET /api/daily/{date}` returns 404 when `date` is after today.
+- `GET /api/daily/{date}` returns 404 with the code `not_published` when
+  `date` is after today, and 404 with `not_found` when it isn't a date
+  written `YYYY-MM-DD`.
 - `GET /api/daily` and `GET /api/daily/{date}` return
-  `{ date, puzzles: [{ genre, tier, n, difficulty, puzzle, solution }, …] }`.
-  `puzzles` is a list, so another genre only adds entries.
+  `{ date, endsAt, puzzles: [{ genre, tier, n, difficulty, puzzle, solution }, …] }`.
+  `puzzles` is a list, so another genre only adds entries. It is empty for a
+  date with no stored puzzles. `endsAt` is when the date ends and the next
+  date's puzzles come out, in epoch milliseconds: pages use it to count down
+  to the next puzzles and to tell whether a date is still today, without
+  computing the site's day themselves. It never changes for a date, so it
+  doesn't stop a response from being cached.
+- The query reads one date's rows from the primary key of `daily_puzzles`:
+  as many rows read as puzzles that day.
 - The response includes the solution, because `<Player>` needs it for checks
   and for detecting completion. Reading it from the network response is a
   known cheat that the anti-cheat policy accepts.
