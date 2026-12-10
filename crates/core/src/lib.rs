@@ -7,4 +7,4 @@
 
 mod date;
 
-pub use date::{Date, UTC_OFFSET_MS};
+pub use date::Date;

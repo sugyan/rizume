@@ -2,9 +2,10 @@
 
 Draft as of 2026-11-28. Updated on 2026-12-05, when the owner widened the
 scope from Skyscrapers to a daily logic puzzle site with Skyscrapers as its
-first genre, on 2026-12-06, when the owner named the site Rizume, and on
+first genre, on 2026-12-06, when the owner named the site Rizume, on
 2026-12-09, when the owner chose to build daily puzzles before login
-(section 12).
+(section 12), and on 2026-12-10, when the owner chose midnight UTC as the
+day boundary (5.3).
 
 Labels used below:
 
@@ -353,15 +354,13 @@ Why not elsewhere:
 
 ### 5.3 Day boundary
 
-**Proposed, for the owner to confirm in Phase 2:** the site's day starts at
-midnight Japan time (UTC+9), so a date's puzzles come out at 15:00 UTC the
-day before. Japan time suits the first audience; UTC would be neutral for
-players elsewhere. Japan has no daylight saving time, so every site day is
-24 hours long.
+**Decided (owner, 2026-12-10):** the site's day is the UTC day. A date's
+puzzles come out at midnight UTC, which is 09:00 in Japan, and every site day
+is 24 hours long.
 
 `daily_core::Date` defines the site's day for both the API (what "today" is)
-and daily-gen. `Date::at(now)` gives the date at a moment, and
-`UTC_OFFSET_MS` is the one constant to change for another boundary.
+and daily-gen. `Date::at(now)` gives the date at a moment. `Date::at` and
+`Date::starts_at` are the only code that knows where the boundary falls.
 
 ### 5.4 Serving (Proposed)
 
@@ -625,7 +624,7 @@ nothing in Phase 2 waits for Phase 1.
 | -------------------------- | ------------------------------------------------------------------------------------------------------------- | -------------------------------------- |
 | 0. Foundation              | The current web app (free play) is served by the Worker, `/api/health` responds, and a push to `main` deploys | —                                      |
 | 1. Login                   | The owner logs in with Bluesky on the deployed site, and login CPU time stays under 10 ms                     | Token retention (4.4)                  |
-| 2. Daily puzzles           | Every device gets the same three Skyscrapers puzzles on the same day, and tomorrow's can't be fetched         | Day boundary (5.3), tier filters (5.1) |
+| 2. Daily puzzles           | Every device gets the same three Skyscrapers puzzles on the same day, and tomorrow's can't be fetched         | Tier filters (5.1)                     |
 | 3. Records                 | Plays and move logs are saved; history and streak show correctly over several days                            | Log codec (6.2), hidden-tab rule (6.1) |
 | 4. Leaderboard and replays | Another account's play appears in the leaderboard and its replay plays back                                   | Open items in 6.3                      |
 | 5. Launch prep             | Share text, archive, solution walkthrough and custom domain are in place, so the site can be shared           | Domain (section 13)                    |
@@ -656,7 +655,6 @@ Work that runs alongside the phases: the upstream changes in section 10.
 | ------------------------------------------------------------------------------ | ----------------------------------- |
 | Keep or discard Bluesky tokens (4.4)                                           | Phase 1                             |
 | Merge rules when an anonymous player logs in on a second device (4.3)          | Phase 1–3                           |
-| Day boundary: Japan time or UTC (5.3)                                          | Phase 2                             |
 | Whether the advanced tier may include Master (5.1)                             | Phase 2                             |
 | Tier filters for extreme puzzles (5.1)                                         | Phase 2                             |
 | Whether v1 ships a second genre (Proposed: no, section 2)                      | Phase 2                             |

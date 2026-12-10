@@ -1,18 +1,17 @@
 //! The site's day (docs/design.md, section 5.3): which date it is, and when
 //! each date begins and ends.
 //!
-//! A date is a calendar date in the site's time zone, written `YYYY-MM-DD`.
-//! Daily puzzles are keyed by it, and the API names days with it.
+//! The site's day is the UTC day: each date starts at midnight UTC (09:00 in
+//! Japan) and is exactly 24 hours long. [`Date::at`] and [`Date::starts_at`]
+//! are the only code that knows where the boundary falls.
+//!
+//! A date is written `YYYY-MM-DD`. Daily puzzles are keyed by it, and the API
+//! names days with it.
 
 use std::fmt;
 
 /// Milliseconds in one day.
 const DAY_MS: i64 = 24 * 60 * 60 * 1000;
-
-/// How far the site's time zone is ahead of UTC, in milliseconds. The site's
-/// day starts at midnight Japan time (UTC+9). Japan has no daylight saving
-/// time, so every site day is exactly 24 hours long.
-pub const UTC_OFFSET_MS: i64 = 9 * 60 * 60 * 1000;
 
 /// A date in the site's day, such as the date of a daily puzzle.
 ///
@@ -28,7 +27,7 @@ impl Date {
     /// The site's date at `now_ms`, in UTC epoch milliseconds.
     pub fn at(now_ms: i64) -> Self {
         Self {
-            days: (now_ms + UTC_OFFSET_MS).div_euclid(DAY_MS),
+            days: now_ms.div_euclid(DAY_MS),
         }
     }
 
@@ -83,7 +82,7 @@ impl Date {
 
     /// When this date begins, in UTC epoch milliseconds.
     pub fn starts_at(self) -> i64 {
-        self.days * DAY_MS - UTC_OFFSET_MS
+        self.days * DAY_MS
     }
 
     /// When this date ends and the next one begins, in UTC epoch milliseconds.
@@ -258,9 +257,9 @@ mod tests {
     }
 
     #[test]
-    fn the_site_day_starts_at_midnight_japan_time() {
-        // 2026-12-10 00:00 in Japan is 2026-12-09 15:00 UTC.
-        let start = 1_796_828_400_000;
+    fn the_site_day_starts_at_midnight_utc() {
+        // 2026-12-10 00:00 UTC, 09:00 in Japan.
+        let start = 1_796_860_800_000;
         assert_eq!(date("2026-12-10").starts_at(), start);
         assert_eq!(date("2026-12-09").ends_at(), start);
         assert_eq!(Date::at(start - 1), date("2026-12-09"));
@@ -282,7 +281,9 @@ mod tests {
     #[test]
     fn times_before_the_epoch() {
         assert_eq!(Date::at(0), date("1970-01-01"));
-        assert_eq!(Date::at(-UTC_OFFSET_MS), date("1970-01-01"));
-        assert_eq!(Date::at(-UTC_OFFSET_MS - 1), date("1969-12-31"));
+        assert_eq!(Date::at(-1), date("1969-12-31"));
+        assert_eq!(Date::at(-DAY_MS), date("1969-12-31"));
+        assert_eq!(Date::at(-DAY_MS - 1), date("1969-12-30"));
+        assert_eq!(date("1969-12-31").starts_at(), -DAY_MS);
     }
 }

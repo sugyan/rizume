@@ -15,8 +15,8 @@ name: Daily puzzles
 # deploy does.
 on:
   schedule:
-    # Every day at 03:17 UTC, 12:17 in Japan: far from the day boundary at
-    # midnight in Japan, and off the hour, when GitHub's scheduler is busiest.
+    # Every day at 03:17 UTC (12:17 in Japan): away from the day boundary at
+    # midnight UTC, and off the hour, when GitHub's scheduler is busiest.
     # A late or missed run costs nothing, since a week of puzzles is ready.
     - cron: "17 3 * * *"
   # After each deploy, which may have added a tier or, the first time, the
