@@ -66,7 +66,7 @@ section in the same PR.
 │   │                    streaks). Builds for native and wasm32
 │   ├── server/          daily-server: the Worker (routing, D1, OAuth). wasm32 only
 │   └── gen/             daily-gen: native CLI that generates daily puzzles
-│                        and emits SQL for D1
+│                        and emits SQL for D1. tiers.toml lists the tiers
 ├── web/                 Frontend (Vite + React). web/vendor/ holds the
 │                        generator wasm that scripts/ builds (gitignored)
 ├── migrations/          D1 migrations (`wrangler d1 migrations`)
@@ -121,9 +121,14 @@ npm ci                                    # wrangler, at the repo root
 scripts/build-engine-wasm.sh              # generator wasm for web/ (needs wasm-pack)
 npm --prefix web ci
 npx wrangler d1 migrations apply DB --local
+cargo run -p daily-gen -- /tmp/daily-puzzles.sql    # puzzles for today and the next 7 days
+npx wrangler d1 execute DB --local --file /tmp/daily-puzzles.sql
 npm --prefix web run build                # or `npm --prefix web run dev`, which proxies /api and /oauth
 npx wrangler dev                          # Worker + web/dist + local D1 on http://127.0.0.1:8787
 ```
+
+Running daily-gen and the insert again later fills the days that have come
+into range and leaves stored puzzles alone.
 
 Secrets for `wrangler dev` go in `.dev.vars`, which is gitignored. The design
 doc's Configuration section lists them. For local login, set
@@ -135,7 +140,13 @@ It builds the frontend, creates the D1 database if it is missing, applies the
 migrations with `wrangler d1 migrations apply DB --remote`, then runs
 `wrangler deploy`. It needs the GitHub secrets `CLOUDFLARE_API_TOKEN` and
 `CLOUDFLARE_ACCOUNT_ID`. CI's `worker` job runs `wrangler deploy --dry-run` on
-every pull request.
+every pull request, and inserts daily-gen's SQL into a local D1 with the
+migrations applied.
+
+Daily puzzles: `.github/workflows/daily-gen.yml` runs daily-gen every day,
+after every deploy and by hand, and inserts the puzzles that are missing for
+today and the next 7 days into the remote D1, with the same secrets. Its log
+shows only counts.
 
 ## Constraints that are easy to get wrong
 

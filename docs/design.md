@@ -2,7 +2,10 @@
 
 Draft as of 2026-11-28. Updated on 2026-12-05, when the owner widened the
 scope from Skyscrapers to a daily logic puzzle site with Skyscrapers as its
-first genre, and on 2026-12-06, when the owner named the site Rizume.
+first genre, on 2026-12-06, when the owner named the site Rizume, on
+2026-12-09, when the owner chose to build daily puzzles before login
+(section 12), and on 2026-12-10, when the owner chose midnight UTC as the
+day boundary (5.3).
 
 Labels used below:
 
@@ -288,34 +291,58 @@ means something only within its genre (Skyscrapers: `beginner`,
 one tier. Tier settings live in `crates/gen/tiers.toml`, one TOML table per
 genre and tier (`[skyscrapers.beginner]`): size, allowed difficulties and
 selection filters. daily-gen generates puzzles only for the genre and tier
-pairs listed there; the database does not list them (section 7).
+pairs listed there; the database does not list them (section 7). When a tier
+allows several difficulties, each day's puzzle gets one of them at random, so
+the beginner tier is Easy on some days and Medium on others.
 
 **Open, Phase 2:**
 
 - Whether the advanced tier may include Master puzzles, which need
-  assume-and-find-a-contradiction techniques.
+  assume-and-find-a-contradiction techniques. Until that is decided, it
+  allows Expert only, as the table in section 2 says.
 - Filters that drop extreme puzzles within a tier, for example on the texture
   and bottleneck metrics in skyscrapers' `docs/logic-solver-analysis.md`. Within
   5×5 Hard, the number of stalls varies from 1 to 8.
 
 ### 5.2 Generation (Proposed)
 
-- A scheduled GitHub Actions workflow runs `daily-gen` once a day. It makes
-  sure puzzles exist for each of the next 7 days, starting tomorrow, and never
-  changes existing rows.
+- The daily-gen workflow (`.github/workflows/daily-gen.yml`) runs `daily-gen`
+  every day at 03:17 UTC, after every deploy, and by hand. It makes sure
+  puzzles exist for today and each of the next 7 days, and never changes
+  existing rows. A date's puzzles are therefore stored a week before it
+  begins. Today is in the range so that the first run, a run after a week of
+  failures, and a tier added to `tiers.toml` fill the current day too.
 - Each seed comes from the OS random number generator. The puzzle is
-  `generate(ChaCha20Rng::seed_from_u64(seed), params)`, the same call the
-  browser's `generate_puzzle` makes. A stored seed therefore reproduces its
-  puzzle in free play with the same generator version.
+  `generate(ChaCha20Rng::seed_from_u64(seed), params)`, with the day's
+  difficulty (5.1) as the target: the same call the browser's
+  `generate_puzzle(n, seed, difficulty)` makes. daily-gen builds with
+  `--locked`, so the engine's random number crates stay at the versions
+  `Cargo.lock` pins, the ones the engine's own lockfile uses for the
+  browser's WebAssembly. A stored seed therefore reproduces its puzzle in
+  free play with the same generator version.
 - Output is SQL (`INSERT OR IGNORE INTO daily_puzzles …`), applied with
-  `wrangler d1 execute DB --remote --file …` using a Cloudflare API token from
-  GitHub secrets.
+  `wrangler d1 execute DB --remote --command …` using a Cloudflare API token
+  from GitHub secrets. D1 runs the statements as one batch, in a single
+  transaction. `--file` would go through D1's import, which makes the
+  database unavailable while it runs.
+- CI runs the same SQL against a local D1 with every migration applied, so a
+  schema change that breaks it fails in the pull request.
 - Secrecy: the workflow must not print puzzles, seeds or solutions, and must
-  not upload them as artifacts. Puzzles sit in D1 before their date; only the
-  API's date check hides them.
+  not upload them as artifacts. daily-gen writes the SQL to a file in the
+  runner's temporary directory and prints only a count, and wrangler's JSON
+  output for an `INSERT` holds only counts. Puzzles sit in D1 before their
+  date; only the API's date check hides them.
 - The stored puzzle is canonical. Generator changes never alter past or
   scheduled puzzles. `generator_rev` records the engine commit that made each
-  one (for Skyscrapers, a sugyan/skyscrapers commit).
+  one (for Skyscrapers, a sugyan/skyscrapers commit); daily-gen reads it from
+  the workspace `Cargo.toml`.
+- Native generation is quick: a 6×6 Expert puzzle takes about 60 ms, so
+  daily-gen regenerates the whole week on every run and lets
+  `INSERT OR IGNORE` keep the puzzles already stored.
+- GitHub disables scheduled workflows in a public repository after 60 days
+  without activity in it, and warns the owner by email first. The stored week
+  of puzzles then runs out 7 days later, so re-enable the workflow (Actions,
+  Daily puzzles) when that email arrives.
 
 Why not elsewhere:
 
@@ -327,27 +354,28 @@ Why not elsewhere:
 
 ### 5.3 Day boundary
 
-**Open, Phase 2:** midnight in Japan time or midnight UTC.
+**Decided (owner, 2026-12-10):** the site's day is the UTC day. A date's
+puzzles come out at midnight UTC, which is 09:00 in Japan, and every site day
+is 24 hours long.
 
-One constant in `daily-core` defines the site's day for both the API (what
-"today" is) and daily-gen. Japan time suits the first audience; UTC is neutral
-for players elsewhere.
+`daily_core::Date` defines the site's day for both the API (what "today" is)
+and daily-gen. `Date::at(now)` gives the date at a moment. `Date::at` and
+`Date::starts_at` are the only code that knows where the boundary falls.
 
 ### 5.4 Serving (Proposed)
 
 - `GET /api/daily/{date}` returns 404 when `date` is after today.
 - `GET /api/daily` and `GET /api/daily/{date}` return
   `{ date, puzzles: [{ genre, tier, n, difficulty, puzzle, solution }, …] }`.
-  `puzzles` is a list, so another genre only adds entries. daily-gen writes
-  only future dates (5.2), so all of a date's puzzles, a new genre's included,
-  are stored before the date begins, and a cached response never misses a
-  puzzle.
+  `puzzles` is a list, so another genre only adds entries.
 - The response includes the solution, because `<Player>` needs it for checks
   and for detecting completion. Reading it from the network response is a
   known cheat that the anti-cheat policy accepts.
 - A puzzle never changes once it is published, so responses can be cached at
-  the edge. Check whether edge caching works on `*.workers.dev`; if it doesn't,
-  caching arrives with the custom domain in Phase 5.
+  the edge. Today's list can still grow on the day itself, when daily-gen
+  fills a missing day or a newly added tier (5.2), so cache today's response
+  only briefly. Check whether edge caching works on `*.workers.dev`; if it
+  doesn't, caching arrives with the custom domain in Phase 5.
 
 ## 6. Plays, leaderboard and replays
 
@@ -423,7 +451,9 @@ archive plays.
 
 ## 7. Data model (D1)
 
-Proposed initial migration:
+Each phase's migration adds the tables that phase needs:
+`0002_daily_puzzles.sql` creates `daily_puzzles` as below. The other tables
+are Proposed:
 
 ```sql
 -- One row per player, anonymous or linked to Bluesky.
@@ -584,14 +614,17 @@ free plan stops being enough.
 ## 12. Phases
 
 Each phase ends with a deploy to `*.workers.dev` and a check on the live site.
-Login comes first because it is the least certain part. Daily puzzles work
-with anonymous ids, so phases 1 and 2 can swap if login gets stuck.
+The plan put login first, because it is the least certain part. On
+2026-12-09 the owner chose to build daily puzzles first instead (Decided):
+a login is worth little until there is something to keep, and daily puzzles
+show at once whether the site works. Daily puzzles work with anonymous ids, so
+nothing in Phase 2 waits for Phase 1.
 
 | Phase                      | Done when                                                                                                     | Decide first                           |
 | -------------------------- | ------------------------------------------------------------------------------------------------------------- | -------------------------------------- |
 | 0. Foundation              | The current web app (free play) is served by the Worker, `/api/health` responds, and a push to `main` deploys | —                                      |
 | 1. Login                   | The owner logs in with Bluesky on the deployed site, and login CPU time stays under 10 ms                     | Token retention (4.4)                  |
-| 2. Daily puzzles           | Every device gets the same three Skyscrapers puzzles on the same day, and tomorrow's can't be fetched         | Day boundary (5.3), tier filters (5.1) |
+| 2. Daily puzzles           | Every device gets the same three Skyscrapers puzzles on the same day, and tomorrow's can't be fetched         | Tier filters (5.1)                     |
 | 3. Records                 | Plays and move logs are saved; history and streak show correctly over several days                            | Log codec (6.2), hidden-tab rule (6.1) |
 | 4. Leaderboard and replays | Another account's play appears in the leaderboard and its replay plays back                                   | Open items in 6.3                      |
 | 5. Launch prep             | Share text, archive, solution walkthrough and custom domain are in place, so the site can be shared           | Domain (section 13)                    |
@@ -622,7 +655,6 @@ Work that runs alongside the phases: the upstream changes in section 10.
 | ------------------------------------------------------------------------------ | ----------------------------------- |
 | Keep or discard Bluesky tokens (4.4)                                           | Phase 1                             |
 | Merge rules when an anonymous player logs in on a second device (4.3)          | Phase 1–3                           |
-| Day boundary: Japan time or UTC (5.3)                                          | Phase 2                             |
 | Whether the advanced tier may include Master (5.1)                             | Phase 2                             |
 | Tier filters for extreme puzzles (5.1)                                         | Phase 2                             |
 | Whether v1 ships a second genre (Proposed: no, section 2)                      | Phase 2                             |

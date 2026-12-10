@@ -15,10 +15,21 @@ license = "MIT"
 publish = false
 
 [workspace.dependencies]
+daily-core = { path = "crates/core" }
+# The generator takes a rand 0.9 `Rng`. Cargo.lock keeps rand, rand_chacha and
+# latin-sampler at the versions in the engine's own Cargo.lock, which builds
+# the browser's generator WebAssembly, so a seed gives the same puzzle in
+# daily-gen and in the browser. Compare the two lockfiles when the rev changes.
+rand = "0.9"
+rand_chacha = "0.9"
+serde = { version = "1", features = ["derive"] }
 serde_json = "1"
+toml = "1"
 worker = "0.9"
 # The Skyscrapers engine, pinned by commit. scripts/build-engine-wasm.sh builds
 # the browser's generator WebAssembly from this same rev, and web/package.json
 # pins the player-dist commit built from it, so daily-gen, the browser and the
-# player agree. Change all three together.
+# player agree. Change them all together; the three crates here share the rev.
 skyscrapers-generator = { git = "https://github.com/sugyan/skyscrapers", rev = "bb8824d94530f4a43e93659ecd2e1b294144cc37" }
+skyscrapers-core = { git = "https://github.com/sugyan/skyscrapers", rev = "bb8824d94530f4a43e93659ecd2e1b294144cc37" }
+skyscrapers-solver = { git = "https://github.com/sugyan/skyscrapers", rev = "bb8824d94530f4a43e93659ecd2e1b294144cc37" }

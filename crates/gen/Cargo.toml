@@ -6,3 +6,17 @@ edition.workspace = true
 rust-version.workspace = true
 license.workspace = true
 publish.workspace = true
+
+[dependencies]
+daily-core.workspace = true
+rand.workspace = true
+rand_chacha.workspace = true
+serde.workspace = true
+serde_json.workspace = true
+# The engine's puzzle and solution types serialize only with its serde
+# feature, which daily-gen needs to store them as JSON.
+skyscrapers-core = { workspace = true, features = ["serde"] }
+skyscrapers-generator.workspace = true
+# Its serde feature lets tiers.toml name difficulties as the engine does.
+skyscrapers-solver = { workspace = true, features = ["serde"] }
+toml.workspace = true
