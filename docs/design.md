@@ -6,8 +6,7 @@ first genre, on 2026-12-06, when the owner named the site Rizume, on
 2026-12-09, when the owner chose to build daily puzzles before login
 (section 12), on 2026-12-10, when the owner chose midnight UTC as the day
 boundary (5.3), and on 2026-12-11, when the owner chose to keep solutions out
-of the API (5.4) and to count a puzzle as solved once the server has checked
-that it was solved step by step (section 6).
+of the API (5.4).
 
 Labels used below:
 
@@ -384,10 +383,11 @@ and daily-gen. `Date::at(now)` gives the date at a moment. `Date::at` and
   `<Player>` still needs the solution for completion, the Check button and
   hints, so the page gets it from the generator WebAssembly's `solve_puzzle`
   (added in sugyan/skyscrapers#84), which takes a few milliseconds on the
-  daily boards. This stops only the easiest cheat: the solver runs in the
-  browser and is open source, so anyone can still solve a puzzle by machine,
-  which the anti-cheat policy accepts. The stored solution stays on the
-  server, which checks plays against it (6.1).
+  daily boards. This stops only the easiest cheat. The solution still sits in
+  the page, where a few lines in the developer console can read it and enter
+  it, and the solver is open source. Other anti-cheat work is separate
+  (section 13). The stored solution stays on the server, which checks plays
+  against it (6.1).
 - A puzzle never changes once it is published, so responses can be cached at
   the edge. Today's list can still grow on the day itself, when daily-gen
   fills a missing day or a newly added tier (5.2), so cache today's response
@@ -396,55 +396,30 @@ and daily-gen. `Date::at(now)` gives the date at a moment. `Date::at` and
 
 ## 6. Plays, leaderboard and replays
 
-**Decided (owner, 2026-12-11):** a puzzle counts as solved once the server
-has checked that it was solved step by step. The solver runs in the browser,
-so a player can still have it work out the answer and enter that; that much
-cheating is accepted (section 2).
-
-**Proposed:**
-
-- The check replays the play's move log (6.2) from the puzzle's givens: the
-  values it enters must end at the stored solution. A play that only says it
-  was solved, or that sends the finished board without the moves that built
-  it, doesn't count.
-- The streak (6.4) counts these solves, hints and checks included. Until
-  Phase 3 sends plays to the server, the browser keeps solves by itself, from
-  `<Player>`'s completion, which a player reaches only by entering values in
-  the player.
-- A time on the leaderboard (6.3) must also fit the server's clock (6.1), and
-  shows with its hint and check counts and its replay.
-
 ### 6.1 Recording a play (Proposed)
 
 - The timer starts when the player reveals the puzzle with a Start button and
   stops when the puzzle is complete.
-- **Open, Phase 3:** whether the timer pauses while the tab is hidden. The log
-  records `hide` and `show` events, so the rule can change later.
+- **Open, Phase 3:** when the timer pauses. The owner leans toward pausing
+  while the page is hidden or has lost focus, as tryhardpuzzles.com does,
+  rather than timing from the start alone (2026-12-11). The log records
+  `hide` and `show` events, so the rule can change later.
 - The frontend records every action that reaches the player's reducer, with its
   time, plus events outside the reducer: hint requested, `hide`, `show`. This
   needs new hooks in `skyscrapers-player` (section 10).
 - `POST /api/plays` body:
-  `{ date, genre, tier, timeMs, hintsUsed, checksUsed, log }`.
+  `{ date, genre, tier, timeMs, hintsUsed, checksUsed, finalBoard, log }`.
 - Server checks. They are cheap and intentionally minimal:
   - The puzzle (date, genre, tier) exists and its date is not in the future.
-  - The log, replayed from the givens, ends at the stored solution
-    (section 6). This replaces comparing a finished board sent by the page,
-    which would show only that the page had the answer. The replay is code
-    per genre in the Worker, but it only applies changes to cell values, so
-    it costs well under a millisecond for a log of a few hundred events.
+  - `finalBoard` equals the stored solution. The frontend sends it in the
+    stored solution's JSON shape (for Skyscrapers, `{ n, cells }`), and the
+    Worker compares the two as parsed JSON values, so it needs no code per
+    genre. This works only if each genre's solution has a single JSON form.
   - `timeMs` is at least a floor per genre and board size.
   - `log` is at most 64 KB.
   - One play per user, date, genre and tier; the first completion wins.
   - `official = 1` only when the play is submitted on the puzzle's date. Later
     plays (archive) are kept but not ranked.
-- **Decided (owner, 2026-12-11):** the server times plays with its own
-  clock. When the player presses Start, the page tells the Worker, which
-  records the start once per user and puzzle; the first one counts. A play's
-  time is then checked against the time from that start to the play's
-  arrival, so editing `timeMs` in the request can't make it shorter. How
-  strictly depends on the hidden-tab rule above: if the timer never pauses,
-  the server's time can be the play's time; if it pauses, the server can
-  only cap `timeMs`.
 
 ### 6.2 Replay log format (Proposed)
 
@@ -458,11 +433,8 @@ cheating is accepted (section 2).
   is roughly 3–8 KB.
 - Playback feeds the events through the player's `gameReducer`, which the
   player package must export (section 10).
-- The Worker replays only the log's changes to cell values (6.1), so the
-  codec records each change in a form the Worker can apply without the
-  player's reducer, including the values a hint, an undo or a reset changes.
-  The rest of the log stays opaque to the Worker, which also checks its
-  size.
+- The Worker stores the log as opaque text and checks only its size, to save
+  CPU.
 
 ### 6.3 Leaderboard (Proposed)
 
@@ -716,7 +688,8 @@ Work that runs alongside the phases: the upstream changes in section 10.
 | Whether the advanced tier may include Master (5.1)                             | Phase 2                             |
 | Tier filters for extreme puzzles (5.1)                                         | Phase 2                             |
 | Whether v1 ships a second genre (Proposed: no, section 2)                      | Phase 2                             |
-| Whether the timer pauses on hidden tabs, which also sets how strictly the server's clock checks times (6.1) | Phase 3 |
+| When the timer pauses: on a hidden tab, on lost focus (6.1)                    | Phase 3                             |
+| Anti-cheat beyond keeping the solution out of the API, such as confirming on the server that a puzzle was solved step by step by replaying its move log (5.4, 6.1) | Separate work, before Phase 4 |
 | Whether solves kept in the browser are uploaded, so the streak carries over (6.4) | Phase 3                          |
 | How to stay under 500 MB per database as replay logs grow (6.2, section 11)    | Phase 3                             |
 | How hint and check use shows on the leaderboard (6.3)                          | Phase 4                             |
