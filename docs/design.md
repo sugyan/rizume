@@ -4,8 +4,9 @@ Draft as of 2026-11-28. Updated on 2026-12-05, when the owner widened the
 scope from Skyscrapers to a daily logic puzzle site with Skyscrapers as its
 first genre, on 2026-12-06, when the owner named the site Rizume, on
 2026-12-09, when the owner chose to build daily puzzles before login
-(section 12), and on 2026-12-10, when the owner chose midnight UTC as the
-day boundary (5.3).
+(section 12), on 2026-12-10, when the owner chose midnight UTC as the day
+boundary (5.3), and on 2026-12-11, when the owner chose to keep solutions out
+of the API (5.4).
 
 Labels used below:
 
@@ -368,7 +369,7 @@ and daily-gen. `Date::at(now)` gives the date at a moment. `Date::at` and
   `date` is after today, and 404 with `not_found` when it isn't a date
   written `YYYY-MM-DD`.
 - `GET /api/daily` and `GET /api/daily/{date}` return
-  `{ date, endsAt, puzzles: [{ genre, tier, n, difficulty, puzzle, solution }, …] }`.
+  `{ date, endsAt, puzzles: [{ genre, tier, n, difficulty, puzzle }, …] }`.
   `puzzles` is a list, so another genre only adds entries. It is empty for a
   date with no stored puzzles. `endsAt` is when the date ends and the next
   date's puzzles come out, in epoch milliseconds: pages use it to count down
@@ -377,9 +378,16 @@ and daily-gen. `Date::at(now)` gives the date at a moment. `Date::at` and
   doesn't stop a response from being cached.
 - The query reads one date's rows from the primary key of `daily_puzzles`:
   as many rows read as puzzles that day.
-- The response includes the solution, because `<Player>` needs it for checks
-  and for detecting completion. Reading it from the network response is a
-  known cheat that the anti-cheat policy accepts.
+- **Decided (owner, 2026-12-11):** the response leaves out the solution, so
+  reading it from the network response no longer gives the answer away.
+  `<Player>` still needs the solution for completion, the Check button and
+  hints, so the page gets it from the generator WebAssembly's `solve_puzzle`
+  (added in sugyan/skyscrapers#84), which takes a few milliseconds on the
+  daily boards. This stops only the easiest cheat. The solution still sits in
+  the page, where a few lines in the developer console can read it and enter
+  it, and the solver is open source. Other anti-cheat work is separate
+  (section 13). The stored solution stays on the server, which checks plays
+  against it (6.1).
 - A puzzle never changes once it is published, so responses can be cached at
   the edge. Today's list can still grow on the day itself, when daily-gen
   fills a missing day or a newly added tier (5.2), so cache today's response
@@ -392,8 +400,10 @@ and daily-gen. `Date::at(now)` gives the date at a moment. `Date::at` and
 
 - The timer starts when the player reveals the puzzle with a Start button and
   stops when the puzzle is complete.
-- **Open, Phase 3:** whether the timer pauses while the tab is hidden. The log
-  records `hide` and `show` events, so the rule can change later.
+- **Open, Phase 3:** when the timer pauses. The owner leans toward pausing
+  while the page is hidden or has lost focus, as tryhardpuzzles.com does,
+  rather than timing from the start alone (2026-12-11). The log records
+  `hide` and `show` events, so the rule can change later.
 - The frontend records every action that reaches the player's reducer, with its
   time, plus events outside the reducer: hint requested, `hide`, `show`. This
   needs new hooks in `skyscrapers-player` (section 10).
@@ -410,8 +420,6 @@ and daily-gen. `Date::at(now)` gives the date at a moment. `Date::at` and
   - One play per user, date, genre and tier; the first completion wins.
   - `official = 1` only when the play is submitted on the puzzle's date. Later
     plays (archive) are kept but not ranked.
-- Possible later addition: the puzzle response carries a signed start token,
-  so the server can check `timeMs` against its own clock.
 
 ### 6.2 Replay log format (Proposed)
 
@@ -608,7 +616,6 @@ database can't move after it is created.
 | sugyan/skyscrapers | `<Player>` hooks: observe every action that reaches the reducer, with a timestamp (including `FILL_ALL_CANDIDATES`, which the hint flow dispatches internally), and hint requests | Phase 3   |
 | sugyan/skyscrapers | Export `gameReducer` and `createInitialState`, or add a read-only replay mode to `<Player>`                                                                           | Phase 4   |
 | sugyan/skyscrapers | `decodePuzzle` accepts only n = 5–9. Needed only if share URLs or storage use the compact encoding for 4×4                                                             | Phase 5   |
-| sugyan/skyscrapers | Optional: a call in the generator WebAssembly that solves a puzzle from its clues and givens, so free play can open a puzzle from its encoding without the solution in the link | If free play links carry the puzzle (section 3) |
 | sugyan/skyscrapers | Optional: publish the generator WebAssembly the way `player-dist` publishes the player. Until then, CI builds it with `wasm-pack` from the pinned commit             | Phase 0–2 |
 | sugyan/skyscrapers | Keep every `player-dist` build reachable, for example by committing on top of the previous build or tagging each one. Each build is now a new root commit that replaces the branch, so the commit `web/package.json` pins stops being on any branch at the next build, and GitHub may eventually delete it | Before the pin breaks |
 | sugyan/skyscrapers | Optional: ship skyscrapers-web's `WasmEngine` with the generator WebAssembly or the player, so `web/src/engine/wasm-engine.ts` needn't copy it                       | Any time  |
@@ -681,7 +688,8 @@ Work that runs alongside the phases: the upstream changes in section 10.
 | Whether the advanced tier may include Master (5.1)                             | Phase 2                             |
 | Tier filters for extreme puzzles (5.1)                                         | Phase 2                             |
 | Whether v1 ships a second genre (Proposed: no, section 2)                      | Phase 2                             |
-| Whether the timer pauses on hidden tabs (6.1)                                  | Phase 3                             |
+| When the timer pauses: on a hidden tab, on lost focus (6.1)                    | Phase 3                             |
+| Anti-cheat beyond keeping the solution out of the API, such as confirming on the server that a puzzle was solved step by step by replaying its move log (5.4, 6.1) | Separate work, before Phase 4 |
 | Whether solves kept in the browser are uploaded, so the streak carries over (6.4) | Phase 3                          |
 | How to stay under 500 MB per database as replay logs grow (6.2, section 11)    | Phase 3                             |
 | How hint and check use shows on the leaderboard (6.3)                          | Phase 4                             |
@@ -704,6 +712,11 @@ Work that runs alongside the phases: the upstream changes in section 10.
   1,000 writes a day.
 - **Generating daily puzzles in the Worker, or in the browser from a
   server-derived seed:** see 5.2.
+- **Checking answers and giving hints on the server, so the browser never
+  gets the solution** (tryhardpuzzles.com works this way): hints would have
+  to run in the Worker within its 10 ms of CPU, and the solver is open
+  source, so a determined player could still solve by machine. Leaving the
+  solution out of the API response (5.4) stops the easy cheat for much less.
 - **A sessions table instead of a signed cookie:** costs a D1 read on every
   request, and nothing in v1 needs server-side revocation.
 - **A public OAuth client:** it would need no key management, but a backend

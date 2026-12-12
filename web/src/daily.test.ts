@@ -19,7 +19,6 @@ function puzzle(tier: string, n: number, genre = "skyscrapers"): DailyPuzzle {
       board: { n, cells: [] },
       clues: { n, top: [], bottom: [], left: [], right: [] },
     },
-    solution: { n, cells: [] },
   };
 }
 

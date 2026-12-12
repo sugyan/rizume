@@ -2,8 +2,9 @@ import type { Difficulty, PuzzleResult } from "skyscrapers-player";
 
 /**
  * One daily puzzle from `GET /api/daily` (docs/design.md, section 5.4). For
- * Skyscrapers, `puzzle` and `solution` are the fields of the generator's
- * `PuzzleResult`.
+ * Skyscrapers, `puzzle` is the `puzzle` field of the generator's
+ * `PuzzleResult`. The API doesn't send the solution: the page gets it from
+ * the engine's solver (`solvePuzzle`).
  */
 export interface DailyPuzzle {
   genre: string;
@@ -11,7 +12,6 @@ export interface DailyPuzzle {
   n: number;
   difficulty: Difficulty;
   puzzle: PuzzleResult["puzzle"];
-  solution: PuzzleResult["solution"];
 }
 
 /** A date's puzzles, every genre and tier. */

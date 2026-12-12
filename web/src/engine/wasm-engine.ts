@@ -1,5 +1,6 @@
-// The browser's Skyscrapers engine: generation and hints run in-process in
-// the generator WebAssembly that scripts/build-engine-wasm.sh builds.
+// The browser's Skyscrapers engine: generation, solving and hints run
+// in-process in the generator WebAssembly that scripts/build-engine-wasm.sh
+// builds.
 //
 // skyscrapers-player ships the engine interface but no implementation, so
 // each host owns one. This file follows skyscrapers-web's WasmEngine
@@ -7,7 +8,11 @@
 // in step when the engine interface changes. Unlike that one, it retries a
 // failed WebAssembly load.
 
-import init, { generate_puzzle, next_hint } from "skyscrapers-generator";
+import init, {
+  generate_puzzle,
+  next_hint,
+  solve_puzzle,
+} from "skyscrapers-generator";
 import {
   computeRowColValues,
   convertPuzzleResult,
@@ -95,6 +100,18 @@ function userCandidatesToWasm(board: BoardCell[][]): number[][][] {
         .sort((a, b) => a - b),
     ),
   );
+}
+
+/**
+ * The solution of a puzzle that came without one, such as a daily puzzle from
+ * the API, in the shape the generator returns it. Resolves to null when the
+ * puzzle has no solution or more than one.
+ */
+export async function solvePuzzle(
+  puzzle: PuzzleResult["puzzle"],
+): Promise<PuzzleResult["solution"] | null> {
+  await ensureInit();
+  return (solve_puzzle(puzzle) as PuzzleResult["solution"] | null) ?? null;
 }
 
 /** In-process Skyscrapers engine backed by the bundled WebAssembly module. */

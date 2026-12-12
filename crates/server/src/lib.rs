@@ -52,7 +52,9 @@ async fn fetch(req: Request, env: Env, _ctx: Context) -> Result<Response> {
     })
 }
 
-/// A row of `daily_puzzles`, without the columns the API doesn't serve.
+/// A row of `daily_puzzles`, without the columns the API doesn't serve. The
+/// solution is one of them: the browser solves the puzzle itself, and the
+/// stored solution stays on the server to check plays against.
 #[derive(Deserialize)]
 struct DailyPuzzleRow {
     genre: String,
@@ -60,7 +62,6 @@ struct DailyPuzzleRow {
     n: u32,
     difficulty: String,
     puzzle: String,
-    solution: String,
 }
 
 /// `GET /api/daily` and `GET /api/daily/{date}` (docs/design.md, section
@@ -77,7 +78,7 @@ async fn daily(env: &Env, date: Option<Date>) -> Result<Response> {
     let rows: Vec<DailyPuzzleRow> = env
         .d1("DB")?
         .prepare(
-            "SELECT genre, tier, n, difficulty, puzzle, solution FROM daily_puzzles \
+            "SELECT genre, tier, n, difficulty, puzzle FROM daily_puzzles \
              WHERE date = ?1 ORDER BY genre, tier",
         )
         .bind(&[date.to_string().into()])?
@@ -93,7 +94,6 @@ async fn daily(env: &Env, date: Option<Date>) -> Result<Response> {
                 "n": row.n,
                 "difficulty": row.difficulty,
                 "puzzle": serde_json::from_str::<Value>(&row.puzzle)?,
-                "solution": serde_json::from_str::<Value>(&row.solution)?,
             }))
         })
         .collect::<Result<Vec<_>>>()?;
