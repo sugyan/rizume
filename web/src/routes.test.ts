@@ -24,6 +24,8 @@ describe("routeFor", () => {
     ],
     ["/skyscrapers/free", { page: "skyscrapers-free-play" }],
     ["/skyscrapers/free/", { page: "skyscrapers-free-play" }],
+    ["/login", { page: "login" }],
+    ["/login/", { page: "login" }],
   ])("shows %s as %j", (pathname, route) => {
     expect(routeFor(pathname)).toEqual(route);
   });
@@ -40,6 +42,9 @@ describe("routeFor", () => {
     "/Skyscrapers",
     "/api",
     "/index.html",
+    "/login/extra",
+    "/Login",
+    "/oauth/login",
   ])("has no page at %s", (pathname) => {
     expect(routeFor(pathname)).toEqual({ page: "not-found" });
   });
@@ -52,6 +57,7 @@ describe("redirectFor", () => {
     "/skyscrapers/free",
     "/skyscrapers/2026-12-09",
     "/skyscrapers/2026-12-09/advanced",
+    "/login",
   ])("keeps %s", (pathname) => {
     expect(redirectFor(pathname)).toBeNull();
   });
@@ -60,6 +66,7 @@ describe("redirectFor", () => {
     ["/skyscrapers/", "/skyscrapers"],
     ["/skyscrapers/free/", "/skyscrapers/free"],
     ["/skyscrapers/2026-12-09//", "/skyscrapers/2026-12-09"],
+    ["/login/", "/login"],
     ["//", "/"],
   ])("sends %s to %s", (pathname, target) => {
     expect(redirectFor(pathname)).toBe(target);

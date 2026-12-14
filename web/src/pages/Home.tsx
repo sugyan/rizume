@@ -1,7 +1,7 @@
 /** The top page, at /: what the site is, and a link to each genre. */
 export default function Home() {
   return (
-    <main className="mx-auto max-w-md px-5 pt-16 pb-10">
+    <main className="mx-auto max-w-md px-5 pt-4 pb-10">
       <h1 className="text-3xl font-bold">Rizume</h1>
       <p className="mt-2 text-gray-600 dark:text-slate-400">
         Logic puzzles that can be solved by pure logic, 理詰め (rizume) in
