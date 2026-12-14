@@ -26,8 +26,24 @@ run_worker_first = ["/api/*", "/oauth/*"]
 binding = "DB"
 database_name = "daily-puzzles"
 
+# Bluesky login (docs/design.md, sections 4.3 and 9). PUBLIC_URL is the
+# site's origin: the OAuth client id and redirect URI are built from it. For
+# `wrangler dev`, .dev.vars overrides both, with
+# PUBLIC_URL=http://127.0.0.1:8787 and OAUTH_CLIENT_MODE=loopback. The
+# secrets OAUTH_PRIVATE_JWK and SESSION_SECRET are set with
+# `wrangler secret put`, never here.
+[vars]
+PUBLIC_URL = "https://rizume.sugyan.workers.dev"
+OAUTH_CLIENT_MODE = "confidential"
+
+# Workers Logs, which record each request's CPU time: login has to stay under
+# the free plan's 10 ms (docs/design.md, section 12, Phase 1). The Worker
+# never logs puzzles, tokens or keys.
+[observability]
+enabled = true
+
 [build]
-command = "cargo install -q \"worker-build@^0.9\" && worker-build --release crates/server"
+command = "cargo install -q \"worker-build@^0.9\" && worker-build --profile worker crates/server"
 # The default, ./src, doesn't exist at the root. Watch the sources only: the
 # build writes into crates/server/build/, which must not trigger a rebuild.
 watch_dir = ["crates/core/src", "crates/server/src"]

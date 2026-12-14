@@ -1,0 +1,117 @@
+//! Users and the identities they log in with (docs/design.md, sections 4.4
+//! and 7): the `users` and `identities` tables.
+
+use serde::{Deserialize, Serialize};
+use worker::wasm_bindgen::JsValue;
+use worker::{D1Database, Result};
+
+/// The provider of AT Protocol identities: Bluesky and every other service
+/// on the AT Protocol. The subject is the account's DID.
+pub const ATPROTO: &str = "atproto";
+
+/// One identity a user logs in with, as `/api/me` lists it.
+#[derive(Debug, Deserialize, Serialize)]
+pub struct Identity {
+    /// The provider's id, such as `atproto`.
+    pub provider: String,
+    /// The account's permanent id at the provider: for `atproto`, its DID.
+    pub subject: String,
+    /// The account's name at the provider, as it was at the last login. For
+    /// `atproto`, the handle, if it was verified.
+    pub handle: Option<String>,
+}
+
+/// The identities of `user`, oldest first. Reads the
+/// `identities_user` index: as many rows as the user has identities.
+pub async fn identities(db: &D1Database, user: &str) -> Result<Vec<Identity>> {
+    db.prepare(
+        "SELECT provider, subject, handle FROM identities \
+         WHERE user_id = ?1 ORDER BY created_at",
+    )
+    .bind(&[user.into()])?
+    .all()
+    .await?
+    .results()
+}
+
+/// The user that an identity belongs to, if any. Reads one row from the
+/// primary key.
+pub async fn owner(db: &D1Database, provider: &str, subject: &str) -> Result<Option<String>> {
+    db.prepare("SELECT user_id FROM identities WHERE provider = ?1 AND subject = ?2")
+        .bind(&[provider.into(), subject.into()])?
+        .first(Some("user_id"))
+        .await
+}
+
+/// Gives `user` the identity, creating the user's row if it doesn't exist
+/// yet (the row is created lazily, section 4.1). Returns the user the
+/// identity belongs to afterwards: `user`, unless another login gave the
+/// identity to someone else in the meantime. Either way, the identity's
+/// handle is refreshed.
+pub async fn attach(
+    db: &D1Database,
+    user: &str,
+    identity: &Identity,
+    now_ms: i64,
+) -> Result<String> {
+    let now = (now_ms as f64).into();
+    let results = db
+        .batch(vec![
+            db.prepare(
+                "INSERT INTO users (id, created_at, updated_at) VALUES (?1, ?2, ?2) \
+                 ON CONFLICT (id) DO NOTHING",
+            )
+            .bind(&[user.into(), now])?,
+            db.prepare(
+                "INSERT INTO identities \
+                 (provider, subject, user_id, handle, created_at, updated_at) \
+                 VALUES (?1, ?2, ?3, ?4, ?5, ?5) \
+                 ON CONFLICT (provider, subject) \
+                 DO UPDATE SET handle = excluded.handle, updated_at = excluded.updated_at \
+                 RETURNING user_id",
+            )
+            .bind(&[
+                identity.provider.as_str().into(),
+                identity.subject.as_str().into(),
+                user.into(),
+                nullable(identity.handle.as_deref()),
+                (now_ms as f64).into(),
+            ])?,
+        ])
+        .await?;
+
+    #[derive(Deserialize)]
+    struct Owner {
+        user_id: String,
+    }
+    results
+        .get(1)
+        .map(|result| result.results::<Owner>())
+        .transpose()?
+        .and_then(|owners| owners.into_iter().next())
+        .map(|owner| owner.user_id)
+        .ok_or_else(|| worker::Error::RustError("the identity was not stored".into()))
+}
+
+/// Refreshes the handle of an identity that already belongs to a user.
+pub async fn refresh(db: &D1Database, identity: &Identity, now_ms: i64) -> Result<()> {
+    db.prepare(
+        "UPDATE identities SET handle = ?1, updated_at = ?2 \
+         WHERE provider = ?3 AND subject = ?4",
+    )
+    .bind(&[
+        nullable(identity.handle.as_deref()),
+        (now_ms as f64).into(),
+        identity.provider.as_str().into(),
+        identity.subject.as_str().into(),
+    ])?
+    .run()
+    .await?;
+    Ok(())
+}
+
+/// `value` as an SQL value: `None` is NULL. (wasm-bindgen turns `None` into
+/// `undefined`, which D1 refuses to bind.)
+fn nullable(value: Option<&str>) -> JsValue {
+    value.map_or(JsValue::NULL, JsValue::from)
+}

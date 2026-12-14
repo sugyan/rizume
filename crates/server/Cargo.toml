@@ -11,7 +11,16 @@ publish.workspace = true
 crate-type = ["cdylib"]
 
 [dependencies]
+atrium-api.workspace = true
+atrium-common.workspace = true
+atrium-identity.workspace = true
+atrium-oauth.workspace = true
+atrium-xrpc.workspace = true
 daily-core.workspace = true
+getrandom.workspace = true
+js-sys.workspace = true
+send_wrapper.workspace = true
 serde.workspace = true
+serde_html_form.workspace = true
 serde_json.workspace = true
 worker = { workspace = true, features = ["d1"] }
