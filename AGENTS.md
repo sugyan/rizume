@@ -62,8 +62,8 @@ section in the same PR.
 ├── docs/design.md       Design document
 ├── Cargo.toml           Workspace; default-members leaves out crates/server
 ├── crates/
-│   ├── core/            daily-core: pure logic (sessions, dates, validation,
-│   │                    streaks). Builds for native and wasm32
+│   ├── core/            daily-core: pure logic (sessions, login rules, dates,
+│   │                    validation, streaks). Builds for native and wasm32
 │   ├── server/          daily-server: the Worker (routing, D1, OAuth). wasm32 only
 │   └── gen/             daily-gen: native CLI that generates daily puzzles
 │                        and emits SQL for D1. tiers.toml lists the tiers
@@ -78,8 +78,10 @@ section in the same PR.
 ```
 
 `wrangler.toml` sits at the repository root. Its build command is
-`worker-build --release crates/server`, which writes the bundle to
-`crates/server/build/`.
+`worker-build --profile worker crates/server`, which writes the bundle to
+`crates/server/build/`. The `worker` profile in `Cargo.toml` is the release
+profile with link-time optimization, which makes the Worker about 12%
+smaller.
 
 ## Commands
 
@@ -131,17 +133,29 @@ Running daily-gen and the insert again later fills the days that have come
 into range and leaves stored puzzles alone.
 
 Secrets for `wrangler dev` go in `.dev.vars`, which is gitignored. The design
-doc's Configuration section lists them. For local login, set
-`OAUTH_CLIENT_MODE=loopback`; Bluesky does not accept a confidential client on
-localhost.
+doc's Configuration section lists them. For local login, Bluesky accepts only
+a public loopback client, which needs no key:
+
+```bash
+# .dev.vars
+PUBLIC_URL=http://127.0.0.1:8787
+OAUTH_CLIENT_MODE=loopback
+SESSION_SECRET=any-random-string-for-local-use
+```
+
+Log in on `http://127.0.0.1:8787`, from the build in `web/dist`, not on the
+Vite dev server. The callback comes back to `PUBLIC_URL`, and only a browser
+with the cookie of the origin that started the login can finish it.
 
 Deploying: `.github/workflows/deploy.yml` deploys `main` after CI passes on it.
 It builds the frontend, creates the D1 database if it is missing, applies the
 migrations with `wrangler d1 migrations apply DB --remote`, then runs
 `wrangler deploy`. It needs the GitHub secrets `CLOUDFLARE_API_TOKEN` and
-`CLOUDFLARE_ACCOUNT_ID`. CI's `worker` job runs `wrangler deploy --dry-run` on
-every pull request, and inserts daily-gen's SQL into a local D1 with the
-migrations applied.
+`CLOUDFLARE_ACCOUNT_ID`. Login also needs the Wrangler secrets
+`OAUTH_PRIVATE_JWK` and `SESSION_SECRET`, which are set once by hand; the
+design doc's Configuration section shows how. CI's `worker` job runs
+`wrangler deploy --dry-run` on every pull request, and inserts daily-gen's SQL
+into a local D1 with the migrations applied.
 
 Daily puzzles: `.github/workflows/daily-gen.yml` runs daily-gen every day,
 after every deploy and by hand, and inserts the puzzles that are missing for
@@ -183,9 +197,9 @@ shows only counts.
   or changing the domain therefore means updating `PUBLIC_URL`, changes the
   client id and drops every player's session. A renamed Worker is a new
   Worker, so its secrets have to be set again.
-- **Bundle size:** with atrium, the Worker is about 1.7 MB uncompressed. Run
-  `npx wrangler deploy --dry-run --outdir /tmp/ds-dry` when you add Rust
-  dependencies, and mention notable growth in the PR.
+- **Bundle size:** with atrium, the Worker is about 2.6 MB uncompressed
+  (880 KiB gzipped). Run `npx wrangler deploy --dry-run --outdir /tmp/ds-dry`
+  when you add Rust dependencies, and mention notable growth in the PR.
 
 ## Upstream projects
 
