@@ -309,14 +309,14 @@ signatures plus key generation, about 3–5 ms of CPU: inside the 10 ms limit,
 but only by about a factor of two. Phase 1 measures it on the real platform,
 in the Workers Logs that `wrangler.toml` turns on.
 
-Phase 1 build (2026-12-14): with atrium-oauth 0.2 from crates.io, the Worker
+Phase 1 build (2026-12-14): with atrium-oauth 0.3 from crates.io, the Worker
 is 2,588 KiB uncompressed, 884 KiB gzipped. Without login it was 342 KiB.
 The build uses link-time optimization (`[profile.worker]` in `Cargo.toml`),
 which saves about 12%. The whole flow passes against a local imitation of a
 PDS and its authorization server, which also checks the DPoP proofs, the
-client assertions and PKCE. One gap remains upstream: when the token request
-fails, atrium 0.2 panics, so the callback ends in an error instead of
-`/login?error=failed`. atrium-rs/atrium#356 fixes it (section 10).
+client assertions and PKCE. That includes a token request that fails, which
+comes back to `/login?error=failed`: atrium-oauth 0.2 panicked there, and
+0.3 returns the error (atrium-rs/atrium#356).
 
 ### 4.4 Linking a login to a user (Proposed)
 
@@ -727,7 +727,6 @@ database can't move after it is created.
 | sugyan/skyscrapers | Keep every `player-dist` build reachable, for example by committing on top of the previous build or tagging each one. Each build is now a new root commit that replaces the branch, so the commit `web/package.json` pins stops being on any branch at the next build, and GitHub may eventually delete it | Before the pin breaks |
 | sugyan/skyscrapers | Optional: ship skyscrapers-web's `WasmEngine` with the generator WebAssembly or the player, so `web/src/engine/wasm-engine.ts` needn't copy it                       | Any time  |
 | sugyan/skyscrapers | Optional: export the player's source stylesheet (`src/styles/app.css`) from its `package.json`, for hosts that run their own Tailwind build. The package exports only the pre-built `styles.css`, which can't share a page with a second Tailwind build, so `web/src/index.css` imports the source file by its path inside `node_modules` | Any time  |
-| atrium-rs/atrium   | Return an error instead of panicking when the token request fails in `OAuthClient::callback`, or when a server has no PAR endpoint in `authorize`: atrium-rs/atrium#356. Until a release has it, a failed token exchange ends the callback in an error, not `/login?error=failed` | Phase 1 |
 | atrium-rs/atrium   | Keep the app state in the error from `OAuthClient::callback`, as `@atproto/oauth-client` does, so a failed login can go back to the page it started on | Any time |
 | atrium-rs/atrium   | Let the client metadata set `client_name` (and `logo_uri`, `tos_uri`, `policy_uri`), which authorization servers show to the player. The Worker adds `client_name` to the JSON itself | Any time |
 | atrium-rs/atrium   | On wasm32, drop the `Send + Sync` bounds on `OAuthClient`'s type parameters, so `SendWrapper` is unnecessary                                                          | Any time  |

@@ -50,19 +50,19 @@ dependencies = [
 
 [[package]]
 name = "atrium-api"
-version = "0.26.0"
+version = "0.27.0"
 source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "b0b9945dc5f78b415822cd89a5b5823da949df1c6b698fcd3f9aa3a6f6631d92"
+checksum = "18aa39111af7d91ef18f3c37ca2377b392ac9319c7471c25f9f0b51afa1518a3"
 dependencies = [
  "atrium-common",
  "atrium-xrpc",
+ "base64",
  "chrono",
  "http",
  "ipld-core",
  "langtag",
  "regex",
  "serde",
- "serde_bytes",
  "serde_json",
  "thiserror",
  "tokio",
@@ -86,9 +86,9 @@ dependencies = [
 
 [[package]]
 name = "atrium-identity"
-version = "0.2.0"
+version = "0.3.0"
 source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "ae3bda4520cce401f1de0fb4ac5ff18b5574d324d9d5e0fa28dc684278be9e96"
+checksum = "3c7f55d7cf62a0ea06319096c92c69bd5451905658ebfb44f72b0a4074439fef"
 dependencies = [
  "atrium-api",
  "atrium-common",
@@ -103,9 +103,9 @@ dependencies = [
 
 [[package]]
 name = "atrium-oauth"
-version = "0.2.0"
+version = "0.3.0"
 source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "ac7ed967de199d5e35e86917d2034e7981d3e406248a0b4f01100edabb26ade4"
+checksum = "80b81158a4126bc1b2e1da08acc2bc9bd917c1d251165344c3df046fee5b5d61"
 dependencies = [
  "atrium-api",
  "atrium-common",

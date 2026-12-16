@@ -26,8 +26,8 @@ use atrium_identity::handle::{
 use atrium_oauth::store::session::MemorySessionStore;
 use atrium_oauth::{
     AtprotoClientMetadata, AtprotoLocalhostClientMetadata, AuthMethod, AuthorizeOptions,
-    CallbackParams, GrantType, KnownScope, OAuthClient, OAuthClientConfig, OAuthResolverConfig,
-    Scope,
+    CallbackOptions, CallbackParams, GrantType, KnownScope, OAuthClient, OAuthClientConfig,
+    OAuthResolverConfig, Scope,
 };
 use daily_core::login::{self, Login};
 use serde::{Deserialize, Serialize};
@@ -319,7 +319,9 @@ pub async fn callback(
     };
 
     let client = client(env, &config, now_ms)?;
-    let (session, state) = match client.callback(params).await {
+    // Login uses the client's only redirect URI, which the default options
+    // send in the token request too.
+    let (session, state) = match client.callback(params, CallbackOptions::default()).await {
         Ok(result) => result,
         Err(e) => {
             console_warn!("callback: {e}");

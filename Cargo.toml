@@ -18,10 +18,10 @@ publish = false
 daily-core = { path = "crates/core" }
 # Bluesky login (docs/design.md, section 4.2). The atrium crates are released
 # together; keep them at versions from the same release.
-atrium-api = { version = "0.26", default-features = false }
+atrium-api = { version = "0.27", default-features = false }
 atrium-common = "0.1.4"
-atrium-identity = { version = "0.2", features = ["doh-handle-resolver"] }
-atrium-oauth = { version = "0.2", default-features = false }
+atrium-identity = { version = "0.3", features = ["doh-handle-resolver"] }
+atrium-oauth = { version = "0.3", default-features = false }
 atrium-xrpc = "0.12.4"
 base64 = "0.22"
 # atrium makes keys and nonces with rand 0.8, whose getrandom 0.2 needs its
