@@ -4,6 +4,7 @@ import { tierName } from "./daily";
 import type { Route } from "./routes";
 import Home from "./pages/Home";
 import Login from "./pages/Login";
+import MyRecords from "./pages/MyRecords";
 import NotFound from "./pages/NotFound";
 import SkyscrapersDaily from "./pages/SkyscrapersDaily";
 import SkyscrapersDay from "./pages/SkyscrapersDay";
@@ -24,6 +25,8 @@ function title(route: Route): string {
       return "Skyscrapers free play – Rizume";
     case "login":
       return "Log in – Rizume";
+    case "me":
+      return "Your records – Rizume";
     case "not-found":
       return "Page not found – Rizume";
   }
@@ -58,6 +61,8 @@ function Page({ route }: { route: Route }) {
       return <SkyscrapersFreePlay />;
     case "login":
       return <Login />;
+    case "me":
+      return <MyRecords />;
     case "not-found":
       return <NotFound />;
   }

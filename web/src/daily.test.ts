@@ -5,6 +5,7 @@ import {
   formatDate,
   skyscrapersPuzzles,
   tierName,
+  tierOrder,
   type Daily,
   type DailyPuzzle,
 } from "./daily";
@@ -103,6 +104,14 @@ describe("skyscrapersPuzzles", () => {
       "aa-tiny",
       "zz-huge",
     ]);
+  });
+});
+
+describe("tierOrder", () => {
+  it("puts the known tiers first, easiest first", () => {
+    expect(tierOrder("beginner")).toBeLessThan(tierOrder("intermediate"));
+    expect(tierOrder("intermediate")).toBeLessThan(tierOrder("advanced"));
+    expect(tierOrder("advanced")).toBeLessThan(tierOrder("new-tier"));
   });
 });
 

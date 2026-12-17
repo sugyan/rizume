@@ -13,6 +13,8 @@ export type Route =
   | { page: "skyscrapers-free-play" }
   /** Logging in with Bluesky. The Worker's paths are under /oauth. */
   | { page: "login" }
+  /** The visitor's records: their streak and latest plays. */
+  | { page: "me" }
   | { page: "not-found" };
 
 /**
@@ -39,6 +41,7 @@ function isTier(text: string): boolean {
 function match(path: string): Route | null {
   if (path === "/") return { page: "home" };
   if (path === "/login") return { page: "login" };
+  if (path === "/me") return { page: "me" };
   const [genre, ...rest] = path.slice(1).split("/");
   if (genre !== "skyscrapers") return null;
   if (rest.length === 0) return { page: "skyscrapers-day", date: null };
