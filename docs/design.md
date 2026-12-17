@@ -8,7 +8,8 @@ first genre, on 2026-12-06, when the owner named the site Rizume, on
 boundary (5.3), on 2026-12-11, when the owner chose to keep solutions out of
 the API (5.4), on 2026-12-14, when the owner chose what accounts are for
 and which logins to offer (4.2), and on 2026-12-17, when the owner accepted
-login's CPU time over the free plan's limit for now (4.3).
+login's CPU time over the free plan's limit for now (4.3), chose when the
+timer pauses (6.1) and chose to start streaks afresh on the server (6.4).
 
 Labels used below:
 
@@ -362,9 +363,11 @@ decide what happens (`daily_core::login::login`):
 
 When the browser becomes another user, and the user it leaves never logged
 in, the plays of the user it leaves move over, except where the other user
-already has a play for the same date, genre and tier; those are dropped. The
-move arrives with plays, in Phase 3. A user who had logged in keeps their
-plays.
+already has a play for the same date, genre and tier; those are dropped with
+their logs, and so is the row of the user it leaves. A user who had logged in
+keeps their plays. The same move happens when two browsers log in with a new
+identity at once and the other one stores it first. Built in Phase 3
+(`plays::merge` in the Worker).
 
 `identities.handle` is refreshed from the DID document at every login.
 
@@ -506,26 +509,31 @@ and daily-gen. `Date::at(now)` gives the date at a moment. `Date::at` and
 
 - The timer starts when the player reveals the puzzle with a Start button and
   stops when the puzzle is complete.
-- **Open, Phase 3:** when the timer pauses. The owner leans toward pausing
-  while the page is hidden or has lost focus, as tryhardpuzzles.com does,
-  rather than timing from the start alone (2026-12-11). The log records
-  `hide` and `show` events, so the rule can change later.
+- **Decided (owner, 2026-12-17):** the timer pauses while the page is hidden
+  or has lost focus, as tryhardpuzzles.com does, and the board is hidden
+  while the timer is paused. The log records when the timer pauses and
+  resumes, so the rule can change later.
 - The frontend records every action that reaches the player's reducer, with its
   time, plus events outside the reducer: hint requested, `hide`, `show`. This
   needs new hooks in `skyscrapers-player` (section 10).
 - `POST /api/plays` body:
   `{ date, genre, tier, timeMs, hintsUsed, checksUsed, finalBoard, log }`.
-- Server checks. They are cheap and intentionally minimal:
+  The Worker reads a body of at most 80 KiB, by its `Content-Length`.
+- Server checks (`daily_core::play`). They are cheap and intentionally
+  minimal:
   - The puzzle (date, genre, tier) exists and its date is not in the future.
   - `finalBoard` equals the stored solution. The frontend sends it in the
     stored solution's JSON shape (for Skyscrapers, `{ n, cells }`), and the
     Worker compares the two as parsed JSON values, so it needs no code per
     genre. This works only if each genre's solution has a single JSON form.
-  - `timeMs` is at least a floor per genre and board size.
-  - `log` is at most 64 KB.
+  - `timeMs` is at least a floor for the board: 200 ms a cell, so 3.2 s for
+    4×4 and 7.2 s for 6×6. Filling a cell takes two taps, so no player is
+    that fast.
+  - `log` is at most 64 KiB of JSON.
   - One play per user, date, genre and tier; the first completion wins.
   - `official = 1` only when the play is submitted on the puzzle's date. Later
     plays (archive) are kept but not ranked.
+- A visitor's first play creates their `users` row, logged in or not.
 
 ### 6.2 Replay log format (Proposed)
 
@@ -576,6 +584,10 @@ Until today ends, the streak still runs through yesterday, so it doesn't drop
 to zero each morning before the day's first solve. Today joins it once one of
 today's puzzles is solved.
 
+The floor is 400 days before today (`STREAK_DAYS`), so the query reads at most
+three rows a day for 400 days, and the longest streak the site shows is 401
+days. `daily_core::play::streak` counts it.
+
 Until Phase 3 records plays, the browser keeps the streak by itself
 (`web/src/streak.ts`). When `<Player>` reports that the board matches the
 solution (`onComplete`, added in sugyan/skyscrapers#80), the daily page stores
@@ -586,12 +598,17 @@ solved tiers. The browser takes the date and `endsAt` from the API, so it
 never computes the site's day itself. Clearing site data, or a second device,
 starts the streak over.
 
+When Phase 3 ships, streaks start afresh from the plays on the server
+(Decided, owner, 2026-12-17). The solves kept in the browser are not
+uploaded: the site isn't public yet, so they belong to few players, and they
+have no times to rank.
+
 ## 7. Data model (D1)
 
 Each phase's migration adds the tables that phase needs:
-`0002_daily_puzzles.sql` creates `daily_puzzles`, and `0003_users.sql`
-creates `users`, `identities` and `oauth_states`, as below. `plays` and
-`play_logs` are Proposed:
+`0002_daily_puzzles.sql` creates `daily_puzzles`, `0003_users.sql` creates
+`users`, `identities` and `oauth_states`, and `0004_plays.sql` creates
+`plays` and `play_logs`, as below:
 
 ```sql
 -- One row per player who logged in (from Phase 3, also per player who
@@ -642,10 +659,10 @@ CREATE TABLE plays (
   date        TEXT NOT NULL,
   genre       TEXT NOT NULL,
   tier        TEXT NOT NULL,
-  time_ms     INTEGER NOT NULL,
+  time_ms     INTEGER NOT NULL,           -- timed play, without pauses
   hints_used  INTEGER NOT NULL DEFAULT 0,
   checks_used INTEGER NOT NULL DEFAULT 0,
-  official    INTEGER NOT NULL,           -- 1 = submitted on the puzzle's date (ranked)
+  official    INTEGER NOT NULL,           -- 1 = submitted on the puzzle's date (ranked, makes streaks)
   created_at  INTEGER NOT NULL,
   UNIQUE (user_id, date, genre, tier),    -- also serves history and streak queries
   FOREIGN KEY (date, genre, tier) REFERENCES daily_puzzles (date, genre, tier)
@@ -696,9 +713,9 @@ other columns is settled when that genre is chosen (section 13).
 | `GET /api/me`                                | yes     | `{ uid, identities: [{ provider, subject, handle }] }`                          | 1     |
 | `GET /api/daily`                             | –       | Today's date and all of its puzzles, each with genre and tier (5.4)             | 2     |
 | `GET /api/daily/{date}`                      | –       | The same for a past date; 404 for future dates                                  | 2     |
-| `POST /api/plays`                            | yes     | Submit a completed play (6.1)                                                   | 3     |
-| `GET /api/me/plays`                          | yes     | My history and streak                                                           | 3     |
-| `GET /api/me/daily/{date}`                   | yes     | My result for each genre and tier on that date                                  | 3     |
+| `POST /api/plays`                            | yes     | Submit a completed play (6.1): `{ play, streak }`                               | 3     |
+| `GET /api/me/plays`                          | yes     | My latest 100 plays, newest first, and my streak: `{ plays, streak }`           | 3     |
+| `GET /api/me/daily/{date}`                   | yes     | My plays of that date's puzzles, and my streak: `{ date, plays, streak }`       | 3     |
 | `GET /api/leaderboard/{genre}/{date}/{tier}` | –       | Top N and the time distribution                                                 | 4     |
 | `GET /api/me/rank/{genre}/{date}/{tier}`     | yes     | My rank and percentile                                                          | 4     |
 | `GET /api/plays/{id}/replay`                 | depends | Replay log, with the play's genre, date and tier; visibility rule is Open (6.3) | 4     |
@@ -707,6 +724,16 @@ other columns is settled when that genre is chosen (section 13).
 login gets an empty list, and one whose cookie was just minted gets it
 without a D1 read. The page shows the Bluesky handle, or the DID when the
 handle didn't verify.
+
+A play in these responses is
+`{ id, date, genre, tier, timeMs, hintsUsed, checksUsed, official, createdAt }`,
+and `streak` is a number of days (6.4). `POST /api/plays` answers 201 with
+the new play, or 200 with the visitor's earlier play of the same puzzle,
+which stands. It refuses a play with 400 (`bad_request`), 404 (`not_found`,
+`not_published`), 411 (`length_required`), 413 (`too_large`) or 422
+(`wrong_solution`, `too_fast`). Like `/api/me`, the two `GET` endpoints
+answer a visitor whose cookie was just minted without reading D1. No cache
+may store any of these responses.
 
 Paths that name one puzzle put the genre first, as page URLs do (section 3).
 The replay response carries the play's genre, date and tier, which the replay
@@ -826,15 +853,13 @@ Work that runs alongside the phases: the upstream changes in section 10.
 | Question                                                                       | Decide in                           |
 | ------------------------------------------------------------------------------ | ----------------------------------- |
 | Keep or discard Bluesky tokens (4.5). Proposed and built: discard              | Phase 1                             |
-| Moving an anonymous player's plays when they log in on a second device (4.4)   | Phase 3                             |
+| Moving an anonymous player's plays when they log in on a second device (4.4). Proposed and built: they move, except for puzzles the account played | Phase 3 |
 | When to offer keeping records in the player's PDS, and its lexicon (4.2)       | After Phase 3                       |
 | How a second login provider is linked to a user (4.4)                          | When a second provider is added     |
 | Whether the advanced tier may include Master (5.1)                             | Phase 2                             |
 | Tier filters for extreme puzzles (5.1)                                         | Phase 2                             |
 | Whether v1 ships a second genre (Proposed: no, section 2)                      | Phase 2                             |
-| When the timer pauses: on a hidden tab, on lost focus (6.1)                    | Phase 3                             |
 | Anti-cheat beyond keeping the solution out of the API, such as confirming on the server that a puzzle was solved step by step by replaying its move log (5.4, 6.1) | Separate work, before Phase 4 |
-| Whether solves kept in the browser are uploaded, so the streak carries over (6.4) | Phase 3                          |
 | How to stay under 500 MB per database as replay logs grow (6.2, section 11)    | Phase 3                             |
 | How hint and check use shows on the leaderboard (6.3)                          | Phase 4                             |
 | Whether Skyscrapers' beginner tier shows times (6.3)                           | Phase 4                             |

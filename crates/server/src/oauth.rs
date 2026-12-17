@@ -12,6 +12,7 @@
 //! the callback (section 4.5).
 
 use crate::http::WorkerHttpClient;
+use crate::plays;
 use crate::session::{self, Visitor};
 use crate::state_store::D1StateStore;
 use crate::users::{self, ATPROTO, Identity};
@@ -401,17 +402,20 @@ async fn sign_in(
         || !users::identities(db, visitor.uid()).await?.is_empty();
     match login::login(visitor.uid(), logged_in, owner.as_deref()) {
         Login::Same => users::refresh(db, identity, now_ms).await,
-        Login::Switch { to, merge: _ } => {
-            // From Phase 3, `merge` also moves an anonymous user's plays to
-            // `to`. Until then there are none.
+        Login::Switch { to, merge } => {
             users::refresh(db, identity, now_ms).await?;
+            if merge {
+                plays::merge(db, visitor.uid(), &to).await?;
+            }
             visitor.become_user(to, now_ms);
             Ok(())
         }
         Login::Attach => {
             let owner = users::attach(db, visitor.uid(), identity, now_ms).await?;
             if owner != visitor.uid() {
-                // Another login stored the identity first. Theirs stands.
+                // Another login stored the identity first. Theirs stands, and
+                // this browser's plays move over, as when switching.
+                plays::merge(db, visitor.uid(), &owner).await?;
                 visitor.become_user(owner, now_ms);
             }
             Ok(())
