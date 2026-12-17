@@ -9,6 +9,9 @@ mod session;
 mod state_store;
 mod users;
 
+use std::future::Future;
+use std::pin::Pin;
+
 use daily_core::Date;
 use serde::Deserialize;
 use serde_json::{Value, json};
@@ -91,7 +94,7 @@ async fn fetch(req: Request, env: Env, _ctx: Context) -> Result<Response> {
         let now_ms = worker::Date::now().as_millis() as i64;
         match route {
             Route::Health => Response::from_json(&json!({ "status": "ok" })),
-            Route::Daily(date) => daily(&env, date).await,
+            Route::Daily(date) => boxed(daily(&env, date)).await,
             Route::ClientMetadata => oauth::client_metadata(&env, now_ms),
             Route::Jwks => oauth::jwks(&env, now_ms),
             _ => unreachable!("routes with a visitor are handled above"),
@@ -111,14 +114,24 @@ async fn with_visitor(req: &Request, env: &Env, route: Route) -> Result<Response
     let keys = Keys::from_env(env)?;
     let mut visitor = Visitor::of(req, &keys, now_ms)?;
     let mut response = match route {
-        Route::Me => me(env, &visitor).await?,
-        Route::Login => oauth::login(req, env, &visitor, now_ms).await?,
-        Route::Callback => oauth::callback(req, env, &mut visitor, now_ms).await?,
+        Route::Me => boxed(me(env, &visitor)).await?,
+        Route::Login => boxed(oauth::login(req, env, &visitor, now_ms)).await?,
+        Route::Callback => boxed(oauth::callback(req, env, &mut visitor, now_ms)).await?,
         Route::Logout => oauth::logout(&mut visitor, now_ms)?,
         _ => unreachable!("only routes with a visitor come here"),
     };
     visitor.set_cookie(&mut response, &keys)?;
     Ok(response)
+}
+
+/// Puts an endpoint's future behind a pointer, so that its code becomes
+/// functions of its own instead of being inlined into `fetch`. V8 compiles each
+/// WebAssembly function the first time it runs, so the first request on a new
+/// isolate then compiles only the endpoint it calls (docs/design.md, 4.3).
+fn boxed<'a>(
+    future: impl Future<Output = Result<Response>> + 'a,
+) -> Pin<Box<dyn Future<Output = Result<Response>> + 'a>> {
+    Box::pin(future)
 }
 
 /// Whether a request's `Origin` is the origin it was sent to. Browsers send
