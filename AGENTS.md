@@ -166,8 +166,11 @@ shows only counts.
 
 - **CPU:** Workers Free allows 10 ms of CPU time per request. Time spent waiting
   on fetch or D1 does not count. Never generate or solve puzzles in the Worker.
-  Per-request work should be parsing, a few SQL queries and, for OAuth, a
-  handful of ES256 signatures (about 1 ms each in wasm).
+  Per-request work should be parsing, a few SQL queries and, for OAuth,
+  P-256 operations in wasm, about 10 ms for a login request
+  (docs/design.md, 4.3). The first request on a new isolate also pays for
+  compiling the WebAssembly it runs, so keep each endpoint's future behind
+  `boxed` in `crates/server/src/lib.rs`.
 - **`Send` bounds:** atrium-oauth requires `Send + Sync` for its HTTP client
   and stores, even on wasm32. workers-rs handles are `!Send`, so wrap them in
   `send_wrapper::SendWrapper`. This is sound because a Worker isolate is

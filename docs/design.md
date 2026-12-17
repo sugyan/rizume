@@ -318,6 +318,34 @@ client assertions and PKCE. That includes a token request that fails, which
 comes back to `/login?error=failed`: atrium-oauth 0.2 panicked there, and
 0.3 returns the error (atrium-rs/atrium#356).
 
+Phase 1 on the live site (2026-12-17): the owner logged in. Workers Logs
+showed 53 ms of CPU time for a login request, with 2.8 s of wall time, where
+the free plan allows 10 ms. A CPU profile of the same bundle in local workerd
+shows where the time goes:
+
+- P-256 arithmetic in wasm: about 10 ms per request, even on a warm isolate.
+  `/oauth/login` does about six scalar multiplications. It generates the DPoP
+  key, signs a client assertion and sends two DPoP proofs, since the
+  authorization server asks for a nonce first and every request to it goes
+  out twice. atrium-oauth derives the public key again for every proof, so a
+  proof costs two. `/oauth/callback` does about five. The estimate above
+  counted only the signatures.
+- Work done once per isolate: V8 compiles each WebAssembly function the first
+  time it runs, and atrium-api compiles its regular expressions on first use.
+  Locally, the first login on a new isolate took about three times the CPU of
+  the next one, and even a first `/api/me` took more than 10 ms.
+
+The Worker boxes each endpoint's future (`boxed` in `crates/server/src/lib.rs`),
+so a new isolate compiles only the endpoint it serves. Locally, that halved the
+CPU time of a first `/api/me`. It doesn't change login, whose cost is inside
+atrium.
+
+Cloudflare's limits page says an isolate tolerates a Worker that runs over its
+CPU limit infrequently, and terminates one that does so consistently, with
+error 1102. Logins are rare next to other requests. Whether to rely on that,
+trim the work in atrium (section 10) or move to Workers Paid is open
+(section 13).
+
 ### 4.4 Linking a login to a user (Proposed)
 
 When a login finishes, the login (for Bluesky, its DID) and the browser's user
@@ -732,6 +760,9 @@ database can't move after it is created.
 | atrium-rs/atrium   | On wasm32, drop the `Send + Sync` bounds on `OAuthClient`'s type parameters, so `SendWrapper` is unnecessary                                                          | Any time  |
 | atrium-rs/atrium   | Document that `getrandom`'s `js` feature is needed when `default-client` is off                                                                                       | Any time  |
 | atrium-rs/atrium   | Consider a crate with a Workers `HttpClient` and D1 stores, extracted from this repository                                                                            | After Phase 1 |
+| atrium-rs/atrium   | atrium-oauth: take a DPoP proof's `jwk` header from the key's public coordinates, which the stored JWK already has, instead of deriving the public key for every proof. Each derivation is a P-256 scalar multiplication, about 1–2 ms in wasm (4.3) | Any time |
+| atrium-rs/atrium   | atrium-api: validate `Did`, `Handle`, `Nsid`, `Datetime`, `Tid` and `RecordKey` without the `regex` crate. It is about 490 KiB of the Worker's 1,713 KiB of wasm code, and each new isolate compiles the expressions again (4.3) | Any time |
+| atrium-rs/atrium   | Optional: let atrium-oauth sign with WebCrypto on wasm32, which would take almost all of the P-256 work out of a login (4.3)                                           | Any time  |
 
 ## 11. Platform limits and budget
 
@@ -742,7 +773,7 @@ numbers grow with them:
 | Resource        | Free limit                             | Estimate                                                                                                        |
 | --------------- | -------------------------------------- | --------------------------------------------------------------------------------------------------------------- |
 | Worker requests | 100,000 per day                        | About 15,000 (around 15 API calls per player; static assets are free)                                           |
-| Worker CPU      | 10 ms per request                      | Under 1 ms for typical calls; 3–5 ms per login step (to measure in Phase 1)                                     |
+| Worker CPU      | 10 ms per request                      | Typical calls: 1–2 ms locally on a warm isolate, more on a new one. Login: 53 ms on the live site (4.3)         |
 | D1 rows written | 100,000 per day                        | About 20,000 (each play writes about six rows: the play, its index entries and its log)                         |
 | D1 rows read    | 5,000,000 per day                      | Depends on rank queries; see 6.3                                                                                |
 | D1 storage      | 500 MB per database (5 GB per account) | Replay logs of 3–8 KB: roughly 10–25 MB per day, enough to fill the database in about 3–7 weeks; see section 13 |
@@ -793,6 +824,7 @@ Work that runs alongside the phases: the upstream changes in section 10.
 | Question                                                                       | Decide in                           |
 | ------------------------------------------------------------------------------ | ----------------------------------- |
 | Keep or discard Bluesky tokens (4.5). Proposed and built: discard              | Phase 1                             |
+| Login takes more than 10 ms of CPU (4.3): rely on Cloudflare tolerating rare overruns, trim atrium (section 10), or move to Workers Paid | Phase 5, before the site is shared |
 | Moving an anonymous player's plays when they log in on a second device (4.4)   | Phase 3                             |
 | When to offer keeping records in the player's PDS, and its lexicon (4.2)       | After Phase 3                       |
 | How a second login provider is linked to a user (4.4)                          | When a second provider is added     |
