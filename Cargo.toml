@@ -16,6 +16,19 @@ publish = false
 
 [workspace.dependencies]
 daily-core = { path = "crates/core" }
+# Bluesky login (docs/design.md, section 4.2). The atrium crates are released
+# together; keep them at versions from the same release.
+atrium-api = { version = "0.27", default-features = false }
+atrium-common = "0.1.4"
+atrium-identity = { version = "0.3", features = ["doh-handle-resolver"] }
+atrium-oauth = { version = "0.3", default-features = false }
+atrium-xrpc = "0.12.4"
+base64 = "0.22"
+# atrium makes keys and nonces with rand 0.8, whose getrandom 0.2 needs its
+# JavaScript backend on wasm32 (AGENTS.md).
+getrandom = { version = "0.2", features = ["js"] }
+hmac = "0.12"
+js-sys = "0.3"
 # The generator takes a rand 0.9 `Rng`. Cargo.lock keeps rand, rand_chacha and
 # latin-sampler at the versions in the engine's own Cargo.lock, which builds
 # the browser's generator WebAssembly, so a seed gives the same puzzle in
@@ -23,7 +36,10 @@ daily-core = { path = "crates/core" }
 rand = "0.9"
 rand_chacha = "0.9"
 serde = { version = "1", features = ["derive"] }
+serde_html_form = "0.2"
 serde_json = "1"
+send_wrapper = "0.6"
+sha2 = "0.10"
 toml = "1"
 worker = "0.9"
 # The Skyscrapers engine, pinned by commit. scripts/build-engine-wasm.sh builds
@@ -33,3 +49,12 @@ worker = "0.9"
 skyscrapers-generator = { git = "https://github.com/sugyan/skyscrapers", rev = "0c029a2636f1249c50c71728154feb10c7d5cb92" }
 skyscrapers-core = { git = "https://github.com/sugyan/skyscrapers", rev = "0c029a2636f1249c50c71728154feb10c7d5cb92" }
 skyscrapers-solver = { git = "https://github.com/sugyan/skyscrapers", rev = "0c029a2636f1249c50c71728154feb10c7d5cb92" }
+
+# The Worker's build: wrangler.toml runs `worker-build --profile worker`. Link-
+# time optimization makes the WebAssembly about 12% smaller, and no slower,
+# which matters under the 10 ms of CPU a request gets. A profile of its own
+# keeps daily-gen's release build as it was.
+[profile.worker]
+inherits = "release"
+lto = true
+codegen-units = 1

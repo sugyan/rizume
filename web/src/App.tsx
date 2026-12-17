@@ -1,7 +1,9 @@
 import { useEffect } from "react";
+import AccountStatus from "./AccountStatus";
 import { tierName } from "./daily";
 import type { Route } from "./routes";
 import Home from "./pages/Home";
+import Login from "./pages/Login";
 import NotFound from "./pages/NotFound";
 import SkyscrapersDaily from "./pages/SkyscrapersDaily";
 import SkyscrapersDay from "./pages/SkyscrapersDay";
@@ -20,19 +22,25 @@ function title(route: Route): string {
       return `Skyscrapers ${route.date} ${tierName(route.tier)} – Rizume`;
     case "skyscrapers-free-play":
       return "Skyscrapers free play – Rizume";
+    case "login":
+      return "Log in – Rizume";
     case "not-found":
       return "Page not found – Rizume";
   }
 }
 
-/** The site's name, linking to the top page, above every other page. */
-function SiteHeader() {
+/**
+ * The site's name, linking to the top page, above every other page, with the
+ * visitor's account on the right. The login page leaves the account out.
+ */
+function SiteHeader({ account }: { account: boolean }) {
   return (
     <header className="border-b border-gray-200 dark:border-slate-700">
-      <div className="mx-auto max-w-3xl px-5 py-3">
-        <a href="/" className="font-bold hover:underline">
+      <div className="mx-auto flex h-12 max-w-3xl items-center justify-between gap-4 px-5">
+        <a href="/" className="shrink-0 font-bold hover:underline">
           Rizume
         </a>
+        {account && <AccountStatus />}
       </div>
     </header>
   );
@@ -48,6 +56,8 @@ function Page({ route }: { route: Route }) {
       return <SkyscrapersDaily date={route.date} tier={route.tier} />;
     case "skyscrapers-free-play":
       return <SkyscrapersFreePlay />;
+    case "login":
+      return <Login />;
     case "not-found":
       return <NotFound />;
   }
@@ -58,10 +68,21 @@ export default function App({ route }: { route: Route }) {
     document.title = title(route);
   }, [route]);
 
-  if (route.page === "home") return <Home />;
+  // The top page has no header: it is the site's name. It still shows the
+  // account, at the same place as other pages do.
+  if (route.page === "home") {
+    return (
+      <>
+        <div className="mx-auto flex h-12 max-w-3xl items-center justify-end px-5">
+          <AccountStatus />
+        </div>
+        <Home />
+      </>
+    );
+  }
   return (
     <>
-      <SiteHeader />
+      <SiteHeader account={route.page !== "login"} />
       <Page route={route} />
     </>
   );

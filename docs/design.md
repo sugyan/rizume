@@ -5,8 +5,9 @@ scope from Skyscrapers to a daily logic puzzle site with Skyscrapers as its
 first genre, on 2026-12-06, when the owner named the site Rizume, on
 2026-12-09, when the owner chose to build daily puzzles before login
 (section 12), on 2026-12-10, when the owner chose midnight UTC as the day
-boundary (5.3), and on 2026-12-11, when the owner chose to keep solutions out
-of the API (5.4).
+boundary (5.3), on 2026-12-11, when the owner chose to keep solutions out of
+the API (5.4), and on 2026-12-14, when the owner chose what accounts are for
+and which logins to offer (4.2).
 
 Labels used below:
 
@@ -55,6 +56,9 @@ solves puzzles. In the browser, the existing skyscrapers player and solver
 - Moves are recorded so a solve can be replayed later.
 - Anti-cheat is minimal. Some cheating is acceptable; growing the number of
   daily players comes first.
+- Everything can be played without an account. Logging in keeps more, such
+  as records that follow the player to another device (4.2). (Decided on
+  2026-12-14.)
 - Not in v1: play-data analysis and variant rules. Move logs are still stored
   from day one, because replays need them and future analysis can reuse them.
 
@@ -81,7 +85,7 @@ native apps, and a second UI language.
    │
    │  /api/*, /oauth/*
    ▼
- Worker (Rust, workers-rs) ──► D1: users, oauth_*, daily_puzzles, plays
+ Worker (Rust, workers-rs) ──► D1: users, identities, oauth_states, daily_puzzles, plays
    │                       ──► Secrets: OAuth private JWK, session key
    └──────────────────────────► Bluesky: authorization server, PLC directory, DoH
 
@@ -92,7 +96,7 @@ native apps, and a second UI language.
 | -------------------------- | -------------------------------- | ---------------------------------------------------------------------------------------------- |
 | Frontend (`web/`)          | Browser                          | Play UI (`skyscrapers-player`), hints and checks (solver wasm), timer, move recording, replays, free play |
 | daily-server (`crates/server`) | Cloudflare Workers           | Sessions, Bluesky login, serving puzzles on or after their date, storing plays, leaderboard and replay API |
-| daily-core (`crates/core`) | Inside the Worker; native tests  | Pure logic: cookie signing, day boundary, play validation, streaks                             |
+| daily-core (`crates/core`) | Inside the Worker; native tests  | Pure logic: cookie signing, login rules, day boundary, play validation, streaks                |
 | daily-gen (`crates/gen`)   | GitHub Actions                   | Generating and selecting daily puzzles, emitting SQL                                           |
 | D1                         | Cloudflare                       | All persistent data                                                                            |
 
@@ -110,7 +114,7 @@ the data and a segment in URLs, never a subdomain or a separate deployment.
 
 Names: the Worker is `rizume`, so until the custom domain arrives in Phase 5
 the site's origin is `https://rizume.sugyan.workers.dev`, and the OAuth client
-id is built from it (4.2). The owner chose this name on 2026-12-08, before the
+id is built from it (4.3). The owner chose this name on 2026-12-08, before the
 first deploy (Decided); until then the Worker was to be `daily-puzzles`. Names
 that players never see stay brand-neutral and don't follow the site's name
 (Proposed): the D1 database and the root npm package are `daily-puzzles`, and
@@ -144,6 +148,7 @@ Rules for page URLs (Proposed):
 | `/skyscrapers/{date}/{tier}/replays/{playId}` | One play's replay                                                               | 4     |
 | `/skyscrapers/archive`                        | Past days                                                                       | 5     |
 | `/skyscrapers/free`                           | Free play, with the puzzle in the query string: `?n=7&seed=123&difficulty=hard` | 0     |
+| `/login`                                      | Log in with Bluesky. A login that doesn't finish comes back here (4.3)          | 1     |
 
 - `{date}` is `YYYY-MM-DD` in the site's day (5.3). A future date's page says
   that its puzzles aren't out yet; the API doesn't serve them (5.4).
@@ -181,7 +186,8 @@ the player. Decide before free play gets a share button (Phase 5):
 
 The single-page-application fallback serves every page, so pages need no
 Worker route; `web/src/routes.ts` maps paths to pages in the browser. A genre
-id must not equal another top-level path, such as `api`, `oauth` or `assets`.
+id must not equal another top-level path, such as `api`, `oauth`, `assets` or
+`login`.
 No fixed path directly under a genre, such as `free` or `archive`, may look
 like a date.
 
@@ -193,11 +199,13 @@ Every visitor gets an anonymous user id (`uid`, 128-bit random) without signing
 up. All session state lives in one signed cookie, `session`, shared by every
 genre:
 
-- Payload: `{ "v": 1, "uid": "…", "did": "did:plc:…" | null, "iat": <ms>, "exp": <ms> }`
+- Payload: `{ "v": 1, "uid": "…", "iat": <ms>, "exp": <ms> }`. The cookie
+  doesn't say whether the player logged in: a user's logins are in D1
+  (`identities`, section 7), and `GET /api/me` reads them.
 - Value: `base64url(payload) + "." + base64url(HMAC-SHA256(SESSION_SECRET, base64url(payload)))`
 - Attributes: `HttpOnly; Secure; SameSite=Lax; Path=/; Max-Age=34560000`
   (400 days, the maximum browsers allow). The Worker reissues the cookie when it
-  is more than 30 days old.
+  is more than 30 days old, or when `SESSION_SECRET_PREVIOUS` signed it.
 
 `SameSite=Lax` is required: the cookie must be sent when the authorization
 server redirects back to `/oauth/callback`.
@@ -205,79 +213,147 @@ server redirects back to `/oauth/callback`.
 Endpoints that need an identity (marked in section 8) verify the HMAC without
 a database read, and mint a fresh `uid` when the cookie is missing or invalid.
 Public endpoints neither read nor set the cookie, so their responses stay
-cacheable. The `users` row is created lazily, on the first play submission or
-login, so crawlers and one-off visits cost no D1 writes.
+cacheable. The `users` row is created lazily, at the first login (and from
+Phase 3, the first play submission), so crawlers and one-off visits cost no
+D1 writes. `daily_core::session` signs and verifies the cookie.
 
 Trade-off: an issued cookie can't be revoked on its own. If that is ever
 needed, add `users.session_version` and include it in the payload. To rotate
 `SESSION_SECRET`, accept the previous key (`SESSION_SECRET_PREVIOUS`) for a
 while.
 
-CSRF: state-changing endpoints are `POST` with JSON bodies, and the Worker
-rejects requests whose `Origin` is not the site's origin.
+CSRF: state-changing endpoints are `POST`, and the Worker rejects a `POST`
+whose `Origin` is not the site's origin. A login is bound to the browser
+that started it (4.3).
 
-### 4.2 Bluesky login
+### 4.2 Accounts and logins
+
+**Decided (owner, 2026-12-14):**
+
+- Logging in is never required. A player without an account can play every
+  puzzle. Logging in keeps more, such as records on the server that follow
+  the player to another device (Phase 3).
+- Bluesky is the first login, and the only one in v1. Other providers can be
+  linked to the same player later. Google is the next candidate, then GitHub.
+  Apple, X, Facebook, Microsoft and LINE are set aside for now.
+- A user can have several logins, at most one per provider (`identities`,
+  section 7). A second provider therefore changes neither `users` nor
+  anything keyed by user id.
+- Players who log in with Bluesky may later also get the option to keep
+  their records in their own PDS, under a Rizume lexicon. It is an extra,
+  never a requirement, and D1 stays the site's own store. It is not in v1;
+  when to build it is Open (section 13). Keeping records only in the PDS was
+  considered and rejected (section 14).
+
+### 4.3 Bluesky login
 
 **Decided:** atrium-oauth, running in the Worker.
 
-**Proposed** details:
+**Proposed** details, as Phase 1 builds them:
 
 - Confidential client: `token_endpoint_auth_method = private_key_jwt` with
   ES256, `client_id = {PUBLIC_URL}/oauth/client-metadata.json`,
-  `jwks_uri = {PUBLIC_URL}/oauth/jwks.json`, scope `atproto`.
-- The private key is the `OAUTH_PRIVATE_JWK` secret: a P-256 JWK with a `kid`.
-  To rotate, publish the new key next to the old one in the JWKS, switch
-  signing to it, then remove the old one.
-- atrium wiring:
-  - `HttpClient` implemented on `worker::Fetch`.
+  `jwks_uri = {PUBLIC_URL}/oauth/jwks.json`, scope `atproto`. The metadata
+  names the client "Rizume" in `client_name`, which atrium's metadata type
+  lacks, so the Worker adds it to the JSON (section 10).
+- The private key is the `OAUTH_PRIVATE_JWK` secret: a P-256 JWK with a `kid`
+  (section 9). To rotate, publish the new key next to the old one in the JWKS,
+  switch signing to it, then remove the old one.
+- atrium wiring, in `crates/server/src/`:
+  - `HttpClient` implemented on `worker::Fetch` (`http.rs`).
   - Handle resolution with `DohDnsTxtResolver` (Cloudflare DoH) plus HTTPS
     well-known. DID resolution with `CommonDidResolver` (plc.directory).
-  - `StateStore` and `SessionStore` backed by D1.
-  - workers-rs handles wrapped in `SendWrapper`, because atrium requires
+  - `StateStore` backed by D1 (`oauth_states`, `state_store.rs`). The
+    `SessionStore` is atrium's `MemorySessionStore`, made anew for each
+    request, so no token outlives its request (4.5).
+  - The D1 handle wrapped in `SendWrapper`, because atrium requires
     `Send + Sync` even on wasm32.
 - Local development: Bluesky accepts a confidential client only at a public
   https `client_id`. With `OAUTH_CLIENT_MODE=loopback`, `wrangler dev` uses
   atrium's `AtprotoLocalhostClientMetadata`: a public loopback client with no
   keys, redirecting to `http://127.0.0.1:8787/oauth/callback`.
 
+Endpoints:
+
+- `GET /oauth/login?handle=…&returnTo=…`: resolves the handle, sends a pushed
+  authorization request and redirects to the authorization server. The login
+  page's form submits here.
+  - The handle is trimmed, lowercased and stripped of a leading `@`. A name
+    without a dot is a bsky.social handle: `alice` becomes
+    `alice.bsky.social`. A DID or an `https://` server URL is used as it is.
+    Without a handle, login starts at the `https://bsky.social` entryway,
+    which asks for the account itself.
+  - atrium's `state` carries `returnTo` and the browser's `uid`. The callback
+    accepts the login only from a browser whose cookie holds that `uid`, so a
+    login started elsewhere can't finish in this browser (login CSRF).
+  - `returnTo` must be a path on the site. Anything else, and any path under
+    `/api` or `/oauth`, becomes `/` (`daily_core::login::return_to`;
+    `web/src/account.ts` applies the same rule).
+- `GET /oauth/callback`: exchanges the code and gets the DID. The handle is
+  checked in both directions: the first `at://` alias in the DID document has
+  to resolve back to the DID, or the handle is stored as NULL. Then it links
+  the login (4.4), reissues the cookie and redirects to `returnTo`.
+- A login that doesn't finish comes back to
+  `/login?error=…&handle=…&returnTo=…`. `error` is `handle` (no account was
+  found for the handle typed), `cancelled` (the player declined on the
+  authorization server) or `failed` (anything else). The page explains, and
+  fills in the handle again.
+- `POST /oauth/logout`: issues a new anonymous `uid` and answers 204. The old
+  `uid` stays linked to the login, so logging in again returns to it.
+
 Feasibility (2026-11-27): an experiment built this setup with atrium main and
 workers-rs 0.9 without changing atrium. The bundle was 1,699 KiB
 uncompressed, 658 KiB gzipped; the limit is 64 MiB uncompressed. One ES256
 signature took about 1 ms in wasm on V8. A login step needs two to four
 signatures plus key generation, about 3–5 ms of CPU: inside the 10 ms limit,
-but only by about a factor of two. Phase 1 measures it on the real platform.
-The experiment did not reach a real Bluesky login.
+but only by about a factor of two. Phase 1 measures it on the real platform,
+in the Workers Logs that `wrangler.toml` turns on.
 
-Endpoints:
+Phase 1 build (2026-12-14): with atrium-oauth 0.3 from crates.io, the Worker
+is 2,588 KiB uncompressed, 884 KiB gzipped. Without login it was 342 KiB.
+The build uses link-time optimization (`[profile.worker]` in `Cargo.toml`),
+which saves about 12%. The whole flow passes against a local imitation of a
+PDS and its authorization server, which also checks the DPoP proofs, the
+client assertions and PKCE. That includes a token request that fails, which
+comes back to `/login?error=failed`: atrium-oauth 0.2 panicked there, and
+0.3 returns the error (atrium-rs/atrium#356).
 
-- `GET /oauth/login?handle=…&returnTo=…`: resolves the handle, sends a pushed
-  authorization request and redirects to the authorization server. `handle` is
-  optional; without it, login starts at the `https://bsky.social` entryway.
-  `returnTo` must be a same-origin path. It travels through atrium's `state`.
-- `GET /oauth/callback`: exchanges the code, gets the DID, links it (4.3),
-  reissues the cookie and redirects to `returnTo`.
-- `POST /oauth/logout`: issues a new anonymous `uid`. The old `uid` stays
-  attached to the DID, so logging in again returns to it.
+### 4.4 Linking a login to a user (Proposed)
 
-### 4.3 Linking an anonymous user to a DID (Proposed)
+When a login finishes, the login (for Bluesky, its DID) and the browser's user
+decide what happens (`daily_core::login::login`):
 
-- The cookie's user has no DID and the DID is new: attach the DID to this user.
-- The DID already belongs to another user (the player logged in on another
-  device): switch the cookie to that user. Move the anonymous user's plays to
-  it where that user has no play for the same date, genre and tier, and drop
-  the rest. The move can wait for Phase 3, when plays exist.
-- The cookie's user already has a different DID: treat it as logout plus
-  login.
-- `users.handle` is refreshed from the DID document at every login.
+| The login...            | The browser's user... | Then                                                                          |
+| ----------------------- | --------------------- | ----------------------------------------------------------------------------- |
+| belongs to this user    | –                     | Nothing moves                                                                 |
+| is new                  | has no login          | The login joins this user, who keeps their id and everything they played      |
+| is new                  | has another login     | The login gets a new user, as if the player had logged out first              |
+| belongs to another user | –                     | The browser becomes that user, for example after logging in on another device |
 
-### 4.4 Bluesky tokens
+When the browser becomes another user, and the user it leaves never logged
+in, the plays of the user it leaves move over, except where the other user
+already has a play for the same date, genre and tier; those are dropped. The
+move arrives with plays, in Phase 3. A user who had logged in keeps their
+plays.
 
-**Open, Phase 1.** Recommendation: don't keep them.
+`identities.handle` is refreshed from the DID document at every login.
 
-v1 only needs to know who the player is. atrium's callback writes the session
-(DPoP key and tokens) to the `SessionStore`. Deleting that row right after the
-callback means the site holds no Bluesky credentials. Keep tokens only when a
-feature needs the Bluesky API, such as posting a result, and request the extra
+Linking a second provider to a user (4.2) will be an action of its own, taken
+while logged in: under the rules above, logging in with an unknown login while
+logged in starts a new user. How it works is Open until a second provider is
+added.
+
+### 4.5 Bluesky tokens
+
+**Proposed, and built in Phase 1:** don't keep them.
+
+v1 only needs to know who the player is, and with the `atproto` scope alone a
+token can't read or write the account's data anyway. atrium's callback writes
+the session (DPoP key and tokens) to its `SessionStore`. The Worker hands it a
+`MemorySessionStore` made for the request, so the tokens are gone when the
+response is sent, and the site holds no Bluesky credentials. There is no
+`oauth_sessions` table. Keep tokens only when a feature needs the Bluesky API,
+such as the PDS option (4.2) or posting a result, and request the extra
 scopes then.
 
 ## 5. Daily puzzles
@@ -483,33 +559,38 @@ starts the streak over.
 ## 7. Data model (D1)
 
 Each phase's migration adds the tables that phase needs:
-`0002_daily_puzzles.sql` creates `daily_puzzles` as below. The other tables
-are Proposed:
+`0002_daily_puzzles.sql` creates `daily_puzzles`, and `0003_users.sql`
+creates `users`, `identities` and `oauth_states`, as below. `plays` and
+`play_logs` are Proposed:
 
 ```sql
--- One row per player, anonymous or linked to Bluesky.
+-- One row per player who logged in (from Phase 3, also per player who
+-- submitted a play). Other visitors have a uid in their cookie, but no row.
 CREATE TABLE users (
-  id           TEXT PRIMARY KEY,          -- uid from the session cookie
-  did          TEXT UNIQUE,               -- Bluesky DID; NULL while anonymous
-  handle       TEXT,                      -- last known handle, refreshed at login
-  display_name TEXT,                      -- optional nickname (Open, Phase 4)
-  created_at   INTEGER NOT NULL,          -- epoch ms
-  updated_at   INTEGER NOT NULL
+  id         TEXT PRIMARY KEY,            -- uid from the session cookie
+  created_at INTEGER NOT NULL,            -- epoch ms
+  updated_at INTEGER NOT NULL
 );
 
--- atrium StateStore: authorization state that lives a few minutes.
+-- The logins a user has (4.2, 4.4). v1 has one provider, 'atproto'.
+CREATE TABLE identities (
+  provider   TEXT NOT NULL,               -- 'atproto'
+  subject    TEXT NOT NULL,               -- the account's permanent id; atproto: its DID
+  user_id    TEXT NOT NULL REFERENCES users (id),
+  handle     TEXT,                        -- atproto: the handle, if verified at the last login
+  created_at INTEGER NOT NULL,            -- epoch ms
+  updated_at INTEGER NOT NULL,            -- the last login
+  PRIMARY KEY (provider, subject)
+);
+CREATE UNIQUE INDEX identities_user ON identities (user_id, provider);
+
+-- atrium StateStore: a login in progress, for at most 10 minutes.
 CREATE TABLE oauth_states (
   key        TEXT PRIMARY KEY,
   data       TEXT NOT NULL,               -- JSON of atrium InternalStateData
-  expires_at INTEGER NOT NULL
+  expires_at INTEGER NOT NULL             -- epoch ms
 );
-
--- atrium SessionStore. May stay empty (section 4.4).
-CREATE TABLE oauth_sessions (
-  did        TEXT PRIMARY KEY,
-  data       TEXT NOT NULL,               -- JSON of atrium Session (DPoP key and tokens)
-  updated_at INTEGER NOT NULL
-);
+CREATE INDEX oauth_states_expiry ON oauth_states (expires_at);
 
 CREATE TABLE daily_puzzles (
   date          TEXT NOT NULL,            -- YYYY-MM-DD in the site's day
@@ -548,6 +629,12 @@ CREATE TABLE play_logs (
 );
 ```
 
+A login is a row in `identities`, not a column of `users`, so another
+provider adds rows and changes no table. `identities_user` lets `/api/me`
+read a user's logins from an index, and keeps a user to one login per
+provider. A display name (Open, Phase 4) would be a new column on `users`.
+There is no `oauth_sessions` table, because the site keeps no tokens (4.5).
+
 `genre` and `tier` have no CHECK constraint, because D1 can change a CHECK
 only by rebuilding the table. daily-gen is the only writer of `daily_puzzles`
 and writes only the genre and tier pairs listed in `tiers.toml` (5.1); the
@@ -573,10 +660,10 @@ other columns is settled when that genre is chosen (section 13).
 | `GET /api/health`                            | –       | Liveness check                                                                  | 0     |
 | `GET /oauth/client-metadata.json`            | –       | OAuth client metadata                                                           | 1     |
 | `GET /oauth/jwks.json`                       | –       | Public keys for `private_key_jwt`                                               | 1     |
-| `GET /oauth/login`                           | –       | Start login                                                                     | 1     |
-| `GET /oauth/callback`                        | yes     | Finish login and link the DID                                                   | 1     |
-| `POST /oauth/logout`                         | yes     | Switch to a new anonymous identity                                              | 1     |
-| `GET /api/me`                                | yes     | `{ uid, did, handle, displayName }`                                             | 1     |
+| `GET /oauth/login`                           | yes     | Start login, bound to the browser's user (4.3)                                  | 1     |
+| `GET /oauth/callback`                        | yes     | Finish login and link the account (4.4)                                         | 1     |
+| `POST /oauth/logout`                         | yes     | Switch to a new anonymous user                                                  | 1     |
+| `GET /api/me`                                | yes     | `{ uid, identities: [{ provider, subject, handle }] }`                          | 1     |
 | `GET /api/daily`                             | –       | Today's date and all of its puzzles, each with genre and tier (5.4)             | 2     |
 | `GET /api/daily/{date}`                      | –       | The same for a past date; 404 for future dates                                  | 2     |
 | `POST /api/plays`                            | yes     | Submit a completed play (6.1)                                                   | 3     |
@@ -585,6 +672,11 @@ other columns is settled when that genre is chosen (section 13).
 | `GET /api/leaderboard/{genre}/{date}/{tier}` | –       | Top N and the time distribution                                                 | 4     |
 | `GET /api/me/rank/{genre}/{date}/{tier}`     | yes     | My rank and percentile                                                          | 4     |
 | `GET /api/plays/{id}/replay`                 | depends | Replay log, with the play's genre, date and tier; visibility rule is Open (6.3) | 4     |
+
+`GET /api/me` lists the user's logins, oldest first. A visitor without a
+login gets an empty list, and one whose cookie was just minted gets it
+without a D1 read. The page shows the Bluesky handle, or the DID when the
+handle didn't verify.
 
 Paths that name one puzzle put the genre first, as page URLs do (section 3).
 The replay response carries the play's genre, date and tier, which the replay
@@ -603,6 +695,21 @@ page needs to load the puzzle.
 | `ASSETS`                                        | assets binding    | `web/dist`                                                            |
 | `CLOUDFLARE_API_TOKEN`, `CLOUDFLARE_ACCOUNT_ID` | GitHub secrets    | Deploys, migrations and daily-gen                                     |
 
+The two login secrets are made once and go straight into Wrangler, so they
+are never printed or stored in a file:
+
+```bash
+node -e 'const { generateKeyPairSync } = require("node:crypto");
+  const jwk = generateKeyPairSync("ec", { namedCurve: "P-256" }).privateKey.export({ format: "jwk" });
+  console.log(JSON.stringify({ ...jwk, kid: new Date().toISOString().slice(0, 10) }))' |
+  npx wrangler secret put OAUTH_PRIVATE_JWK
+openssl rand -base64 32 | npx wrangler secret put SESSION_SECRET
+```
+
+Without `SESSION_SECRET`, `/api/me` and the login endpoints answer 500, and
+without `OAUTH_PRIVATE_JWK`, the login endpoints do. The pages still work, and
+show the "Log in" link.
+
 `wrangler.toml` names the database without a `database_id`: Wrangler looks it
 up by name in the account it deploys to, so the repository holds no
 account-specific ids. The deploy workflow creates the database on its first
@@ -620,6 +727,8 @@ database can't move after it is created.
 | sugyan/skyscrapers | Keep every `player-dist` build reachable, for example by committing on top of the previous build or tagging each one. Each build is now a new root commit that replaces the branch, so the commit `web/package.json` pins stops being on any branch at the next build, and GitHub may eventually delete it | Before the pin breaks |
 | sugyan/skyscrapers | Optional: ship skyscrapers-web's `WasmEngine` with the generator WebAssembly or the player, so `web/src/engine/wasm-engine.ts` needn't copy it                       | Any time  |
 | sugyan/skyscrapers | Optional: export the player's source stylesheet (`src/styles/app.css`) from its `package.json`, for hosts that run their own Tailwind build. The package exports only the pre-built `styles.css`, which can't share a page with a second Tailwind build, so `web/src/index.css` imports the source file by its path inside `node_modules` | Any time  |
+| atrium-rs/atrium   | Keep the app state in the error from `OAuthClient::callback`, as `@atproto/oauth-client` does, so a failed login can go back to the page it started on | Any time |
+| atrium-rs/atrium   | Let the client metadata set `client_name` (and `logo_uri`, `tos_uri`, `policy_uri`), which authorization servers show to the player. The Worker adds `client_name` to the JSON itself | Any time |
 | atrium-rs/atrium   | On wasm32, drop the `Send + Sync` bounds on `OAuthClient`'s type parameters, so `SendWrapper` is unnecessary                                                          | Any time  |
 | atrium-rs/atrium   | Document that `getrandom`'s `js` feature is needed when `default-client` is off                                                                                       | Any time  |
 | atrium-rs/atrium   | Consider a crate with a Workers `HttpClient` and D1 stores, extracted from this repository                                                                            | After Phase 1 |
@@ -653,7 +762,7 @@ nothing in Phase 2 waits for Phase 1.
 | Phase                      | Done when                                                                                                     | Decide first                           |
 | -------------------------- | ------------------------------------------------------------------------------------------------------------- | -------------------------------------- |
 | 0. Foundation              | The current web app (free play) is served by the Worker, `/api/health` responds, and a push to `main` deploys | —                                      |
-| 1. Login                   | The owner logs in with Bluesky on the deployed site, and login CPU time stays under 10 ms                     | Token retention (4.4)                  |
+| 1. Login                   | The owner logs in with Bluesky on the deployed site, and login CPU time stays under 10 ms                     | Token retention (4.5)                  |
 | 2. Daily puzzles           | Every device gets the same three Skyscrapers puzzles on the same day, tomorrow's can't be fetched, and solving one a day grows a streak kept in the browser | Tier filters (5.1) |
 | 3. Records                 | Plays and move logs are saved; history and streak show correctly over several days                            | Log codec (6.2), hidden-tab rule (6.1) |
 | 4. Leaderboard and replays | Another account's play appears in the leaderboard and its replay plays back                                   | Open items in 6.3                      |
@@ -683,8 +792,10 @@ Work that runs alongside the phases: the upstream changes in section 10.
 
 | Question                                                                       | Decide in                           |
 | ------------------------------------------------------------------------------ | ----------------------------------- |
-| Keep or discard Bluesky tokens (4.4)                                           | Phase 1                             |
-| Merge rules when an anonymous player logs in on a second device (4.3)          | Phase 1–3                           |
+| Keep or discard Bluesky tokens (4.5). Proposed and built: discard              | Phase 1                             |
+| Moving an anonymous player's plays when they log in on a second device (4.4)   | Phase 3                             |
+| When to offer keeping records in the player's PDS, and its lexicon (4.2)       | After Phase 3                       |
+| How a second login provider is linked to a user (4.4)                          | When a second provider is added     |
 | Whether the advanced tier may include Master (5.1)                             | Phase 2                             |
 | Tier filters for extreme puzzles (5.1)                                         | Phase 2                             |
 | Whether v1 ships a second genre (Proposed: no, section 2)                      | Phase 2                             |
@@ -717,6 +828,11 @@ Work that runs alongside the phases: the upstream changes in section 10.
   to run in the Worker within its 10 ms of CPU, and the solver is open
   source, so a determined player could still solve by machine. Leaving the
   solution out of the API response (5.4) stops the easy cheat for much less.
+- **Keeping records only in each player's PDS** (considered with the owner on
+  2026-12-14): the player would own their records, and a Rizume lexicon is
+  appealing. But keeping anything would then need a Bluesky account, which
+  few players have yet, and logins from other providers would have nowhere
+  to keep records. The PDS stays an optional extra (4.2).
 - **A sessions table instead of a signed cookie:** costs a D1 read on every
   request, and nothing in v1 needs server-side revocation.
 - **A public OAuth client:** it would need no key management, but a backend

@@ -1,19 +1,38 @@
-//! The Cloudflare Worker: the API under `/api/*` and, from Phase 1, Bluesky
-//! login under `/oauth/*`. wrangler.toml serves web/dist as static assets and
-//! runs the Worker first only for these two prefixes (docs/design.md,
-//! section 3), so no other path reaches it.
+//! The Cloudflare Worker: the API under `/api/*` and Bluesky login under
+//! `/oauth/*`. wrangler.toml serves web/dist as static assets and runs the
+//! Worker first only for these two prefixes (docs/design.md, section 3), so
+//! no other path reaches it.
+
+mod http;
+mod oauth;
+mod session;
+mod state_store;
+mod users;
 
 use daily_core::Date;
 use serde::Deserialize;
 use serde_json::{Value, json};
+use session::{Keys, Visitor};
 use worker::{Context, Env, Request, Response, Result, console_error, event};
 
-/// The endpoints, by path.
+/// The endpoints, by path (docs/design.md, section 8).
 enum Route {
     /// `/api/health`
     Health,
     /// `/api/daily`, today's puzzles, or `/api/daily/{date}`.
     Daily(Option<Date>),
+    /// `/api/me`
+    Me,
+    /// `/oauth/client-metadata.json`
+    ClientMetadata,
+    /// `/oauth/jwks.json`
+    Jwks,
+    /// `/oauth/login`
+    Login,
+    /// `/oauth/callback`
+    Callback,
+    /// `/oauth/logout`
+    Logout,
 }
 
 impl Route {
@@ -21,11 +40,33 @@ impl Route {
         match path {
             "/api/health" => Some(Self::Health),
             "/api/daily" => Some(Self::Daily(None)),
+            "/api/me" => Some(Self::Me),
+            "/oauth/client-metadata.json" => Some(Self::ClientMetadata),
+            "/oauth/jwks.json" => Some(Self::Jwks),
+            "/oauth/login" => Some(Self::Login),
+            "/oauth/callback" => Some(Self::Callback),
+            "/oauth/logout" => Some(Self::Logout),
             _ => path
                 .strip_prefix("/api/daily/")
                 .and_then(Date::parse)
                 .map(|date| Self::Daily(Some(date))),
         }
+    }
+
+    /// The methods the endpoint answers. The runtime drops the body of a
+    /// response to HEAD.
+    fn methods(&self) -> &'static [&'static str] {
+        match self {
+            Self::Logout => &["POST"],
+            _ => &["GET", "HEAD"],
+        }
+    }
+
+    /// Whether the endpoint knows who the visitor is, from the session
+    /// cookie. The others neither read nor set it, so their responses can
+    /// be cached (docs/design.md, section 4.1).
+    fn has_visitor(&self) -> bool {
+        matches!(self, Self::Me | Self::Login | Self::Callback | Self::Logout)
     }
 }
 
@@ -36,20 +77,72 @@ async fn fetch(req: Request, env: Env, _ctx: Context) -> Result<Response> {
     };
     // worker 0.9's `Request::method` maps methods it doesn't know (PROPFIND,
     // PURGE, ...) to `Method::Get`, so match on the method string itself.
-    // Every endpoint so far only reads. The runtime drops the body of a
-    // response to HEAD.
-    if !matches!(req.inner().method().as_str(), "GET" | "HEAD") {
-        return method_not_allowed("GET, HEAD");
+    let method = req.inner().method();
+    if !route.methods().contains(&method.as_str()) {
+        return method_not_allowed(&route.methods().join(", "));
     }
-    let response = match route {
-        Route::Health => Response::from_json(&json!({ "status": "ok" })),
-        Route::Daily(date) => daily(&env, date).await,
+    // A state-changing request must come from the site's own pages.
+    if method == "POST" && !same_origin(&req)? {
+        return error(403, "forbidden", "Cross-origin request");
+    }
+    let response = if route.has_visitor() {
+        with_visitor(&req, &env, route).await
+    } else {
+        let now_ms = worker::Date::now().as_millis() as i64;
+        match route {
+            Route::Health => Response::from_json(&json!({ "status": "ok" })),
+            Route::Daily(date) => daily(&env, date).await,
+            Route::ClientMetadata => oauth::client_metadata(&env, now_ms),
+            Route::Jwks => oauth::jwks(&env, now_ms),
+            _ => unreachable!("routes with a visitor are handled above"),
+        }
     };
     response.or_else(|e| {
-        // D1 and JSON errors name what failed, never a puzzle.
+        // Errors name what failed, never a puzzle, a token or a key.
         console_error!("{}: {e}", req.path());
         error(500, "internal", "Something went wrong")
     })
+}
+
+/// Answers a request to an endpoint that knows the visitor, and sets the
+/// session cookie when it has to change.
+async fn with_visitor(req: &Request, env: &Env, route: Route) -> Result<Response> {
+    let now_ms = worker::Date::now().as_millis() as i64;
+    let keys = Keys::from_env(env)?;
+    let mut visitor = Visitor::of(req, &keys, now_ms)?;
+    let mut response = match route {
+        Route::Me => me(env, &visitor).await?,
+        Route::Login => oauth::login(req, env, &visitor, now_ms).await?,
+        Route::Callback => oauth::callback(req, env, &mut visitor, now_ms).await?,
+        Route::Logout => oauth::logout(&mut visitor, now_ms)?,
+        _ => unreachable!("only routes with a visitor come here"),
+    };
+    visitor.set_cookie(&mut response, &keys)?;
+    Ok(response)
+}
+
+/// Whether a request's `Origin` is the origin it was sent to. Browsers send
+/// `Origin` with every POST, so a missing one fails too.
+fn same_origin(req: &Request) -> Result<bool> {
+    let url = req.url()?;
+    let origin = url.origin().ascii_serialization();
+    Ok(req.headers().get("Origin")?.as_deref() == Some(origin.as_str()))
+}
+
+/// `GET /api/me`: who the visitor is, and the identities they have logged
+/// in with. A visitor who never logged in has none.
+async fn me(env: &Env, visitor: &Visitor) -> Result<Response> {
+    let identities = if visitor.is_new() {
+        Vec::new()
+    } else {
+        users::identities(&env.d1("DB")?, visitor.uid()).await?
+    };
+    let mut response = Response::from_json(&json!({
+        "uid": visitor.uid(),
+        "identities": identities,
+    }))?;
+    response.headers_mut().set("Cache-Control", "no-store")?;
+    Ok(response)
 }
 
 /// A row of `daily_puzzles`, without the columns the API doesn't serve. The

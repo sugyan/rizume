@@ -11,6 +11,8 @@ export type Route =
   /** One daily Skyscrapers puzzle. */
   | { page: "skyscrapers-daily"; date: string; tier: string }
   | { page: "skyscrapers-free-play" }
+  /** Logging in with Bluesky. The Worker's paths are under /oauth. */
+  | { page: "login" }
   | { page: "not-found" };
 
 /**
@@ -36,6 +38,7 @@ function isTier(text: string): boolean {
 /** The route of a path without trailing slashes, or null if none. */
 function match(path: string): Route | null {
   if (path === "/") return { page: "home" };
+  if (path === "/login") return { page: "login" };
   const [genre, ...rest] = path.slice(1).split("/");
   if (genre !== "skyscrapers") return null;
   if (rest.length === 0) return { page: "skyscrapers-day", date: null };
