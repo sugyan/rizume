@@ -6,8 +6,9 @@ first genre, on 2026-12-06, when the owner named the site Rizume, on
 2026-12-09, when the owner chose to build daily puzzles before login
 (section 12), on 2026-12-10, when the owner chose midnight UTC as the day
 boundary (5.3), on 2026-12-11, when the owner chose to keep solutions out of
-the API (5.4), and on 2026-12-14, when the owner chose what accounts are for
-and which logins to offer (4.2).
+the API (5.4), on 2026-12-14, when the owner chose what accounts are for
+and which logins to offer (4.2), and on 2026-12-17, when the owner accepted
+login's CPU time over the free plan's limit for now (4.3).
 
 Labels used below:
 
@@ -342,9 +343,10 @@ atrium.
 
 Cloudflare's limits page says an isolate tolerates a Worker that runs over its
 CPU limit infrequently, and terminates one that does so consistently, with
-error 1102. Logins are rare next to other requests. Whether to rely on that,
-trim the work in atrium (section 10) or move to Workers Paid is open
-(section 13).
+error 1102. Logins are rare next to other requests, so on 2026-12-17 the
+owner chose to rely on that for now (Decided), and to go on to Phase 3. The
+atrium changes in section 10 would trim a login later, and Workers Paid
+would lift the limit.
 
 ### 4.4 Linking a login to a user (Proposed)
 
@@ -793,7 +795,7 @@ nothing in Phase 2 waits for Phase 1.
 | Phase                      | Done when                                                                                                     | Decide first                           |
 | -------------------------- | ------------------------------------------------------------------------------------------------------------- | -------------------------------------- |
 | 0. Foundation              | The current web app (free play) is served by the Worker, `/api/health` responds, and a push to `main` deploys | —                                      |
-| 1. Login                   | The owner logs in with Bluesky on the deployed site, and login CPU time stays under 10 ms                     | Token retention (4.5)                  |
+| 1. Login                   | The owner logs in with Bluesky on the deployed site. Login takes more CPU than 10 ms, which the owner accepted (4.3) | Token retention (4.5)                  |
 | 2. Daily puzzles           | Every device gets the same three Skyscrapers puzzles on the same day, tomorrow's can't be fetched, and solving one a day grows a streak kept in the browser | Tier filters (5.1) |
 | 3. Records                 | Plays and move logs are saved; history and streak show correctly over several days                            | Log codec (6.2), hidden-tab rule (6.1) |
 | 4. Leaderboard and replays | Another account's play appears in the leaderboard and its replay plays back                                   | Open items in 6.3                      |
@@ -824,7 +826,6 @@ Work that runs alongside the phases: the upstream changes in section 10.
 | Question                                                                       | Decide in                           |
 | ------------------------------------------------------------------------------ | ----------------------------------- |
 | Keep or discard Bluesky tokens (4.5). Proposed and built: discard              | Phase 1                             |
-| Login takes more than 10 ms of CPU (4.3): rely on Cloudflare tolerating rare overruns, trim atrium (section 10), or move to Workers Paid | Phase 5, before the site is shared |
 | Moving an anonymous player's plays when they log in on a second device (4.4)   | Phase 3                             |
 | When to offer keeping records in the player's PDS, and its lexicon (4.2)       | After Phase 3                       |
 | How a second login provider is linked to a user (4.4)                          | When a second provider is added     |
