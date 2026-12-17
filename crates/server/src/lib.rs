@@ -5,6 +5,7 @@
 
 mod http;
 mod oauth;
+mod plays;
 mod session;
 mod state_store;
 mod users;
@@ -26,6 +27,12 @@ enum Route {
     Daily(Option<Date>),
     /// `/api/me`
     Me,
+    /// `/api/plays`
+    Plays,
+    /// `/api/me/plays`
+    MyPlays,
+    /// `/api/me/daily/{date}`
+    MyDay(Date),
     /// `/oauth/client-metadata.json`
     ClientMetadata,
     /// `/oauth/jwks.json`
@@ -44,15 +51,22 @@ impl Route {
             "/api/health" => Some(Self::Health),
             "/api/daily" => Some(Self::Daily(None)),
             "/api/me" => Some(Self::Me),
+            "/api/plays" => Some(Self::Plays),
+            "/api/me/plays" => Some(Self::MyPlays),
             "/oauth/client-metadata.json" => Some(Self::ClientMetadata),
             "/oauth/jwks.json" => Some(Self::Jwks),
             "/oauth/login" => Some(Self::Login),
             "/oauth/callback" => Some(Self::Callback),
             "/oauth/logout" => Some(Self::Logout),
-            _ => path
-                .strip_prefix("/api/daily/")
-                .and_then(Date::parse)
-                .map(|date| Self::Daily(Some(date))),
+            _ => {
+                if let Some(date) = path.strip_prefix("/api/daily/") {
+                    Date::parse(date).map(|date| Self::Daily(Some(date)))
+                } else if let Some(date) = path.strip_prefix("/api/me/daily/") {
+                    Date::parse(date).map(Self::MyDay)
+                } else {
+                    None
+                }
+            }
         }
     }
 
@@ -60,7 +74,7 @@ impl Route {
     /// response to HEAD.
     fn methods(&self) -> &'static [&'static str] {
         match self {
-            Self::Logout => &["POST"],
+            Self::Logout | Self::Plays => &["POST"],
             _ => &["GET", "HEAD"],
         }
     }
@@ -69,12 +83,21 @@ impl Route {
     /// cookie. The others neither read nor set it, so their responses can
     /// be cached (docs/design.md, section 4.1).
     fn has_visitor(&self) -> bool {
-        matches!(self, Self::Me | Self::Login | Self::Callback | Self::Logout)
+        matches!(
+            self,
+            Self::Me
+                | Self::Login
+                | Self::Callback
+                | Self::Logout
+                | Self::Plays
+                | Self::MyPlays
+                | Self::MyDay(_)
+        )
     }
 }
 
 #[event(fetch)]
-async fn fetch(req: Request, env: Env, _ctx: Context) -> Result<Response> {
+async fn fetch(mut req: Request, env: Env, _ctx: Context) -> Result<Response> {
     let Some(route) = Route::of(&req.path()) else {
         return error(404, "not_found", "No such endpoint");
     };
@@ -89,7 +112,7 @@ async fn fetch(req: Request, env: Env, _ctx: Context) -> Result<Response> {
         return error(403, "forbidden", "Cross-origin request");
     }
     let response = if route.has_visitor() {
-        with_visitor(&req, &env, route).await
+        with_visitor(&mut req, &env, route).await
     } else {
         let now_ms = worker::Date::now().as_millis() as i64;
         match route {
@@ -109,7 +132,7 @@ async fn fetch(req: Request, env: Env, _ctx: Context) -> Result<Response> {
 
 /// Answers a request to an endpoint that knows the visitor, and sets the
 /// session cookie when it has to change.
-async fn with_visitor(req: &Request, env: &Env, route: Route) -> Result<Response> {
+async fn with_visitor(req: &mut Request, env: &Env, route: Route) -> Result<Response> {
     let now_ms = worker::Date::now().as_millis() as i64;
     let keys = Keys::from_env(env)?;
     let mut visitor = Visitor::of(req, &keys, now_ms)?;
@@ -118,6 +141,9 @@ async fn with_visitor(req: &Request, env: &Env, route: Route) -> Result<Response
         Route::Login => boxed(oauth::login(req, env, &visitor, now_ms)).await?,
         Route::Callback => boxed(oauth::callback(req, env, &mut visitor, now_ms)).await?,
         Route::Logout => oauth::logout(&mut visitor, now_ms)?,
+        Route::Plays => boxed(plays::submit(req, env, &visitor, now_ms)).await?,
+        Route::MyPlays => boxed(plays::history(env, &visitor, now_ms)).await?,
+        Route::MyDay(date) => boxed(plays::day(env, &visitor, date, now_ms)).await?,
         _ => unreachable!("only routes with a visitor come here"),
     };
     visitor.set_cookie(&mut response, &keys)?;
