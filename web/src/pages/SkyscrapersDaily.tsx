@@ -1,8 +1,9 @@
-import { useCallback, useMemo, useState } from "react";
+import { Activity, useCallback, useEffect, useMemo, useState } from "react";
 import {
   convertPuzzleResult,
   HowToPlayModal,
   Player,
+  type GameAction,
   type PuzzleResult,
 } from "skyscrapers-player";
 import {
@@ -13,21 +14,30 @@ import {
   type DailyPuzzle,
 } from "../daily";
 import { WasmEngine } from "../engine/wasm-engine";
-import { dailyPath, dayPath } from "../routes";
 import {
   formatDays,
-  puzzleKey,
-  streak,
-  type Solve,
-  type Solves,
-} from "../streak";
+  formatTime,
+  playOf,
+  submitPlay,
+  type Play,
+  type Submission,
+  type SubmitResult,
+} from "../plays";
+import { encodeLog } from "../replay/log";
+import { PlayRecorder } from "../replay/recorder";
+import { dailyPath, dayPath } from "../routes";
 import { useDaily } from "../use-daily";
+import { usePageActive } from "../use-page-active";
+import { useMyDay } from "../use-plays";
 import { useSolution } from "../use-solution";
-import { recordSolve, useSolves } from "../use-solves";
 
 const LINK =
   "text-blue-600 underline hover:text-blue-800 dark:text-blue-400 dark:hover:text-blue-300";
+const NOTE = "text-sm text-gray-600 dark:text-slate-400";
 const SOLVED = "text-green-700 dark:text-green-400";
+/** A panel in the board's place, before Start and while paused. */
+const PANEL =
+  "w-full max-w-md rounded-lg border border-gray-300 p-6 text-center dark:border-slate-600";
 
 /** One daily Skyscrapers puzzle, at /skyscrapers/{date}/{tier}. */
 export default function SkyscrapersDaily({
@@ -95,7 +105,23 @@ export default function SkyscrapersDaily({
   );
 }
 
-/** The player for a loaded daily puzzle, under a link back to its day. */
+/** Where a completed play's submission stands. */
+type Save = { status: "saving" } | SubmitResult;
+
+/** A play completed on this visit. */
+interface Finish {
+  timeMs: number;
+  /** Completed before the puzzle's date ended. */
+  onDate: boolean;
+  submission: Submission;
+  save: Save;
+}
+
+/**
+ * The player for a loaded daily puzzle, under a link back to its day. The
+ * board stays hidden until Start, which starts the timer, and while the page
+ * is hidden or has lost focus, which pauses it (docs/design.md, 6.1).
+ */
 function DailyPlayer({
   daily,
   puzzle,
@@ -118,43 +144,170 @@ function DailyPlayer({
   );
   const [showHowToPlay, setShowHowToPlay] = useState(false);
 
-  const solves = useSolves();
-  const key = puzzleKey(puzzle.genre, puzzle.tier);
-  const solve = solves[daily.date]?.[key];
-  // Whether the board was completed on this visit. A solve from an earlier
-  // visit shows only as "Solved" beside the title, since the board starts
-  // empty again.
-  const [solvedHere, setSolvedHere] = useState(false);
+  // The visitor's plays of this day's puzzles, from before this visit.
+  const myDay = useMyDay(daily.date);
+  const earlierPlays = myDay.status === "ok" ? myDay.myDay.plays : [];
+  const earlier = playOf(earlierPlays, puzzle.genre, puzzle.tier);
+
+  // The play on this visit, from Start.
+  const [recorder, setRecorder] = useState<PlayRecorder | null>(null);
+  const [finish, setFinish] = useState<Finish | null>(null);
+  const active = usePageActive();
+  const paused = recorder !== null && finish === null && !active;
+  useEffect(() => {
+    if (recorder === null) return;
+    if (active) recorder.resume();
+    else recorder.pause();
+  }, [recorder, active]);
+
+  const handleAction = useCallback(
+    (action: GameAction) => recorder?.record({ kind: "action", action }),
+    [recorder],
+  );
+  const handleHintRequest = useCallback(
+    () => recorder?.record({ kind: "hint" }),
+    [recorder],
+  );
+
+  // Sends a completed play, and again when the player tries again.
+  const save = useCallback((submission: Submission) => {
+    const settle = (state: Save) =>
+      setFinish((current) =>
+        current?.submission === submission
+          ? { ...current, save: state }
+          : current,
+      );
+    settle({ status: "saving" });
+    submitPlay(submission).then(settle, (error: unknown) =>
+      settle({
+        status: "error",
+        code: null,
+        message: error instanceof Error ? error.message : String(error),
+        retry: true,
+      }),
+    );
+  }, []);
+
+  // Only the first completion counts: undoing a value and completing the
+  // board again changes nothing.
   const handleComplete = useCallback(() => {
-    const at = Date.now();
-    recordSolve(daily.date, key, { at, onDate: at < daily.endsAt });
-    setSolvedHere(true);
-  }, [daily, key]);
+    if (recorder === null || recorder.finished) return;
+    const { timeMs, events } = recorder.finish();
+    const submission: Submission = {
+      date: daily.date,
+      genre: puzzle.genre,
+      tier: puzzle.tier,
+      timeMs,
+      hintsUsed: recorder.hintsUsed,
+      checksUsed: recorder.checksUsed,
+      // The board is complete, so it is the solution, in its stored shape.
+      finalBoard: { n: solution.n, cells: solution.cells },
+      log: encodeLog(events),
+    };
+    setFinish({
+      timeMs,
+      onDate: Date.now() < daily.endsAt,
+      submission,
+      save: { status: "saving" },
+    });
+    save(submission);
+  }, [recorder, daily, puzzle, solution, save]);
 
   return (
     <>
       {/* Lined up with the player's header, which has the same padding and
           width. */}
       <div className="flex flex-col items-center px-5 pt-5 sm:px-8">
-        <nav className="w-full max-w-md text-sm">
-          <a href={dayPath(daily.date)} className={LINK}>
-            {formatDate(daily.date)}
-          </a>{" "}
-          · {tierName(puzzle.tier)}, {puzzle.n}×{puzzle.n}
-          {solve && !solvedHere && <span className={SOLVED}> · ✓ Solved</span>}
+        <nav className="flex w-full max-w-md items-baseline justify-between gap-3 text-sm">
+          <span>
+            <a href={dayPath(daily.date)} className={LINK}>
+              {formatDate(daily.date)}
+            </a>{" "}
+            · {tierName(puzzle.tier)}, {puzzle.n}×{puzzle.n}
+            {earlier && recorder === null && (
+              <span className={SOLVED}> · ✓ {formatTime(earlier.timeMs)}</span>
+            )}
+          </span>
+          {recorder && (
+            <Clock
+              recorder={recorder}
+              running={!paused && finish === null}
+              paused={paused}
+            />
+          )}
         </nav>
-        {solve && solvedHere && (
-          <SolvedNote daily={daily} solve={solve} solves={solves} />
+        {finish && (
+          <ResultNote
+            daily={daily}
+            puzzle={puzzle}
+            finish={finish}
+            earlierPlays={earlierPlays}
+            onRetry={() => save(finish.submission)}
+          />
         )}
       </div>
-      <Player
-        puzzle={game.puzzle}
-        solution={game.solution}
-        engine={engine}
-        difficulty={game.difficulty}
-        onShowHowToPlay={() => setShowHowToPlay(true)}
-        onComplete={handleComplete}
-      />
+      {recorder === null ? (
+        <div className="flex flex-col items-center p-5 sm:p-8">
+          <div className={PANEL}>
+            {earlier && (
+              <p className="mb-3">
+                You solved this puzzle in {formatTime(earlier.timeMs)}. That
+                time stands, so playing again won't change it.
+              </p>
+            )}
+            <p className={NOTE}>
+              The timer starts when you press Start. It stops, and the board is
+              hidden, while you're away from this page.
+            </p>
+            <button
+              type="button"
+              onClick={() =>
+                setRecorder(new PlayRecorder(() => performance.now()))
+              }
+              className="mt-5 cursor-pointer rounded-lg bg-blue-600 px-8 py-2 text-lg font-semibold text-white hover:bg-blue-700 dark:bg-blue-500 dark:hover:bg-blue-600"
+            >
+              {earlier ? "Play again" : "Start"}
+            </button>
+            <p className="mt-4 text-sm">
+              <button
+                type="button"
+                onClick={() => setShowHowToPlay(true)}
+                className={`cursor-pointer ${LINK}`}
+              >
+                How to play
+              </button>
+            </p>
+          </div>
+        </div>
+      ) : (
+        <>
+          {/* Hidden, the player keeps its board but drops its keyboard
+              shortcuts, so no key reaches the board while paused. */}
+          <Activity mode={paused ? "hidden" : "visible"}>
+            <Player
+              puzzle={game.puzzle}
+              solution={game.solution}
+              engine={engine}
+              difficulty={game.difficulty}
+              onShowHowToPlay={() => setShowHowToPlay(true)}
+              onComplete={handleComplete}
+              onAction={handleAction}
+              onHintRequest={handleHintRequest}
+            />
+          </Activity>
+          {paused && (
+            <div className="flex flex-col items-center p-5 sm:p-8">
+              <div className={PANEL}>
+                <p className="text-lg font-semibold">Paused</p>
+                <p className={`mt-2 ${NOTE}`}>
+                  The timer stops, and the board is hidden, while you're away
+                  from this page. Click the page to go on.
+                </p>
+              </div>
+            </div>
+          )}
+        </>
+      )}
       {showHowToPlay && (
         <HowToPlayModal onClose={() => setShowHowToPlay(false)} />
       )}
@@ -162,37 +315,131 @@ function DailyPlayer({
   );
 }
 
+/** The play's time, ticking each second while the timer runs. */
+function Clock({
+  recorder,
+  running,
+  paused,
+}: {
+  recorder: PlayRecorder;
+  running: boolean;
+  paused: boolean;
+}) {
+  const [, setTicks] = useState(0);
+  useEffect(() => {
+    if (!running) return;
+    let timeout: ReturnType<typeof setTimeout>;
+    const schedule = () => {
+      // Just after the timer's next whole second.
+      timeout = setTimeout(
+        () => {
+          setTicks((ticks) => ticks + 1);
+          schedule();
+        },
+        1000 - (recorder.elapsed() % 1000) + 10,
+      );
+    };
+    schedule();
+    return () => clearTimeout(timeout);
+  }, [recorder, running]);
+  // The paused panel says why the time stands still, so the clock only
+  // dims.
+  const color = recorder.finished
+    ? SOLVED
+    : paused
+      ? "text-gray-400 dark:text-slate-500"
+      : "";
+  return (
+    <span
+      className={`shrink-0 font-semibold tabular-nums ${color}`}
+      role="timer"
+      aria-label={paused ? "Time, paused" : "Time"}
+    >
+      {formatTime(recorder.elapsed())}
+    </span>
+  );
+}
+
 /**
- * What a solve on this visit did: the streak it keeps, or why it doesn't
- * count, and the day's next unsolved puzzle.
+ * What a play completed on this visit did: its time, whether it was saved,
+ * the streak it keeps, and the day's next unsolved puzzle.
  */
-function SolvedNote({
+function ResultNote({
   daily,
-  solve,
-  solves,
+  puzzle,
+  finish,
+  earlierPlays,
+  onRetry,
 }: {
   daily: Daily;
-  /** The puzzle's stored solve, which is the first if it was solved before. */
-  solve: Solve;
-  solves: Solves;
+  puzzle: DailyPuzzle;
+  finish: Finish;
+  /** The visitor's plays of the day from before this visit. */
+  earlierPlays: readonly Play[];
+  onRetry: () => void;
 }) {
-  const next = skyscrapersPuzzles(daily).find(
-    (p) => !solves[daily.date]?.[puzzleKey(p.genre, p.tier)],
+  const { timeMs, onDate, save } = finish;
+  const time = formatTime(timeMs);
+  const box =
+    "mt-3 w-full max-w-md rounded-lg border p-3 text-sm " +
+    (save.status === "error"
+      ? "border-red-600/40 bg-red-50 dark:border-red-400/40 dark:bg-red-950"
+      : "border-green-600/40 bg-green-50 dark:border-green-400/40 dark:bg-green-950");
+
+  if (save.status === "saving") {
+    return (
+      <p role="status" className={box}>
+        <span className={`font-semibold ${SOLVED}`}>Solved in {time}.</span>{" "}
+        Saving your time…
+      </p>
+    );
+  }
+  if (save.status === "error") {
+    return (
+      <p role="status" className={box}>
+        <span className="font-semibold">Solved in {time},</span> but your time
+        wasn't saved ({save.message}).{" "}
+        {save.retry && (
+          <button
+            type="button"
+            onClick={onRetry}
+            className={`cursor-pointer ${LINK}`}
+          >
+            Try again
+          </button>
+        )}
+      </p>
+    );
+  }
+
+  const { play, streak } = save;
+  const solved = new Set(
+    [...earlierPlays, play]
+      .filter((p) => p.genre === puzzle.genre)
+      .map((p) => p.tier),
   );
+  const next = skyscrapersPuzzles(daily).find((p) => !solved.has(p.tier));
   return (
-    <p
-      role="status"
-      className="mt-3 w-full max-w-md rounded-lg border border-green-600/40 bg-green-50 p-3 text-sm dark:border-green-400/40 dark:bg-green-950"
-    >
-      <span className={`font-semibold ${SOLVED}`}>Solved!</span>{" "}
-      {solve.onDate
-        ? `Your streak is ${formatDays(streak(solves, daily.date))}.`
-        : "This puzzle's day is over, so it doesn't count toward your streak."}{" "}
+    <p role="status" className={box}>
+      {save.status === "stored" ? (
+        <>
+          <span className={`font-semibold ${SOLVED}`}>Solved in {time}!</span>{" "}
+          {play.official
+            ? `Your streak is ${formatDays(streak)}.`
+            : "This puzzle's day is over, so it doesn't count toward your streak."}
+        </>
+      ) : (
+        <>
+          <span className={`font-semibold ${SOLVED}`}>Solved in {time}.</span>{" "}
+          You solved this puzzle before, in {formatTime(play.timeMs)}, and that
+          time stands.
+        </>
+      )}{" "}
       {next ? (
         <a href={dailyPath(daily.date, next.tier)} className={LINK}>
           Next: {tierName(next.tier)}
         </a>
-      ) : solve.onDate ? (
+      ) : onDate ? (
         "That's all of today's puzzles."
       ) : (
         "That's all of this day's puzzles."
