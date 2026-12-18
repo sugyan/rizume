@@ -508,17 +508,30 @@ and daily-gen. `Date::at(now)` gives the date at a moment. `Date::at` and
 ### 6.1 Recording a play (Proposed)
 
 - The timer starts when the player reveals the puzzle with a Start button and
-  stops when the puzzle is complete.
+  stops when the puzzle is complete. Until Start, the page shows no part of
+  the puzzle.
 - **Decided (owner, 2026-12-17):** the timer pauses while the page is hidden
   or has lost focus, as tryhardpuzzles.com does, and the board is hidden
   while the timer is paused. The log records when the timer pauses and
   resumes, so the rule can change later.
+- As built, the page is away when `document.visibilityState` isn't `visible`
+  or `document.hasFocus()` is false, and the timer resumes by itself when
+  both change back. While paused, `<Player>` sits in a hidden React
+  `<Activity>`: it keeps its board, and its keyboard shortcuts, which listen
+  on `window`, are off.
 - The frontend records every action that reaches the player's reducer, with its
-  time, plus events outside the reducer: hint requested, `hide`, `show`. This
-  needs new hooks in `skyscrapers-player` (section 10).
+  time, plus events outside the reducer: hint requests, pauses and resumes.
+  `<Player>` reports them through `onAction` and `onHintRequest`
+  (sugyan/skyscrapers#89).
+- `hintsUsed` counts presses of Hint, whether or not a hint came back.
+  `checksUsed` counts `CHECK` actions: presses of Check, and the checks Hint
+  runs when an entry is wrong.
 - `POST /api/plays` body:
   `{ date, genre, tier, timeMs, hintsUsed, checksUsed, finalBoard, log }`.
   The Worker reads a body of at most 80 KiB, by its `Content-Length`.
+- The page sends a play once, at its first completion: completing the board
+  again after Undo sends nothing. When the Worker fails (5xx) or doesn't
+  answer, the page offers to send the play again.
 - Server checks (`daily_core::play`). They are cheap and intentionally
   minimal:
   - The puzzle (date, genre, tier) exists and its date is not in the future.
@@ -538,15 +551,36 @@ and daily-gen. `Date::at(now)` gives the date at a moment. `Date::at` and
 ### 6.2 Replay log format (Proposed)
 
 - Versioned JSON: `{ "v": 1, "events": [[dt, code, ...args], ...] }`, where
-  `dt` is milliseconds since the previous event.
-- Frequent actions (select cell, set value, toggle candidate, clear) use short
-  codes. Rare ones, such as `APPLY_HINT`, keep their full `GameAction` JSON.
-  The codec lives in `web/src/replay/`, with round-trip tests against
-  `GameAction`.
-- Estimate: about 10 bytes per event, so a 6×6 solve with a few hundred events
-  is roughly 3–8 KB.
-- Playback feeds the events through the player's `gameReducer`, which the
-  player package must export (section 10).
+  `dt` is the milliseconds on the play's timer since the previous event, or
+  since Start for the first. The timer stops while the play is paused, so the
+  events' `dt` add up to the play's time at its last event.
+- Codes, as built in `web/src/replay/log.ts`, with round-trip tests against
+  every `GameAction`:
+
+  | Code | Event                          | Arguments          |
+  | ---- | ------------------------------ | ------------------ |
+  | `s`  | `SELECT_CELL`                  | row, column        |
+  | `d`  | `DESELECT`                     |                    |
+  | `v`  | `SET_VALUE`                    | value              |
+  | `x`  | `CLEAR_CELL`                   |                    |
+  | `c`  | `TOGGLE_CANDIDATE`             | value              |
+  | `e`  | `CLEAR_CANDIDATES`             |                    |
+  | `m`  | `SET_INPUT_MODE`               | mode               |
+  | `u`  | `UNDO`                         |                    |
+  | `a`  | Any other action               | the action's JSON  |
+  | `h`  | The player asked for a hint    |                    |
+  | `p`  | The timer paused               |                    |
+  | `r`  | The timer resumed              | the pause's length |
+
+- Frequent actions use short codes. Rare ones (`RESET`, `CHECK`,
+  `FILL_ALL_CANDIDATES`, `APPLY_HINT`) keep their full `GameAction` JSON, and
+  so will actions the player adds later.
+- A frequent action takes 10–15 bytes, so a 6×6 solve with a few hundred
+  events is roughly 3–8 KB. A log over 64 KiB keeps its first events and says
+  `"truncated": true`, so that a very long play still counts.
+- Playback feeds the actions, in order, through the player's `gameReducer`
+  from `createInitialState(puzzle, solution)`, which the player package
+  exports (sugyan/skyscrapers#89). A test replays a log this way.
 - The Worker stores the log as opaque text and checks only its size, to save
   CPU.
 
@@ -588,20 +622,15 @@ The floor is 400 days before today (`STREAK_DAYS`), so the query reads at most
 three rows a day for 400 days, and the longest streak the site shows is 401
 days. `daily_core::play::streak` counts it.
 
-Until Phase 3 records plays, the browser keeps the streak by itself
-(`web/src/streak.ts`). When `<Player>` reports that the board matches the
-solution (`onComplete`, added in sugyan/skyscrapers#80), the daily page stores
-the solve in localStorage under `rizume.solves`: by date and `genre/tier`,
-with the time and whether it came before the API's `endsAt`. A puzzle keeps
-its first solve, as plays do. The day page shows today's streak and marks the
-solved tiers. The browser takes the date and `endsAt` from the API, so it
-never computes the site's day itself. Clearing site data, or a second device,
-starts the streak over.
+The day page shows today's streak from `GET /api/me/daily/{date}`, and marks
+each puzzle the player solved with its time. A daily puzzle's page shows the
+streak that its play keeps.
 
-When Phase 3 ships, streaks start afresh from the plays on the server
-(Decided, owner, 2026-12-17). The solves kept in the browser are not
-uploaded: the site isn't public yet, so they belong to few players, and they
-have no times to rank.
+In Phase 2, the browser kept the streak by itself, in localStorage under
+`rizume.solves`. Phase 3 started streaks afresh from the plays on the server
+(Decided, owner, 2026-12-17). The solves kept in the browser were not
+uploaded: the site wasn't public yet, so they belonged to few players, and
+they had no times to rank. The page no longer reads them.
 
 ## 7. Data model (D1)
 
@@ -777,8 +806,7 @@ database can't move after it is created.
 
 | Repository        | Change                                                                                                                                                                 | Needed by |
 | ----------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------- | --------- |
-| sugyan/skyscrapers | `<Player>` hooks: observe every action that reaches the reducer, with a timestamp (including `FILL_ALL_CANDIDATES`, which the hint flow dispatches internally), and hint requests | Phase 3   |
-| sugyan/skyscrapers | Export `gameReducer` and `createInitialState`, or add a read-only replay mode to `<Player>`                                                                           | Phase 4   |
+| sugyan/skyscrapers | A way to show a board state that a replay reaches: a read-only replay mode for `<Player>`, or its grid component exported. `gameReducer` and `createInitialState` are exported already (sugyan/skyscrapers#89) | Phase 4   |
 | sugyan/skyscrapers | `decodePuzzle` accepts only n = 5–9. Needed only if share URLs or storage use the compact encoding for 4×4                                                             | Phase 5   |
 | sugyan/skyscrapers | Optional: publish the generator WebAssembly the way `player-dist` publishes the player. Until then, CI builds it with `wasm-pack` from the pinned commit             | Phase 0–2 |
 | sugyan/skyscrapers | Keep every `player-dist` build reachable, for example by committing on top of the previous build or tagging each one. Each build is now a new root commit that replaces the branch, so the commit `web/package.json` pins stops being on any branch at the next build, and GitHub may eventually delete it | Before the pin breaks |
