@@ -9,7 +9,7 @@ name: Daily puzzles
 # Puzzles are secret until their date, and this repository is public, so
 # nothing here may print them: daily-gen writes them to a file in the
 # runner's temporary directory and prints only a count, wrangler's JSON
-# output carries only counts, and the file is never uploaded.
+# output carries only counts and sizes, and the file is never uploaded.
 #
 # Needs the CLOUDFLARE_API_TOKEN and CLOUDFLARE_ACCOUNT_ID secrets, as the
 # deploy does.
@@ -82,3 +82,21 @@ jobs:
           npx wrangler d1 execute DB --remote --json \
             --command "SELECT date, COUNT(*) AS puzzles FROM daily_puzzles GROUP BY date ORDER BY date DESC LIMIT 10" \
             | jq -r '.[0].results[] | "\(.date): \(.puzzles) puzzles"'
+      # On the Workers Free plan, D1 refuses every write once a database
+      # holds 500 MB, and replay logs are most of what this one holds
+      # (docs/design.md, section 11). Print the sizes of the last week's logs
+      # and of the database, and fail the run, which notifies the owner, once
+      # the database passes 300 MB. The puzzles are already stored by then.
+      - name: Check the database size
+        run: |
+          npx wrangler d1 execute DB --remote --json \
+            --command "SELECT p.genre, p.tier, CAST(AVG(LENGTH(CAST(l.log AS BLOB))) AS INTEGER) AS avg_bytes, MAX(LENGTH(CAST(l.log AS BLOB))) AS max_bytes FROM plays p JOIN play_logs l ON l.play_id = p.id WHERE p.date >= date('now', '-7 days') GROUP BY p.genre, p.tier" \
+            > "$RUNNER_TEMP/database-size.json"
+          jq -r '.[0].results[] | "Logs for \(.genre) \(.tier) from the last week: \(.avg_bytes) bytes on average, \(.max_bytes) at most."' \
+            "$RUNNER_TEMP/database-size.json"
+          size=$(jq -e '.[0].meta.size_after | numbers' "$RUNNER_TEMP/database-size.json")
+          echo "The database holds $((size / 1000000)) MB of its 500 MB."
+          if [ "$size" -gt 300000000 ]; then
+            echo "::error::The database holds over 300 MB of its 500 MB. Decide where replay logs go (docs/design.md, section 11)."
+            exit 1
+          fi
