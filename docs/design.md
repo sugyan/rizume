@@ -11,8 +11,9 @@ and which logins to offer (4.2), on 2026-12-17, when the owner accepted
 login's CPU time over the free plan's limit for now (4.3), chose when the
 timer pauses (6.1) and chose to start streaks afresh on the server (6.4),
 and on 2026-12-18, when the owner chose `/me` for the player's records
-(section 3) and chose to keep replay logs in D1 and watch the database's size
-(section 11).
+(section 3), chose to keep replay logs in D1 and watch the database's size
+(section 11), and chose which plays are ranked and that help asks for no
+confirmation (6.3, 6.5).
 
 Labels used below:
 
@@ -552,7 +553,8 @@ and daily-gen. `Date::at(now)` gives the date at a moment. `Date::at` and
   - `log` is at most 64 KiB of JSON.
   - One play per user, date, genre and tier; the first completion wins.
   - `official = 1` only when the play is submitted on the puzzle's date. Later
-    plays (archive) are kept but not ranked.
+    plays (archive) are kept but not ranked. An official play is ranked only
+    when it used no help (6.3).
 - A visitor's first play creates their `users` row, logged in or not.
 
 ### 6.2 Replay log format (Proposed)
@@ -596,8 +598,22 @@ and daily-gen. `Date::at(now)` gives the date at a moment. `Date::at` and
 
 ### 6.3 Leaderboard (Proposed)
 
+- **Decided (owner, 2026-12-18):** only official plays that used no help
+  (help level 0, 6.5) are ranked: the top N, ranks and percentiles count no
+  other play. A play with hints or checks keeps its time and its place in the
+  streak (6.4). Its result says that plays with help aren't ranked, but still
+  marks its time on the distribution. The leaderboard may offer a switch that
+  lists those plays too, unnumbered and marked with their help level. Section
+  14 records the other rules considered.
+- Ranks stay in the background, as the owner suggested on 2026-12-18. A
+  play's result leads with its time, its help level (6.5) and the streak it
+  keeps, and marks the time on the day's distribution of times, without a
+  rank number. The top N and the player's own rank are on the leaderboard
+  page, one tap away. The day page and `/me` show times and help levels, not
+  ranks.
 - Top N reads the ranking index:
-  `SELECT … FROM plays WHERE date = ? AND genre = ? AND tier = ? AND official = 1 ORDER BY time_ms LIMIT 50`.
+  `SELECT … FROM plays WHERE date = ? AND genre = ? AND tier = ? AND official = 1 AND help = 0 ORDER BY time_ms LIMIT 50`.
+  `help` and the index that includes it arrive with Phase 4 (section 7).
 - Public data (top N, the time distribution) and per-player data (my rank) are
   separate endpoints, so the public responses can be cached.
 - Rank and percentile come from `COUNT(*)` range queries, which read as many
@@ -606,8 +622,6 @@ and daily-gen. `Date::at(now)` gives the date at a moment. `Date::at` and
   5M rows read per day. At that point, cache each puzzle's sorted times for
   about a minute and compute ranks in the Worker by binary search.
 - **Open, Phase 4:**
-  - How times with hints or checks appear: marked, listed separately, or
-    excluded.
   - Whether Skyscrapers' beginner tier shows times, or only completion and
     streaks.
   - Display names: Bluesky handle, nickname, or anonymous.
@@ -617,9 +631,10 @@ and daily-gen. `Date::at(now)` gives the date at a moment. `Date::at` and
 ### 6.4 Streaks (Proposed)
 
 A streak counts consecutive days with at least one daily puzzle (any genre, any
-tier) completed on its own date. There is no separate table. The streak comes
-from the distinct dates of the player's official plays since a floor date, a
-fixed number of days before today, which caps the streak the site can show:
+tier) completed on its own date, with or without hints and checks (6.5).
+There is no separate table. The streak comes from the distinct dates of the
+player's official plays since a floor date, a fixed number of days before
+today, which caps the streak the site can show:
 `SELECT DISTINCT date FROM plays WHERE user_id = ? AND official = 1 AND date >= ? ORDER BY date DESC`.
 Unlike a `LIMIT`, the floor also bounds the rows read when a player has many
 archive plays.
@@ -641,6 +656,83 @@ In Phase 2, the browser kept the streak by itself, in localStorage under
 (Decided, owner, 2026-12-17). The solves kept in the browser were not
 uploaded: the site wasn't public yet, so they belonged to few players, and
 they had no times to rank. The page no longer reads them.
+
+### 6.5 Hints and checks (Proposed)
+
+The player offers two kinds of help that use the solution: Check marks the
+entries that differ from it, and Hint shows the logic solver's next step. A
+play records how many times it used each (6.1), and only a play that used
+neither is ranked (6.3).
+
+Help is whatever the player asks for that only the solution can answer. What
+the board and the rules alone tell is not help:
+
+| In the player                       | Shows                                                              | Counts as                   |
+| ----------------------------------- | ------------------------------------------------------------------ | --------------------------- |
+| Check                               | Which entries are wrong                                            | A check                     |
+| Hint                                | The next step, why it holds, and the wrong memo marks in its cells | A hint, whatever comes back |
+| Hint, when an entry is wrong        | Which entries are wrong, with "Fix incorrect entries first"        | A hint and a check          |
+| Duplicates turning red as one types | A rule broken in a row or column                                   | Nothing                     |
+| Fill memo                           | In each empty, unmarked cell, the values its row and column lack   | Nothing                     |
+
+As built in Phase 3 (6.1), `hintsUsed` counts presses of Hint and
+`checksUsed` counts `CHECK` actions, including the one Hint runs when an
+entry is wrong. The counts follow the buttons the player pressed, so a play's
+result can name them as the player remembers them. Reset doesn't lower
+either count.
+
+A play's help level sums it up: 0 for no help, 1 for checks only, and 2 for
+any hint, the three grades tryhardpuzzles.com gives its solves. Wherever a
+play appears (its result, the day page, `/me`, share texts), its level shows
+as a color: green, yellow or orange. The result also names the counts.
+
+**Decided (owner, 2026-12-18):** Check and Hint ask for no confirmation, even
+when a tap gives up the ranking, since a confirmation would slow down every
+player who wants help. Instead, as the owner suggested, a player who wants to
+stay ranked can hide them:
+
+- A "Hide Check and Hint" switch on each daily puzzle's page, on the Start
+  panel and below the board. The browser keeps it (localStorage) for the
+  daily puzzles after it. Free play always shows both.
+- It is off by default, since beginners need hints most.
+- It isn't a promise. A player who gets stuck can turn it off during a play,
+  and help counts as usual from then on.
+- `<Player>` needs a prop that hides the buttons (section 10).
+
+Help never breaks a streak (6.4). The NYT Crossword resets its streak when a
+player uses Check or Reveal, but Rizume puts daily players first (section 2),
+and a hint can keep a beginner's streak going.
+
+Like `timeMs`, the counts are the browser's word, and a player can send
+smaller ones; anti-cheat stays minimal (section 2). The log keeps every press
+of Hint (`h`) and every `CHECK` (6.2), so the counts can be recomputed if
+these rules change.
+
+### 6.6 Playing a puzzle again (Proposed)
+
+A player who has seen a puzzle knows part of its answer, so a time means the
+most on the first try:
+
+- **After completing it:** the first completion stands (6.1). The Start panel
+  says so and offers "Play again". The page shows that play's time, but the
+  server keeps the earlier play. What gives a puzzle's answer away, other
+  players' replays (6.3) and the solution walkthrough (Phase 5), appears only
+  after the player has completed the puzzle or after its day ends.
+- **After a reload, before completing it:** as built, the play starts over,
+  with an empty board and the timer at 0:00, though the player has seen the
+  puzzle. Instead, the browser keeps a play in progress (its time, counts,
+  log and board, in localStorage) until the play is sent, and a reload brings
+  it back: Start becomes Resume, and the timer goes on from where it stopped.
+  The timer doesn't run while the page is closed, as it doesn't while the
+  page is hidden (6.1), and an accidental reload loses nothing. Bringing back
+  the board needs a `<Player>` prop (section 10).
+- **In another browser or a private window:** that browser is another
+  anonymous player (4.4), who can solve the puzzle there first and then again
+  here. So can a second account, and a play started on one device and
+  finished on another starts its timer afresh. Nothing cheap stops these,
+  and anti-cheat stays minimal (section 2). If such plays crowd the top N, it
+  could list only logged-in players, while every player still sees their own
+  time on the distribution.
 
 ## 7. Data model (D1)
 
@@ -729,6 +821,12 @@ the primary key of `daily_puzzles` and in the `UNIQUE` key of `plays`, so a
 day's puzzles are one range of the primary key, and a player's history and
 streak are still read from the `UNIQUE` index in date order.
 
+Phase 4 adds `plays.help`, the help level (0–2, 6.5), filling it for existing
+rows from `hints_used` and `checks_used`, and replaces `plays_ranking` with an
+index on `(date, genre, tier, official, help, time_ms)`. The ranked plays of a
+puzzle are then one range of that index, so the top N and the rank counts
+(6.3) read no play that used help.
+
 `puzzle` and `solution` hold JSON in the genre engine's own shape, and the
 row's `genre` says which. For Skyscrapers they are the `puzzle` and
 `solution` fields of the `PuzzleResult` that skyscrapers' `generate_puzzle`
@@ -755,8 +853,8 @@ other columns is settled when that genre is chosen (section 13).
 | `POST /api/plays`                            | yes     | Submit a completed play (6.1): `{ play, streak }`                               | 3     |
 | `GET /api/me/plays`                          | yes     | My latest 100 plays, newest first, and my streak: `{ plays, streak }`           | 3     |
 | `GET /api/me/daily/{date}`                   | yes     | My plays of that date's puzzles, and my streak: `{ date, plays, streak }`       | 3     |
-| `GET /api/leaderboard/{genre}/{date}/{tier}` | –       | Top N and the time distribution                                                 | 4     |
-| `GET /api/me/rank/{genre}/{date}/{tier}`     | yes     | My rank and percentile                                                          | 4     |
+| `GET /api/leaderboard/{genre}/{date}/{tier}` | –       | Top N of the plays without help, and the time distribution (6.3)                | 4     |
+| `GET /api/me/rank/{genre}/{date}/{tier}`     | yes     | My rank and percentile; none for a play with help (6.3)                         | 4     |
 | `GET /api/plays/{id}/replay`                 | depends | Replay log, with the play's genre, date and tier; visibility rule is Open (6.3) | 4     |
 
 `GET /api/me` lists the user's logins, oldest first. A visitor without a
@@ -817,6 +915,10 @@ database can't move after it is created.
 | Repository        | Change                                                                                                                                                                 | Needed by |
 | ----------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------- | --------- |
 | sugyan/skyscrapers | A way to show a board state that a replay reaches: a read-only replay mode for `<Player>`, or its grid component exported. `gameReducer` and `createInitialState` are exported already (sugyan/skyscrapers#89) | Phase 4   |
+| sugyan/skyscrapers | A `<Player>` prop that hides Check and Hint, for a player who turns help off (6.5). Neither has a keyboard shortcut, so hiding the buttons is enough | Phase 4   |
+| sugyan/skyscrapers | A `<Player>` prop for the state to start from, so a page reloaded during a play can bring back its board (6.6). The page can rebuild that state from its log with `gameReducer` | Phase 4   |
+| sugyan/skyscrapers | Optional: hints in steps. A first press shows where to look, a second the technique and why it holds, and a third the step itself, so a player can take less help (6.5). tryhardpuzzles.com shows the cells and the reason first, and makes the move on a second press | Any time  |
+| sugyan/skyscrapers | Optional: mark a full row or column whose buildings don't match its clues, as duplicates are marked now. That tells only what the rules tell, so it isn't help (6.5), and players would need Check less | Any time  |
 | sugyan/skyscrapers | `decodePuzzle` accepts only n = 5–9. Needed only if share URLs or storage use the compact encoding for 4×4                                                             | Phase 5   |
 | sugyan/skyscrapers | Optional: publish the generator WebAssembly the way `player-dist` publishes the player. Until then, CI builds it with `wasm-pack` from the pinned commit             | Phase 0–2 |
 | sugyan/skyscrapers | Keep every `player-dist` build reachable, for example by committing on top of the previous build or tagging each one. Each build is now a new root commit that replaces the branch, so the commit `web/package.json` pins stops being on any branch at the next build, and GitHub may eventually delete it | Before the pin breaks |
@@ -916,7 +1018,6 @@ Work that runs alongside the phases: the upstream changes in section 10.
 | Tier filters for extreme puzzles (5.1)                                         | Phase 2                             |
 | Whether v1 ships a second genre (Proposed: no, section 2)                      | Phase 2                             |
 | Anti-cheat beyond keeping the solution out of the API, such as confirming on the server that a puzzle was solved step by step by replaying its move log (5.4, 6.1) | Separate work, before Phase 4 |
-| How hint and check use shows on the leaderboard (6.3)                          | Phase 4                             |
 | Whether Skyscrapers' beginner tier shows times (6.3)                           | Phase 4                             |
 | Display names (6.3)                                                            | Phase 4                             |
 | When other players' replays become visible (6.3)                               | Phase 4                             |
@@ -941,6 +1042,27 @@ Work that runs alongside the phases: the upstream changes in section 10.
   to run in the Worker within its 10 ms of CPU, and the solver is open
   source, so a determined player could still solve by machine. Leaving the
   solution out of the API response (5.4) stops the easy cheat for much less.
+- **Other rules for plays with hints or checks** (6.3, 6.5, 6.6, considered
+  on 2026-12-18):
+  - Ranking plays with checks but not hints: Check could then confirm guesses
+    one by one, which on a 4×4 board is faster than solving.
+  - Adding time for each hint or check, and ranking everyone: the time shown
+    would differ from the clock, and nothing fixes how much to add. Puzzmo
+    added 30 seconds for each hint, and dropped it because players disliked
+    the penalty.
+  - Ranking everyone, with marks for help: pressing Hint and Apply over and
+    over would top the leaderboard.
+  - Asking the player to confirm before the first Check or Hint of a play
+    that can still be ranked: the owner turned it down, since it slows down
+    every player who wants help. Hiding the buttons protects the players who
+    want to stay ranked instead.
+  - Counting only the hints the engine returns, and a press of Hint that
+    finds a wrong entry as a check alone: the help level would be a little
+    finer, but the counts would no longer match the buttons the player
+    pressed, and the page would have to wrap the engine to count them.
+  - Recording each Start on the server, so that a play's timer runs from its
+    first Start on any device: it costs a write for every Start, and a second
+    browser gets around it all the same.
 - **Keeping records only in each player's PDS** (considered with the owner on
   2026-12-14): the player would own their records, and a Rizume lexicon is
   appealing. But keeping anything would then need a Bluesky account, which
@@ -964,3 +1086,5 @@ Work that runs alongside the phases: the upstream changes in section 10.
 - KV pricing: https://developers.cloudflare.com/kv/platform/pricing/
 - atrium: https://github.com/atrium-rs/atrium
 - skyscrapers: https://github.com/sugyan/skyscrapers
+- NYT Crossword help (Check, Reveal and streaks): https://thenewyorktimeshelpcenter.helpjuice.com/360052406391-The-New-York-Times-Crossword-Puzzle
+- Puzzmo, "Hints v2: Moving from a time penalty to a cooldown period": https://blog-puzzmo-com-staging.vercel.app/posts/2024/07/22/hints-v2
