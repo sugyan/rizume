@@ -6,16 +6,10 @@ import {
   tierName,
   type Daily,
 } from "../daily";
+import { formatDays, formatTime, playOf, type MyDay } from "../plays";
 import { dailyPath, dayPath } from "../routes";
-import {
-  formatDays,
-  puzzleKey,
-  solvedOnDate,
-  streak,
-  type Solves,
-} from "../streak";
 import { useDaily, useNow } from "../use-daily";
-import { useSolves } from "../use-solves";
+import { useMyDay } from "../use-plays";
 
 const LINK =
   "text-blue-600 underline hover:text-blue-800 dark:text-blue-400 dark:hover:text-blue-300";
@@ -77,21 +71,30 @@ export default function SkyscrapersDay({ date }: { date: string | null }) {
   );
 }
 
-/** The day's date, its puzzles, and when the next ones come out. */
+/**
+ * The day's date, its puzzles with the visitor's times, and when the next
+ * ones come out.
+ */
 function Day({ daily }: { daily: Daily }) {
   const now = useNow(30_000);
   // The API serves no future dates, so a date that hasn't ended is today.
   const isToday = now < daily.endsAt;
   const puzzles = skyscrapersPuzzles(daily);
-  const solves = useSolves();
+  const myDay = useMyDay(daily.date);
+  const plays = myDay.status === "ok" ? myDay.myDay.plays : [];
   return (
     <>
       <p className="mt-1 text-gray-600 dark:text-slate-400">
         {isToday && "Today, "}
         {formatDate(daily.date)}
       </p>
-      {isToday && puzzles.length > 0 && (
-        <Streak solves={solves} today={daily.date} />
+      {isToday && puzzles.length > 0 && myDay.status === "ok" && (
+        <Streak myDay={myDay.myDay} />
+      )}
+      {myDay.status === "error" && (
+        <p className={`mt-4 ${NOTE}`}>
+          Couldn't load your results ({myDay.message}).
+        </p>
       )}
       {puzzles.length === 0 ? (
         <p className="mt-6">
@@ -101,29 +104,30 @@ function Day({ daily }: { daily: Daily }) {
         </p>
       ) : (
         <ul className="mt-6 space-y-3">
-          {puzzles.map((puzzle) => (
-            <li key={puzzle.tier}>
-              <a
-                href={dailyPath(daily.date, puzzle.tier)}
-                className="flex items-baseline justify-between rounded-lg border border-gray-300 p-4 hover:bg-gray-100 dark:border-slate-600 dark:hover:bg-slate-800"
-              >
-                <span className="text-lg font-semibold">
-                  {tierName(puzzle.tier)}
-                  {solves[daily.date]?.[
-                    puzzleKey(puzzle.genre, puzzle.tier)
-                  ] && (
-                    <span className={`ml-2 text-sm font-normal ${SOLVED}`}>
-                      ✓ Solved
-                    </span>
-                  )}
-                </span>
-                <span className={NOTE}>
-                  {puzzle.n}×{puzzle.n} ·{" "}
-                  <span className="capitalize">{puzzle.difficulty}</span>
-                </span>
-              </a>
-            </li>
-          ))}
+          {puzzles.map((puzzle) => {
+            const play = playOf(plays, puzzle.genre, puzzle.tier);
+            return (
+              <li key={puzzle.tier}>
+                <a
+                  href={dailyPath(daily.date, puzzle.tier)}
+                  className="flex items-baseline justify-between rounded-lg border border-gray-300 p-4 hover:bg-gray-100 dark:border-slate-600 dark:hover:bg-slate-800"
+                >
+                  <span className="text-lg font-semibold">
+                    {tierName(puzzle.tier)}
+                    {play && (
+                      <span className={`ml-2 text-sm font-normal ${SOLVED}`}>
+                        ✓ {formatTime(play.timeMs)}
+                      </span>
+                    )}
+                  </span>
+                  <span className={NOTE}>
+                    {puzzle.n}×{puzzle.n} ·{" "}
+                    <span className="capitalize">{puzzle.difficulty}</span>
+                  </span>
+                </a>
+              </li>
+            );
+          })}
         </ul>
       )}
       <p className={`mt-6 ${NOTE}`}>
@@ -142,18 +146,17 @@ function Day({ daily }: { daily: Daily }) {
   );
 }
 
-/** Today's streak, and what keeps it going. */
-function Streak({ solves, today }: { solves: Solves; today: string }) {
-  const days = streak(solves, today);
-  if (days === 0) {
+/** Today's streak, and what keeps it going. `myDay` is today's. */
+function Streak({ myDay }: { myDay: MyDay }) {
+  if (myDay.streak === 0) {
     return (
       <p className="mt-4">Solve one of today's puzzles to start a streak.</p>
     );
   }
   return (
     <p className="mt-4">
-      <span className="font-semibold">Streak: {formatDays(days)}.</span>{" "}
-      {solvedOnDate(solves, today)
+      <span className="font-semibold">Streak: {formatDays(myDay.streak)}.</span>{" "}
+      {myDay.plays.some((play) => play.official)
         ? "Come back tomorrow to keep it going."
         : "Solve one of today's puzzles to keep it going."}
     </p>

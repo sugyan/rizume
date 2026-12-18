@@ -10,10 +10,19 @@ function here(): string {
   return window.location.pathname + window.location.search;
 }
 
+/** The link to the visitor's records, beside their account. */
+function RecordsLink() {
+  return (
+    <a href="/me" className={`shrink-0 ${LINK}`}>
+      Records
+    </a>
+  );
+}
+
 /**
- * The visitor's account, at the top of each page: a link to log in, or the
- * account's name and a button to log out. Shows nothing until the Worker has
- * said who the visitor is.
+ * The visitor's account, at the top of each page: a link to their records,
+ * and a link to log in or the account's name and a button to log out. Shows
+ * nothing until the Worker has said who the visitor is.
  */
 export default function AccountStatus() {
   const state = useMe();
@@ -24,22 +33,26 @@ export default function AccountStatus() {
 
   if (name === null) {
     return (
-      <a
-        href={loginPath(here())}
-        // Free play changes the query string as the player goes, so read
-        // where to come back to at the click.
-        onClick={(event) => {
-          event.currentTarget.href = loginPath(here());
-        }}
-        className={`text-sm ${LINK}`}
-      >
-        Log in
-      </a>
+      <div className="flex items-center gap-3 text-sm">
+        <RecordsLink />
+        <a
+          href={loginPath(here())}
+          // Free play changes the query string as the player goes, so read
+          // where to come back to at the click.
+          onClick={(event) => {
+            event.currentTarget.href = loginPath(here());
+          }}
+          className={LINK}
+        >
+          Log in
+        </a>
+      </div>
     );
   }
 
   return (
     <div className="flex min-w-0 items-center gap-3 text-sm">
+      <RecordsLink />
       <span className="truncate text-gray-600 dark:text-slate-400" title={name}>
         {name}
       </span>

@@ -1,0 +1,59 @@
+import { useEffect, useState } from "react";
+import { fetchMyDay, fetchMyPlays, type MyDay, type MyPlays } from "./plays";
+
+export type MyDayState =
+  | { status: "loading" }
+  | { status: "ok"; myDay: MyDay }
+  | { status: "error"; message: string };
+
+/** Loads the visitor's plays of a date's puzzles, and their streak. */
+export function useMyDay(date: string): MyDayState {
+  const [state, setState] = useState<{
+    date: string;
+    state: MyDayState;
+  } | null>(null);
+  useEffect(() => {
+    const controller = new AbortController();
+    fetchMyDay(date, controller.signal).then(
+      (myDay) => setState({ date, state: { status: "ok", myDay } }),
+      (error: unknown) => {
+        if (controller.signal.aborted) return;
+        setState({
+          date,
+          state: {
+            status: "error",
+            message: error instanceof Error ? error.message : String(error),
+          },
+        });
+      },
+    );
+    return () => controller.abort();
+  }, [date]);
+  // A new date shows as loading until its own answer arrives.
+  return state?.date === date ? state.state : { status: "loading" };
+}
+
+export type MyPlaysState =
+  | { status: "loading" }
+  | { status: "ok"; myPlays: MyPlays }
+  | { status: "error"; message: string };
+
+/** Loads the visitor's latest plays, and their streak, once per page. */
+export function useMyPlays(): MyPlaysState {
+  const [state, setState] = useState<MyPlaysState>({ status: "loading" });
+  useEffect(() => {
+    const controller = new AbortController();
+    fetchMyPlays(controller.signal).then(
+      (myPlays) => setState({ status: "ok", myPlays }),
+      (error: unknown) => {
+        if (controller.signal.aborted) return;
+        setState({
+          status: "error",
+          message: error instanceof Error ? error.message : String(error),
+        });
+      },
+    );
+    return () => controller.abort();
+  }, []);
+  return state;
+}
