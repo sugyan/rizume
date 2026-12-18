@@ -35,9 +35,10 @@ pub struct Submission {
     pub tier: String,
     /// How long the play took, in milliseconds of timed play.
     pub time_ms: u32,
-    /// How many hints the player asked for.
+    /// How many hints the engine returned to the player (6.5).
     pub hints_used: u32,
-    /// How many times the player checked the board.
+    /// How many times the board was checked against the solution, including
+    /// the checks Hint runs when an entry is wrong (6.5).
     pub checks_used: u32,
     /// The completed board, in the stored solution's JSON shape: for
     /// Skyscrapers, `{ n, cells }`.

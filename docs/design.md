@@ -514,11 +514,12 @@ and daily-gen. `Date::at(now)` gives the date at a moment. `Date::at` and
   while the timer is paused. The log records when the timer pauses and
   resumes, so the rule can change later.
 - The frontend records every action that reaches the player's reducer, with its
-  time, plus events outside the reducer: hint requested, `hide`, `show`. This
-  needs new hooks in `skyscrapers-player` (section 10).
+  time, plus events outside the reducer: hint requested, hint returned (6.2),
+  `hide`, `show`. This needs new hooks in `skyscrapers-player` (section 10).
 - `POST /api/plays` body:
   `{ date, genre, tier, timeMs, hintsUsed, checksUsed, finalBoard, log }`.
-  The Worker reads a body of at most 80 KiB, by its `Content-Length`.
+  `hintsUsed` and `checksUsed` count the help the play used, as 6.5 defines
+  them. The Worker reads a body of at most 80 KiB, by its `Content-Length`.
 - Server checks (`daily_core::play`). They are cheap and intentionally
   minimal:
   - The puzzle (date, genre, tier) exists and its date is not in the future.
@@ -532,7 +533,8 @@ and daily-gen. `Date::at(now)` gives the date at a moment. `Date::at` and
   - `log` is at most 64 KiB of JSON.
   - One play per user, date, genre and tier; the first completion wins.
   - `official = 1` only when the play is submitted on the puzzle's date. Later
-    plays (archive) are kept but not ranked.
+    plays (archive) are kept but not ranked. An official play is ranked only
+    when it used no help (6.3).
 - A visitor's first play creates their `users` row, logged in or not.
 
 ### 6.2 Replay log format (Proposed)
@@ -543,6 +545,10 @@ and daily-gen. `Date::at(now)` gives the date at a moment. `Date::at` and
   codes. Rare ones, such as `APPLY_HINT`, keep their full `GameAction` JSON.
   The codec lives in `web/src/replay/`, with round-trip tests against
   `GameAction`.
+- A hint the engine returns is an event of its own, with the step's technique
+  and actions. A hint the player never applies leaves no `APPLY_HINT`, so
+  without this event a replay couldn't show it, and the hint count couldn't be
+  recomputed from the log (6.5).
 - Estimate: about 10 bytes per event, so a 6×6 solve with a few hundred events
   is roughly 3–8 KB.
 - Playback feeds the events through the player's `gameReducer`, which the
@@ -552,8 +558,16 @@ and daily-gen. `Date::at(now)` gives the date at a moment. `Date::at` and
 
 ### 6.3 Leaderboard (Proposed)
 
+- Only official plays that used no help (help level 0, 6.5) are ranked: the
+  top N, ranks and percentiles count no other play. A play with hints or
+  checks keeps its time and its place in the streak (6.4). Its result says
+  that plays with help aren't ranked, and marks its time on the distribution
+  without a rank. The leaderboard may offer a switch that lists those plays
+  too, unnumbered and marked with their help level. Section 14 records the
+  other rules considered.
 - Top N reads the ranking index:
-  `SELECT … FROM plays WHERE date = ? AND genre = ? AND tier = ? AND official = 1 ORDER BY time_ms LIMIT 50`.
+  `SELECT … FROM plays WHERE date = ? AND genre = ? AND tier = ? AND official = 1 AND help = 0 ORDER BY time_ms LIMIT 50`.
+  `help` and the index that includes it arrive with Phase 4 (section 7).
 - Public data (top N, the time distribution) and per-player data (my rank) are
   separate endpoints, so the public responses can be cached.
 - Rank and percentile come from `COUNT(*)` range queries, which read as many
@@ -562,8 +576,6 @@ and daily-gen. `Date::at(now)` gives the date at a moment. `Date::at` and
   5M rows read per day. At that point, cache each puzzle's sorted times for
   about a minute and compute ranks in the Worker by binary search.
 - **Open, Phase 4:**
-  - How times with hints or checks appear: marked, listed separately, or
-    excluded.
   - Whether Skyscrapers' beginner tier shows times, or only completion and
     streaks.
   - Display names: Bluesky handle, nickname, or anonymous.
@@ -573,9 +585,10 @@ and daily-gen. `Date::at(now)` gives the date at a moment. `Date::at` and
 ### 6.4 Streaks (Proposed)
 
 A streak counts consecutive days with at least one daily puzzle (any genre, any
-tier) completed on its own date. There is no separate table. The streak comes
-from the distinct dates of the player's official plays since a floor date, a
-fixed number of days before today, which caps the streak the site can show:
+tier) completed on its own date, with or without hints and checks (6.5).
+There is no separate table. The streak comes from the distinct dates of the
+player's official plays since a floor date, a fixed number of days before
+today, which caps the streak the site can show:
 `SELECT DISTINCT date FROM plays WHERE user_id = ? AND official = 1 AND date >= ? ORDER BY date DESC`.
 Unlike a `LIMIT`, the floor also bounds the rows read when a player has many
 archive plays.
@@ -602,6 +615,61 @@ When Phase 3 ships, streaks start afresh from the plays on the server
 (Decided, owner, 2026-12-17). The solves kept in the browser are not
 uploaded: the site isn't public yet, so they belong to few players, and they
 have no times to rank.
+
+### 6.5 Hints and checks (Proposed)
+
+The player offers two kinds of help that use the solution: Check marks the
+entries that differ from it, and Hint shows the logic solver's next step. A
+play records how many times it used each, and only a play that used neither
+is ranked (6.3).
+
+Help is whatever shows the player something only the solution tells. What
+the board and the rules alone tell is not help:
+
+| In the player                        | Shows                                                               | Counts as              |
+| ------------------------------------ | ------------------------------------------------------------------- | ---------------------- |
+| Check                                | Which entries are wrong                                             | A check                |
+| Hint, when a step comes back         | The next step, why it holds, and the wrong memo marks in its cells  | A hint, applied or not |
+| Hint, when an entry is wrong         | Which entries are wrong, with "Fix incorrect entries first"         | A check, not a hint    |
+| Hint, when no step comes back        | Nothing                                                             | Nothing                |
+| Duplicates turning red as one types  | A rule broken in a row or column                                    | Nothing                |
+| Fill memo                            | In each empty, unmarked cell, the values its row and column lack    | Nothing                |
+| Undo, Reset                          | Nothing                                                             | Nothing                |
+
+The page counts both until the puzzle is solved:
+
+- `checksUsed` is the number of `CHECK` actions that `onAction` reports. They
+  include the check that Hint runs, instead of asking the engine, when an
+  entry is wrong.
+- `hintsUsed` is the number of steps the engine returns. The page wraps
+  `WasmEngine.requestHint` and counts each result that isn't null, so the
+  player needs no new hook for it. A step equal to the one counted just
+  before it isn't counted again. Clicks on Hint (`onHintRequest`) aren't
+  counted, since a click on a board with a wrong entry gets a check instead.
+- Reset doesn't lower either count.
+
+`<Player>` drops an answer that arrives after the board has changed, and that
+answer still counts. The engine runs in the page and answers within a few
+milliseconds, so this hardly happens.
+
+A play's help level sums it up: 0 for no help, 1 for checks only, and 2 for
+any hint, the three grades tryhardpuzzles.com gives its solves. Wherever a
+play appears (its result, the day page, `/me`, share texts), its level shows
+as a color: green, yellow or orange. The result also names the counts and
+the technique of each hint.
+
+Before the first Check or Hint of a play that can still be ranked, the page
+asks the player to confirm, since one tap gives up the ranking. This needs a
+`<Player>` hook (section 10).
+
+Help never breaks a streak (6.4). The NYT Crossword resets its streak when a
+player uses Check or Reveal, but Rizume puts daily players first (section 2),
+and a hint can keep a beginner's streak going.
+
+Like `timeMs`, the counts are the browser's word, and a player can send
+smaller ones; anti-cheat stays minimal (section 2). The log keeps every check
+and every hint returned (6.2), so the counts can be recomputed if these rules
+change.
 
 ## 7. Data model (D1)
 
@@ -660,9 +728,9 @@ CREATE TABLE plays (
   genre       TEXT NOT NULL,
   tier        TEXT NOT NULL,
   time_ms     INTEGER NOT NULL,           -- timed play, without pauses
-  hints_used  INTEGER NOT NULL DEFAULT 0,
-  checks_used INTEGER NOT NULL DEFAULT 0,
-  official    INTEGER NOT NULL,           -- 1 = submitted on the puzzle's date (ranked, makes streaks)
+  hints_used  INTEGER NOT NULL DEFAULT 0, -- hints returned (6.5)
+  checks_used INTEGER NOT NULL DEFAULT 0, -- checks run (6.5)
+  official    INTEGER NOT NULL,           -- 1 = submitted on the puzzle's date (makes streaks; ranked without help)
   created_at  INTEGER NOT NULL,
   UNIQUE (user_id, date, genre, tier),    -- also serves history and streak queries
   FOREIGN KEY (date, genre, tier) REFERENCES daily_puzzles (date, genre, tier)
@@ -690,6 +758,12 @@ the primary key of `daily_puzzles` and in the `UNIQUE` key of `plays`, so a
 day's puzzles are one range of the primary key, and a player's history and
 streak are still read from the `UNIQUE` index in date order.
 
+Phase 4 adds `plays.help`, the help level (0–2, 6.5), filling it for existing
+rows from `hints_used` and `checks_used`, and replaces `plays_ranking` with an
+index on `(date, genre, tier, official, help, time_ms)`. The ranked plays of a
+puzzle are then one range of that index, so the top N and the rank counts
+(6.3) read no play that used help.
+
 `puzzle` and `solution` hold JSON in the genre engine's own shape, and the
 row's `genre` says which. For Skyscrapers they are the `puzzle` and
 `solution` fields of the `PuzzleResult` that skyscrapers' `generate_puzzle`
@@ -716,8 +790,8 @@ other columns is settled when that genre is chosen (section 13).
 | `POST /api/plays`                            | yes     | Submit a completed play (6.1): `{ play, streak }`                               | 3     |
 | `GET /api/me/plays`                          | yes     | My latest 100 plays, newest first, and my streak: `{ plays, streak }`           | 3     |
 | `GET /api/me/daily/{date}`                   | yes     | My plays of that date's puzzles, and my streak: `{ date, plays, streak }`       | 3     |
-| `GET /api/leaderboard/{genre}/{date}/{tier}` | –       | Top N and the time distribution                                                 | 4     |
-| `GET /api/me/rank/{genre}/{date}/{tier}`     | yes     | My rank and percentile                                                          | 4     |
+| `GET /api/leaderboard/{genre}/{date}/{tier}` | –       | Top N of the plays without help, and the time distribution (6.3)                | 4     |
+| `GET /api/me/rank/{genre}/{date}/{tier}`     | yes     | My rank and percentile; none for a play with help (6.3)                         | 4     |
 | `GET /api/plays/{id}/replay`                 | depends | Replay log, with the play's genre, date and tier; visibility rule is Open (6.3) | 4     |
 
 `GET /api/me` lists the user's logins, oldest first. A visitor without a
@@ -779,6 +853,9 @@ database can't move after it is created.
 | ----------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------- | --------- |
 | sugyan/skyscrapers | `<Player>` hooks: observe every action that reaches the reducer, with a timestamp (including `FILL_ALL_CANDIDATES`, which the hint flow dispatches internally), and hint requests | Phase 3   |
 | sugyan/skyscrapers | Export `gameReducer` and `createInitialState`, or add a read-only replay mode to `<Player>`                                                                           | Phase 4   |
+| sugyan/skyscrapers | A `<Player>` hook that runs before Check or Hint and can stop it, so a daily page can ask the player to confirm help that gives up the ranking (6.5)                   | Phase 4   |
+| sugyan/skyscrapers | Optional: hints in steps. A first press shows where to look, a second the technique and why it holds, and a third the step itself, so a player can take less help (6.5). tryhardpuzzles.com shows the cells and the reason first, and makes the move on a second press | Any time  |
+| sugyan/skyscrapers | Optional: mark a full row or column whose buildings don't match its clues, as duplicates are marked now. That tells only what the rules tell, so it isn't help (6.5), and players would need Check less | Any time  |
 | sugyan/skyscrapers | `decodePuzzle` accepts only n = 5–9. Needed only if share URLs or storage use the compact encoding for 4×4                                                             | Phase 5   |
 | sugyan/skyscrapers | Optional: publish the generator WebAssembly the way `player-dist` publishes the player. Until then, CI builds it with `wasm-pack` from the pinned commit             | Phase 0–2 |
 | sugyan/skyscrapers | Keep every `player-dist` build reachable, for example by committing on top of the previous build or tagging each one. Each build is now a new root commit that replaces the branch, so the commit `web/package.json` pins stops being on any branch at the next build, and GitHub may eventually delete it | Before the pin breaks |
@@ -861,7 +938,6 @@ Work that runs alongside the phases: the upstream changes in section 10.
 | Whether v1 ships a second genre (Proposed: no, section 2)                      | Phase 2                             |
 | Anti-cheat beyond keeping the solution out of the API, such as confirming on the server that a puzzle was solved step by step by replaying its move log (5.4, 6.1) | Separate work, before Phase 4 |
 | How to stay under 500 MB per database as replay logs grow (6.2, section 11)    | Phase 3                             |
-| How hint and check use shows on the leaderboard (6.3)                          | Phase 4                             |
 | Whether Skyscrapers' beginner tier shows times (6.3)                           | Phase 4                             |
 | Display names (6.3)                                                            | Phase 4                             |
 | When other players' replays become visible (6.3)                               | Phase 4                             |
@@ -886,6 +962,18 @@ Work that runs alongside the phases: the upstream changes in section 10.
   to run in the Worker within its 10 ms of CPU, and the solver is open
   source, so a determined player could still solve by machine. Leaving the
   solution out of the API response (5.4) stops the easy cheat for much less.
+- **Other ranking rules for plays with hints or checks** (6.3, considered on
+  2026-12-18):
+  - Ranking plays with checks but not hints: Check could then confirm guesses
+    one by one, which on a 4×4 board is faster than solving.
+  - Adding time for each hint or check, and ranking everyone: the time shown
+    would differ from the clock, and nothing fixes how much to add. Puzzmo
+    added 30 seconds for each hint, and dropped it because players disliked
+    the penalty.
+  - Ranking everyone, with marks for help: pressing Hint and Apply over and
+    over would top the leaderboard.
+  - Counting clicks on Hint as hints: a click on a board with a wrong entry
+    shows only which entries are wrong, the same as Check (6.5).
 - **Keeping records only in each player's PDS** (considered with the owner on
   2026-12-14): the player would own their records, and a Rizume lexicon is
   appealing. But keeping anything would then need a Bluesky account, which
@@ -909,3 +997,5 @@ Work that runs alongside the phases: the upstream changes in section 10.
 - KV pricing: https://developers.cloudflare.com/kv/platform/pricing/
 - atrium: https://github.com/atrium-rs/atrium
 - skyscrapers: https://github.com/sugyan/skyscrapers
+- NYT Crossword help (Check, Reveal and streaks): https://thenewyorktimeshelpcenter.helpjuice.com/360052406391-The-New-York-Times-Crossword-Puzzle
+- Puzzmo, "Hints v2: Moving from a time penalty to a cooldown period": https://blog-puzzmo-com-staging.vercel.app/posts/2024/07/22/hints-v2
