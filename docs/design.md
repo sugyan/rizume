@@ -11,7 +11,8 @@ and which logins to offer (4.2), on 2026-12-17, when the owner accepted
 login's CPU time over the free plan's limit for now (4.3), chose when the
 timer pauses (6.1) and chose to start streaks afresh on the server (6.4),
 and on 2026-12-18, when the owner chose `/me` for the player's records
-(section 3).
+(section 3) and chose to keep replay logs in D1 and watch the database's size
+(section 11).
 
 Labels used below:
 
@@ -581,9 +582,12 @@ and daily-gen. `Date::at(now)` gives the date at a moment. `Date::at` and
 - Frequent actions use short codes. Rare ones (`RESET`, `CHECK`,
   `FILL_ALL_CANDIDATES`, `APPLY_HINT`) keep their full `GameAction` JSON, and
   so will actions the player adds later.
-- A frequent action takes 10–15 bytes, so a 6×6 solve with a few hundred
-  events is roughly 3–8 KB. A log over 64 KiB keeps its first events and says
-  `"truncated": true`, so that a very long play still counts.
+- A frequent action takes 10–15 bytes. A script that solves the way a person
+  does, with candidates on most cells and a few mistakes, wrote about 70, 130
+  and 250 events, or 0.9, 1.7 and 3.2 KB, for 4×4, 5×5 and 6×6. The Daily
+  puzzles workflow shows the real sizes (section 11). A log over 64 KiB keeps
+  its first events and says `"truncated": true`, so that a very long play
+  still counts.
 - Playback feeds the actions, in order, through the player's `gameReducer`
   from `createInitialState(puzzle, solution)`, which the player package
   exports (sugyan/skyscrapers#89). A test replays a log this way.
@@ -839,10 +843,28 @@ numbers grow with them:
 | Worker CPU      | 10 ms per request                      | Typical calls: 1–2 ms locally on a warm isolate, more on a new one. Login: 53 ms on the live site (4.3)         |
 | D1 rows written | 100,000 per day                        | About 20,000 (each play writes about six rows: the play, its index entries and its log)                         |
 | D1 rows read    | 5,000,000 per day                      | Depends on rank queries; see 6.3                                                                                |
-| D1 storage      | 500 MB per database (5 GB per account) | Replay logs of 3–8 KB: roughly 10–25 MB per day, enough to fill the database in about 3–7 weeks; see section 13 |
+| D1 storage      | 500 MB per database (5 GB per account) | About 7 KB a player: a log of 1–3 KB for each of three plays (6.2), and the plays' rows. About 7 MB a day, which fills the database in about 10 weeks; see below |
 
 Workers Paid ($5 a month) raises all of these. It is the first fallback if the
 free plan stops being enough.
+
+A full database refuses every write, not only logs: logins, plays and the
+daily puzzles would all stop. Replay logs are most of what it holds.
+
+**Decided (owner, 2026-12-18):** logs stay in D1, and the database's size is
+watched. Even 100 players a day would add only about 0.7 MB a day: two years
+to fill the database. The Daily puzzles workflow shows the sizes of the
+database and of the last week's logs on its run's summary page, and fails,
+which notifies the owner, once the database passes 300 MB: about four weeks
+before it is full even at 1,000 players a day. If it comes to that, the owner
+considers Workers Paid, which lifts a database to 10 GB within minutes of
+upgrading, or another platform. Logs could also move out of the main database:
+
+- A second D1 database for logs. It stays free, and a full one stops only new
+  logs. At 1,000 players a day, it fills in about three months.
+- R2, whose free tier holds 10 GB and a million writes a month: years of logs
+  at 1,000 players a day. It needs R2 turned on for the account and R2
+  permission on the deploy token.
 
 ## 12. Phases
 
@@ -894,7 +916,6 @@ Work that runs alongside the phases: the upstream changes in section 10.
 | Tier filters for extreme puzzles (5.1)                                         | Phase 2                             |
 | Whether v1 ships a second genre (Proposed: no, section 2)                      | Phase 2                             |
 | Anti-cheat beyond keeping the solution out of the API, such as confirming on the server that a puzzle was solved step by step by replaying its move log (5.4, 6.1) | Separate work, before Phase 4 |
-| How to stay under 500 MB per database as replay logs grow (6.2, section 11)    | Phase 3                             |
 | How hint and check use shows on the leaderboard (6.3)                          | Phase 4                             |
 | Whether Skyscrapers' beginner tier shows times (6.3)                           | Phase 4                             |
 | Display names (6.3)                                                            | Phase 4                             |
