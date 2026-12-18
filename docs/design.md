@@ -7,9 +7,11 @@ first genre, on 2026-12-06, when the owner named the site Rizume, on
 (section 12), on 2026-12-10, when the owner chose midnight UTC as the day
 boundary (5.3), on 2026-12-11, when the owner chose to keep solutions out of
 the API (5.4), on 2026-12-14, when the owner chose what accounts are for
-and which logins to offer (4.2), and on 2026-12-17, when the owner accepted
+and which logins to offer (4.2), on 2026-12-17, when the owner accepted
 login's CPU time over the free plan's limit for now (4.3), chose when the
-timer pauses (6.1) and chose to start streaks afresh on the server (6.4).
+timer pauses (6.1) and chose to start streaks afresh on the server (6.4),
+and on 2026-12-18, when the owner chose `/me` for the player's records
+(section 3).
 
 Labels used below:
 
@@ -151,11 +153,15 @@ Rules for page URLs (Proposed):
 | `/skyscrapers/archive`                        | Past days                                                                       | 5     |
 | `/skyscrapers/free`                           | Free play, with the puzzle in the query string: `?n=7&seed=123&difficulty=hard` | 0     |
 | `/login`                                      | Log in with Bluesky. A login that doesn't finish comes back here (4.3)          | 1     |
+| `/me`                                         | The visitor's records: their streak and latest plays, from `GET /api/me/plays`  | 3     |
 
 - `{date}` is `YYYY-MM-DD` in the site's day (5.3). A future date's page says
   that its puzzles aren't out yet; the API doesn't serve them (5.4).
 - `/skyscrapers` puts today's dated path in the address bar, so a link copied
   from it stays on that day.
+- **Decided (owner, 2026-12-18):** the player's records live at `/me`, outside
+  any genre, since a streak spans genres. Every page's header links to it,
+  beside the account, and a visitor who hasn't logged in has records too.
 
 Free play links (Open): a seed reproduces a puzzle only with the engine
 version that generated it (5.2). When the pinned sugyan/skyscrapers commit
@@ -188,8 +194,8 @@ the player. Decide before free play gets a share button (Phase 5):
 
 The single-page-application fallback serves every page, so pages need no
 Worker route; `web/src/routes.ts` maps paths to pages in the browser. A genre
-id must not equal another top-level path, such as `api`, `oauth`, `assets` or
-`login`.
+id must not equal another top-level path, such as `api`, `oauth`, `assets`,
+`login` or `me`.
 No fixed path directly under a genre, such as `free` or `archive`, may look
 like a date.
 

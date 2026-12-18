@@ -26,6 +26,8 @@ describe("routeFor", () => {
     ["/skyscrapers/free/", { page: "skyscrapers-free-play" }],
     ["/login", { page: "login" }],
     ["/login/", { page: "login" }],
+    ["/me", { page: "me" }],
+    ["/me/", { page: "me" }],
   ])("shows %s as %j", (pathname, route) => {
     expect(routeFor(pathname)).toEqual(route);
   });
@@ -45,6 +47,8 @@ describe("routeFor", () => {
     "/login/extra",
     "/Login",
     "/oauth/login",
+    "/me/plays",
+    "/Me",
   ])("has no page at %s", (pathname) => {
     expect(routeFor(pathname)).toEqual({ page: "not-found" });
   });

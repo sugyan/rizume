@@ -66,19 +66,24 @@ export function tierName(tier: string): string {
 }
 
 /**
+ * Where a Skyscrapers tier comes in a day's list: easiest first, and tiers
+ * this page doesn't know yet last.
+ */
+export function tierOrder(tier: string): number {
+  const index = SKYSCRAPERS_TIERS.indexOf(tier);
+  return index === -1 ? SKYSCRAPERS_TIERS.length : index;
+}
+
+/**
  * A day's Skyscrapers puzzles, easiest tier first. Tiers this page doesn't
  * know yet come last, smallest board first.
  */
 export function skyscrapersPuzzles(daily: Daily): DailyPuzzle[] {
-  const rank = (tier: string) => {
-    const index = SKYSCRAPERS_TIERS.indexOf(tier);
-    return index === -1 ? SKYSCRAPERS_TIERS.length : index;
-  };
   return daily.puzzles
     .filter((p) => p.genre === "skyscrapers")
     .sort(
       (a, b) =>
-        rank(a.tier) - rank(b.tier) ||
+        tierOrder(a.tier) - tierOrder(b.tier) ||
         a.n - b.n ||
         a.tier.localeCompare(b.tier),
     );

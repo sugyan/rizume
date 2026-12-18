@@ -1,8 +1,11 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
 import {
+  byDate,
   fetchMyDay,
+  fetchMyPlays,
   formatDays,
   formatTime,
+  playNotes,
   playOf,
   submitPlay,
   type Play,
@@ -11,7 +14,7 @@ import {
 
 function play(tier: string, overrides: Partial<Play> = {}): Play {
   return {
-    id: `id-${tier}`,
+    id: `id-${overrides.date ?? "2026-12-17"}-${tier}`,
     date: "2026-12-17",
     genre: "skyscrapers",
     tier,
@@ -118,6 +121,59 @@ describe("fetchMyDay", () => {
       },
     });
     await expect(fetchMyDay("2026-12-18")).rejects.toThrow("not out yet");
+  });
+});
+
+describe("fetchMyPlays", () => {
+  it("fetches the latest plays", async () => {
+    const mine = { plays: [play("beginner")], streak: 1 };
+    const fetch = respond(200, mine);
+    expect(await fetchMyPlays()).toEqual(mine);
+    expect(fetch.mock.calls[0][0]).toBe("/api/me/plays");
+  });
+
+  it("rejects on an error", async () => {
+    respond(500, {
+      error: { code: "internal", message: "Something went wrong" },
+    });
+    await expect(fetchMyPlays()).rejects.toThrow("Something went wrong");
+  });
+});
+
+describe("byDate", () => {
+  it("groups plays by date, newest first, in the day's order", () => {
+    const plays = [
+      play("intermediate", { date: "2026-12-17" }),
+      play("beginner", { date: "2026-12-17" }),
+      play("advanced", { date: "2026-12-17" }),
+      play("advanced", { date: "2026-12-15" }),
+      play("beginner", { date: "2026-12-16" }),
+    ];
+    expect(
+      byDate(plays).map(({ date, plays }) => [date, plays.map((p) => p.tier)]),
+    ).toEqual([
+      ["2026-12-17", ["beginner", "intermediate", "advanced"]],
+      ["2026-12-16", ["beginner"]],
+      ["2026-12-15", ["advanced"]],
+    ]);
+  });
+
+  it("has nothing for no plays", () => {
+    expect(byDate([])).toEqual([]);
+  });
+});
+
+describe("playNotes", () => {
+  it("names hints, checks and a late play", () => {
+    expect(playNotes(play("beginner", { checksUsed: 0 }))).toEqual([]);
+    expect(
+      playNotes(
+        play("beginner", { hintsUsed: 1, checksUsed: 2, official: false }),
+      ),
+    ).toEqual(["1 hint", "2 checks", "after its day"]);
+    expect(
+      playNotes(play("beginner", { hintsUsed: 3, checksUsed: 1 })),
+    ).toEqual(["3 hints", "1 check"]);
   });
 });
 

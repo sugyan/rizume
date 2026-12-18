@@ -1,5 +1,5 @@
 import { useEffect, useState } from "react";
-import { fetchMyDay, type MyDay } from "./plays";
+import { fetchMyDay, fetchMyPlays, type MyDay, type MyPlays } from "./plays";
 
 export type MyDayState =
   | { status: "loading" }
@@ -31,4 +31,29 @@ export function useMyDay(date: string): MyDayState {
   }, [date]);
   // A new date shows as loading until its own answer arrives.
   return state?.date === date ? state.state : { status: "loading" };
+}
+
+export type MyPlaysState =
+  | { status: "loading" }
+  | { status: "ok"; myPlays: MyPlays }
+  | { status: "error"; message: string };
+
+/** Loads the visitor's latest plays, and their streak, once per page. */
+export function useMyPlays(): MyPlaysState {
+  const [state, setState] = useState<MyPlaysState>({ status: "loading" });
+  useEffect(() => {
+    const controller = new AbortController();
+    fetchMyPlays(controller.signal).then(
+      (myPlays) => setState({ status: "ok", myPlays }),
+      (error: unknown) => {
+        if (controller.signal.aborted) return;
+        setState({
+          status: "error",
+          message: error instanceof Error ? error.message : String(error),
+        });
+      },
+    );
+    return () => controller.abort();
+  }, []);
+  return state;
 }
