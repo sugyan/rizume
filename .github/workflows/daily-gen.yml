@@ -84,19 +84,30 @@ jobs:
             | jq -r '.[0].results[] | "\(.date): \(.puzzles) puzzles"'
       # On the Workers Free plan, D1 refuses every write once a database
       # holds 500 MB, and replay logs are most of what this one holds
-      # (docs/design.md, section 11). Print the sizes of the last week's logs
-      # and of the database, and fail the run, which notifies the owner, once
-      # the database passes 300 MB. The puzzles are already stored by then.
+      # (docs/design.md, section 11). Show the sizes of the database and of
+      # the last week's logs on the run's summary page, and fail the run,
+      # which notifies the owner, once the database passes 300 MB. The
+      # puzzles are already stored by then.
       - name: Check the database size
         run: |
           npx wrangler d1 execute DB --remote --json \
             --command "SELECT p.genre, p.tier, CAST(AVG(LENGTH(CAST(l.log AS BLOB))) AS INTEGER) AS avg_bytes, MAX(LENGTH(CAST(l.log AS BLOB))) AS max_bytes FROM plays p JOIN play_logs l ON l.play_id = p.id WHERE p.date >= date('now', '-7 days') GROUP BY p.genre, p.tier" \
             > "$RUNNER_TEMP/database-size.json"
-          jq -r '.[0].results[] | "Logs for \(.genre) \(.tier) from the last week: \(.avg_bytes) bytes on average, \(.max_bytes) at most."' \
-            "$RUNNER_TEMP/database-size.json"
           size=$(jq -e '.[0].meta.size_after | numbers' "$RUNNER_TEMP/database-size.json")
-          echo "The database holds $((size / 1000000)) MB of its 500 MB."
+          {
+            echo "### Database size"
+            echo
+            jq -r '.[0].meta.size_after | "\(. / 100000 | floor / 10) MB of 500 MB (\(. / 500000 | floor / 10)%). This run fails once it passes 300 MB."' \
+              "$RUNNER_TEMP/database-size.json"
+            echo
+            jq -r '.[0].results as $r
+              | if ($r | length) == 0 then "No logs from the last week."
+                else "| Logs from the last week | Average | Largest |",
+                  "| --- | ---: | ---: |",
+                  ($r[] | "| \(.genre) \(.tier) | \(.avg_bytes) bytes | \(.max_bytes) bytes |")
+                end' "$RUNNER_TEMP/database-size.json"
+          } | tee -a "$GITHUB_STEP_SUMMARY"
           if [ "$size" -gt 300000000 ]; then
-            echo "::error::The database holds over 300 MB of its 500 MB. Decide where replay logs go (docs/design.md, section 11)."
+            echo "::error::The database holds over 300 MB of its 500 MB. Consider Workers Paid, or moving replay logs out of it (docs/design.md, section 11)."
             exit 1
           fi
