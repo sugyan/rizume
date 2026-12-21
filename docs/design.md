@@ -180,7 +180,7 @@ Rules for page URLs (Proposed):
 | `/skyscrapers/free`                           | Free play, with the puzzle in the query string: `?n=7&seed=123&difficulty=hard` | 0     |
 | `/login`                                      | Log in with Bluesky. A login that doesn't finish comes back here (4.3)          | 1     |
 | `/me`                                         | The visitor's records: their streak and latest plays, from `GET /api/me/plays`  | 3     |
-| `/players/{handle}`                           | A player's records, as others see them, if the player shows their name (6.7)    | 4     |
+| `/players/{id}`                               | A player's records, as others see them, if the player shows their name (6.7)    | 4     |
 | `/settings`                                   | The visitor's settings, kept in the browser or with the account (below)         | 4     |
 | `/privacy`, `/terms`                          | Privacy policy and terms of use. The site keeps logins and every play's moves   | 5     |
 
@@ -891,12 +891,13 @@ setting, with two choices, decides everything another player can see:
 | -------------------------------------- | -------------------------------------------------- | ----------------------------- |
 | An entry on a leaderboard (6.3)        | The player's Bluesky handle, linking to their page | "Anonymous", linking nowhere  |
 | A replay (6.2)                         | The handle                                         | "Anonymous"                   |
-| The player's page, `/players/{handle}` | Their streak and latest plays, as `/me` lists them | No page                       |
+| The player's page, `/players/{id}`     | Their streak and latest plays, as `/me` lists them | No page                       |
 | Ranks and the time distribution (6.3)  | Counted                                            | Counted                       |
 
-- **A name is a Bluesky handle,** as verified at the player's last login
-  (4.3, and Handles below). There are no nicknames (section 14). A player
+- **A name is a Bluesky handle** in v1, as verified at the player's last
+  login (4.3, and Handles below), never text typed on Rizume. A player
   without a verified handle has no name to show, and appears as Anonymous.
+  Logins added later follow the same rule (Other logins, below).
 - **Hiding the name hides who played, not the play.** An anonymous entry
   tells how fast a play was and nothing about its player, so every ranked
   play stays on the leaderboard and in the ranks, whatever its player chose.
@@ -930,32 +931,65 @@ doesn't come back; `/settings` changes it at any time (section 3). Why:
 
 Section 14 records the other choices the owner was offered.
 
-The player's page (`/players/{handle}`) is `/me` as others see it: the
-handle, linking to the player's Bluesky profile, their streak, and their
+The player's page, `/players/{id}`, is `/me` as others see it: the
+player's name, linking to their Bluesky profile, their streak, and their
 latest plays, each with its time, help level (6.5) and a link to its puzzle.
 It leaves out when each play was submitted (`createdAt`), which would tell
 others when the player is up. Names on leaderboards and replays link to it.
 `/me` links to it while the player's name is shown, and otherwise says that
 others see Anonymous.
 
-Anonymity holds across puzzles. Public responses (section 8) carry no user
-id and no DID. An entry carries only its play's id, which is random and
-different for every play, so the entries of a player who hides their name
-can't be linked from one puzzle to the next. For the same reason, a hidden
-player gets no page under any other id. `GET /api/players/{handle}` answers
-alike for a handle that never played and for a player who hides their name,
-so it doesn't tell who plays here.
+The page's `{id}` is the player's public id, `users.public_id`, as the owner
+suggested on 2026-12-21: a random 128-bit id like the site's other ids,
+issued the first time the player shows their name and kept from then on. It
+is never the user id, which the session cookie carries. A name would make a
+readable path, but a handle can change or pass to another account, and
+logins added later have other kinds of names, or none (Other logins, below).
+The public id stays the same through all of that, so a link to a player's
+page keeps working.
 
-Handles: the page finds its player by handle, so no two identities hold the
-same one. A login that verifies a handle takes it off any other identity
-first (section 7). A login also refreshes the player's own handle (4.4), but
-logins are rare, since the cookie lasts 400 days, and handles change on
-Bluesky. So when a player who shows their name submits a play, and their
-handle was verified more than 7 days ago, the Worker verifies it again after
-answering (`waitUntil`): it resolves the DID document and the handle as a
-login does, which takes fetches but no P-256 work. A player who has stopped
-playing keeps the handle they had last, until another account's login
-verifies it.
+Anonymity holds across puzzles. Public responses (section 8) carry no user
+id and no DID, and a player's public id only while they show their name. An
+entry of a player who hides their name carries only its play's id, which is
+random and different for every play, so their entries can't be linked from
+one puzzle to the next. While a player hides their name,
+`GET /api/players/{id}` answers as it does for an id that was never issued,
+so their page tells nothing either.
+
+Handles: a handle names one Bluesky account at a time, and can pass to
+another, so no two players show the same handle, and nobody shows one that
+is now someone else's. A login that verifies a handle takes it off any other
+identity first (section 7). A login also refreshes the player's own handle
+(4.4), but logins are rare, since the cookie lasts 400 days, and handles
+change on Bluesky. So when a player who shows their name submits a play, and
+their handle was verified more than 7 days ago, the Worker verifies it again
+after answering (`waitUntil`): it resolves the DID document and the handle
+as a login does, which takes fetches but no P-256 work. A player who has
+stopped playing keeps the handle they had last, until another account's
+login verifies it.
+
+Other logins (Proposed, 2026-12-21): when Google or GitHub logins arrive
+(4.2), a name still comes only from a login whose provider shows it in
+public and vouches that it is the player's:
+
+| Login   | The name others see                                                          |
+| ------- | ---------------------------------------------------------------------------- |
+| Bluesky | The handle, verified both ways (4.3)                                         |
+| GitHub  | The login (username), with GitHub's mark                                     |
+| Google  | None: a Google account's name is often a real name, and its email is private |
+
+- A player with several logins that have names picks the one others see, in
+  `/settings`. Until they pick, it is the first they linked.
+- A player who logs in only with Google stays Anonymous, and isn't asked
+  whether to show a name. `/settings` says that linking Bluesky or GitHub
+  gives them one. Whether they get a name some other way, such as a nickname or
+  one Rizume makes up, is Open (section 13).
+- `identities.handle` holds each provider's public name: a GitHub login, or
+  NULL for Google. Like a handle, a GitHub login is refreshed at each login,
+  and taken off another account when a login brings it there.
+- Public responses name the provider beside the name (section 8), so a page
+  shows each kind of name its own way, and a second provider needs no new
+  shape. The page's path is the public id, whatever the name.
 
 Caching: leaderboards and players' pages are public responses, cached
 briefly (6.3). Names can change, so a past puzzle's leaderboard can't be
@@ -968,9 +1002,7 @@ page after them, since names link to it. The page reuses `/me`'s list and
 the query of `GET /api/me/plays`. None of it needs an upstream change.
 
 Not in v1: nicknames, friends and follows (section 2), and a setting for
-each play or each page. Players who log in with a provider that has no
-public handle, such as Google, will need a nickname or stay anonymous;
-decide when that provider is added (section 13).
+each play or each page.
 
 ## 7. Data model (D1)
 
@@ -1066,12 +1098,15 @@ index on `(date, genre, tier, official, help, time_ms)`. The ranked plays of a
 puzzle are then one range of that index, so the top N and the rank counts
 (6.3) read no play that used help.
 
-Phase 4 also adds the setting of 6.7, and an index that finds a player by
-their handle:
+Phase 4 also adds the setting of 6.7, the public id of a player's page, and
+an index that keeps a handle to one identity:
 
 ```sql
 -- 1: others see the player's name; 0: hidden; NULL: not chosen yet, hidden.
 ALTER TABLE users ADD COLUMN show_name INTEGER;
+-- The id in /players/{id}, issued the first time the player shows their name.
+ALTER TABLE users ADD COLUMN public_id TEXT;
+CREATE UNIQUE INDEX users_public_id ON users (public_id) WHERE public_id IS NOT NULL;
 CREATE UNIQUE INDEX identities_handle ON identities (provider, handle) WHERE handle IS NOT NULL;
 ```
 
@@ -1101,7 +1136,7 @@ other columns is settled when that genre is chosen (section 13).
 | `GET /oauth/login`                           | yes     | Start login, bound to the browser's user (4.3)                                  | 1     |
 | `GET /oauth/callback`                        | yes     | Finish login and link the account (4.4)                                         | 1     |
 | `POST /oauth/logout`                         | yes     | Switch to a new anonymous user                                                  | 1     |
-| `GET /api/me`                                | yes     | `{ uid, identities: [{ provider, subject, handle }], showName }`                | 1     |
+| `GET /api/me`                                | yes     | `{ uid, identities: [{ provider, subject, handle }], showName, publicId }`      | 1     |
 | `GET /api/daily`                             | –       | Today's date and all of its puzzles, each with genre and tier (5.4)             | 2     |
 | `GET /api/daily/{date}`                      | –       | The same for a past date; 404 for future dates                                  | 2     |
 | `GET /api/days?to={date}`                    | –       | Up to 14 days with puzzles, newest first, without the puzzles themselves (5.4)  | 5     |
@@ -1113,15 +1148,17 @@ other columns is settled when that genre is chosen (section 13).
 | `GET /api/me/rank/{genre}/{date}/{tier}`     | yes     | My rank and percentile; none for a play with help (6.3)                         | 4     |
 | `GET /api/plays/{id}/replay`                 | depends | Replay log with the play's genre, date, tier and name; visibility is Open (6.3)  | 4     |
 | `POST /api/me/settings`                      | yes     | Change the settings kept with the account: `{ showName }` (6.7)                 | 4     |
-| `GET /api/players/{handle}`                  | –       | A player's page: `{ handle, streak, plays }`; 404 if they hide their name (6.7) | 4     |
+| `GET /api/players/{id}`                      | –       | A player's page: `{ player, streak, plays }`; 404 while they hide their name    | 4     |
 
 `GET /api/me` lists the user's logins, oldest first. A visitor without a
 login gets an empty list, and one whose cookie was just minted gets it
 without a D1 read. The page shows the Bluesky handle, or the DID when the
 handle didn't verify. From Phase 4 it also has `showName` (6.7): `true`,
-`false`, or `null` while the player hasn't chosen. `POST /api/me/settings`
+`false`, or `null` while the player hasn't chosen, and `publicId`, the id of
+the player's page, or `null` until it is issued. `POST /api/me/settings`
 answers 204, or 403 (`login_required`) for a visitor without a login, who
-has no name to show.
+has no name to show. Turning `showName` on for the first time issues the
+public id.
 
 A play in these responses is
 `{ id, date, genre, tier, timeMs, hintsUsed, checksUsed, official, createdAt }`,
@@ -1142,10 +1179,13 @@ The replay response carries the play's genre, date and tier, which the replay
 page needs to load the puzzle.
 
 Public responses, those of the leaderboard, replays and players' pages, never
-carry a user id or a DID (6.7). An entry names its player with `name`: their
-handle, or null for Anonymous. `GET /api/players/{handle}` answers 404
-(`not_found`) alike for a handle no player has and for a player who hides
-their name, and its plays leave out `createdAt`.
+carry a user id or a DID (6.7). An entry names its player with `player`:
+`{ id, provider, handle }`, their public id and the login that names them,
+or null for Anonymous. `provider` and `handle` are the pair `GET /api/me`
+lists for an identity, so another provider's names need no new shape.
+`GET /api/players/{id}` answers 404 (`not_found`) alike for an id never
+issued and for a player who hides their name, and its plays leave out
+`createdAt`.
 
 ## 9. Configuration (Proposed)
 
@@ -1289,7 +1329,7 @@ adds its pages.
 | Moving an anonymous player's plays when they log in on a second device (4.4). Proposed and built: they move, except for puzzles the account played | Phase 3 |
 | When to offer keeping records in the player's PDS, and its lexicon (4.2)       | After Phase 3                       |
 | How a second login provider is linked to a user (4.4)                          | When a second provider is added     |
-| A name for players whose login has no public handle, such as Google (6.7)      | When a second provider is added     |
+| A name for players who log in only with Google (6.7). Proposed: none; linking Bluesky or GitHub gives one | When Google is added |
 | Whether the advanced tier may include Master (5.1)                             | Phase 2                             |
 | Tier filters for extreme puzzles (5.1)                                         | Phase 2                             |
 | Whether v1 ships a second genre (Proposed: no, section 2)                      | Phase 2                             |
@@ -1375,9 +1415,12 @@ adds its pages.
   - A page for a player who hides their name, under some other id: it would
     tie their plays together from day to day, which hiding the name is meant
     to prevent.
-  - `/@alice.bsky.social` for a player's page, as Mastodon has it: shorter,
-    but the path wouldn't name the page (section 3). A DID in the path would
-    never change, but nobody can read it.
+  - A player's page at their name, `/players/alice.bsky.social`, or
+    `/@alice.bsky.social` as Mastodon has it: readable, but a handle can
+    change or pass to another account, and logins added later have other
+    kinds of names, or none. The public id the owner suggested stays put
+    through all of that (6.7). A DID would stay put too, but nobody can read
+    it, and only Bluesky players have one.
   - Leaderboards of the players one follows on Bluesky, the way Puzzmo moved
     from friend requests to follows in 2026: follows are public, so the site
     could read them, but friends are out of v1 (section 2).
