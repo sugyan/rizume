@@ -258,8 +258,8 @@ Languages:
 - **Decided (owner, 2026-12-21):** a puzzle's date shows as `YYYY-MM-DD`, as
   in its URL, in every language and without the weekday. A list such as
   `/me` reads more easily, every reader reads the date the same way, and it
-  needs no translation. Pages stop writing it out in US English, as
-  `formatDate` in `web/src/daily.ts` does ("Monday, December 21, 2026").
+  needs no translation. Until #38, pages wrote it out in US English
+  ("Monday, December 21, 2026").
 - The page sets `<html lang>`, so that the browser picks Japanese glyphs for
   Japanese text and a screen reader the right voice.
 - The API's error messages stay in English, for developers. Pages show their
