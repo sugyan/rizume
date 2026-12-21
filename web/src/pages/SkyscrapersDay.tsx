@@ -1,7 +1,6 @@
 import { useEffect } from "react";
 import {
   formatCountdown,
-  formatDate,
   skyscrapersPuzzles,
   tierName,
   type Daily,
@@ -86,7 +85,7 @@ function Day({ daily }: { daily: Daily }) {
     <>
       <p className="mt-1 text-gray-600 dark:text-slate-400">
         {isToday && "Today, "}
-        {formatDate(daily.date)}
+        {daily.date}
       </p>
       {isToday && puzzles.length > 0 && myDay.status === "ok" && (
         <Streak myDay={myDay.myDay} />
