@@ -1,3 +1,4 @@
+import { useText } from "../i18n/language";
 import {
   EXAMPLE_BOARD,
   EXAMPLE_ROW,
@@ -17,6 +18,7 @@ const GROUND = 132;
  * are faint. The clue on the left counts the ones that stand out.
  */
 export default function SightLine({ className }: { className?: string }) {
+  const t = useText();
   const heights = EXAMPLE_BOARD[EXAMPLE_ROW];
   const visible = visibility(heights);
   const right = LEFT + heights.length * (WIDTH + GAP) - GAP;
@@ -24,7 +26,7 @@ export default function SightLine({ className }: { className?: string }) {
     <svg
       viewBox={`0 0 ${right + 12} ${GROUND + 24}`}
       role="img"
-      aria-label={`The row ${heights.join(" ")} seen from the left: ${visibleCount(heights)} buildings can be seen`}
+      aria-label={t.home.sightLine(heights, visibleCount(heights))}
       className={className}
     >
       <text

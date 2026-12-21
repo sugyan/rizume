@@ -1,5 +1,6 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
 import {
+  difficultyName,
   fetchDaily,
   formatCountdown,
   formatDayStart,
@@ -9,6 +10,7 @@ import {
   type Daily,
   type DailyPuzzle,
 } from "./daily";
+import { en } from "./i18n/en";
 
 function puzzle(tier: string, n: number, genre = "skyscrapers"): DailyPuzzle {
   return {
@@ -116,8 +118,19 @@ describe("tierOrder", () => {
 });
 
 describe("tierName", () => {
-  it("capitalizes the id", () => {
-    expect(tierName("beginner")).toBe("Beginner");
+  it("names the tier from the dictionary", () => {
+    expect(tierName("beginner", en)).toBe("Beginner");
+  });
+
+  it("capitalizes an id the dictionary doesn't know", () => {
+    expect(tierName("weekly", en)).toBe("Weekly");
+    expect(tierName("constructor", en)).toBe("Constructor");
+  });
+});
+
+describe("difficultyName", () => {
+  it("names the difficulty from the dictionary", () => {
+    expect(difficultyName("hard", en)).toBe("Hard");
   });
 });
 
@@ -131,7 +144,7 @@ describe("formatCountdown", () => {
     [60 * 60_000, "1h 00m"],
     [(14 * 60 + 5) * 60_000, "14h 05m"],
   ])("shows %i ms as %s", (ms, text) => {
-    expect(formatCountdown(ms)).toBe(text);
+    expect(formatCountdown(ms, en)).toBe(text);
   });
 });
 
@@ -142,12 +155,16 @@ describe("formatDayStart", () => {
     ["UTC", "12:00 AM"],
     ["America/New_York", "7:00 PM"],
   ])("shows midnight UTC in %s as %s", (timeZone, text) => {
-    expect(formatDayStart(now, timeZone)).toBe(text);
+    expect(formatDayStart(now, "en", timeZone)).toBe(text);
   });
 
   it("follows daylight saving time", () => {
-    expect(formatDayStart(Date.UTC(2026, 6, 1), "America/New_York")).toBe(
+    expect(formatDayStart(Date.UTC(2026, 6, 1), "en", "America/New_York")).toBe(
       "8:00 PM",
     );
+  });
+
+  it("writes the time as the language does", () => {
+    expect(formatDayStart(now, "ja", "America/New_York")).toBe("19:00");
   });
 });

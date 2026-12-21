@@ -4,6 +4,7 @@
  * whether or not they logged in.
  */
 import { tierOrder } from "./daily";
+import type { Dictionary } from "./i18n/en";
 import type { StoredLog } from "./replay/log";
 
 /** A completed daily puzzle, as the API serves it. */
@@ -174,13 +175,11 @@ export function byDate(
  * What else to say about a play: the hints and checks it used, and whether it
  * came after its day.
  */
-export function playNotes(play: Play): string[] {
+export function playNotes(play: Play, t: Dictionary): string[] {
   const notes: string[] = [];
-  const count = (n: number, word: string) =>
-    n === 1 ? `1 ${word}` : `${n} ${word}s`;
-  if (play.hintsUsed > 0) notes.push(count(play.hintsUsed, "hint"));
-  if (play.checksUsed > 0) notes.push(count(play.checksUsed, "check"));
-  if (!play.official) notes.push("after its day");
+  if (play.hintsUsed > 0) notes.push(t.records.hints(play.hintsUsed));
+  if (play.checksUsed > 0) notes.push(t.records.checks(play.checksUsed));
+  if (!play.official) notes.push(t.records.late);
   return notes;
 }
 
@@ -192,9 +191,4 @@ export function formatTime(ms: number): string {
   if (minutes < 60) return `${minutes}:${s}`;
   const m = String(minutes % 60).padStart(2, "0");
   return `${Math.floor(minutes / 60)}:${m}:${s}`;
-}
-
-/** A number of days in words, such as "1 day" or "3 days". */
-export function formatDays(days: number): string {
-  return days === 1 ? "1 day" : `${days} days`;
 }

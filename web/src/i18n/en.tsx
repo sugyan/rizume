@@ -1,0 +1,233 @@
+import type { ReactNode } from "react";
+import type { Difficulty } from "skyscrapers-player";
+import type { LoginError } from "../account";
+
+/** A number of things, such as "1 day" or "3 days". */
+function count(n: number, noun: string): string {
+  return n === 1 ? `1 ${noun}` : `${n} ${noun}s`;
+}
+
+/**
+ * Every text the site's pages show, in English (docs/design.md, 3.5). Its
+ * type is the shape of every language's dictionary, so one that lacks a text
+ * fails the type check. Pages get the visitor's dictionary from `useText()`.
+ *
+ * A text with values in it is a function that builds the whole sentence,
+ * since another language may put them in another order. A sentence with a
+ * link in it takes the link. Numbers, dates, times, board sizes such as 4×4
+ * and the site's name read the same in every language, so they stay in the
+ * code.
+ */
+export const en = {
+  /** Texts that more than one page shows. */
+  common: {
+    tagline: "Daily puzzles, solved by pure logic.",
+    todaysPuzzles: "Today's puzzles",
+    freePlay: "Free play",
+    records: "Records",
+    logIn: "Log in",
+    howToPlay: "How to play",
+    notReady: "Today's puzzles aren't ready yet. Check back soon.",
+    resultsError: (message: string) =>
+      `Couldn't load your results (${message}).`,
+  },
+
+  /** What a page shows for each id (3.2). */
+  genres: {
+    skyscrapers: "Skyscrapers",
+  },
+  tiers: {
+    beginner: "Beginner",
+    intermediate: "Intermediate",
+    advanced: "Advanced",
+  },
+  difficulties: {
+    easy: "Easy",
+    medium: "Medium",
+    hard: "Hard",
+    expert: "Expert",
+    master: "Master",
+  } satisfies Record<Difficulty, string>,
+
+  /**
+   * Pages' titles, before the site's name. A page whose title is its heading
+   * uses the heading.
+   */
+  titles: {
+    today: (genre: string) => `Today's ${genre}`,
+    day: (genre: string, date: string) => `${genre} ${date}`,
+    daily: (genre: string, date: string, tier: string) =>
+      `${genre} ${date} ${tier}`,
+    freePlay: (genre: string) => `${genre} free play`,
+  },
+
+  /** How long until the next puzzles, as `formatCountdown` builds it. */
+  countdown: {
+    underAMinute: "less than a minute",
+    minutes: (minutes: number) => `${minutes}m`,
+    hours: (hours: number, minutes: number) =>
+      `${hours}h ${String(minutes).padStart(2, "0")}m`,
+  },
+
+  /** The visitor's streak (6.4). */
+  streak: {
+    start: "Solve one of today's puzzles to start a streak.",
+    short: (days: number) => `${days}-day streak.`,
+    long: (days: number) => `Streak: ${count(days, "day")}.`,
+    keepTomorrow: "Come back tomorrow to keep it going.",
+    keepToday: "Solve one of today's puzzles to keep it going.",
+  },
+
+  /** The account in the header. */
+  account: {
+    logOut: "Log out",
+    logOutFailed: "Couldn't log out",
+  },
+
+  /** The top page. */
+  home: {
+    intro: (
+      <>
+        Every day brings new puzzles, the same for everyone. Each one has a
+        single answer that you can reach step by step, without guessing:{" "}
+        <i>rizume</i> (<span lang="ja">理詰め</span>) in Japanese.
+      </>
+    ),
+    play: "Play today's puzzles",
+    exampleBoard: (n: number) =>
+      `A solved ${n} by ${n} Skyscrapers puzzle, with the clues around it`,
+    firstGenre: "The first genre",
+    skyscrapers: (
+      <>
+        Fill the grid with buildings from 1 to <i>N</i> stories high, one of
+        each height in every row and every column. A number outside the grid
+        says how many buildings you can see from there: a taller building hides
+        the shorter ones behind it.
+      </>
+    ),
+    freePlay: "Free play, up to 8×8",
+    sightLine: (heights: readonly number[], visible: number) =>
+      `The row ${heights.join(" ")} seen from the left: ${visible} buildings can be seen`,
+    sightLineCaption:
+      "From the left you see the 2 and the 4. The 1 and the 3 hide behind taller buildings, so the clue is 2.",
+    features: "How Rizume works",
+    daily: "A new set every day",
+    dailyText: (time: string) =>
+      `New puzzles come out every day at ${time} your time, from a quick 4×4 to a tough 6×6. Everyone gets the same ones.`,
+    logic: "Logic, not luck",
+    logicText:
+      "Every puzzle has exactly one answer, and reasoning alone gets you there. Stuck? A hint explains the next step.",
+    records: "Keep your streak",
+    recordsText:
+      "Play without an account. Log in with Bluesky to keep your records on every device.",
+    compare: "Compare and replay",
+    compareText:
+      "See how your time stacks up, and watch how other players solved the same puzzle.",
+    comingSoon: "Coming soon",
+  },
+
+  /** Today's puzzles on the top page. */
+  today: {
+    newPuzzles: (countdown: string) => `New puzzles in ${countdown}`,
+    play: "Play",
+    error: (message: string) =>
+      `Couldn't load today's puzzles (${message}). Try reloading the page.`,
+  },
+
+  /** A day's puzzles, at /skyscrapers/{date}. */
+  day: {
+    loading: "Loading the puzzles…",
+    today: (date: string) => `Today, ${date}`,
+    none: "There are no puzzles for this day.",
+    newPuzzles: (countdown: string) => `New puzzles in ${countdown}.`,
+    past: "These are past puzzles.",
+    notOut: "This day's puzzles aren't out yet.",
+    notFound: "There are no puzzles at this address.",
+    error: (message: string) =>
+      `Couldn't load the puzzles (${message}). Try reloading the page.`,
+    more: (freePlay: ReactNode) => (
+      <>Want more? {freePlay} has puzzles of any size, any time.</>
+    ),
+  },
+
+  /** A daily puzzle, at /skyscrapers/{date}/{tier}. */
+  daily: {
+    loading: "Loading the puzzle…",
+    error: (message: string) =>
+      `Couldn't load the puzzle (${message}). Try reloading the page.`,
+    noTier: (tier: string, date: string) =>
+      `There is no ${tier} puzzle on ${date}.`,
+    thisDay: "This day's puzzles",
+    notOut: "This puzzle isn't out yet.",
+    notFound: "There is no puzzle at this address.",
+    puzzle: (tier: string, size: string) => `${tier}, ${size}`,
+    solvedBefore: (time: string) =>
+      `You solved this puzzle in ${time}. That time stands, so playing again won't change it.`,
+    timer:
+      "The timer starts when you press Start. It stops, and the board is hidden, while you're away from this page.",
+    start: "Start",
+    playAgain: "Play again",
+    paused: "Paused",
+    pausedText:
+      "The timer stops, and the board is hidden, while you're away from this page. Click the page to go on.",
+    time: "Time",
+    timePaused: "Time, paused",
+
+    // The result of a play completed on this visit.
+    solved: (time: string) => `Solved in ${time}.`,
+    saving: "Saving your time…",
+    solvedUnsaved: (time: string) => `Solved in ${time},`,
+    unsaved: (message: string) => `but your time wasn't saved (${message}).`,
+    tryAgain: "Try again",
+    solvedStored: (time: string) => `Solved in ${time}!`,
+    streak: (days: number) => `Your streak is ${count(days, "day")}.`,
+    late: "This puzzle's day is over, so it doesn't count toward your streak.",
+    earlier: (time: string) =>
+      `You solved this puzzle before, in ${time}, and that time stands.`,
+    next: (tier: string) => `Next: ${tier}`,
+    allToday: "That's all of today's puzzles.",
+    allThisDay: "That's all of this day's puzzles.",
+  },
+
+  /** The visitor's records, at /me. */
+  records: {
+    heading: "Your records",
+    kept: "Kept for this browser, or for your Bluesky account once you log in.",
+    loading: "Loading your records…",
+    error: (message: string) =>
+      `Couldn't load your records (${message}). Try reloading the page.`,
+    none: "You haven't solved a daily puzzle yet.",
+    noStreak: (todaysPuzzles: ReactNode) => (
+      <>No streak right now. Solve one of {todaysPuzzles} to start one.</>
+    ),
+    todaysPuzzles: "today's puzzles",
+    hints: (n: number) => count(n, "hint"),
+    checks: (n: number) => count(n, "check"),
+    late: "after its day",
+    latest: (n: number) => `These are your latest ${n} puzzles.`,
+  },
+
+  /** The login page, at /login. */
+  login: {
+    intro:
+      "Log in with your Bluesky account. Every puzzle can be played without logging in.",
+    errors: {
+      handle:
+        "No Bluesky account was found for that handle. Check the spelling, or leave the field empty to log in on bsky.social.",
+      cancelled: "The login was cancelled.",
+      failed: "The login didn't go through. Please try again.",
+    } satisfies Record<LoginError, string>,
+    handle: "Bluesky handle",
+    handleHint: "Leave it empty to log in on bsky.social.",
+    submit: "Log in with Bluesky",
+    back: "Go back without logging in",
+  },
+
+  /** Any path the site has no page for. */
+  notFound: {
+    heading: "Page not found",
+    home: "Go to the top page",
+  },
+};
+
+export type Dictionary = typeof en;

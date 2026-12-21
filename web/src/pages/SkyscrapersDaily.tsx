@@ -13,8 +13,8 @@ import {
   type DailyPuzzle,
 } from "../daily";
 import { WasmEngine } from "../engine/wasm-engine";
+import { useText } from "../i18n/language";
 import {
-  formatDays,
   formatTime,
   playOf,
   submitPlay,
@@ -46,6 +46,7 @@ export default function SkyscrapersDaily({
   date: string;
   tier: string;
 }) {
+  const t = useText();
   const state = useDaily(date);
   const puzzle =
     state.status === "ok"
@@ -68,38 +69,28 @@ export default function SkyscrapersDaily({
   return (
     <main className="mx-auto max-w-md px-5 pt-10">
       {(state.status === "loading" ||
-        (puzzle && solution.status === "solving")) && (
-        <p>Loading the puzzle…</p>
-      )}
+        (puzzle && solution.status === "solving")) && <p>{t.daily.loading}</p>}
       {puzzle && solution.status === "error" && (
-        <p>
-          Couldn't load the puzzle ({solution.message}). Try reloading the page.
-        </p>
+        <p>{t.daily.error(solution.message)}</p>
       )}
       {state.status === "ok" && !puzzle && (
         <p>
-          There is no {tierName(tier)} puzzle on {date}.{" "}
+          {t.daily.noTier(tierName(tier, t), date)}{" "}
           <a href={dayPath(date)} className={LINK}>
-            This day's puzzles
+            {t.daily.thisDay}
           </a>
         </p>
       )}
       {state.status === "not-published" && (
         <p>
-          This puzzle isn't out yet.{" "}
+          {t.daily.notOut}{" "}
           <a href="/skyscrapers" className={LINK}>
-            Today's puzzles
+            {t.common.todaysPuzzles}
           </a>
         </p>
       )}
-      {state.status === "not-found" && (
-        <p>There is no puzzle at this address.</p>
-      )}
-      {state.status === "error" && (
-        <p>
-          Couldn't load the puzzle ({state.message}). Try reloading the page.
-        </p>
-      )}
+      {state.status === "not-found" && <p>{t.daily.notFound}</p>}
+      {state.status === "error" && <p>{t.daily.error(state.message)}</p>}
     </main>
   );
 }
@@ -130,6 +121,7 @@ function DailyPlayer({
   puzzle: DailyPuzzle;
   solution: PuzzleResult["solution"];
 }) {
+  const t = useText();
   // The engine only gives hints here: the puzzle comes from the API.
   const engine = useMemo(() => new WasmEngine(), []);
   const game = useMemo(
@@ -222,7 +214,11 @@ function DailyPlayer({
             <a href={dayPath(daily.date)} className={LINK}>
               {daily.date}
             </a>{" "}
-            · {tierName(puzzle.tier)}, {puzzle.n}×{puzzle.n}
+            ·{" "}
+            {t.daily.puzzle(
+              tierName(puzzle.tier, t),
+              `${puzzle.n}×${puzzle.n}`,
+            )}
             {earlier && recorder === null && (
               <span className={SOLVED}> · ✓ {formatTime(earlier.timeMs)}</span>
             )}
@@ -250,14 +246,10 @@ function DailyPlayer({
           <div className={PANEL}>
             {earlier && (
               <p className="mb-3">
-                You solved this puzzle in {formatTime(earlier.timeMs)}. That
-                time stands, so playing again won't change it.
+                {t.daily.solvedBefore(formatTime(earlier.timeMs))}
               </p>
             )}
-            <p className={NOTE}>
-              The timer starts when you press Start. It stops, and the board is
-              hidden, while you're away from this page.
-            </p>
+            <p className={NOTE}>{t.daily.timer}</p>
             <button
               type="button"
               onClick={() =>
@@ -265,7 +257,7 @@ function DailyPlayer({
               }
               className="mt-5 cursor-pointer rounded-lg bg-blue-600 px-8 py-2 text-lg font-semibold text-white hover:bg-blue-700 dark:bg-blue-500 dark:hover:bg-blue-600"
             >
-              {earlier ? "Play again" : "Start"}
+              {earlier ? t.daily.playAgain : t.daily.start}
             </button>
             <p className="mt-4 text-sm">
               <button
@@ -273,7 +265,7 @@ function DailyPlayer({
                 onClick={() => setShowHowToPlay(true)}
                 className={`cursor-pointer ${LINK}`}
               >
-                How to play
+                {t.common.howToPlay}
               </button>
             </p>
           </div>
@@ -297,11 +289,8 @@ function DailyPlayer({
           {paused && (
             <div className="flex flex-col items-center p-5 sm:p-8">
               <div className={PANEL}>
-                <p className="text-lg font-semibold">Paused</p>
-                <p className={`mt-2 ${NOTE}`}>
-                  The timer stops, and the board is hidden, while you're away
-                  from this page. Click the page to go on.
-                </p>
+                <p className="text-lg font-semibold">{t.daily.paused}</p>
+                <p className={`mt-2 ${NOTE}`}>{t.daily.pausedText}</p>
               </div>
             </div>
           )}
@@ -324,6 +313,7 @@ function Clock({
   running: boolean;
   paused: boolean;
 }) {
+  const t = useText();
   const [, setTicks] = useState(0);
   useEffect(() => {
     if (!running) return;
@@ -352,7 +342,7 @@ function Clock({
     <span
       className={`shrink-0 font-semibold tabular-nums ${color}`}
       role="timer"
-      aria-label={paused ? "Time, paused" : "Time"}
+      aria-label={paused ? t.daily.timePaused : t.daily.time}
     >
       {formatTime(recorder.elapsed())}
     </span>
@@ -377,6 +367,7 @@ function ResultNote({
   earlierPlays: readonly Play[];
   onRetry: () => void;
 }) {
+  const t = useText();
   const { timeMs, onDate, save } = finish;
   const time = formatTime(timeMs);
   const box =
@@ -388,23 +379,25 @@ function ResultNote({
   if (save.status === "saving") {
     return (
       <p role="status" className={box}>
-        <span className={`font-semibold ${SOLVED}`}>Solved in {time}.</span>{" "}
-        Saving your time…
+        <span className={`font-semibold ${SOLVED}`}>
+          {t.daily.solved(time)}
+        </span>{" "}
+        {t.daily.saving}
       </p>
     );
   }
   if (save.status === "error") {
     return (
       <p role="status" className={box}>
-        <span className="font-semibold">Solved in {time},</span> but your time
-        wasn't saved ({save.message}).{" "}
+        <span className="font-semibold">{t.daily.solvedUnsaved(time)}</span>{" "}
+        {t.daily.unsaved(save.message)}{" "}
         {save.retry && (
           <button
             type="button"
             onClick={onRetry}
             className={`cursor-pointer ${LINK}`}
           >
-            Try again
+            {t.daily.tryAgain}
           </button>
         )}
       </p>
@@ -422,26 +415,27 @@ function ResultNote({
     <p role="status" className={box}>
       {save.status === "stored" ? (
         <>
-          <span className={`font-semibold ${SOLVED}`}>Solved in {time}!</span>{" "}
-          {play.official
-            ? `Your streak is ${formatDays(streak)}.`
-            : "This puzzle's day is over, so it doesn't count toward your streak."}
+          <span className={`font-semibold ${SOLVED}`}>
+            {t.daily.solvedStored(time)}
+          </span>{" "}
+          {play.official ? t.daily.streak(streak) : t.daily.late}
         </>
       ) : (
         <>
-          <span className={`font-semibold ${SOLVED}`}>Solved in {time}.</span>{" "}
-          You solved this puzzle before, in {formatTime(play.timeMs)}, and that
-          time stands.
+          <span className={`font-semibold ${SOLVED}`}>
+            {t.daily.solved(time)}
+          </span>{" "}
+          {t.daily.earlier(formatTime(play.timeMs))}
         </>
       )}{" "}
       {next ? (
         <a href={dailyPath(daily.date, next.tier)} className={LINK}>
-          Next: {tierName(next.tier)}
+          {t.daily.next(tierName(next.tier, t))}
         </a>
       ) : onDate ? (
-        "That's all of today's puzzles."
+        t.daily.allToday
       ) : (
-        "That's all of this day's puzzles."
+        t.daily.allThisDay
       )}
     </p>
   );

@@ -1,4 +1,5 @@
 import { Seal } from "../Logo";
+import { useText } from "../i18n/language";
 import { cluesOf, EXAMPLE_BOARD } from "./example";
 
 const CELL = 40;
@@ -14,6 +15,7 @@ const OVERLAP = 8;
  * puzzle, so it gives nothing away.
  */
 export default function ExampleBoard({ className }: { className?: string }) {
+  const t = useText();
   const n = EXAMPLE_BOARD.length;
   const clues = cluesOf(EXAMPLE_BOARD);
   const size = n * CELL;
@@ -35,7 +37,7 @@ export default function ExampleBoard({ className }: { className?: string }) {
     <svg
       viewBox={`0 0 ${MARGIN + size + SEAL} ${MARGIN + size + SEAL}`}
       role="img"
-      aria-label="A solved 4 by 4 Skyscrapers puzzle, with the clues around it"
+      aria-label={t.home.exampleBoard(n)}
       className={className}
     >
       <rect

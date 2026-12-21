@@ -1,6 +1,7 @@
 import { useState, type ReactNode } from "react";
 import { HowToPlayModal } from "skyscrapers-player";
 import { formatDayStart } from "../daily";
+import { useLanguage, useText } from "../i18n/language";
 import ExampleBoard from "../home/ExampleBoard";
 import SightLine from "../home/SightLine";
 import TodayPuzzles from "../home/TodayPuzzles";
@@ -44,6 +45,7 @@ export default function Home() {
 
 /** What the site is, beside a solved board. */
 function Hero({ onShowHowToPlay }: { onShowHowToPlay: () => void }) {
+  const t = useText();
   return (
     // Graph paper behind the board, fading out toward the edges.
     <div className="relative overflow-hidden">
@@ -54,23 +56,21 @@ function Hero({ onShowHowToPlay }: { onShowHowToPlay: () => void }) {
       <div className="relative mx-auto grid max-w-5xl items-center gap-6 px-5 pt-8 pb-10 sm:gap-8 sm:pt-14 md:grid-cols-[1fr_auto] md:gap-12 md:pb-16">
         <div>
           <h1 className="text-4xl font-extrabold tracking-tight text-balance text-gray-900 sm:text-5xl dark:text-white">
-            Daily puzzles, solved by pure logic.
+            {t.common.tagline}
           </h1>
           <p className={`mt-4 max-w-xl text-pretty sm:mt-5 sm:text-lg ${NOTE}`}>
-            Every day brings new puzzles, the same for everyone. Each one has a
-            single answer that you can reach step by step, without guessing:{" "}
-            <i>rizume</i> (<span lang="ja">理詰め</span>) in Japanese.
+            {t.home.intro}
           </p>
           <div className="mt-6 flex flex-wrap gap-3 sm:mt-7">
             <a href="/skyscrapers" className={PRIMARY}>
-              Play today's puzzles
+              {t.home.play}
             </a>
             <button
               type="button"
               onClick={onShowHowToPlay}
               className={SECONDARY}
             >
-              How to play
+              {t.common.howToPlay}
             </button>
           </div>
         </div>
@@ -82,6 +82,7 @@ function Hero({ onShowHowToPlay }: { onShowHowToPlay: () => void }) {
 
 /** The one genre so far: its rules, drawn, and where to play it. */
 function Skyscrapers({ onShowHowToPlay }: { onShowHowToPlay: () => void }) {
+  const t = useText();
   return (
     <section
       aria-labelledby="skyscrapers"
@@ -89,38 +90,32 @@ function Skyscrapers({ onShowHowToPlay }: { onShowHowToPlay: () => void }) {
     >
       <div>
         <p className="text-sm font-semibold text-seal-600 dark:text-seal-400">
-          The first genre
+          {t.home.firstGenre}
         </p>
         <h2 id="skyscrapers" className="mt-1 text-2xl font-bold tracking-tight">
-          Skyscrapers
+          {t.genres.skyscrapers}
         </h2>
-        <p className={`mt-3 text-pretty ${NOTE}`}>
-          Fill the grid with buildings from 1 to <i>N</i> stories high, one of
-          each height in every row and every column. A number outside the grid
-          says how many buildings you can see from there: a taller building
-          hides the shorter ones behind it.
-        </p>
+        <p className={`mt-3 text-pretty ${NOTE}`}>{t.home.skyscrapers}</p>
         <p className="mt-5 flex flex-wrap gap-x-5 gap-y-2">
           <button
             type="button"
             onClick={onShowHowToPlay}
             className={`cursor-pointer ${LINK}`}
           >
-            How to play
+            {t.common.howToPlay}
           </button>
           <a href="/skyscrapers" className={LINK}>
-            Today's puzzles
+            {t.common.todaysPuzzles}
           </a>
           <a href="/skyscrapers/free" className={LINK}>
-            Free play, up to 8×8
+            {t.home.freePlay}
           </a>
         </p>
       </div>
       <figure>
         <SightLine className="mx-auto w-full max-w-xs" />
         <figcaption className={`mt-3 text-center text-sm ${NOTE}`}>
-          From the left you see the 2 and the 4. The 1 and the 3 hide behind
-          taller buildings, so the clue is 2.
+          {t.home.sightLineCaption}
         </figcaption>
       </figure>
     </section>
@@ -129,44 +124,39 @@ function Skyscrapers({ onShowHowToPlay }: { onShowHowToPlay: () => void }) {
 
 /** What playing here is like. */
 function Features() {
+  const t = useText();
+  const language = useLanguage();
   // The time only moves with daylight saving time, so a look every hour is
   // plenty.
   const now = useNow(3_600_000);
-  const dayStart = formatDayStart(now);
+  const dayStart = formatDayStart(now, language);
   return (
     <section aria-labelledby="features">
       <h2 id="features" className="text-xl font-bold tracking-tight">
-        How Rizume works
+        {t.home.features}
       </h2>
       <ul className="mt-6 grid gap-x-10 gap-y-8 sm:grid-cols-2">
         <Feature
           icon={<CalendarIcon className="size-6" />}
-          title="A new set every day"
+          title={t.home.daily}
         >
-          New puzzles come out every day at {dayStart} your time, from a quick
-          4×4 to a tough 6×6. Everyone gets the same ones.
+          {t.home.dailyText(dayStart)}
         </Feature>
-        <Feature
-          icon={<SolvedIcon className="size-6" />}
-          title="Logic, not luck"
-        >
-          Every puzzle has exactly one answer, and reasoning alone gets you
-          there. Stuck? A hint explains the next step.
+        <Feature icon={<SolvedIcon className="size-6" />} title={t.home.logic}>
+          {t.home.logicText}
         </Feature>
         <Feature
           icon={<BookmarkIcon className="size-6" />}
-          title="Keep your streak"
+          title={t.home.records}
         >
-          Play without an account. Log in with Bluesky to keep your records on
-          every device.
+          {t.home.recordsText}
         </Feature>
         <Feature
           icon={<StopwatchIcon className="size-6" />}
-          title="Compare and replay"
+          title={t.home.compare}
           soon
         >
-          See how your time stacks up, and watch how other players solved the
-          same puzzle.
+          {t.home.compareText}
         </Feature>
       </ul>
     </section>
@@ -184,6 +174,7 @@ function Feature({
   soon?: boolean;
   children: ReactNode;
 }) {
+  const t = useText();
   return (
     <li className="flex gap-4">
       <span className="flex size-11 shrink-0 items-center justify-center rounded-xl bg-brand-50 text-brand-700 dark:bg-brand-950 dark:text-brand-300">
@@ -194,7 +185,7 @@ function Feature({
           {title}
           {soon && (
             <span className="ml-2 rounded-full bg-gray-100 px-2 py-0.5 align-middle text-xs font-medium text-gray-600 dark:bg-slate-800 dark:text-slate-400">
-              Coming soon
+              {t.home.comingSoon}
             </span>
           )}
         </h3>

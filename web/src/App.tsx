@@ -2,6 +2,8 @@ import { useEffect } from "react";
 import AccountStatus from "./AccountStatus";
 import { SealMark, SiteLogo } from "./Logo";
 import { tierName } from "./daily";
+import type { Dictionary } from "./i18n/en";
+import { useText } from "./i18n/language";
 import type { Route } from "./routes";
 import Home from "./pages/Home";
 import Login from "./pages/Login";
@@ -12,24 +14,31 @@ import SkyscrapersDay from "./pages/SkyscrapersDay";
 import SkyscrapersFreePlay from "./pages/SkyscrapersFreePlay";
 
 /** The page's title, ending with the site's name. */
-function title(route: Route): string {
+function title(route: Route, t: Dictionary): string {
+  const name = pageName(route, t);
+  return name === null ? "Rizume" : `${name} – Rizume`;
+}
+
+/** What the title calls the page. The top page is the site itself. */
+function pageName(route: Route, t: Dictionary): string | null {
+  const genre = t.genres.skyscrapers;
   switch (route.page) {
     case "home":
-      return "Rizume";
+      return null;
     case "skyscrapers-day":
       return route.date === null
-        ? "Today's Skyscrapers – Rizume"
-        : `Skyscrapers ${route.date} – Rizume`;
+        ? t.titles.today(genre)
+        : t.titles.day(genre, route.date);
     case "skyscrapers-daily":
-      return `Skyscrapers ${route.date} ${tierName(route.tier)} – Rizume`;
+      return t.titles.daily(genre, route.date, tierName(route.tier, t));
     case "skyscrapers-free-play":
-      return "Skyscrapers free play – Rizume";
+      return t.titles.freePlay(genre);
     case "login":
-      return "Log in – Rizume";
+      return t.common.logIn;
     case "me":
-      return "Your records – Rizume";
+      return t.records.heading;
     case "not-found":
-      return "Page not found – Rizume";
+      return t.notFound.heading;
   }
 }
 
@@ -50,6 +59,7 @@ function SiteHeader({ account }: { account: boolean }) {
 
 /** Links that every page ends with. */
 function SiteFooter() {
+  const t = useText();
   const link = "hover:text-gray-900 hover:underline dark:hover:text-white";
   return (
     <footer className="border-t border-gray-200 dark:border-slate-800">
@@ -60,18 +70,18 @@ function SiteFooter() {
             <span className="font-semibold text-gray-900 dark:text-white">
               Rizume
             </span>{" "}
-            · Daily puzzles, solved by pure logic.
+            · {t.common.tagline}
           </span>
         </p>
         <nav className="flex flex-wrap gap-x-5 gap-y-1">
           <a href="/skyscrapers" className={link}>
-            Skyscrapers
+            {t.genres.skyscrapers}
           </a>
           <a href="/skyscrapers/free" className={link}>
-            Free play
+            {t.common.freePlay}
           </a>
           <a href="/me" className={link}>
-            Records
+            {t.common.records}
           </a>
           <a href="https://github.com/sugyan/rizume" className={link}>
             GitHub
@@ -102,9 +112,10 @@ function Page({ route }: { route: Route }) {
 }
 
 export default function App({ route }: { route: Route }) {
+  const t = useText();
   useEffect(() => {
-    document.title = title(route);
-  }, [route]);
+    document.title = title(route, t);
+  }, [route, t]);
 
   return (
     <div className="flex min-h-screen flex-col">
