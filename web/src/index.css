@@ -12,6 +12,17 @@
    pre-built file (docs/design.md, section 10). */
 @import "../node_modules/skyscrapers-player/src/styles/app.css";
 
+/* `dark:` utilities, the player's too, apply when <html> has the class
+   `dark`, not when the system is dark, since the visitor may have picked the
+   other (src/appearance.ts). Paper is always light. */
+@custom-variant dark {
+  @media not print {
+    &:where(.dark, .dark *) {
+      @slot;
+    }
+  }
+}
+
 /* Rizume's own colors, named by what they are for, beside the gray and slate
    the player uses for its board:
 

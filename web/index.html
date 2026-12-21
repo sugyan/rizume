@@ -1,5 +1,5 @@
 <!doctype html>
-<html lang="en">
+<html lang="en" class="scheme-light dark:scheme-dark">
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
@@ -10,16 +10,28 @@
     />
     <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
     <link rel="apple-touch-icon" href="/apple-touch-icon.png" />
-    <meta
-      name="theme-color"
-      content="#ffffff"
-      media="(prefers-color-scheme: light)"
-    />
-    <meta
-      name="theme-color"
-      content="#0f172a"
-      media="(prefers-color-scheme: dark)"
-    />
+    <meta name="theme-color" content="#ffffff" />
+    <script>
+      // Turns the page dark before the first paint, if the visitor picked dark
+      // or their system is dark. src/appearance.ts keeps it up to date.
+      {
+        let picked = null;
+        try {
+          picked = localStorage.getItem("appearance");
+        } catch {
+          // Storage can be blocked. Follow the system.
+        }
+        if (
+          picked === "dark" ||
+          (picked !== "light" &&
+            matchMedia("(prefers-color-scheme: dark)").matches)
+        ) {
+          document.documentElement.classList.add("dark");
+          document.querySelector('meta[name="theme-color"]').content =
+            "#0f172a";
+        }
+      }
+    </script>
   </head>
   <body
     class="bg-white dark:bg-slate-900 text-gray-900 dark:text-slate-200 min-h-screen"

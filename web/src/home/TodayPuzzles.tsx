@@ -6,11 +6,11 @@ import {
   type Daily,
 } from "../daily";
 import { useText } from "../i18n/language";
+import { FlameIcon, GridIcon } from "../icons";
 import { formatTime, playOf, type MyDay } from "../plays";
 import { dailyPath } from "../routes";
 import { useDaily, useNow } from "../use-daily";
 import { useMyDay } from "../use-plays";
-import { FlameIcon, GridIcon } from "./icons";
 
 const NOTE = "text-sm text-gray-600 dark:text-slate-400";
 /** One card per puzzle: a row on a phone, a column on a wider screen. */

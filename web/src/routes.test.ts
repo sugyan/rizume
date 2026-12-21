@@ -28,6 +28,8 @@ describe("routeFor", () => {
     ["/login/", { page: "login" }],
     ["/me", { page: "me" }],
     ["/me/", { page: "me" }],
+    ["/settings", { page: "settings" }],
+    ["/settings/", { page: "settings" }],
   ])("shows %s as %j", (pathname, route) => {
     expect(routeFor(pathname)).toEqual(route);
   });
@@ -49,6 +51,8 @@ describe("routeFor", () => {
     "/oauth/login",
     "/me/plays",
     "/Me",
+    "/settings/appearance",
+    "/Settings",
   ])("has no page at %s", (pathname) => {
     expect(routeFor(pathname)).toEqual({ page: "not-found" });
   });

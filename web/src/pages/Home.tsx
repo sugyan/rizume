@@ -10,7 +10,7 @@ import {
   CalendarIcon,
   SolvedIcon,
   StopwatchIcon,
-} from "../home/icons";
+} from "../icons";
 import { useNow } from "../use-daily";
 
 const PRIMARY =
