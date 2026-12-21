@@ -2,8 +2,9 @@ import { useState } from "react";
 import { accountName, logOut, loginPath } from "./account";
 import { useMe } from "./use-account";
 
-const LINK =
-  "text-blue-600 underline hover:text-blue-800 dark:text-blue-400 dark:hover:text-blue-300";
+/** A link in the header. */
+const NAV =
+  "font-medium text-gray-700 hover:text-gray-950 hover:underline dark:text-slate-300 dark:hover:text-white";
 
 /** The path and query string of the page as it is now. */
 function here(): string {
@@ -13,7 +14,7 @@ function here(): string {
 /** The link to the visitor's records, beside their account. */
 function RecordsLink() {
   return (
-    <a href="/me" className={`shrink-0 ${LINK}`}>
+    <a href="/me" className={`shrink-0 ${NAV}`}>
       Records
     </a>
   );
@@ -33,7 +34,7 @@ export default function AccountStatus() {
 
   if (name === null) {
     return (
-      <div className="flex items-center gap-3 text-sm">
+      <div className="flex items-center gap-4 text-sm">
         <RecordsLink />
         <a
           href={loginPath(here())}
@@ -42,7 +43,7 @@ export default function AccountStatus() {
           onClick={(event) => {
             event.currentTarget.href = loginPath(here());
           }}
-          className={LINK}
+          className="rounded-lg border border-gray-300 px-3 py-1.5 font-medium text-gray-800 hover:border-gray-400 hover:bg-gray-50 dark:border-slate-600 dark:text-slate-100 dark:hover:border-slate-500 dark:hover:bg-slate-800"
         >
           Log in
         </a>
@@ -51,7 +52,7 @@ export default function AccountStatus() {
   }
 
   return (
-    <div className="flex min-w-0 items-center gap-3 text-sm">
+    <div className="flex min-w-0 items-center gap-4 text-sm">
       <RecordsLink />
       <span className="truncate text-gray-600 dark:text-slate-400" title={name}>
         {name}
@@ -70,7 +71,7 @@ export default function AccountStatus() {
             () => setLogOutFailed(true),
           );
         }}
-        className={`shrink-0 cursor-pointer ${LINK}`}
+        className={`shrink-0 cursor-pointer ${NAV}`}
       >
         Log out
       </button>

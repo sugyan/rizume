@@ -1,5 +1,6 @@
 import { useEffect } from "react";
 import AccountStatus from "./AccountStatus";
+import { SealMark, SiteLogo } from "./Logo";
 import { tierName } from "./daily";
 import type { Route } from "./routes";
 import Home from "./pages/Home";
@@ -33,19 +34,51 @@ function title(route: Route): string {
 }
 
 /**
- * The site's name, linking to the top page, above every other page, with the
- * visitor's account on the right. The login page leaves the account out.
+ * The site's mark and name, linking to the top page, above every page, with
+ * the visitor's account on the right. The login page leaves the account out.
  */
 function SiteHeader({ account }: { account: boolean }) {
   return (
-    <header className="border-b border-gray-200 dark:border-slate-700">
-      <div className="mx-auto flex h-12 max-w-3xl items-center justify-between gap-4 px-5">
-        <a href="/" className="shrink-0 font-bold hover:underline">
-          Rizume
-        </a>
+    <header className="border-b border-gray-200 dark:border-slate-800">
+      <div className="mx-auto flex h-14 max-w-5xl items-center justify-between gap-4 px-5">
+        <SiteLogo />
         {account && <AccountStatus />}
       </div>
     </header>
+  );
+}
+
+/** Links that every page ends with. */
+function SiteFooter() {
+  const link = "hover:text-gray-900 hover:underline dark:hover:text-white";
+  return (
+    <footer className="border-t border-gray-200 dark:border-slate-800">
+      <div className="mx-auto flex max-w-5xl flex-wrap items-center justify-between gap-x-8 gap-y-3 px-5 py-6 text-sm text-gray-600 dark:text-slate-400">
+        <p className="flex items-center gap-2">
+          <SealMark className="size-5" />
+          <span>
+            <span className="font-semibold text-gray-900 dark:text-white">
+              Rizume
+            </span>{" "}
+            · Daily puzzles, solved by pure logic.
+          </span>
+        </p>
+        <nav className="flex flex-wrap gap-x-5 gap-y-1">
+          <a href="/skyscrapers" className={link}>
+            Skyscrapers
+          </a>
+          <a href="/skyscrapers/free" className={link}>
+            Free play
+          </a>
+          <a href="/me" className={link}>
+            Records
+          </a>
+          <a href="https://github.com/sugyan/rizume" className={link}>
+            GitHub
+          </a>
+        </nav>
+      </div>
+    </footer>
   );
 }
 
@@ -73,22 +106,13 @@ export default function App({ route }: { route: Route }) {
     document.title = title(route);
   }, [route]);
 
-  // The top page has no header: it is the site's name. It still shows the
-  // account, at the same place as other pages do.
-  if (route.page === "home") {
-    return (
-      <>
-        <div className="mx-auto flex h-12 max-w-3xl items-center justify-end px-5">
-          <AccountStatus />
-        </div>
-        <Home />
-      </>
-    );
-  }
   return (
-    <>
+    <div className="flex min-h-screen flex-col">
       <SiteHeader account={route.page !== "login"} />
-      <Page route={route} />
-    </>
+      <div className="flex-1">
+        <Page route={route} />
+      </div>
+      <SiteFooter />
+    </div>
   );
 }
