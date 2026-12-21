@@ -2,6 +2,7 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 import {
   fetchDaily,
   formatCountdown,
+  formatDayStart,
   skyscrapersPuzzles,
   tierName,
   tierOrder,
@@ -131,5 +132,22 @@ describe("formatCountdown", () => {
     [(14 * 60 + 5) * 60_000, "14h 05m"],
   ])("shows %i ms as %s", (ms, text) => {
     expect(formatCountdown(ms)).toBe(text);
+  });
+});
+
+describe("formatDayStart", () => {
+  const now = Date.UTC(2026, 11, 21, 6, 30);
+  it.each([
+    ["Asia/Tokyo", "9:00 AM"],
+    ["UTC", "12:00 AM"],
+    ["America/New_York", "7:00 PM"],
+  ])("shows midnight UTC in %s as %s", (timeZone, text) => {
+    expect(formatDayStart(now, timeZone)).toBe(text);
+  });
+
+  it("follows daylight saving time", () => {
+    expect(formatDayStart(Date.UTC(2026, 6, 1), "America/New_York")).toBe(
+      "8:00 PM",
+    );
   });
 });

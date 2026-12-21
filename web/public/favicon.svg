@@ -1,0 +1,20 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 32 32">
+  <!-- The seal mark of src/Logo.tsx: 理 on vermilion. A favicon can't read
+       the page's CSS, so #d9482c is a copy of --color-seal-500 in src/index.css. -->
+  <rect x="1" y="1" width="30" height="30" rx="6" fill="#d9482c"/>
+  <g fill="#fff">
+    <rect x="5.4" y="6.6" width="7.2" height="2.5"/>
+    <rect x="5.9" y="14.3" width="6.2" height="2.5"/>
+    <rect x="5" y="22.9" width="8" height="2.5"/>
+    <rect x="7.75" y="6.6" width="2.5" height="17.6"/>
+    <rect x="14.6" y="5.8" width="12.4" height="2.5"/>
+    <rect x="14.6" y="10.25" width="12.4" height="2.5"/>
+    <rect x="14.6" y="14.7" width="12.4" height="2.5"/>
+    <rect x="14.6" y="5.8" width="2.5" height="11.4"/>
+    <rect x="19.55" y="5.8" width="2.5" height="11.4"/>
+    <rect x="24.5" y="5.8" width="2.5" height="11.4"/>
+    <rect x="19.55" y="17" width="2.5" height="8"/>
+    <rect x="15.6" y="19.9" width="10.4" height="2.5"/>
+    <rect x="14.2" y="24.6" width="13.2" height="2.5"/>
+  </g>
+</svg>
