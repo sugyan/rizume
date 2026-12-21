@@ -108,3 +108,22 @@ export function formatCountdown(ms: number): string {
   const rest = minutes % 60;
   return hours > 0 ? `${hours}h ${String(rest).padStart(2, "0")}m` : `${rest}m`;
 }
+
+/**
+ * When the next day's puzzles come out, in the reader's time of day, such as
+ * "9:00 AM": the day starts at midnight UTC (docs/design.md, 5.3). `timeZone`
+ * is the reader's unless given.
+ */
+export function formatDayStart(now: number, timeZone?: string): string {
+  const date = new Date(now);
+  const next = Date.UTC(
+    date.getUTCFullYear(),
+    date.getUTCMonth(),
+    date.getUTCDate() + 1,
+  );
+  return new Intl.DateTimeFormat("en-US", {
+    hour: "numeric",
+    minute: "2-digit",
+    timeZone,
+  }).format(next);
+}
