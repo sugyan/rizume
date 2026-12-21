@@ -57,13 +57,13 @@ export default function SightLine({ className }: { className?: string }) {
               rx={2}
               className={
                 visible[i]
-                  ? "fill-ai-700 dark:fill-ai-400"
+                  ? "fill-brand-700 dark:fill-brand-400"
                   : "fill-gray-200 dark:fill-slate-700"
               }
             />
             {visible[i] &&
               Array.from({ length: height * 2 - 1 }, (_, w) => (
-                <g key={w} className="fill-white/35 dark:fill-ai-950/30">
+                <g key={w} className="fill-white/35 dark:fill-brand-950/30">
                   <rect x={x + 10} y={top + 8 + w * 11} width={8} height={5} />
                   <rect x={x + 26} y={top + 8 + w * 11} width={8} height={5} />
                 </g>

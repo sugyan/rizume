@@ -1,5 +1,6 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 32 32">
-  <!-- The seal mark of src/Logo.tsx: 理 on vermilion. -->
+  <!-- The seal mark of src/Logo.tsx: 理 on vermilion. A favicon can't read
+       the page's CSS, so #d9482c is a copy of --color-seal-500 in src/index.css. -->
   <rect x="1" y="1" width="30" height="30" rx="6" fill="#d9482c"/>
   <g fill="#fff">
     <rect x="5.4" y="6.6" width="7.2" height="2.5"/>

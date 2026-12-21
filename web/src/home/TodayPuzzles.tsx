@@ -13,7 +13,7 @@ import { FlameIcon, GridIcon } from "./icons";
 const NOTE = "text-sm text-gray-600 dark:text-slate-400";
 /** One card per puzzle: a row on a phone, a column on a wider screen. */
 const CARD =
-  "group flex h-full items-center gap-4 rounded-xl border border-gray-200 bg-white p-4 shadow-xs transition-colors hover:border-ai-400 sm:flex-col sm:items-stretch sm:gap-3 dark:border-slate-700 dark:bg-slate-800/60 dark:hover:border-ai-400";
+  "group flex h-full items-center gap-4 rounded-xl border border-gray-200 bg-white p-4 shadow-xs transition-colors hover:border-brand-400 sm:flex-col sm:items-stretch sm:gap-3 dark:border-slate-700 dark:bg-slate-800/60 dark:hover:border-brand-400";
 
 /**
  * Today's puzzles on the top page, with the visitor's times and streak, and
@@ -89,7 +89,7 @@ function Puzzles({ daily }: { daily: Daily }) {
               <a href={dailyPath(daily.date, puzzle.tier)} className={CARD}>
                 <GridIcon
                   n={puzzle.n}
-                  className="size-11 shrink-0 text-ai-600 dark:text-ai-300"
+                  className="size-11 shrink-0 text-brand-600 dark:text-brand-300"
                 />
                 <span className="min-w-0 flex-1">
                   <span className="block font-semibold">
@@ -105,7 +105,7 @@ function Puzzles({ daily }: { daily: Daily }) {
                     ✓ {formatTime(play.timeMs)}
                   </span>
                 ) : (
-                  <span className="shrink-0 rounded-full bg-ai-700 px-4 py-1.5 text-center text-sm font-semibold text-white group-hover:bg-ai-800 dark:bg-ai-500 dark:group-hover:bg-ai-400">
+                  <span className="shrink-0 rounded-full bg-brand-700 px-4 py-1.5 text-center text-sm font-semibold text-white group-hover:bg-brand-800 dark:bg-brand-500 dark:group-hover:bg-brand-400">
                     Play
                   </span>
                 )}
@@ -131,7 +131,7 @@ function Streak({ myDay }: { myDay: MyDay }) {
   const solvedToday = myDay.plays.some((play) => play.official);
   return (
     <p className="mt-2 text-gray-700 dark:text-slate-300">
-      <FlameIcon className="mr-1 inline size-5 align-[-4px] text-shu-500" />
+      <FlameIcon className="mr-1 inline size-5 align-[-4px] text-seal-500" />
       <span className="font-semibold text-gray-900 dark:text-white">
         {myDay.streak}-day streak.
       </span>{" "}

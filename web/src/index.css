@@ -12,33 +12,43 @@
    pre-built file (docs/design.md, section 10). */
 @import "../node_modules/skyscrapers-player/src/styles/app.css";
 
-/* Rizume's own colors, beside the gray and slate the player uses for its
-   board. `ai` is a deep indigo (藍, 紺) for the site's links, buttons and
-   drawings; `shu` is vermilion (朱), the color of a seal's ink, kept for the
-   seal mark (src/Logo.tsx) and a few small accents. Neither marks a state:
-   errors stay red and solved puzzles green, as in the player. */
-@theme {
-  --color-ai-50: #f1f5fc;
-  --color-ai-100: #e2e9f7;
-  --color-ai-200: #c5d3ef;
-  --color-ai-300: #9cb4e2;
-  --color-ai-400: #6c8ed1;
-  --color-ai-500: #4570bf;
-  --color-ai-600: #3058a7;
-  --color-ai-700: #284789;
-  --color-ai-800: #223a70;
-  --color-ai-900: #1d2f57;
-  --color-ai-950: #121c36;
+/* Rizume's own colors, named by what they are for, beside the gray and slate
+   the player uses for its board:
 
-  --color-shu-50: #fdf3f1;
-  --color-shu-100: #fbe3de;
-  --color-shu-200: #f6c4b9;
-  --color-shu-300: #ee9a88;
-  --color-shu-400: #e46c54;
-  --color-shu-500: #d9482c;
-  --color-shu-600: #bf3a20;
-  --color-shu-700: #9e2f1b;
-  --color-shu-800: #7f2918;
-  --color-shu-900: #672416;
-  --color-shu-950: #3a0f08;
+   - `brand`: the site's buttons, links and drawings. A deep indigo (藍, 紺),
+     close to the blue of the player's numbers.
+   - `seal`: vermilion (朱), the ink of the seal mark (src/Logo.tsx,
+     public/favicon.svg and public/apple-touch-icon.png), kept for the mark
+     and a few small accents.
+
+   Neither marks a state: errors stay red and solved puzzles green, as in the
+   player. Tailwind's utilities read these variables (`bg-brand-700` is
+   `var(--color-brand-700)`), so a theme only has to set them again, for
+   example `:root[data-theme="sumi"] { --color-brand-700: #2b2824; ... }`. A
+   theme that also changes the page's background, such as a paper one, will
+   need the grays as variables too. */
+@theme {
+  --color-brand-50: #f1f5fc;
+  --color-brand-100: #e2e9f7;
+  --color-brand-200: #c5d3ef;
+  --color-brand-300: #9cb4e2;
+  --color-brand-400: #6c8ed1;
+  --color-brand-500: #4570bf;
+  --color-brand-600: #3058a7;
+  --color-brand-700: #284789;
+  --color-brand-800: #223a70;
+  --color-brand-900: #1d2f57;
+  --color-brand-950: #121c36;
+
+  --color-seal-50: #fdf3f1;
+  --color-seal-100: #fbe3de;
+  --color-seal-200: #f6c4b9;
+  --color-seal-300: #ee9a88;
+  --color-seal-400: #e46c54;
+  --color-seal-500: #d9482c;
+  --color-seal-600: #bf3a20;
+  --color-seal-700: #9e2f1b;
+  --color-seal-800: #7f2918;
+  --color-seal-900: #672416;
+  --color-seal-950: #3a0f08;
 }

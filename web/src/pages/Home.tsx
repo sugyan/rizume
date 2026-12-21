@@ -13,11 +13,11 @@ import {
 import { useNow } from "../use-daily";
 
 const PRIMARY =
-  "inline-flex items-center justify-center rounded-lg bg-ai-700 px-5 py-2.5 font-semibold text-white shadow-sm hover:bg-ai-800 dark:bg-ai-500 dark:hover:bg-ai-400";
+  "inline-flex items-center justify-center rounded-lg bg-brand-700 px-5 py-2.5 font-semibold text-white shadow-sm hover:bg-brand-800 dark:bg-brand-500 dark:hover:bg-brand-400";
 const SECONDARY =
   "inline-flex cursor-pointer items-center justify-center rounded-lg border border-gray-300 bg-white px-5 py-2.5 font-semibold text-gray-800 hover:border-gray-400 hover:bg-gray-50 dark:border-slate-600 dark:bg-slate-800 dark:text-slate-100 dark:hover:border-slate-500 dark:hover:bg-slate-700";
 const LINK =
-  "font-medium text-ai-700 underline decoration-ai-300 underline-offset-2 hover:decoration-ai-700 dark:text-ai-300 dark:decoration-ai-600 dark:hover:decoration-ai-300";
+  "font-medium text-brand-700 underline decoration-brand-300 underline-offset-2 hover:decoration-brand-700 dark:text-brand-300 dark:decoration-brand-600 dark:hover:decoration-brand-300";
 const NOTE = "text-gray-600 dark:text-slate-400";
 
 /**
@@ -49,7 +49,7 @@ function Hero({ onShowHowToPlay }: { onShowHowToPlay: () => void }) {
     <div className="relative overflow-hidden">
       <div
         aria-hidden="true"
-        className="absolute inset-0 bg-[linear-gradient(to_right,var(--color-ai-100)_1px,transparent_1px),linear-gradient(to_bottom,var(--color-ai-100)_1px,transparent_1px)] bg-[size:28px_28px] [mask-image:radial-gradient(ellipse_at_70%_40%,black,transparent_70%)] dark:bg-[linear-gradient(to_right,var(--color-slate-800)_1px,transparent_1px),linear-gradient(to_bottom,var(--color-slate-800)_1px,transparent_1px)]"
+        className="absolute inset-0 bg-[linear-gradient(to_right,var(--color-brand-100)_1px,transparent_1px),linear-gradient(to_bottom,var(--color-brand-100)_1px,transparent_1px)] bg-[size:28px_28px] [mask-image:radial-gradient(ellipse_at_70%_40%,black,transparent_70%)] dark:bg-[linear-gradient(to_right,var(--color-slate-800)_1px,transparent_1px),linear-gradient(to_bottom,var(--color-slate-800)_1px,transparent_1px)]"
       />
       <div className="relative mx-auto grid max-w-5xl items-center gap-6 px-5 pt-8 pb-10 sm:gap-8 sm:pt-14 md:grid-cols-[1fr_auto] md:gap-12 md:pb-16">
         <div>
@@ -88,7 +88,7 @@ function Skyscrapers({ onShowHowToPlay }: { onShowHowToPlay: () => void }) {
       className="grid items-center gap-8 rounded-2xl border border-gray-200 p-6 sm:p-8 md:grid-cols-2 dark:border-slate-700"
     >
       <div>
-        <p className="text-sm font-semibold text-shu-600 dark:text-shu-400">
+        <p className="text-sm font-semibold text-seal-600 dark:text-seal-400">
           The first genre
         </p>
         <h2 id="skyscrapers" className="mt-1 text-2xl font-bold tracking-tight">
@@ -186,7 +186,7 @@ function Feature({
 }) {
   return (
     <li className="flex gap-4">
-      <span className="flex size-11 shrink-0 items-center justify-center rounded-xl bg-ai-50 text-ai-700 dark:bg-ai-950 dark:text-ai-300">
+      <span className="flex size-11 shrink-0 items-center justify-center rounded-xl bg-brand-50 text-brand-700 dark:bg-brand-950 dark:text-brand-300">
         {icon}
       </span>
       <div>

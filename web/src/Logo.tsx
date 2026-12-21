@@ -23,7 +23,7 @@ export function Seal() {
         width="30"
         height="30"
         rx="6"
-        className="fill-shu-500"
+        className="fill-seal-500"
       />
       <g className="fill-white">
         {/* 王, the left half */}
