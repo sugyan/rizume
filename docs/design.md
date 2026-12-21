@@ -172,10 +172,10 @@ Rules for page URLs (Proposed):
 | --------------------------------------------- | ------------------------------------------------------------------------------- | ----- |
 | `/`                                           | Top page. Proposed: today's puzzles of every genre (above)                      | 0     |
 | `/skyscrapers`                                | Today's puzzles. Until Phase 2, it redirected to free play                      | 2     |
-| `/skyscrapers/{date}`                         | One day's puzzles, one per tier, with the player's results                      | 2     |
+| `/skyscrapers/{date}`                         | One day's puzzles, the player's results, and links to the day before and after  | 2     |
 | `/skyscrapers/{date}/{tier}`                  | One daily puzzle: play it, then see the result, the leaderboard and replays     | 2–4   |
 | `/skyscrapers/{date}/{tier}/replays/{playId}` | One play's replay                                                               | 4     |
-| `/skyscrapers/archive`                        | Past days                                                                       | 5     |
+| `/skyscrapers/archive`                        | Past days, played or not, 14 a page, newest first; `?before={date}` goes back   | 5     |
 | `/skyscrapers/free`                           | Free play, with the puzzle in the query string: `?n=7&seed=123&difficulty=hard` | 0     |
 | `/login`                                      | Log in with Bluesky. A login that doesn't finish comes back here (4.3)          | 1     |
 | `/me`                                         | The visitor's records: their streak and latest plays, from `GET /api/me/plays`  | 3     |
@@ -188,6 +188,22 @@ Rules for page URLs (Proposed):
 - **Decided (owner, 2026-12-18):** the player's records live at `/me`, outside
   any genre, since a streak spans genres. Every page's header links to it,
   beside the account, and a visitor who hasn't logged in has records too.
+
+Past days (Proposed, 2026-12-21): any past day's puzzles are a few taps away,
+whether or not the player played them.
+
+- `/skyscrapers/archive` lists 14 days to a page, newest first, starting
+  with today and leaving out any day without puzzles. Each day shows its
+  puzzles, one per tier, with their size and difficulty and the visitor's
+  time on those they solved, and links to each. A link at the bottom opens
+  the 14 days before the page's oldest, at `?before={date}`, as long as
+  older puzzles exist.
+- A day's page links to the nearest earlier and later days with puzzles,
+  and to the archive. The API names those days (5.4), so the page computes
+  no dates.
+- The top page and `/me` link to the archive.
+- The archive reads the days from `GET /api/days` (5.4), and the visitor's
+  plays of them from `GET /api/me/plays?from={date}&to={date}` (section 8).
 
 Free play links (Open): a seed reproduces a puzzle only with the engine
 version that generated it (5.2). When the pinned sugyan/skyscrapers commit
@@ -580,6 +596,22 @@ and daily-gen. `Date::at(now)` gives the date at a moment. `Date::at` and
   doesn't stop a response from being cached.
 - The query reads one date's rows from the primary key of `daily_puzzles`:
   as many rows read as puzzles that day.
+- Both also return `previous` and `next` (Proposed, 2026-12-21): the nearest
+  dates before and after with stored puzzles, or null, so a day's page links
+  to them (section 3). `next` is null for today, since a later date's
+  puzzles are secret. Each is one more row read from the primary key.
+- `GET /api/days?before={date}` (Proposed, for the archive, section 3)
+  returns the 14 days before `date`, or the 14 that end with today without
+  `before`, newest first, leaving out days without puzzles:
+  `{ days: [{ date, puzzles: [{ genre, tier, n, difficulty }, …] }, …], older }`.
+  Like `GET /api/daily`, it lists every genre, and leaves out the puzzles
+  themselves, which the archive doesn't show. `older` is the `before` of the
+  next page, the oldest of the 14 days, or null when no older puzzles are
+  stored. It never lists a date after today, whatever `before` says. The
+  query reads one range of the primary key, about 42 rows for three tiers
+  over 14 days, and one more row to tell whether older puzzles exist. A page
+  of days before today never changes, so it can be cached as a past date's
+  response is; the first page only briefly.
 - **Decided (owner, 2026-12-11):** the response leaves out the solution, so
   reading it from the network response no longer gives the answer away.
   `<Player>` still needs the solution for completion, the Check button and
@@ -935,8 +967,10 @@ other columns is settled when that genre is chosen (section 13).
 | `GET /api/me`                                | yes     | `{ uid, identities: [{ provider, subject, handle }] }`                          | 1     |
 | `GET /api/daily`                             | –       | Today's date and all of its puzzles, each with genre and tier (5.4)             | 2     |
 | `GET /api/daily/{date}`                      | –       | The same for a past date; 404 for future dates                                  | 2     |
+| `GET /api/days?before={date}`                | –       | Up to 14 days with puzzles, newest first, without the puzzles themselves (5.4)  | 5     |
 | `POST /api/plays`                            | yes     | Submit a completed play (6.1): `{ play, streak }`                               | 3     |
 | `GET /api/me/plays`                          | yes     | My latest 100 plays, newest first, and my streak: `{ plays, streak }`           | 3     |
+| `GET /api/me/plays?from={date}&to={date}`    | yes     | My plays of the dates from `from` to `to`, for the archive, and my streak       | 5     |
 | `GET /api/me/daily/{date}`                   | yes     | My plays of that date's puzzles, and my streak: `{ date, plays, streak }`       | 3     |
 | `GET /api/leaderboard/{genre}/{date}/{tier}` | –       | Top N of the plays without help, and the time distribution (6.3)                | 4     |
 | `GET /api/me/rank/{genre}/{date}/{tier}`     | yes     | My rank and percentile; none for a play with help (6.3)                         | 4     |
@@ -956,6 +990,10 @@ which stands. It refuses a play with 400 (`bad_request`), 404 (`not_found`,
 (`wrong_solution`, `too_fast`). Like `/api/me`, the two `GET` endpoints
 answer a visitor whose cookie was just minted without reading D1. No cache
 may store any of these responses.
+
+With `from` and `to`, `GET /api/me/plays` reads the visitor's plays of those
+dates, newest first, from the `UNIQUE` index of `plays`, as the streak does
+(6.4).
 
 Paths that name one puzzle put the genre first, as page URLs do (section 3).
 The replay response carries the play's genre, date and tier, which the replay
@@ -1155,6 +1193,11 @@ adds its pages.
   - Recording each Start on the server, so that a play's timer runs from its
     first Start on any device: it costs a write for every Start, and a second
     browser gets around it all the same.
+- **A page a month for the archive, such as `/skyscrapers/archive/2026-12`**
+  (section 3, considered on 2026-12-21): each month would have a link of its
+  own, like a calendar. But the newest days would split across two pages
+  at the turn of a month, and a month of three puzzles a day is about 90
+  links on a phone's screen.
 - **The language in the path, such as `/ja/skyscrapers/…`** (section 3,
   considered on 2026-12-21): Google recommends a URL for each language, so
   that each is indexed. But a shared link would carry the sharer's language
