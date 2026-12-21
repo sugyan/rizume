@@ -14,7 +14,8 @@ on 2026-12-18, when the owner chose `/me` for the player's records
 (section 3), chose to keep replay logs in D1 and watch the database's size
 (section 11), and chose which plays are ranked and that help asks for no
 confirmation (6.3, 6.5), and on 2026-12-21, when the owner chose to offer the
-site in Japanese as well as English (section 3).
+site in Japanese as well as English, and to show dates as `YYYY-MM-DD`
+(section 3).
 
 Labels used below:
 
@@ -254,9 +255,13 @@ Languages:
   that builds the whole sentence, since Japanese puts a sentence's parts in
   another order. Two languages and a few hundred texts need no i18n library
   (section 14).
-- Dates are formatted with `Intl` in the page's language. The page sets
-  `<html lang>`, so that the browser picks Japanese glyphs for Japanese text
-  and a screen reader the right voice.
+- **Decided (owner, 2026-12-21):** a puzzle's date shows as `YYYY-MM-DD`, as
+  in its URL, in every language and without the weekday. A list such as
+  `/me` reads more easily, every reader reads the date the same way, and it
+  needs no translation. Pages stop writing it out in US English, as
+  `formatDate` in `web/src/daily.ts` does ("Monday, December 21, 2026").
+- The page sets `<html lang>`, so that the browser picks Japanese glyphs for
+  Japanese text and a screen reader the right voice.
 - The API's error messages stay in English, for developers. Pages show their
   own text for each error `code`.
 - Share texts (Phase 5) are in the sharer's language. The link in them names
