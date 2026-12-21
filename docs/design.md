@@ -14,8 +14,9 @@ on 2026-12-18, when the owner chose `/me` for the player's records
 (section 3), chose to keep replay logs in D1 and watch the database's size
 (section 11), and chose which plays are ranked and that help asks for no
 confirmation (6.3, 6.5), and on 2026-12-21, when the owner chose to offer the
-site in Japanese as well as English, and to show dates as `YYYY-MM-DD`
-(section 3).
+site in Japanese as well as English, to show dates as `YYYY-MM-DD`
+(section 3), and to keep a player's name hidden until they choose to show it
+(6.7).
 
 Labels used below:
 
@@ -771,9 +772,6 @@ and daily-gen. `Date::at(now)` gives the date at a moment. `Date::at` and
 - **Open, Phase 4:**
   - Whether Skyscrapers' beginner tier shows times, or only completion and
     streaks.
-  - Whether a player's name shows before they choose to show or hide it
-    (6.7). Proposed there: names are Bluesky handles, and a player can hide
-    theirs.
   - When other players' replays become visible: after you solve the puzzle,
     or the next day.
 
@@ -913,12 +911,11 @@ setting, with two choices, decides everything another player can see:
   in appears as Anonymous, as a player who hides their name does. The result
   of their ranked play can say "Log in to put your name on the leaderboard".
 
-Before a player chooses (Open, for the owner, Phase 4). Proposed: the name
-is hidden until the player chooses. A logged-in player who hasn't chosen is
-asked on the result of their next ranked play, "Show @alice.bsky.social on
-the leaderboard?", with "Show my name" and "Stay anonymous". Either answer
-is kept, and the question doesn't come back; `/settings` changes it at any
-time (section 3). Why:
+**Decided (owner, 2026-12-21):** a player's name is hidden until they
+choose. A logged-in player who hasn't chosen is asked on the result of their
+next ranked play, "Show @alice.bsky.social on the leaderboard?", with "Show
+my name" and "Stay anonymous". Either answer is kept, and the question
+doesn't come back; `/settings` changes it at any time (section 3). Why:
 
 - A name shown by mistake can't be taken back, since others may have seen
   it, and its page lists the player's records. A name hidden by mistake
@@ -931,12 +928,7 @@ time (section 3). Why:
   made accessible to an indefinite number of people without the person's
   own action (GDPR, Article 25(2)).
 
-The other choices: show names from the start, with a line on the login page
-saying so and the switch in `/settings` to hide them, which needs no
-question and puts more names on leaderboards, though players who logged in
-before the line appeared would still have to be asked; or keep names hidden
-and offer the switch only in `/settings`, the least to build, but few names
-would ever show.
+Section 14 records the other choices the owner was offered.
 
 The player's page (`/players/{handle}`) is `/me` as others see it: the
 handle, linking to the player's Bluesky profile, their streak, and their
@@ -1264,7 +1256,7 @@ nothing in Phase 2 waits for Phase 1.
 | 1. Login                   | The owner logs in with Bluesky on the deployed site. Login takes more CPU than 10 ms, which the owner accepted (4.3) | Token retention (4.5)                  |
 | 2. Daily puzzles           | Every device gets the same three Skyscrapers puzzles on the same day, tomorrow's can't be fetched, and solving one a day grows a streak kept in the browser | Tier filters (5.1) |
 | 3. Records                 | Plays and move logs are saved; history and streak show correctly over several days                            | Log codec (6.2), hidden-tab rule (6.1) |
-| 4. Leaderboard and replays | Another account's play appears in the leaderboard, under the name its player chose (6.7), and its replay plays back | Open items in 6.3 and 6.7, numbered puzzles (section 3) |
+| 4. Leaderboard and replays | Another account's play appears in the leaderboard, under the name its player chose (6.7), and its replay plays back | Open items in 6.3, numbered puzzles (section 3) |
 | 5. Launch prep             | Share text and link cards, archive, solution walkthrough, privacy and terms pages, the Japanese text and the custom domain are in place, so the site can be shared | Domain, Japanese terms (section 13)    |
 
 Phase 0 checklist:
@@ -1303,7 +1295,6 @@ adds its pages.
 | Whether v1 ships a second genre (Proposed: no, section 2)                      | Phase 2                             |
 | Anti-cheat beyond keeping the solution out of the API, such as confirming on the server that a puzzle was solved step by step by replaying its move log (5.4, 6.1) | Separate work, before Phase 4 |
 | Whether Skyscrapers' beginner tier shows times (6.3)                           | Phase 4                             |
-| Whether a player's name shows before they choose (6.7). Proposed: no; they are asked on a ranked play's result | Phase 4 |
 | When other players' replays become visible (6.3)                               | Phase 4                             |
 | Whether free play gets numbered puzzles, with times and replays (section 3)    | Before Phase 4                      |
 | Free play links: seed links, the engine version or the puzzle in the link (section 3) | Phase 5, before free play sharing   |
@@ -1367,6 +1358,13 @@ adds its pages.
   The dictionaries' types already catch a missing text, and the player
   package would make every host set the library up.
 - **Other ways to show or hide players** (6.7, considered on 2026-12-21):
+  - Showing names from the start, with a line on the login page saying so
+    and the switch in `/settings` to hide them: it needs no question and
+    puts more names on leaderboards, but some players would appear without
+    noticing, and those who logged in before the line appeared would still
+    have to be asked. The owner chose to ask first (6.7).
+  - Keeping names hidden and offering the switch only in `/settings`: the
+    least to build, but few names would ever show.
   - A third choice that takes a player's plays off the leaderboard: an
     anonymous entry already tells nothing about its player, and a list
     without some plays would skip rank numbers, or rank each viewer
