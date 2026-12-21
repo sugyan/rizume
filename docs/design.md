@@ -10,10 +10,11 @@ the API (5.4), on 2026-12-14, when the owner chose what accounts are for
 and which logins to offer (4.2), on 2026-12-17, when the owner accepted
 login's CPU time over the free plan's limit for now (4.3), chose when the
 timer pauses (6.1) and chose to start streaks afresh on the server (6.4),
-and on 2026-12-18, when the owner chose `/me` for the player's records
+on 2026-12-18, when the owner chose `/me` for the player's records
 (section 3), chose to keep replay logs in D1 and watch the database's size
 (section 11), and chose which plays are ranked and that help asks for no
-confirmation (6.3, 6.5).
+confirmation (6.3, 6.5), and on 2026-12-21, when the owner chose to offer the
+site in Japanese as well as English (section 3).
 
 Labels used below:
 
@@ -65,6 +66,9 @@ solves puzzles. In the browser, the existing skyscrapers player and solver
 - Everything can be played without an account. Logging in keeps more, such
   as records that follow the player to another device (4.2). (Decided on
   2026-12-14.)
+- The site is in English and Japanese. (Decided on 2026-12-21; until then a
+  second UI language was left out of v1.) Section 3 says how a visitor's
+  language is chosen.
 - Not in v1: play-data analysis and variant rules. Move logs are still stored
   from day one, because replays need them and future analysis can reuse them.
 
@@ -80,7 +84,7 @@ solves puzzles. In the browser, the existing skyscrapers player and solver
   trait or registry.
 
 **Not in v1** (Proposed): a second puzzle genre, friends and groups, ratings,
-native apps, and a second UI language.
+native apps, and languages other than English and Japanese.
 
 ## 3. Architecture
 
@@ -118,6 +122,12 @@ v1 has one genre, `skyscrapers`. All genres share one origin, one Worker, one
 D1 database, one session cookie and one OAuth client: a genre is a value in
 the data and a segment in URLs, never a subdomain or a separate deployment.
 
+Variants (Proposed): a variant of a genre's rules, such as Skyscrapers with
+special cells (section 2), stays under the genre's id when the genre's own
+player can play it. A daily variant is then a tier of its own, and free play
+names the variant in its query string. A variant that needs a player of its
+own gets a genre id of its own.
+
 Names: the Worker is `rizume`, so until the custom domain arrives in Phase 5
 the site's origin is `https://rizume.sugyan.workers.dev`, and the OAuth client
 id is built from it (4.3). The owner chose this name on 2026-12-08, before the
@@ -129,7 +139,10 @@ the session cookie is `session`.
 Page URLs: `/` is the site's top page. It introduces the site and links to
 each genre, and Skyscrapers is served at `/skyscrapers`. The owner decided this
 on 2026-12-08, since more genres are planned (Decided); until then `/` was to
-show today's Skyscrapers puzzles.
+show today's Skyscrapers puzzles. Proposed on 2026-12-21: the top page also
+lists today's puzzles of every genre, with the visitor's results and streak,
+so that however many genres there are, a player finds the day's puzzles in
+one place and opens one straight from it. Its path stays `/`.
 
 Rules for page URLs (Proposed):
 
@@ -137,17 +150,26 @@ Rules for page URLs (Proposed):
   working after a second genre arrives.
 - The path names the page. The query string carries only what the page shows
   inside it, such as free play's puzzle.
+- The URL never names a language: a link shows each reader the page in their
+  own language (Languages, below).
 - A link to a puzzle shows the same puzzle for as long as the site exists.
   Daily puzzles meet this, because the stored puzzle is canonical (5.2). Free
   play links don't yet; see below.
 - Share texts link to a dated page, such as `/skyscrapers/{date}/{tier}`,
   never to today's page, whose puzzles change every day.
+- Every page is the same `index.html` (Routing, above), so a link posted on
+  Bluesky or elsewhere shows the same link card whatever page it names. For a
+  shared page to show a card of its own, such as a daily puzzle's date and
+  tier, the Worker has to answer that path (`run_worker_first`) and write the
+  page's title, description and image into the HTML. Each visit to such a
+  page then costs a Worker request (section 11). Decide with the share text,
+  in Phase 5.
 - A path that may have been shared keeps working. A page that moves leaves a
   redirect in `web/src/routes.ts`.
 
 | Path                                          | Page                                                                            | Phase |
 | --------------------------------------------- | ------------------------------------------------------------------------------- | ----- |
-| `/`                                           | Top page                                                                        | 0     |
+| `/`                                           | Top page. Proposed: today's puzzles of every genre (above)                      | 0     |
 | `/skyscrapers`                                | Today's puzzles. Until Phase 2, it redirected to free play                      | 2     |
 | `/skyscrapers/{date}`                         | One day's puzzles, one per tier, with the player's results                      | 2     |
 | `/skyscrapers/{date}/{tier}`                  | One daily puzzle: play it, then see the result, the leaderboard and replays     | 2–4   |
@@ -156,6 +178,7 @@ Rules for page URLs (Proposed):
 | `/skyscrapers/free`                           | Free play, with the puzzle in the query string: `?n=7&seed=123&difficulty=hard` | 0     |
 | `/login`                                      | Log in with Bluesky. A login that doesn't finish comes back here (4.3)          | 1     |
 | `/me`                                         | The visitor's records: their streak and latest plays, from `GET /api/me/plays`  | 3     |
+| `/privacy`, `/terms`                          | Privacy policy and terms of use. The site keeps logins and every play's moves   | 5     |
 
 - `{date}` is `YYYY-MM-DD` in the site's day (5.3). A future date's page says
   that its puzzles aren't out yet; the API doesn't serve them (5.4).
@@ -194,12 +217,69 @@ the player. Decide before free play gets a share button (Phase 5):
   Times on these puzzles would need plays keyed by puzzle id instead of date
   and tier (6.1, section 7).
 
+Whether numbered puzzles will come is worth settling before Phase 4
+(Proposed, 2026-12-21). They would have times and replays too, and Phase 4
+builds the leaderboard and replays for daily puzzles, keyed by date, genre
+and tier. Knowing first, Phase 4 can leave room for puzzles keyed by id,
+instead of a second set of tables and endpoints later. The other choices
+can wait for the share button.
+
 The single-page-application fallback serves every page, so pages need no
-Worker route; `web/src/routes.ts` maps paths to pages in the browser. A genre
-id must not equal another top-level path, such as `api`, `oauth`, `assets`,
-`login` or `me`.
-No fixed path directly under a genre, such as `free` or `archive`, may look
-like a date.
+Worker route; `web/src/routes.ts` maps paths to pages in the browser.
+
+Reserved names (Proposed): a genre id must not equal another top-level path:
+`api`, `oauth`, `assets`, `login` and `me` today, and `privacy` and `terms`
+from Phase 5. A page the site adds later takes a name no genre has. A genre
+id is never two letters long, since two-letter top-level paths stay free for
+languages (Languages, below). No fixed path directly under a genre, such as
+`free` or `archive`, may look like a date.
+
+Languages:
+
+- **Decided (owner, 2026-12-21):** the site is in English and Japanese.
+- The URL never names a language (Proposed). A visitor sees the language they
+  last picked, which the browser keeps (localStorage), or else the first of
+  the browser's languages (`navigator.languages`) that the site offers, or
+  else English. A switch in every page's header changes it. A shared link
+  therefore opens in its reader's language, whoever shared it.
+- Ids stay the same in every language (Proposed). Genre, tier and difficulty
+  ids in URLs and data, and the solver's technique ids, are English slugs.
+  What a page shows for them comes from the dictionaries below, as the
+  genre's display name already does (Genres, above). `tierName` in
+  `web/src/daily.ts`, which capitalizes a tier's id, becomes a dictionary
+  lookup.
+- Every text a page shows comes from a dictionary, one for each language
+  (Proposed). The English one defines the type, so a Japanese dictionary that
+  lacks a text fails the type check. A text with values in it is a function
+  that builds the whole sentence, since Japanese puts a sentence's parts in
+  another order. Two languages and a few hundred texts need no i18n library
+  (section 14).
+- Dates are formatted with `Intl` in the page's language. The page sets
+  `<html lang>`, so that the browser picks Japanese glyphs for Japanese text
+  and a screen reader the right voice.
+- The API's error messages stay in English, for developers. Pages show their
+  own text for each error `code`.
+- Share texts (Phase 5) are in the sharer's language. The link in them names
+  no language.
+- The player's text, hints included, is upstream (section 10). The solver
+  returns each hint as data: its technique, its actions and a typed reason
+  that names cells, lines and values. The player builds the English sentences
+  from it, in `utils/hint.ts` and `HintPanel.tsx`, so Japanese hints need no
+  engine change, only about 60 more texts beside the English ones.
+- `docs/glossary-ja.md` lists the Japanese terms, from the genre's name to
+  the solver's techniques. The owner picks them before the Japanese text is
+  written (section 13). Clues, for one, aren't called ヒント, which would
+  read as the Hint button.
+- Search engines see the site in English only: Google indexes one language
+  for each URL, and its crawler sends no `Accept-Language`. If searches in
+  Japanese come to matter, a few pages, such as the top page and a genre's
+  page, can get Japanese URLs under `/ja` with `hreflang` alternates, without
+  changing a link that has been shared (section 13).
+- When (Proposed): the dictionaries go in before Phase 4 adds the leaderboard
+  and replay pages, so that new pages write their text into them from the
+  start. The Japanese text, which follows the glossary, is in place by the
+  launch (Phase 5). If the player gets hints in steps (section 10), their
+  sentences are written in both languages in the same change.
 
 ## 4. Identity and sessions
 
@@ -917,7 +997,9 @@ database can't move after it is created.
 | sugyan/skyscrapers | A way to show a board state that a replay reaches: a read-only replay mode for `<Player>`, or its grid component exported. `gameReducer` and `createInitialState` are exported already (sugyan/skyscrapers#89) | Phase 4   |
 | sugyan/skyscrapers | A `<Player>` prop that hides Check and Hint, for a player who turns help off (6.5). Neither has a keyboard shortcut, so hiding the buttons is enough | Phase 4   |
 | sugyan/skyscrapers | A `<Player>` prop for the state to start from, so a page reloaded during a play can bring back its board (6.6). The page can rebuild that state from its log with `gameReducer` | Phase 4   |
-| sugyan/skyscrapers | Optional: hints in steps. A first press shows where to look, a second the technique and why it holds, and a third the step itself, so a player can take less help (6.5). tryhardpuzzles.com shows the cells and the reason first, and makes the move on a second press | Any time  |
+| sugyan/skyscrapers | A `locale` prop for `<Player>`, `<PuzzleApp>` and `<HowToPlayModal>`, with the player's English text in a typed dictionary and a Japanese one beside it, hints included (section 3, Languages). Sent with the two props above, it moves the pin in `web/package.json` only once. The Japanese text follows `docs/glossary-ja.md`, and can come in a later build, before the launch | Phase 4   |
+| sugyan/skyscrapers | A `<Player>` prop that leaves out its heading, the genre's name and the difficulty, which a daily puzzle's page can show in its own navigation instead. Today the two sit one above the other, both naming the puzzle | Phase 4   |
+| sugyan/skyscrapers | Optional: hints in steps. A first press shows where to look, a second the technique and why it holds, and a third the step itself, so a player can take less help (6.5). tryhardpuzzles.com shows the cells and the reason first, and makes the move on a second press. Its sentences come in English and Japanese together (section 3, Languages) | Any time  |
 | sugyan/skyscrapers | Optional: mark a full row or column whose buildings don't match its clues, as duplicates are marked now. That tells only what the rules tell, so it isn't help (6.5), and players would need Check less | Any time  |
 | sugyan/skyscrapers | `decodePuzzle` accepts only n = 5–9. Needed only if share URLs or storage use the compact encoding for 4×4                                                             | Phase 5   |
 | sugyan/skyscrapers | Optional: publish the generator WebAssembly the way `player-dist` publishes the player. Until then, CI builds it with `wasm-pack` from the pinned commit             | Phase 0–2 |
@@ -983,8 +1065,8 @@ nothing in Phase 2 waits for Phase 1.
 | 1. Login                   | The owner logs in with Bluesky on the deployed site. Login takes more CPU than 10 ms, which the owner accepted (4.3) | Token retention (4.5)                  |
 | 2. Daily puzzles           | Every device gets the same three Skyscrapers puzzles on the same day, tomorrow's can't be fetched, and solving one a day grows a streak kept in the browser | Tier filters (5.1) |
 | 3. Records                 | Plays and move logs are saved; history and streak show correctly over several days                            | Log codec (6.2), hidden-tab rule (6.1) |
-| 4. Leaderboard and replays | Another account's play appears in the leaderboard and its replay plays back                                   | Open items in 6.3                      |
-| 5. Launch prep             | Share text, archive, solution walkthrough and custom domain are in place, so the site can be shared           | Domain (section 13)                    |
+| 4. Leaderboard and replays | Another account's play appears in the leaderboard and its replay plays back                                   | Open items in 6.3, numbered puzzles (section 3) |
+| 5. Launch prep             | Share text and link cards, archive, solution walkthrough, privacy and terms pages, the Japanese text and the custom domain are in place, so the site can be shared | Domain, Japanese terms (section 13)    |
 
 Phase 0 checklist:
 
@@ -1004,7 +1086,9 @@ Phase 0 checklist:
   missing, run `wrangler d1 migrations apply DB --remote`, then
   `wrangler deploy`.
 
-Work that runs alongside the phases: the upstream changes in section 10.
+Work that runs alongside the phases: the upstream changes in section 10, and
+the language dictionaries (section 3, Languages), which go in before Phase 4
+adds its pages.
 
 ## 13. Open questions
 
@@ -1021,8 +1105,11 @@ Work that runs alongside the phases: the upstream changes in section 10.
 | Whether Skyscrapers' beginner tier shows times (6.3)                           | Phase 4                             |
 | Display names (6.3)                                                            | Phase 4                             |
 | When other players' replays become visible (6.3)                               | Phase 4                             |
-| Free play: seed links, the puzzle in the link, or numbered puzzles (section 3) | Phase 5, before free play sharing   |
+| Whether free play gets numbered puzzles, with times and replays (section 3)    | Before Phase 4                      |
+| Free play links: seed links, the engine version or the puzzle in the link (section 3) | Phase 5, before free play sharing   |
 | Domain (one origin for all genres, section 3)                                  | Phase 5, or before Phase 1 if ready |
+| The Japanese terms in `docs/glossary-ja.md` (section 3, Languages)             | Before the Japanese text is written |
+| Whether some pages get Japanese URLs for search engines (section 3, Languages) | When searches in Japanese matter    |
 | Which other genres to add, and when (section 2)                                | Any time                            |
 | How several genres share a day: a daily set per genre, or one combined set     | When a second genre is chosen       |
 | Whether a streak spans genres (Proposed: yes, 6.4)                             | When a second genre is chosen       |
@@ -1063,6 +1150,17 @@ Work that runs alongside the phases: the upstream changes in section 10.
   - Recording each Start on the server, so that a play's timer runs from its
     first Start on any device: it costs a write for every Start, and a second
     browser gets around it all the same.
+- **The language in the path, such as `/ja/skyscrapers/…`** (section 3,
+  considered on 2026-12-21): Google recommends a URL for each language, so
+  that each is indexed. But a shared link would carry the sharer's language
+  to every reader, and every page would need a path for each language.
+  Japanese URLs can still come later, for the few pages that searches matter
+  for.
+- **An i18n library, such as i18next or FormatJS** (section 3, considered on
+  2026-12-21): such a library brings plural rules, message formats and tools
+  for translators, which two languages and a few hundred texts don't need.
+  The dictionaries' types already catch a missing text, and the player
+  package would make every host set the library up.
 - **Keeping records only in each player's PDS** (considered with the owner on
   2026-12-14): the player would own their records, and a Rizume lexicon is
   appealing. But keeping anything would then need a Bluesky account, which
@@ -1088,3 +1186,5 @@ Work that runs alongside the phases: the upstream changes in section 10.
 - skyscrapers: https://github.com/sugyan/skyscrapers
 - NYT Crossword help (Check, Reveal and streaks): https://thenewyorktimeshelpcenter.helpjuice.com/360052406391-The-New-York-Times-Crossword-Puzzle
 - Puzzmo, "Hints v2: Moving from a time penalty to a cooldown period": https://blog-puzzmo-com-staging.vercel.app/posts/2024/07/22/hints-v2
+- Google, managing multi-regional and multilingual sites: https://developers.google.com/search/docs/specialty/international/managing-multi-regional-sites
+- Google, locale-adaptive pages: https://developers.google.com/search/docs/specialty/international/locale-adaptive-pages
