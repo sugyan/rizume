@@ -2,7 +2,6 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 import {
   fetchDaily,
   formatCountdown,
-  formatDate,
   formatDayStart,
   skyscrapersPuzzles,
   tierName,
@@ -119,13 +118,6 @@ describe("tierOrder", () => {
 describe("tierName", () => {
   it("capitalizes the id", () => {
     expect(tierName("beginner")).toBe("Beginner");
-  });
-});
-
-describe("formatDate", () => {
-  it("spells out the date, whatever the time zone", () => {
-    expect(formatDate("2026-12-09")).toBe("Wednesday, December 9, 2026");
-    expect(formatDate("2027-01-01")).toBe("Friday, January 1, 2027");
   });
 });
 

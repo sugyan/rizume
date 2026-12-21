@@ -7,7 +7,6 @@ import {
   type PuzzleResult,
 } from "skyscrapers-player";
 import {
-  formatDate,
   skyscrapersPuzzles,
   tierName,
   type Daily,
@@ -79,7 +78,7 @@ export default function SkyscrapersDaily({
       )}
       {state.status === "ok" && !puzzle && (
         <p>
-          There is no {tierName(tier)} puzzle on {formatDate(date)}.{" "}
+          There is no {tierName(tier)} puzzle on {date}.{" "}
           <a href={dayPath(date)} className={LINK}>
             This day's puzzles
           </a>
@@ -221,7 +220,7 @@ function DailyPlayer({
         <nav className="flex w-full max-w-md items-baseline justify-between gap-3 text-sm">
           <span>
             <a href={dayPath(daily.date)} className={LINK}>
-              {formatDate(daily.date)}
+              {daily.date}
             </a>{" "}
             · {tierName(puzzle.tier)}, {puzzle.n}×{puzzle.n}
             {earlier && recorder === null && (

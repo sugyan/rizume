@@ -27,6 +27,9 @@ rename any of these; renaming the Worker changes the site's origin (see
 - Players can see other people's times and replay how they solved a puzzle.
 - Anti-cheat is deliberately minimal. Getting more people to play every day
   matters more than a perfectly fair leaderboard.
+- The site is in English and Japanese, and a URL never names a language
+  (docs/design.md, section 3). Japanese text uses the terms in
+  `docs/glossary-ja.md`.
 - The Skyscrapers engine (generator, logic solver, React player) comes from
   [sugyan/skyscrapers](https://github.com/sugyan/skyscrapers).
 - Players log in with Bluesky through
@@ -60,6 +63,7 @@ section in the same PR.
 ├── README.md            Project overview for visitors
 ├── LICENSE              MIT
 ├── docs/design.md       Design document
+├── docs/glossary-ja.md  Japanese terms for the UI
 ├── Cargo.toml           Workspace; default-members leaves out crates/server
 ├── crates/
 │   ├── core/            daily-core: pure logic (sessions, login rules, dates,

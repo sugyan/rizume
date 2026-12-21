@@ -1,4 +1,4 @@
-import { formatDate, tierName } from "../daily";
+import { tierName } from "../daily";
 import {
   byDate,
   formatDays,
@@ -72,7 +72,7 @@ function Records({ myPlays }: { myPlays: MyPlays }) {
           <li key={date}>
             <h2>
               <a href={dayPath(date)} className={`font-semibold ${LINK}`}>
-                {formatDate(date)}
+                {date}
               </a>
             </h2>
             <ul className="mt-2 divide-y divide-gray-200 rounded-lg border border-gray-300 dark:divide-slate-700 dark:border-slate-600">
