@@ -89,17 +89,6 @@ export function skyscrapersPuzzles(daily: Daily): DailyPuzzle[] {
     );
 }
 
-/** A `YYYY-MM-DD` date in words, such as "Wednesday, December 9, 2026". */
-export function formatDate(date: string): string {
-  const [year, month, day] = date.split("-").map(Number);
-  // Format at noon UTC, read back in UTC, so the reader's time zone can't
-  // move it to another day.
-  return new Intl.DateTimeFormat("en-US", {
-    dateStyle: "full",
-    timeZone: "UTC",
-  }).format(Date.UTC(year, month - 1, day, 12));
-}
-
 /** How long until `ms` milliseconds have passed, such as "3h 05m". */
 export function formatCountdown(ms: number): string {
   const minutes = Math.ceil(ms / 60_000);
