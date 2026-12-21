@@ -1,4 +1,5 @@
 import type { Difficulty, PuzzleResult } from "skyscrapers-player";
+import type { Dictionary } from "./i18n/en";
 
 /**
  * One daily puzzle from `GET /api/daily` (docs/design.md, section 5.4). For
@@ -60,9 +61,24 @@ export async function fetchDaily(
 /** The Skyscrapers tiers, in the order a day lists them. */
 const SKYSCRAPERS_TIERS = ["beginner", "intermediate", "advanced"];
 
-/** A tier's display name: its id, capitalized. */
-export function tierName(tier: string): string {
-  return tier.charAt(0).toUpperCase() + tier.slice(1);
+/**
+ * What a page shows for an id, from `names`: the id itself, capitalized, if
+ * the dictionary doesn't know it yet.
+ */
+function nameOf(names: Record<string, string>, id: string): string {
+  return Object.hasOwn(names, id)
+    ? names[id]
+    : id.charAt(0).toUpperCase() + id.slice(1);
+}
+
+/** A tier's display name. */
+export function tierName(tier: string, t: Dictionary): string {
+  return nameOf(t.tiers, tier);
+}
+
+/** A difficulty's display name. */
+export function difficultyName(difficulty: string, t: Dictionary): string {
+  return nameOf(t.difficulties, difficulty);
 }
 
 /**
@@ -90,27 +106,31 @@ export function skyscrapersPuzzles(daily: Daily): DailyPuzzle[] {
 }
 
 /** How long until `ms` milliseconds have passed, such as "3h 05m". */
-export function formatCountdown(ms: number): string {
+export function formatCountdown(ms: number, t: Dictionary): string {
   const minutes = Math.ceil(ms / 60_000);
-  if (minutes <= 1) return "less than a minute";
+  if (minutes <= 1) return t.countdown.underAMinute;
   const hours = Math.floor(minutes / 60);
   const rest = minutes % 60;
-  return hours > 0 ? `${hours}h ${String(rest).padStart(2, "0")}m` : `${rest}m`;
+  return hours > 0 ? t.countdown.hours(hours, rest) : t.countdown.minutes(rest);
 }
 
 /**
  * When the next day's puzzles come out, in the reader's time of day, such as
- * "9:00 AM": the day starts at midnight UTC (docs/design.md, 5.3). `timeZone`
- * is the reader's unless given.
+ * "9:00 AM" in English: the day starts at midnight UTC (docs/design.md, 5.3).
+ * `timeZone` is the reader's unless given.
  */
-export function formatDayStart(now: number, timeZone?: string): string {
+export function formatDayStart(
+  now: number,
+  language: string,
+  timeZone?: string,
+): string {
   const date = new Date(now);
   const next = Date.UTC(
     date.getUTCFullYear(),
     date.getUTCMonth(),
     date.getUTCDate() + 1,
   );
-  return new Intl.DateTimeFormat("en-US", {
+  return new Intl.DateTimeFormat(language, {
     hour: "numeric",
     minute: "2-digit",
     timeZone,

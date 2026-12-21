@@ -259,33 +259,35 @@ keyed by date, genre and tier; knowing first, it can leave room for puzzles
 keyed by id, instead of a second set of tables and endpoints later. The other
 choices can wait for the share button.
 
-### 3.5 Languages
+### 3.5 Languages (English built; Japanese by Phase 5)
 
 The site is in English and Japanese (Decided, section 2).
 
 - The URL never names a language (Proposed). A visitor sees the language they
   last picked, which the browser keeps (localStorage), or else the first of
   the browser's languages (`navigator.languages`) that the site offers, or
-  else English. A switch in every page's header changes it. A shared link
+  else English (`web/src/i18n/language.ts`). A switch in every page's
+  header, which comes with the second language, changes it. A shared link
   therefore opens in its reader's language, whoever shared it.
 - Ids stay the same in every language (Proposed). Genre, tier and difficulty
   ids in URLs and data, and the solver's technique ids, are English slugs.
-  What a page shows for them comes from the dictionaries below, as the
-  genre's display name already does (3.2).
+  What a page shows for them comes from the dictionaries below (3.2).
 - Every text a page shows comes from a dictionary, one for each language
-  (Proposed). The English one defines the type, so a Japanese dictionary that
-  lacks a text fails the type check. A text with values in it is a function
-  that builds the whole sentence, since Japanese puts a sentence's parts in
-  another order. Two languages and a few hundred texts need no i18n library
-  (section 14).
+  (Proposed). The English one, `web/src/i18n/en.tsx`, defines the type, so a
+  Japanese dictionary that lacks a text fails the type check. A text with
+  values in it is a function that builds the whole sentence, since Japanese
+  puts a sentence's parts in another order. Pages get the visitor's
+  dictionary from `useText()`. Two languages and a few hundred texts need no
+  i18n library (section 14).
 - **Decided (owner, 2026-12-21):** a puzzle's date shows as `YYYY-MM-DD`, as
   in its URL, in every language and without the weekday. A list such as
   `/me` reads more easily, every reader reads the date the same way, and it
   needs no translation.
 - The page sets `<html lang>`, so that the browser picks Japanese glyphs for
   Japanese text and a screen reader the right voice.
-- The API's error messages stay in English, for developers. Pages show their
-  own text for each error `code`.
+- The API's error messages stay in English, for developers. A page says
+  what went wrong in its own text, chosen by the error's `code`, and shows
+  the API's message only as a detail, in parentheses.
 - Share texts (Phase 5) are in the sharer's language. The link in them names
   no language.
 - The player's text, hints included, is upstream (section 10). The solver
@@ -302,9 +304,9 @@ The site is in English and Japanese (Decided, section 2).
   Japanese come to matter, a few pages, such as the top page and a genre's
   page, can get Japanese URLs under `/ja` with `hreflang` alternates, without
   changing a link that has been shared (section 13).
-- When (Proposed): the dictionaries go in before Phase 4 adds the leaderboard
-  and replay pages, so that new pages write their text into them from the
-  start. The Japanese text, which follows the glossary, is in place by the
+- When (Proposed): new pages, such as Phase 4's leaderboard and replays,
+  write their text into the dictionaries from the start. The Japanese
+  dictionary, which follows the glossary, and the switch are in place by the
   launch (Phase 5). If the player gets hints in steps (section 10), their
   sentences are written in both languages in the same change.
 
@@ -1181,8 +1183,7 @@ Phases 0–3 are built and deployed; Phase 4 is next.
 | 4. Leaderboard and replays | Another account's play appears in the leaderboard, under the name its player chose (6.7), and its replay plays back | Open items in 6.3, numbered puzzles (3.4) |
 | 5. Launch prep             | Share text and link cards, archive, solution walkthrough, privacy and terms pages, the Japanese text and the custom domain are in place, so the site can be shared | Domain, Japanese terms (section 13)    |
 
-Work that runs alongside the phases: the upstream changes in section 10, and
-the language dictionaries (3.5), which go in before Phase 4 adds its pages.
+Work that runs alongside the phases: the upstream changes in section 10.
 
 ## 13. Open questions
 

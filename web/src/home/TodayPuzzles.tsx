@@ -1,9 +1,11 @@
 import {
+  difficultyName,
   formatCountdown,
   skyscrapersPuzzles,
   tierName,
   type Daily,
 } from "../daily";
+import { useText } from "../i18n/language";
 import { formatTime, playOf, type MyDay } from "../plays";
 import { dailyPath } from "../routes";
 import { useDaily, useNow } from "../use-daily";
@@ -20,27 +22,23 @@ const CARD =
  * when the next ones come out. A later genre adds its puzzles here.
  */
 export default function TodayPuzzles() {
+  const t = useText();
   const state = useDaily(null);
   return (
     <section aria-labelledby="today">
       <div className="flex flex-wrap items-baseline justify-between gap-x-4 gap-y-1">
         <h2 id="today" className="text-xl font-bold tracking-tight">
-          Today's puzzles
+          {t.common.todaysPuzzles}
         </h2>
         {state.status === "ok" && <NextPuzzles daily={state.daily} />}
       </div>
       {state.status === "loading" && <Placeholder />}
       {state.status === "ok" && <Puzzles daily={state.daily} />}
       {(state.status === "not-published" || state.status === "not-found") && (
-        <p className="mt-4">
-          Today's puzzles aren't ready yet. Check back soon.
-        </p>
+        <p className="mt-4">{t.common.notReady}</p>
       )}
       {state.status === "error" && (
-        <p className="mt-4">
-          Couldn't load today's puzzles ({state.message}). Try reloading the
-          page.
-        </p>
+        <p className="mt-4">{t.today.error(state.message)}</p>
       )}
     </section>
   );
@@ -48,12 +46,13 @@ export default function TodayPuzzles() {
 
 /** The date, and how long until the next puzzles. */
 function NextPuzzles({ daily }: { daily: Daily }) {
+  const t = useText();
   const now = useNow(30_000);
   return (
     <p className={`${NOTE} tabular-nums`}>
       {daily.date}
       {now < daily.endsAt && (
-        <> · New puzzles in {formatCountdown(daily.endsAt - now)}</>
+        <> · {t.today.newPuzzles(formatCountdown(daily.endsAt - now, t))}</>
       )}
     </p>
   );
@@ -61,25 +60,22 @@ function NextPuzzles({ daily }: { daily: Daily }) {
 
 /** The visitor's streak, then a card for each puzzle. */
 function Puzzles({ daily }: { daily: Daily }) {
+  const t = useText();
   const puzzles = skyscrapersPuzzles(daily);
   const myDay = useMyDay(daily.date);
   const plays = myDay.status === "ok" ? myDay.myDay.plays : [];
   if (puzzles.length === 0) {
-    return (
-      <p className="mt-4">Today's puzzles aren't ready yet. Check back soon.</p>
-    );
+    return <p className="mt-4">{t.common.notReady}</p>;
   }
   return (
     <>
       {myDay.status === "ok" && <Streak myDay={myDay.myDay} />}
       {myDay.status === "error" && (
-        <p className={`mt-2 ${NOTE}`}>
-          Couldn't load your results ({myDay.message}).
-        </p>
+        <p className={`mt-2 ${NOTE}`}>{t.common.resultsError(myDay.message)}</p>
       )}
       {/* A later genre adds a heading and cards of its own. */}
       <h3 className="mt-5 text-sm font-semibold text-gray-500 dark:text-slate-400">
-        Skyscrapers
+        {t.genres.skyscrapers}
       </h3>
       <ul className="mt-2 grid gap-3 sm:grid-cols-3">
         {puzzles.map((puzzle) => {
@@ -93,11 +89,11 @@ function Puzzles({ daily }: { daily: Daily }) {
                 />
                 <span className="min-w-0 flex-1">
                   <span className="block font-semibold">
-                    {tierName(puzzle.tier)}
+                    {tierName(puzzle.tier, t)}
                   </span>
                   <span className={`block ${NOTE}`}>
                     {puzzle.n}×{puzzle.n} ·{" "}
-                    <span className="capitalize">{puzzle.difficulty}</span>
+                    {difficultyName(puzzle.difficulty, t)}
                   </span>
                 </span>
                 {play ? (
@@ -106,7 +102,7 @@ function Puzzles({ daily }: { daily: Daily }) {
                   </span>
                 ) : (
                   <span className="shrink-0 rounded-full bg-brand-700 px-4 py-1.5 text-center text-sm font-semibold text-white group-hover:bg-brand-800 dark:bg-brand-500 dark:group-hover:bg-brand-400">
-                    Play
+                    {t.today.play}
                   </span>
                 )}
               </a>
@@ -120,11 +116,12 @@ function Puzzles({ daily }: { daily: Daily }) {
 
 /** Today's streak, and what keeps it going. `myDay` is today's. */
 function Streak({ myDay }: { myDay: MyDay }) {
+  const t = useText();
   if (myDay.streak === 0) {
     return (
       <p className="mt-2 text-gray-700 dark:text-slate-300">
         <FlameIcon className="mr-1 inline size-5 align-[-4px] text-gray-300 dark:text-slate-600" />
-        Solve one of today's puzzles to start a streak.
+        {t.streak.start}
       </p>
     );
   }
@@ -133,11 +130,9 @@ function Streak({ myDay }: { myDay: MyDay }) {
     <p className="mt-2 text-gray-700 dark:text-slate-300">
       <FlameIcon className="mr-1 inline size-5 align-[-4px] text-seal-500" />
       <span className="font-semibold text-gray-900 dark:text-white">
-        {myDay.streak}-day streak.
+        {t.streak.short(myDay.streak)}
       </span>{" "}
-      {solvedToday
-        ? "Come back tomorrow to keep it going."
-        : "Solve one of today's puzzles to keep it going."}
+      {solvedToday ? t.streak.keepTomorrow : t.streak.keepToday}
     </p>
   );
 }

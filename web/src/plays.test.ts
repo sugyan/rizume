@@ -3,7 +3,6 @@ import {
   byDate,
   fetchMyDay,
   fetchMyPlays,
-  formatDays,
   formatTime,
   playNotes,
   playOf,
@@ -11,6 +10,7 @@ import {
   type Play,
   type Submission,
 } from "./plays";
+import { en } from "./i18n/en";
 
 function play(tier: string, overrides: Partial<Play> = {}): Play {
   return {
@@ -165,14 +165,15 @@ describe("byDate", () => {
 
 describe("playNotes", () => {
   it("names hints, checks and a late play", () => {
-    expect(playNotes(play("beginner", { checksUsed: 0 }))).toEqual([]);
+    expect(playNotes(play("beginner", { checksUsed: 0 }), en)).toEqual([]);
     expect(
       playNotes(
         play("beginner", { hintsUsed: 1, checksUsed: 2, official: false }),
+        en,
       ),
     ).toEqual(["1 hint", "2 checks", "after its day"]);
     expect(
-      playNotes(play("beginner", { hintsUsed: 3, checksUsed: 1 })),
+      playNotes(play("beginner", { hintsUsed: 3, checksUsed: 1 }), en),
     ).toEqual(["3 hints", "1 check"]);
   });
 });
@@ -197,12 +198,5 @@ describe("formatTime", () => {
   it("shows hours after an hour", () => {
     expect(formatTime(3_600_000)).toBe("1:00:00");
     expect(formatTime(3_723_000)).toBe("1:02:03");
-  });
-});
-
-describe("formatDays", () => {
-  it("says day for one", () => {
-    expect(formatDays(1)).toBe("1 day");
-    expect(formatDays(2)).toBe("2 days");
   });
 });
