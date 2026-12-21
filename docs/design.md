@@ -773,8 +773,9 @@ the board and the rules alone tell is not help:
 | Duplicates turning red as one types | A rule broken in a row or column                                   | Nothing                     |
 | Fill memo                           | In each empty, unmarked cell, the values its row and column lack   | Nothing                     |
 
-The counts follow the buttons the player pressed, so a play's result can name
-them as the player remembers them.
+The counts follow the buttons the player pressed, and `<Player>` shows each
+beside its button during a play, so a play's result can name them as the
+player remembers them.
 
 A play's help level sums it up: 0 for no help, 1 for checks only, and 2 for
 any hint, the three grades tryhardpuzzles.com gives its solves. Wherever a
@@ -792,7 +793,9 @@ stay ranked can hide them:
 - It is off by default, since beginners need hints most.
 - It isn't a promise. A player who gets stuck can turn it off during a play,
   and help counts as usual from then on.
-- `<Player>` needs a prop that hides the buttons (section 10).
+- `<Player>` leaves both buttons out with `assist="none"`
+  (sugyan/skyscrapers#92). Neither has a keyboard shortcut, so that is
+  enough.
 
 Help never breaks a streak (6.4). The NYT Crossword resets its streak when a
 player uses Check or Reveal, but Rizume puts daily players first (section 2),
@@ -1114,7 +1117,6 @@ database can't move after it is created.
 | Repository         | Change                                                                                                                                                                           | Needed by             |
 | ------------------ | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | --------------------- |
 | sugyan/skyscrapers | A way to show the board a replay reaches: a read-only replay mode for `<Player>`, or its grid component exported. `gameReducer` and `createInitialState` are exported already (#89) | Phase 4               |
-| sugyan/skyscrapers | A `<Player>` prop that hides Check and Hint (6.5). Neither has a keyboard shortcut, so hiding the buttons is enough (sugyan/skyscrapers#92)                                      | Phase 4               |
 | sugyan/skyscrapers | A `<Player>` prop for the state to start from, so a page reloaded during a play brings back its board (6.6). The page can rebuild that state from its log with `gameReducer`      | Phase 4               |
 | sugyan/skyscrapers | A `locale` prop for `<Player>`, `<PuzzleApp>` and `<HowToPlayModal>`, with the player's English text in a typed dictionary and a Japanese one beside it, hints included (3.5). Sent with the props above, it moves the pin in `web/package.json` only once. The Japanese text follows `docs/glossary-ja.md` and can come in a later build, before the launch | Phase 4               |
 | sugyan/skyscrapers | A `<Player>` prop that leaves out its heading, the genre's name and the difficulty, which a daily puzzle's page shows in its own navigation                                      | Phase 4               |
