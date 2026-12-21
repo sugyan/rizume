@@ -28,7 +28,7 @@ rename any of these; renaming the Worker changes the site's origin (see
 - Anti-cheat is deliberately minimal. Getting more people to play every day
   matters more than a perfectly fair leaderboard.
 - The site is in English and Japanese, and a URL never names a language
-  (docs/design.md, section 3). Japanese text uses the terms in
+  (docs/design.md, 3.5). Japanese text uses the terms in
   `docs/glossary-ja.md`.
 - The Skyscrapers engine (generator, logic solver, React player) comes from
   [sugyan/skyscrapers](https://github.com/sugyan/skyscrapers).
@@ -39,6 +39,19 @@ rename any of these; renaming the Worker changes the site's origin (see
 **Read [`docs/design.md`](docs/design.md) before you change the architecture,
 the HTTP API, the database schema, or anything the design doc marks as
 Decided.** If a PR changes any of these, update the design doc in the same PR.
+
+Keep the design doc short enough to read whole:
+
+- It records decisions, rules and the reasons for them. Once something is
+  built, the code, the migrations and their tests are the reference for its
+  details: point to them rather than copying SQL, field lists or code.
+- Say what holds now. When something changes, rewrite the text rather than
+  adding "until then" notes; `git log` and the PR keep the old text.
+- When something ships, mark its section built in the heading and drop what
+  mattered only while it was planned. Remove an open question once it is
+  answered.
+- An alternative considered gets a line or two in section 14: what it was and
+  why not.
 
 ## Stack
 
@@ -54,8 +67,7 @@ Decided.** If a PR changes any of these, update the design doc in the same PR.
 
 ## Repository layout
 
-Phase 0 creates this layout. If the tree and this section disagree, fix this
-section in the same PR.
+If the tree and this section disagree, fix this section in the same PR.
 
 ```
 .
@@ -89,7 +101,7 @@ smaller.
 
 ## Commands
 
-These work once Phase 0 has set up the layout. Keep them in sync with CI.
+Keep these in sync with CI.
 
 Rust, native members (daily-core and daily-gen):
 
