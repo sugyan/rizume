@@ -179,6 +179,8 @@ Rules for page URLs (Proposed):
 | `/skyscrapers/free`                           | Free play, with the puzzle in the query string: `?n=7&seed=123&difficulty=hard` | 0     |
 | `/login`                                      | Log in with Bluesky. A login that doesn't finish comes back here (4.3)          | 1     |
 | `/me`                                         | The visitor's records: their streak and latest plays, from `GET /api/me/plays`  | 3     |
+| `/players/{handle}`                           | A player's records, as others see them, if the player shows their name (6.7)    | 4     |
+| `/settings`                                   | The visitor's settings, kept in the browser or with the account (below)         | 4     |
 | `/privacy`, `/terms`                          | Privacy policy and terms of use. The site keeps logins and every play's moves   | 5     |
 
 - `{date}` is `YYYY-MM-DD` in the site's day (5.3). A future date's page says
@@ -206,6 +208,28 @@ whether or not the player played them.
 - The top page and `/me` link to the archive.
 - The archive reads the days from `GET /api/days` (5.4), and the visitor's
   plays of them from `GET /api/me/plays?from={date}&to={date}` (section 8).
+
+Settings (Proposed, 2026-12-21): one page, `/settings`, holds every setting
+a player has, so there is one place to look. Every page's header links to
+it, beside Records, and Log out moves there, which leaves the header room on
+a phone.
+
+| Setting                                            | Kept                       | Also changed on                                   |
+| -------------------------------------------------- | -------------------------- | ------------------------------------------------- |
+| Show my name, for a player who logged in (6.7)     | With the account (`users`) | The result of a ranked play, until chosen (6.7)   |
+| Hide Check and Hint on daily puzzles (6.5)         | In the browser             | Each daily puzzle's page                          |
+| Language (Languages, below)                        | In the browser             | Every page's header                               |
+| Theme (light, dark or the system's), when it comes | In the browser             | –                                                 |
+
+- A setting that changes what others see is kept with the account, so it
+  holds on every device. One that changes only what this browser shows stays
+  in the browser, as 6.5 and Languages already plan. `/settings` and the
+  switches elsewhere read and write the same values.
+- A visitor who hasn't logged in gets the page too, with the browser's
+  settings, and a link to log in where their name would be.
+- Later, the page takes the account's other actions: linking a second login
+  (4.4), keeping records in the PDS (4.2), and deleting the account with its
+  records, which the privacy policy (Phase 5) can point to.
 
 Free play links (Open): a seed reproduces a puzzle only with the engine
 version that generated it (5.2). When the pinned sugyan/skyscrapers commit
@@ -247,11 +271,12 @@ The single-page-application fallback serves every page, so pages need no
 Worker route; `web/src/routes.ts` maps paths to pages in the browser.
 
 Reserved names (Proposed): a genre id must not equal another top-level path:
-`api`, `oauth`, `assets`, `login` and `me` today, and `privacy` and `terms`
-from Phase 5. A page the site adds later takes a name no genre has. A genre
-id is never two letters long, since two-letter top-level paths stay free for
-languages (Languages, below). No fixed path directly under a genre, such as
-`free` or `archive`, may look like a date.
+`api`, `oauth`, `assets`, `login` and `me` today, `players` and `settings`
+from Phase 4, and `privacy` and `terms` from Phase 5. A page the site adds
+later takes a name no genre has. A genre id is never two letters long, since
+two-letter top-level paths stay free for languages (Languages, below). No
+fixed path directly under a genre, such as `free` or `archive`, may look like
+a date.
 
 Languages:
 
@@ -733,6 +758,9 @@ and daily-gen. `Date::at(now)` gives the date at a moment. `Date::at` and
 - Top N reads the ranking index:
   `SELECT … FROM plays WHERE date = ? AND genre = ? AND tier = ? AND official = 1 AND help = 0 ORDER BY time_ms LIMIT 50`.
   `help` and the index that includes it arrive with Phase 4 (section 7).
+  Each entry's name comes from its player's setting and Bluesky handle
+  (6.7): two more rows read per entry, from the primary key of `users` and
+  the `identities_user` index.
 - Public data (top N, the time distribution) and per-player data (my rank) are
   separate endpoints, so the public responses can be cached.
 - Rank and percentile come from `COUNT(*)` range queries, which read as many
@@ -743,7 +771,9 @@ and daily-gen. `Date::at(now)` gives the date at a moment. `Date::at` and
 - **Open, Phase 4:**
   - Whether Skyscrapers' beginner tier shows times, or only completion and
     streaks.
-  - Display names: Bluesky handle, nickname, or anonymous.
+  - Whether a player's name shows before they choose to show or hide it
+    (6.7). Proposed there: names are Bluesky handles, and a player can hide
+    theirs.
   - When other players' replays become visible: after you solve the puzzle,
     or the next day.
 
@@ -853,6 +883,103 @@ most on the first try:
   could list only logged-in players, while every player still sees their own
   time on the distribution.
 
+### 6.7 Names, and who sees a player's records (Proposed)
+
+Proposed on 2026-12-21, after the owner asked whether other players may see
+a player's records, with a setting that could hide just the name. One
+setting, with two choices, decides everything another player can see:
+
+| What others see                        | Name shown                                         | Name hidden, or not logged in |
+| -------------------------------------- | -------------------------------------------------- | ----------------------------- |
+| An entry on a leaderboard (6.3)        | The player's Bluesky handle, linking to their page | "Anonymous", linking nowhere  |
+| A replay (6.2)                         | The handle                                         | "Anonymous"                   |
+| The player's page, `/players/{handle}` | Their streak and latest plays, as `/me` lists them | No page                       |
+| Ranks and the time distribution (6.3)  | Counted                                            | Counted                       |
+
+- **A name is a Bluesky handle,** as verified at the player's last login
+  (4.3, and Handles below). There are no nicknames (section 14). A player
+  without a verified handle has no name to show, and appears as Anonymous.
+- **Hiding the name hides who played, not the play.** An anonymous entry
+  tells how fast a play was and nothing about its player, so every ranked
+  play stays on the leaderboard and in the ranks, whatever its player chose.
+  No third choice takes a player's plays off the leaderboard (section 14).
+- **The setting covers every play, past and future.** Pages read it when they
+  show a play, so hiding the name hides it on old leaderboards too, once
+  their cached responses expire (Caching, below).
+- **A player always sees all of their own records,** at `/me`. On a
+  leaderboard their entry says "You" and, while their name is hidden, that
+  others see Anonymous.
+- **Logging in is what gives a player a name.** A visitor who hasn't logged
+  in appears as Anonymous, as a player who hides their name does. The result
+  of their ranked play can say "Log in to put your name on the leaderboard".
+
+Before a player chooses (Open, for the owner, Phase 4). Proposed: the name
+is hidden until the player chooses. A logged-in player who hasn't chosen is
+asked on the result of their next ranked play, "Show @alice.bsky.social on
+the leaderboard?", with "Show my name" and "Stay anonymous". Either answer
+is kept, and the question doesn't come back; `/settings` changes it at any
+time (section 3). Why:
+
+- A name shown by mistake can't be taken back, since others may have seen
+  it, and its page lists the player's records. A name hidden by mistake
+  costs a tap.
+- Many players log in only to keep their records on another device (4.2),
+  and the login page says nothing about leaderboards.
+- The question comes when it means something: the player's time has just
+  been ranked.
+- Data protection law asks the same: by default, personal data must not be
+  made accessible to an indefinite number of people without the person's
+  own action (GDPR, Article 25(2)).
+
+The other choices: show names from the start, with a line on the login page
+saying so and the switch in `/settings` to hide them, which needs no
+question and puts more names on leaderboards, though players who logged in
+before the line appeared would still have to be asked; or keep names hidden
+and offer the switch only in `/settings`, the least to build, but few names
+would ever show.
+
+The player's page (`/players/{handle}`) is `/me` as others see it: the
+handle, linking to the player's Bluesky profile, their streak, and their
+latest plays, each with its time, help level (6.5) and a link to its puzzle.
+It leaves out when each play was submitted (`createdAt`), which would tell
+others when the player is up. Names on leaderboards and replays link to it.
+`/me` links to it while the player's name is shown, and otherwise says that
+others see Anonymous.
+
+Anonymity holds across puzzles. Public responses (section 8) carry no user
+id and no DID. An entry carries only its play's id, which is random and
+different for every play, so the entries of a player who hides their name
+can't be linked from one puzzle to the next. For the same reason, a hidden
+player gets no page under any other id. `GET /api/players/{handle}` answers
+alike for a handle that never played and for a player who hides their name,
+so it doesn't tell who plays here.
+
+Handles: the page finds its player by handle, so no two identities hold the
+same one. A login that verifies a handle takes it off any other identity
+first (section 7). A login also refreshes the player's own handle (4.4), but
+logins are rare, since the cookie lasts 400 days, and handles change on
+Bluesky. So when a player who shows their name submits a play, and their
+handle was verified more than 7 days ago, the Worker verifies it again after
+answering (`waitUntil`): it resolves the DID document and the handle as a
+login does, which takes fetches but no P-256 work. A player who has stopped
+playing keeps the handle they had last, until another account's login
+verifies it.
+
+Caching: leaderboards and players' pages are public responses, cached
+briefly (6.3). Names can change, so a past puzzle's leaderboard can't be
+cached for good, as the puzzle itself is (5.4). Cached for about a minute, a
+change of setting reaches every page within that minute.
+
+Building it in Phase 4: the leaderboard can come first, with every entry
+anonymous. Names arrive with the setting and `/settings`, and the player's
+page after them, since names link to it. The page reuses `/me`'s list and
+the query of `GET /api/me/plays`. None of it needs an upstream change.
+
+Not in v1: nicknames, friends and follows (section 2), and a setting for
+each play or each page. Players who log in with a provider that has no
+public handle, such as Google, will need a nickname or stay anonymous;
+decide when that provider is added (section 13).
+
 ## 7. Data model (D1)
 
 Each phase's migration adds the tables that phase needs:
@@ -929,7 +1056,8 @@ CREATE TABLE play_logs (
 A login is a row in `identities`, not a column of `users`, so another
 provider adds rows and changes no table. `identities_user` lets `/api/me`
 read a user's logins from an index, and keeps a user to one login per
-provider. A display name (Open, Phase 4) would be a new column on `users`.
+provider. A player's name is the handle of their Bluesky identity, and
+`users.show_name` (below) says whether others see it (6.7).
 There is no `oauth_sessions` table, because the site keeps no tokens (4.5).
 
 `genre` and `tier` have no CHECK constraint, because D1 can change a CHECK
@@ -945,6 +1073,21 @@ rows from `hints_used` and `checks_used`, and replaces `plays_ranking` with an
 index on `(date, genre, tier, official, help, time_ms)`. The ranked plays of a
 puzzle are then one range of that index, so the top N and the rank counts
 (6.3) read no play that used help.
+
+Phase 4 also adds the setting of 6.7, and an index that finds a player by
+their handle:
+
+```sql
+-- 1: others see the player's name; 0: hidden; NULL: not chosen yet, hidden.
+ALTER TABLE users ADD COLUMN show_name INTEGER;
+CREATE UNIQUE INDEX identities_handle ON identities (provider, handle) WHERE handle IS NOT NULL;
+```
+
+The migration first clears any handle that two identities share, keeping it
+on the one verified last. A login that verifies a handle clears it from any
+other identity in the same batch, before storing it (6.7).
+`identities.updated_at` then means when the handle was last verified, at a
+login or after a play.
 
 `puzzle` and `solution` hold JSON in the genre engine's own shape, and the
 row's `genre` says which. For Skyscrapers they are the `puzzle` and
@@ -966,7 +1109,7 @@ other columns is settled when that genre is chosen (section 13).
 | `GET /oauth/login`                           | yes     | Start login, bound to the browser's user (4.3)                                  | 1     |
 | `GET /oauth/callback`                        | yes     | Finish login and link the account (4.4)                                         | 1     |
 | `POST /oauth/logout`                         | yes     | Switch to a new anonymous user                                                  | 1     |
-| `GET /api/me`                                | yes     | `{ uid, identities: [{ provider, subject, handle }] }`                          | 1     |
+| `GET /api/me`                                | yes     | `{ uid, identities: [{ provider, subject, handle }], showName }`                | 1     |
 | `GET /api/daily`                             | –       | Today's date and all of its puzzles, each with genre and tier (5.4)             | 2     |
 | `GET /api/daily/{date}`                      | –       | The same for a past date; 404 for future dates                                  | 2     |
 | `GET /api/days?to={date}`                    | –       | Up to 14 days with puzzles, newest first, without the puzzles themselves (5.4)  | 5     |
@@ -974,14 +1117,19 @@ other columns is settled when that genre is chosen (section 13).
 | `GET /api/me/plays`                          | yes     | My latest 100 plays, newest first, and my streak: `{ plays, streak }`           | 3     |
 | `GET /api/me/plays?from={date}&to={date}`    | yes     | My plays of the dates from `from` to `to`, for the archive, and my streak       | 5     |
 | `GET /api/me/daily/{date}`                   | yes     | My plays of that date's puzzles, and my streak: `{ date, plays, streak }`       | 3     |
-| `GET /api/leaderboard/{genre}/{date}/{tier}` | –       | Top N of the plays without help, and the time distribution (6.3)                | 4     |
+| `GET /api/leaderboard/{genre}/{date}/{tier}` | –       | Top N of plays without help, with names (6.7), and the time distribution (6.3)  | 4     |
 | `GET /api/me/rank/{genre}/{date}/{tier}`     | yes     | My rank and percentile; none for a play with help (6.3)                         | 4     |
-| `GET /api/plays/{id}/replay`                 | depends | Replay log, with the play's genre, date and tier; visibility rule is Open (6.3) | 4     |
+| `GET /api/plays/{id}/replay`                 | depends | Replay log with the play's genre, date, tier and name; visibility is Open (6.3)  | 4     |
+| `POST /api/me/settings`                      | yes     | Change the settings kept with the account: `{ showName }` (6.7)                 | 4     |
+| `GET /api/players/{handle}`                  | –       | A player's page: `{ handle, streak, plays }`; 404 if they hide their name (6.7) | 4     |
 
 `GET /api/me` lists the user's logins, oldest first. A visitor without a
 login gets an empty list, and one whose cookie was just minted gets it
 without a D1 read. The page shows the Bluesky handle, or the DID when the
-handle didn't verify.
+handle didn't verify. From Phase 4 it also has `showName` (6.7): `true`,
+`false`, or `null` while the player hasn't chosen. `POST /api/me/settings`
+answers 204, or 403 (`login_required`) for a visitor without a login, who
+has no name to show.
 
 A play in these responses is
 `{ id, date, genre, tier, timeMs, hintsUsed, checksUsed, official, createdAt }`,
@@ -1000,6 +1148,12 @@ dates, newest first, from the `UNIQUE` index of `plays`, as the streak does
 Paths that name one puzzle put the genre first, as page URLs do (section 3).
 The replay response carries the play's genre, date and tier, which the replay
 page needs to load the puzzle.
+
+Public responses, those of the leaderboard, replays and players' pages, never
+carry a user id or a DID (6.7). An entry names its player with `name`: their
+handle, or null for Anonymous. `GET /api/players/{handle}` answers 404
+(`not_found`) alike for a handle no player has and for a player who hides
+their name, and its plays leave out `createdAt`.
 
 ## 9. Configuration (Proposed)
 
@@ -1110,7 +1264,7 @@ nothing in Phase 2 waits for Phase 1.
 | 1. Login                   | The owner logs in with Bluesky on the deployed site. Login takes more CPU than 10 ms, which the owner accepted (4.3) | Token retention (4.5)                  |
 | 2. Daily puzzles           | Every device gets the same three Skyscrapers puzzles on the same day, tomorrow's can't be fetched, and solving one a day grows a streak kept in the browser | Tier filters (5.1) |
 | 3. Records                 | Plays and move logs are saved; history and streak show correctly over several days                            | Log codec (6.2), hidden-tab rule (6.1) |
-| 4. Leaderboard and replays | Another account's play appears in the leaderboard and its replay plays back                                   | Open items in 6.3, numbered puzzles (section 3) |
+| 4. Leaderboard and replays | Another account's play appears in the leaderboard, under the name its player chose (6.7), and its replay plays back | Open items in 6.3 and 6.7, numbered puzzles (section 3) |
 | 5. Launch prep             | Share text and link cards, archive, solution walkthrough, privacy and terms pages, the Japanese text and the custom domain are in place, so the site can be shared | Domain, Japanese terms (section 13)    |
 
 Phase 0 checklist:
@@ -1143,12 +1297,13 @@ adds its pages.
 | Moving an anonymous player's plays when they log in on a second device (4.4). Proposed and built: they move, except for puzzles the account played | Phase 3 |
 | When to offer keeping records in the player's PDS, and its lexicon (4.2)       | After Phase 3                       |
 | How a second login provider is linked to a user (4.4)                          | When a second provider is added     |
+| A name for players whose login has no public handle, such as Google (6.7)      | When a second provider is added     |
 | Whether the advanced tier may include Master (5.1)                             | Phase 2                             |
 | Tier filters for extreme puzzles (5.1)                                         | Phase 2                             |
 | Whether v1 ships a second genre (Proposed: no, section 2)                      | Phase 2                             |
 | Anti-cheat beyond keeping the solution out of the API, such as confirming on the server that a puzzle was solved step by step by replaying its move log (5.4, 6.1) | Separate work, before Phase 4 |
 | Whether Skyscrapers' beginner tier shows times (6.3)                           | Phase 4                             |
-| Display names (6.3)                                                            | Phase 4                             |
+| Whether a player's name shows before they choose (6.7). Proposed: no; they are asked on a ranked play's result | Phase 4 |
 | When other players' replays become visible (6.3)                               | Phase 4                             |
 | Whether free play gets numbered puzzles, with times and replays (section 3)    | Before Phase 4                      |
 | Free play links: seed links, the engine version or the puzzle in the link (section 3) | Phase 5, before free play sharing   |
@@ -1211,6 +1366,25 @@ adds its pages.
   for translators, which two languages and a few hundred texts don't need.
   The dictionaries' types already catch a missing text, and the player
   package would make every host set the library up.
+- **Other ways to show or hide players** (6.7, considered on 2026-12-21):
+  - A third choice that takes a player's plays off the leaderboard: an
+    anonymous entry already tells nothing about its player, and a list
+    without some plays would skip rank numbers, or rank each viewer
+    differently.
+  - Nicknames: a player could pick their name, but nicknames need rules
+    against offensive names and impersonation, and a way to report them. A
+    Bluesky handle is already public, unique and verified.
+  - A page for a player who hides their name, under some other id: it would
+    tie their plays together from day to day, which hiding the name is meant
+    to prevent.
+  - `/@alice.bsky.social` for a player's page, as Mastodon has it: shorter,
+    but the path wouldn't name the page (section 3). A DID in the path would
+    never change, but nobody can read it.
+  - Leaderboards of the players one follows on Bluesky, the way Puzzmo moved
+    from friend requests to follows in 2026: follows are public, so the site
+    could read them, but friends are out of v1 (section 2).
+  - The settings on `/me`: one page fewer, but `/me` is the player's
+    records, and a visitor who hasn't played has settings too.
 - **Keeping records only in each player's PDS** (considered with the owner on
   2026-12-14): the player would own their records, and a Rizume lexicon is
   appealing. But keeping anything would then need a Bluesky account, which
@@ -1236,5 +1410,7 @@ adds its pages.
 - skyscrapers: https://github.com/sugyan/skyscrapers
 - NYT Crossword help (Check, Reveal and streaks): https://thenewyorktimeshelpcenter.helpjuice.com/360052406391-The-New-York-Times-Crossword-Puzzle
 - Puzzmo, "Hints v2: Moving from a time penalty to a cooldown period": https://blog-puzzmo-com-staging.vercel.app/posts/2024/07/22/hints-v2
+- Puzzmo, "Follows Not Friends": https://blog.puzzmo.com/posts/2026/02/06/follows-not-friends
+- EDPB, data protection by design and by default (GDPR Article 25), at a glance: https://www.edpb.europa.eu/system/files/2026-11/edpb-guidelines-at-a-glance-gdpr-data-protection-design-default_en.pdf
 - Google, managing multi-regional and multilingual sites: https://developers.google.com/search/docs/specialty/international/managing-multi-regional-sites
 - Google, locale-adaptive pages: https://developers.google.com/search/docs/specialty/international/locale-adaptive-pages
