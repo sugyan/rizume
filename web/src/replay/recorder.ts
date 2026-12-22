@@ -1,18 +1,26 @@
 import type { PlayEvent, TimedEvent } from "./log";
 
+/** An action of a genre's player. */
+export interface PlayerAction {
+  type: string;
+}
+
+/** The actions that check the board: skyscrapers-player's and guchopa-player's. */
+const CHECKS = ["CHECK", "check"];
+
 /**
  * Times a daily play and logs what happens in it (docs/design.md, 6.1). The
  * timer starts when the recorder is made, at Start, and stops at `finish`,
  * when the board is complete. It doesn't run while the play is paused.
  */
-export class PlayRecorder {
+export class PlayRecorder<Action extends PlayerAction> {
   readonly #now: () => number;
   readonly #startedAt: number;
   /** Paused milliseconds, up to the latest resume. */
   #pausedMs = 0;
   #pausedAt: number | null = null;
   #finishedAt: number | null = null;
-  readonly #events: TimedEvent[] = [];
+  readonly #events: TimedEvent<Action>[] = [];
   #hints = 0;
   #checks = 0;
 
@@ -50,10 +58,10 @@ export class PlayRecorder {
   }
 
   /** Logs an event at the timer's time. Nothing is logged after `finish`. */
-  record(event: PlayEvent): void {
+  record(event: PlayEvent<Action>): void {
     if (this.finished) return;
     if (event.kind === "hint") this.#hints += 1;
-    if (event.kind === "action" && event.action.type === "CHECK") {
+    if (event.kind === "action" && CHECKS.includes(event.action.type)) {
       this.#checks += 1;
     }
     this.#events.push({ at: Math.round(this.elapsed()), event });
@@ -79,7 +87,7 @@ export class PlayRecorder {
    * Stops the timer for good, when the board is complete, and returns the
    * play's time in milliseconds and its events, in order.
    */
-  finish(): { timeMs: number; events: readonly TimedEvent[] } {
+  finish(): { timeMs: number; events: readonly TimedEvent<Action>[] } {
     if (this.#finishedAt === null) {
       // A play that finishes while paused stopped its timer at the pause.
       this.#finishedAt = this.#pausedAt ?? this.#now();

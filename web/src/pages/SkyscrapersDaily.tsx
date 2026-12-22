@@ -25,6 +25,7 @@ import {
 } from "../plays";
 import { encodeLog } from "../replay/log";
 import { PlayRecorder } from "../replay/recorder";
+import { skyscrapersCodes } from "../replay/skyscrapers";
 import { dailyPath, dayPath } from "../routes";
 import { useDaily } from "../use-daily";
 import { useLeaderboard } from "../use-leaderboard";
@@ -143,7 +144,9 @@ function DailyPlayer({
   const earlier = playOf(earlierPlays, puzzle.genre, puzzle.tier);
 
   // The play on this visit, from Start.
-  const [recorder, setRecorder] = useState<PlayRecorder | null>(null);
+  const [recorder, setRecorder] = useState<PlayRecorder<GameAction> | null>(
+    null,
+  );
   const [finish, setFinish] = useState<Finish | null>(null);
   const active = usePageActive();
   const paused = recorder !== null && finish === null && !active;
@@ -208,7 +211,7 @@ function DailyPlayer({
       checksUsed: recorder.checksUsed,
       // The board is complete, so it is the solution, in its stored shape.
       finalBoard: { n: solution.n, cells: solution.cells },
-      log: encodeLog(events),
+      log: encodeLog(events, skyscrapersCodes),
     };
     setFinish({
       timeMs,
@@ -341,7 +344,7 @@ function Clock({
   running,
   paused,
 }: {
-  recorder: PlayRecorder;
+  recorder: PlayRecorder<GameAction>;
   running: boolean;
   paused: boolean;
 }) {
