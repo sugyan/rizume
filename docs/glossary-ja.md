@@ -129,6 +129,8 @@ buildings, 並び.
 | icon                        | アイコン                           | プロフィール画像 | A player's picture on Bluesky, by the word people use there. |
 | Anonymous                   | 匿名                               | 名無し, ゲスト   | What others see in place of a hidden name, and for players who haven't logged in. ゲスト would say the player hasn't logged in, which isn't always so. |
 | a player's page             | 〜の記録                           | 成績ページ, プレイヤーページ | `/players/{id}` is `/me` as others see it, so it keeps 記録: 「@alice.bsky.social の記録」. |
+| your page, as others see it | ほかの人に見えるあなたの記録       | あなたのページ   | From `/me`, and on the page itself. |
+| Bluesky profile             | Bluesky のプロフィール             |                  | |
 | You (one's own entry)       | あなた                             | 自分             | A leaderboard marks the player's own entry. |
 | leaderboard                 | ランキング                         |                  | |
 | Everyone's times            | みんなのタイム                     | ランキング       | The heading of a puzzle's leaderboard (docs/design.md, 6.3). It lists everyone, so with a few players it shouldn't sound like a contest. |

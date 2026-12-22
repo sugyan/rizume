@@ -29,7 +29,8 @@ a taller skyscraper hides every shorter one behind it.
   | Advanced     | 6×6   | Expert      |
 
   Difficulty is set mainly by the solving techniques a puzzle needs.
-- **Leaderboards** for each day's puzzles.
+- **Leaderboards** for each day's puzzles, and a page of records for each
+  player who shows their name.
 - **Replays:** moves on the daily puzzles are recorded, so a solve can be
   played back later.
 - **Free play** on 7×7 and 8×8 Skyscrapers boards.

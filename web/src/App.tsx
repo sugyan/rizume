@@ -9,20 +9,19 @@ import Home from "./pages/Home";
 import Login from "./pages/Login";
 import MyRecords from "./pages/MyRecords";
 import NotFound from "./pages/NotFound";
+import PlayerRecords from "./pages/PlayerRecords";
 import Settings from "./pages/Settings";
 import SkyscrapersArchive from "./pages/SkyscrapersArchive";
 import SkyscrapersDaily from "./pages/SkyscrapersDaily";
 import SkyscrapersDay from "./pages/SkyscrapersDay";
 import SkyscrapersFreePlay from "./pages/SkyscrapersFreePlay";
+import { pageTitle } from "./title";
 
-/** The page's title, ending with the site's name. */
-function title(route: Route, t: Dictionary): string {
-  const name = pageName(route, t);
-  return name === null ? "Rizume" : `${name} – Rizume`;
-}
+/** A player's page puts the player's name in its title itself. */
+type TitledRoute = Exclude<Route, { page: "player" }>;
 
 /** What the title calls the page. The top page is the site itself. */
-function pageName(route: Route, t: Dictionary): string | null {
+function pageName(route: TitledRoute, t: Dictionary): string | null {
   const genre = t.genres.skyscrapers;
   switch (route.page) {
     case "home":
@@ -114,6 +113,8 @@ function Page({ route }: { route: Route }) {
       return <Login />;
     case "me":
       return <MyRecords />;
+    case "player":
+      return <PlayerRecords id={route.id} />;
     case "settings":
       return <Settings />;
     case "not-found":
@@ -124,7 +125,7 @@ function Page({ route }: { route: Route }) {
 export default function App({ route }: { route: Route }) {
   const t = useText();
   useEffect(() => {
-    document.title = title(route, t);
+    if (route.page !== "player") document.title = pageTitle(pageName(route, t));
   }, [route, t]);
 
   return (

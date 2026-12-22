@@ -66,6 +66,7 @@ export const en = {
       `${genre} ${date} ${tier}`,
     archive: (genre: string) => `Past ${genre} puzzles`,
     freePlay: (genre: string) => `${genre} free play`,
+    player: (name: string) => `${name}'s records`,
   },
 
   /** How long until the next puzzles, as `formatCountdown` builds it. */
@@ -224,8 +225,9 @@ export const en = {
   names: {
     anonymous: "Anonymous",
     ask: "How should others see you?",
-    askNote: "On every leaderboard. You can change it in Settings.",
-    seenAs: (name: string) => `Others see you as ${name}.`,
+    askNote:
+      "On every leaderboard. Your name will link to a page of your records. You can change it in Settings.",
+    seenAs: (name: ReactNode) => <>Others see you as {name}.</>,
     change: "Change",
     logIn: (logIn: ReactNode) => (
       <>Others see you as Anonymous. {logIn} to show your name and icon.</>
@@ -237,6 +239,8 @@ export const en = {
   records: {
     heading: "Your records",
     kept: "Kept for this browser, or for your Bluesky account once you log in.",
+    shown: (yourPage: ReactNode) => <>Others can see them on {yourPage}.</>,
+    yourPage: "your page",
     loading: "Loading your records…",
     error: (message: string) =>
       `Couldn't load your records (${message}). Try reloading the page.`,
@@ -254,6 +258,21 @@ export const en = {
     latest: (n: number) => `These are your latest ${n} puzzles.`,
   },
 
+  /** A player's records, as others see them, at /players/{id} (6.7). */
+  player: {
+    heading: "A player's records",
+    loading: "Loading this player's records…",
+    error: (message: string) =>
+      `Couldn't load this player's records (${message}). Try reloading the page.`,
+    profile: "Bluesky profile",
+    yours: "This is your page, as others see it.",
+    none: "No daily puzzles solved yet.",
+    latest: (n: number) => `These are their latest ${n} puzzles.`,
+    notFound: "There is no player's page here.",
+    notFoundNote:
+      "The player may have hidden their name, or the address may be wrong.",
+  },
+
   /** The visitor's settings, at /settings. */
   settings: {
     appearance: "Appearance",
@@ -266,7 +285,7 @@ export const en = {
       "System follows your device's setting. Your choice is kept in this browser.",
     seenAs: "How others see you",
     seenAsNote:
-      "On every leaderboard, past ones too. Your name and icon are the ones you have on Bluesky.",
+      "On every leaderboard, past ones too. Your name and icon are the ones you have on Bluesky, and link to a page of your records.",
     loggedInOnly:
       "Your Bluesky settings hide your profile from people who aren't logged in, so your icon doesn't show here.",
     noHandle:

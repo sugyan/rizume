@@ -9,6 +9,7 @@ import {
 } from "./leaderboard";
 import { PlayerIcon, UsualMark } from "./PlayerMark";
 import { formatTime, playNotes, usedHelp, type Play } from "./plays";
+import { playerPath } from "./routes";
 import { SeenAs } from "./SeenAs";
 import { useMe } from "./use-account";
 import type { LeaderboardState } from "./use-leaderboard";
@@ -152,6 +153,10 @@ const ROW = "flex items-center gap-2.5 px-3 py-1.5";
 const RANK =
   "w-5 shrink-0 text-right text-xs tabular-nums text-gray-500 dark:text-slate-400";
 
+/**
+ * One play. A tap anywhere on it opens the page of a player who shows their
+ * name; the visitor's own is linked below the list.
+ */
 function PlayRow({
   entry,
   mine,
@@ -170,7 +175,7 @@ function PlayRow({
   const notes = playNotes(entry, t);
   return (
     <li
-      className={`${ROW} ${mine ? "bg-brand-50 font-semibold dark:bg-brand-950" : ""}`}
+      className={`relative has-[a]:hover:bg-gray-50 dark:has-[a]:hover:bg-slate-800 ${ROW} ${mine ? "bg-brand-50 font-semibold dark:bg-brand-950" : ""}`}
     >
       <span className={RANK}>{entry.rank}</span>
       <PlayerIcon
@@ -181,9 +186,19 @@ function PlayRow({
       />
       {/* The notes go below a name that leaves them no room. */}
       <span className="flex min-w-0 flex-1 flex-wrap items-baseline gap-x-2">
-        <span className="truncate" title={name}>
-          {name}
-        </span>
+        {!mine && handle !== null && entry.player !== null ? (
+          <a
+            href={playerPath(entry.player.id)}
+            title={name}
+            className="truncate underline decoration-gray-300 underline-offset-4 after:absolute after:inset-0 dark:decoration-slate-600"
+          >
+            {name}
+          </a>
+        ) : (
+          <span className="truncate" title={name}>
+            {name}
+          </span>
+        )}
         {notes.length > 0 && (
           <span className={`font-normal ${NOTE}`}>{notes.join(" · ")}</span>
         )}

@@ -2,6 +2,7 @@ import { useState } from "react";
 import { loginPath, type Me } from "./account";
 import { useText } from "./i18n/language";
 import { PlayerIcon, PlayerMark } from "./PlayerMark";
+import { playerPath } from "./routes";
 import { pickShowName } from "./use-account";
 import { useMyLook } from "./use-profiles";
 
@@ -31,7 +32,13 @@ export function SeenAs({
   // Without a handle there is nothing to ask, and /settings says why.
   if (loggedIn && (me.showName !== null || handle === null)) {
     const name =
-      me.showName && handle !== null ? `@${handle}` : t.names.anonymous;
+      me.showName && me.publicId !== null && handle !== null ? (
+        <a href={playerPath(me.publicId)} className={LINK}>
+          @{handle}
+        </a>
+      ) : (
+        t.names.anonymous
+      );
     content = (
       <p className={NOTE}>
         {t.names.seenAs(name)}{" "}

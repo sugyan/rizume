@@ -7,8 +7,8 @@ import { tierOrder } from "./daily";
 import type { Dictionary } from "./i18n/en";
 import type { StoredLog } from "./replay/log";
 
-/** A completed daily puzzle, as the API serves it. */
-export interface Play {
+/** A completed daily puzzle, as the API serves it to anyone. */
+export interface PublicPlay {
   id: string;
   date: string;
   genre: string;
@@ -19,6 +19,10 @@ export interface Play {
   checksUsed: number;
   /** Solved on the puzzle's own date. Only these count toward the streak. */
   official: boolean;
+}
+
+/** A completed daily puzzle, as the API serves it to its player. */
+export interface Play extends PublicPlay {
   /** When the Worker stored it, epoch ms. */
   createdAt: number;
 }
@@ -38,7 +42,8 @@ export interface MyPlays {
 }
 
 /**
- * The most plays `GET /api/me/plays` lists without dates: `HISTORY_LIMIT` in
+ * The most plays that `GET /api/me/plays` without dates and
+ * `GET /api/players/{id}` list: `HISTORY_LIMIT` in
  * crates/server/src/plays.rs.
  */
 export const HISTORY_LIMIT = 100;
@@ -160,9 +165,9 @@ export function playOf(
  * date's plays come in the order its page lists the puzzles.
  */
 export function byDate(
-  plays: readonly Play[],
-): { date: string; plays: Play[] }[] {
-  const days = new Map<string, Play[]>();
+  plays: readonly PublicPlay[],
+): { date: string; plays: PublicPlay[] }[] {
+  const days = new Map<string, PublicPlay[]>();
   for (const play of plays) {
     const day = days.get(play.date);
     if (day) day.push(play);

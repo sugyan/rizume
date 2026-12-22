@@ -4,9 +4,13 @@ import {
   dailyPath,
   dayPath,
   isDate,
+  playerPath,
   redirectFor,
   routeFor,
 } from "./routes";
+
+/** The id others know a player by, as the Worker issues them. */
+const PLAYER = "0123456789abcdef0123456789abcdef";
 
 describe("routeFor", () => {
   it.each([
@@ -39,6 +43,8 @@ describe("routeFor", () => {
     ["/me/", { page: "me" }],
     ["/settings", { page: "settings" }],
     ["/settings/", { page: "settings" }],
+    [`/players/${PLAYER}`, { page: "player", id: PLAYER }],
+    [`/players/${PLAYER}/`, { page: "player", id: PLAYER }],
   ])("shows %s as %j", (pathname, route) => {
     expect(routeFor(pathname)).toEqual(route);
   });
@@ -64,6 +70,10 @@ describe("routeFor", () => {
     "/Me",
     "/settings/appearance",
     "/Settings",
+    "/players",
+    "/players/",
+    "/players/@mika.example",
+    `/players/${PLAYER}/plays`,
   ])("has no page at %s", (pathname) => {
     expect(routeFor(pathname)).toEqual({ page: "not-found" });
   });
@@ -123,6 +133,10 @@ describe("paths", () => {
       tier: "advanced",
     });
     expect(routeFor(archivePath())).toEqual({ page: "skyscrapers-archive" });
+    expect(routeFor(playerPath(PLAYER))).toEqual({
+      page: "player",
+      id: PLAYER,
+    });
   });
 
   it("names the archive's page in the query string", () => {
