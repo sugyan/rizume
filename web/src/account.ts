@@ -14,8 +14,19 @@ export interface Identity {
   handle: string | null;
 }
 
+/** What the visitor shows others on leaderboards (6.7). */
+export interface Shown {
+  /**
+   * Whether others see the visitor's name and icon. Null until the visitor
+   * chooses, and others see Anonymous until then.
+   */
+  showName: boolean | null;
+  /** The id others know the visitor by, or null until they choose. */
+  publicId: string | null;
+}
+
 /** `GET /api/me`: the visitor's user and the logins linked to it. */
-export interface Me {
+export interface Me extends Shown {
   uid: string;
   identities: Identity[];
 }
@@ -27,14 +38,33 @@ export async function fetchMe(signal?: AbortSignal): Promise<Me> {
   return (await response.json()) as Me;
 }
 
+/** The visitor's Bluesky account, or null if they didn't log in with one. */
+export function blueskyAccount(me: Me): Identity | null {
+  return me.identities.find((i) => i.provider === "atproto") ?? null;
+}
+
 /**
  * The name to show for a visitor who logged in with Bluesky, or null for one
  * who didn't: the handle, or the DID when the handle didn't verify.
  */
 export function accountName(me: Me): string | null {
-  const bluesky = me.identities.find((i) => i.provider === "atproto");
-  if (bluesky === undefined) return null;
+  const bluesky = blueskyAccount(me);
+  if (bluesky === null) return null;
   return bluesky.handle === null ? bluesky.subject : `@${bluesky.handle}`;
+}
+
+/**
+ * Shows the visitor's name and icon to others, or hides them, and returns
+ * what others see from now on. Rejects on an HTTP or network error.
+ */
+export async function saveShowName(showName: boolean): Promise<Shown> {
+  const response = await fetch("/api/me/settings", {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({ showName }),
+  });
+  if (!response.ok) throw new Error(`HTTP ${response.status}`);
+  return (await response.json()) as Shown;
 }
 
 /**

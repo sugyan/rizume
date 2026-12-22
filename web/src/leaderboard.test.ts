@@ -41,6 +41,7 @@ function leaderboard(...plays: Play[]): Leaderboard {
       hintsUsed,
       checksUsed,
       official,
+      player: null,
     };
   });
   return { entries, more: false };

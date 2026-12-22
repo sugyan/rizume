@@ -3,6 +3,16 @@
  */
 import { apiError, usedHelp, type Play } from "./plays";
 
+/** A player who shows others who they are (6.7). */
+export interface Player {
+  /** The id others know them by, on every leaderboard. */
+  id: string;
+  /** The login that names them, as `Identity` in account.ts has it. */
+  provider: string;
+  subject: string;
+  handle: string | null;
+}
+
 /** One play on a puzzle's leaderboard, as the API serves it. */
 export interface Entry {
   /** The play's id, which a player's own play has too. */
@@ -16,6 +26,8 @@ export interface Entry {
   hintsUsed: number;
   checksUsed: number;
   official: boolean;
+  /** Who played, or null for Anonymous. */
+  player: Player | null;
 }
 
 /** `GET /api/leaderboard/{genre}/{date}/{tier}`. */
@@ -119,7 +131,7 @@ export function leaderboardRows(
   if (!entries.some((entry) => entry.id === mine.id)) {
     // The Worker's list ends before it, so its rank isn't known.
     const rows = mine.official && !usedHelp(mine) ? ranked : others;
-    const entry = { ...mine, rank: null };
+    const entry = { ...mine, rank: null, player: null };
     rows.push({ kind: "gap" }, { kind: "play", entry, mine: true });
   }
   if (usualMs !== null && ranked.some(isMine)) {

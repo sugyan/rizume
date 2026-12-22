@@ -1,8 +1,11 @@
 import { useState } from "react";
-import { accountName, logOut, loginPath } from "../account";
+import { accountName, blueskyAccount, logOut, loginPath } from "../account";
 import { APPEARANCES, pickAppearance, useAppearance } from "../appearance";
+import { look } from "../bluesky";
 import { useText } from "../i18n/language";
+import { NameChoice } from "../SeenAs";
 import { useMe } from "../use-account";
+import { useProfiles } from "../use-profiles";
 
 const NOTE = "text-sm text-gray-600 dark:text-slate-400";
 const BUTTON =
@@ -18,6 +21,7 @@ export default function Settings() {
     <main className="mx-auto max-w-md space-y-10 px-5 pt-10 pb-10">
       <h1 className="text-3xl font-bold">{t.common.settings}</h1>
       <AppearanceSetting />
+      <NameSetting />
       <Account />
     </main>
   );
@@ -50,6 +54,34 @@ function AppearanceSetting() {
       </div>
       <p className={`mt-2 ${NOTE}`}>{t.settings.appearanceNote}</p>
     </fieldset>
+  );
+}
+
+/**
+ * How others see a visitor who logged in: by their name and icon, or as
+ * Anonymous (docs/design.md, 6.7).
+ */
+function NameSetting() {
+  const t = useText();
+  const state = useMe();
+  const me = state.status === "ok" ? state.me : null;
+  const account = me && blueskyAccount(me);
+  const profiles = useProfiles(account === null ? [] : [account.subject]);
+
+  if (me === null || account === null) return null;
+  const { handle } = look(account, profiles);
+  return (
+    <section aria-labelledby="seen-as">
+      <h2 id="seen-as" className="mb-3 font-semibold">
+        {t.settings.seenAs}
+      </h2>
+      <NameChoice me={me} markId={me.uid} picked={me.showName === true} />
+      <p className={`mt-2 ${NOTE}`}>
+        {handle === null ? t.settings.noHandle : t.settings.seenAsNote}
+        {profiles.get(account.subject)?.loggedInOnly &&
+          ` ${t.settings.loggedInOnly}`}
+      </p>
+    </section>
   );
 }
 

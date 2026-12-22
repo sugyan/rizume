@@ -1,3 +1,5 @@
+import { useState } from "react";
+
 /** The tiles' colors. Vermilion is the visitor's own. */
 const TILES = [
   "fill-brand-500",
@@ -51,6 +53,37 @@ export function PlayerMark({
       <rect width="24" height="24" rx="6" className={tile} />
       <Buildings heights={heights} className="fill-white" />
     </svg>
+  );
+}
+
+/**
+ * A player: their icon, or the mark that `id` picks when there is none to
+ * show. `icons` are the icon's addresses, in the order to try them.
+ */
+export function PlayerIcon({
+  icons,
+  id,
+  mine,
+  className,
+}: {
+  icons: readonly string[];
+  id: string;
+  mine?: boolean;
+  className?: string;
+}) {
+  const [failed, setFailed] = useState(0);
+  if (failed >= icons.length) {
+    return <PlayerMark id={id} mine={mine} className={className} />;
+  }
+  return (
+    <img
+      src={icons[failed]}
+      alt=""
+      loading="lazy"
+      referrerPolicy="no-referrer"
+      onError={() => setFailed(failed + 1)}
+      className={`rounded-full bg-gray-200 object-cover dark:bg-slate-700 ${className}`}
+    />
   );
 }
 

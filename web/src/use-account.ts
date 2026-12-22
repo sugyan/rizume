@@ -1,21 +1,48 @@
-import { useEffect, useState } from "react";
-import { fetchMe, type Me } from "./account";
+import { useEffect, useSyncExternalStore } from "react";
+import { fetchMe, saveShowName, type Me } from "./account";
+import { createStore } from "./store";
 
 export type MeState =
   { status: "loading" } | { status: "ok"; me: Me } | { status: "error" };
 
-/** Loads who the visitor is, once per page. */
+/** One answer for the page: its header asks, and so do parts below it. */
+const store = createStore<MeState>({ status: "loading" });
+let asked = false;
+
+function load(): void {
+  fetchMe().then(
+    (me) => store.set({ status: "ok", me }),
+    () => {
+      // An earlier answer is better than none.
+      if (store.get().status === "loading") store.set({ status: "error" });
+    },
+  );
+}
+
+/**
+ * Loads who the visitor is, once per page, and again when the Back button
+ * brings back a page that the browser kept as it was: they may have changed a
+ * setting or logged out since.
+ */
 export function useMe(): MeState {
-  const [state, setState] = useState<MeState>({ status: "loading" });
   useEffect(() => {
-    const controller = new AbortController();
-    fetchMe(controller.signal).then(
-      (me) => setState({ status: "ok", me }),
-      () => {
-        if (!controller.signal.aborted) setState({ status: "error" });
-      },
-    );
-    return () => controller.abort();
+    if (asked) return;
+    asked = true;
+    load();
+    window.addEventListener("pageshow", (event) => {
+      if (event.persisted) load();
+    });
   }, []);
-  return state;
+  return useSyncExternalStore(store.subscribe, store.get);
+}
+
+/**
+ * Shows the visitor's name and icon to others from now on, or hides them, and
+ * lets the page know. Rejects as `saveShowName` does.
+ */
+export async function pickShowName(showName: boolean): Promise<void> {
+  const shown = await saveShowName(showName);
+  const state = store.get();
+  if (state.status !== "ok") return;
+  store.set({ status: "ok", me: { ...state.me, ...shown } });
 }

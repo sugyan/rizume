@@ -1,9 +1,10 @@
-//! Users and the identities they log in with (docs/design.md, sections 4.4
-//! and 7): the `users` and `identities` tables.
+//! Users, the identities they log in with, and what they show others
+//! (docs/design.md, sections 4.4, 6.7 and 7): the `users` and `identities`
+//! tables.
 
 use serde::{Deserialize, Serialize};
 use worker::wasm_bindgen::JsValue;
-use worker::{D1Database, Result};
+use worker::{D1Database, D1PreparedStatement, Result};
 
 /// The provider of AT Protocol identities: Bluesky and every other service
 /// on the AT Protocol. The subject is the account's DID.
@@ -24,14 +25,80 @@ pub struct Identity {
 /// The identities of `user`, oldest first. Reads the
 /// `identities_user` index: as many rows as the user has identities.
 pub async fn identities(db: &D1Database, user: &str) -> Result<Vec<Identity>> {
+    identities_of(db, user)?.all().await?.results()
+}
+
+fn identities_of(db: &D1Database, user: &str) -> Result<D1PreparedStatement> {
     db.prepare(
         "SELECT provider, subject, handle FROM identities \
          WHERE user_id = ?1 ORDER BY created_at",
     )
-    .bind(&[user.into()])?
-    .all()
-    .await?
-    .results()
+    .bind(&[user.into()])
+}
+
+/// What a user chose to show others.
+#[derive(Default, Deserialize)]
+pub struct Shown {
+    /// 1 for their name and icon, 0 for Anonymous, and `None` until they
+    /// choose, when others see Anonymous too.
+    show_name: Option<u8>,
+    /// The id others know them by, once they have chosen.
+    pub public_id: Option<String>,
+}
+
+impl Shown {
+    /// Whether others see the user's name and icon, or `None` until they
+    /// choose.
+    pub fn name(&self) -> Option<bool> {
+        self.show_name.map(|show| show == 1)
+    }
+}
+
+/// The identities of `user`, oldest first, and what they chose to show
+/// others. Reads a row for each identity, and the user's own.
+pub async fn account(db: &D1Database, user: &str) -> Result<(Vec<Identity>, Shown)> {
+    let results = db
+        .batch(vec![
+            identities_of(db, user)?,
+            db.prepare("SELECT show_name, public_id FROM users WHERE id = ?1")
+                .bind(&[user.into()])?,
+        ])
+        .await?;
+    let identities = results.first().map(|result| result.results()).transpose()?;
+    // A user without a row hasn't chosen.
+    let shown = results
+        .get(1)
+        .map(|result| result.results())
+        .transpose()?
+        .and_then(|rows| rows.into_iter().next());
+    Ok((identities.unwrap_or_default(), shown.unwrap_or_default()))
+}
+
+/// Shows `user`'s name and icon to others, or hides them, and returns the id
+/// others know them by: `new_id` after the first choice, and the same one ever
+/// after. Returns `None`, and stores nothing, for a user without a login, who
+/// has no name to show.
+pub async fn show_name(
+    db: &D1Database,
+    user: &str,
+    show: bool,
+    new_id: &str,
+    now_ms: i64,
+) -> Result<Option<String>> {
+    db.prepare(
+        "UPDATE users SET show_name = ?2, public_id = COALESCE(public_id, ?3), \
+         updated_at = ?4 \
+         WHERE id = ?1 AND EXISTS (SELECT 1 FROM identities WHERE user_id = ?1) \
+         RETURNING public_id",
+    )
+    .bind(&[
+        user.into(),
+        f64::from(u8::from(show)).into(),
+        new_id.into(),
+        (now_ms as f64).into(),
+    ])?
+    .first(Some("public_id"))
+    .await
 }
 
 /// The user that an identity belongs to, if any. Reads one row from the
