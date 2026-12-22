@@ -3,9 +3,8 @@
 A daily logic puzzle site. Every day brings new puzzles that can be solved by
 pure logic, 理詰め (*rizume*) in Japanese, which gives the site its name.
 Everyone gets the same puzzles, so after solving you can compare your time with
-other players and watch replays of how they solved them. Skyscrapers comes
-first, with three puzzles a day. guchopa is the second genre, with free play so
-far, and more may follow.
+other players and watch replays of how they solved them. Skyscrapers is the
+first genre and guchopa the second, and more may follow.
 
 > **Status:** not launched yet. The site is being built in phases, following
 > [`docs/design.md`](docs/design.md), which also marks what is decided and what
@@ -27,14 +26,14 @@ or different (`×`).
 
 ## What the site offers
 
-- **Three daily Skyscrapers puzzles,** the same for every player on a given
+- **Three daily puzzles of each genre,** the same for every player on a given
   day:
 
-  | Tier         | Board | Difficulty  |
-  | ------------ | ----- | ----------- |
-  | Beginner     | 4×4   | Easy–Medium |
-  | Intermediate | 5×5   | Hard        |
-  | Advanced     | 6×6   | Expert      |
+  | Tier         | Skyscrapers | guchopa | Difficulty  |
+  | ------------ | ----------- | ------- | ----------- |
+  | Beginner     | 4×4         | 4×4     | Easy–Medium |
+  | Intermediate | 5×5         | 6×6     | Hard        |
+  | Advanced     | 6×6         | 8×8     | Expert      |
 
   Difficulty is set mainly by the solving techniques a puzzle needs.
 - **Leaderboards** for each day's puzzles, and a page of records for each

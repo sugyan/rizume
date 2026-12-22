@@ -21,8 +21,8 @@ document keeps the rules and the reasons for them.
 
 Rizume is a daily logic puzzle site. Its name is the Japanese 理詰め, "by pure
 logic". Every player gets the same puzzles each day, then compares times and
-watches replays. Skyscrapers is the first genre, with three puzzles a day, one
-per tier. guchopa is the second, with free play only so far (section 2).
+watches replays. Skyscrapers is the first genre and guchopa the second, each
+with three puzzles a day, one per tier.
 
 Everything runs on Cloudflare's free plan. One Rust Worker handles the API and
 Bluesky login (through atrium-oauth), D1 stores all data, and the React
@@ -41,18 +41,17 @@ solves puzzles. In the browser, each genre's own player and engine
 - Two more puzzles that the owner is making come next,
   [guchopa](https://github.com/sugyan/guchopa) and
   [Zebra Loop](https://github.com/sugyan/zebra-loop), each as far as its
-  engine and player are ready (2026-12-22). guchopa has free play; its daily
-  puzzles need changes to its player and engine first (section 10). Zebra
-  Loop has its rules, but no generator or player yet.
-- Three daily Skyscrapers puzzles, one per tier. For a given date, genre and
-  tier, every player gets the same puzzle. Difficulty comes mainly from the
-  techniques a puzzle needs:
+  engine and player are ready (2026-12-22). guchopa is built. Zebra Loop waits
+  for an engine that runs in the browser.
+- Three daily puzzles of each genre, one per tier. For a given date, genre
+  and tier, every player gets the same puzzle. Difficulty comes mainly from
+  the techniques a puzzle needs, as the genre's solver rates it:
 
-  | Tier         | Board | Solver difficulty |
-  | ------------ | ----- | ----------------- |
-  | beginner     | 4×4   | Easy–Medium       |
-  | intermediate | 5×5   | Hard              |
-  | advanced     | 6×6   | Expert            |
+  | Tier         | Skyscrapers      | guchopa (2026-12-22) |
+  | ------------ | ---------------- | -------------------- |
+  | beginner     | 4×4, Easy–Medium | 4×4, Easy–Medium     |
+  | intermediate | 5×5, Hard        | 6×6, Hard            |
+  | advanced     | 6×6, Expert      | 8×8, Expert          |
 
 - Skyscrapers free play for 7×7 and 8×8.
 - Players can see other players' times.
@@ -152,8 +151,8 @@ however many genres there are, a player finds the day's puzzles in one place.
 
 Rules for page URLs (Proposed):
 
-- Pages that belong to a genre live under its id, so links shared in v1 keep
-  working after a second genre arrives.
+- Pages that belong to a genre live under its id, so links that have been
+  shared keep working as genres are added.
 - The path names the page. The query string carries only what the page shows
   inside it, such as free play's puzzle.
 - The URL never names a language: a link shows each reader the page in their
@@ -175,13 +174,13 @@ Rules for page URLs (Proposed):
 | Path                                          | Page                                                                            | Phase |
 | --------------------------------------------- | ------------------------------------------------------------------------------- | ----- |
 | `/`                                           | Top page: what the site is, and today's puzzles of every genre (above)          | 0     |
-| `/skyscrapers`                                | Today's puzzles                                                                 | 2     |
-| `/skyscrapers/{date}`                         | One day's puzzles, the player's results, and links to the day before and after  | 2, 4  |
-| `/skyscrapers/{date}/{tier}`                  | One daily puzzle: play it, then see the result, the leaderboard and replays     | 2–4   |
-| `/skyscrapers/{date}/{tier}/replays/{playId}` | One play's replay                                                               | 4     |
-| `/skyscrapers/archive`                        | Past days, played or not, 14 a page, newest first; `?to={date}` starts back     | 4     |
+| `/{genre}`                                    | Today's puzzles of a genre                                                      | 2     |
+| `/{genre}/{date}`                             | One day's puzzles, the player's results, and links to the day before and after  | 2, 4  |
+| `/{genre}/{date}/{tier}`                      | One daily puzzle: play it, then see the result, the leaderboard and replays     | 2–4   |
+| `/{genre}/{date}/{tier}/replays/{playId}`     | One play's replay                                                               | 4     |
+| `/{genre}/archive`                            | Past days, played or not, 14 a page, newest first; `?to={date}` starts back     | 4     |
 | `/skyscrapers/free`                           | Free play, with the puzzle in the query string: `?n=7&seed=123&difficulty=hard` | 0     |
-| `/guchopa/free`                               | The same: `?size=6&difficulty=hard&style=mixed&seed=123`. `/guchopa` leads here until it has daily puzzles | –     |
+| `/guchopa/free`                               | The same: `?size=6&difficulty=hard&style=mixed&seed=123`                        | –     |
 | `/login`                                      | Log in with Bluesky. A login that doesn't finish comes back here (4.3)          | 1     |
 | `/me`                                         | The visitor's records: their streak and latest plays, from `GET /api/me/plays`  | 3     |
 | `/players/{id}`                               | A player's records, as others see them, if the player shows their name (6.7)    | 4     |
@@ -190,8 +189,11 @@ Rules for page URLs (Proposed):
 
 - `{date}` is `YYYY-MM-DD` in the site's day (5.3). A future date's page says
   that its puzzles aren't out yet; the API doesn't serve them (5.4).
-- `/skyscrapers` puts today's dated path in the address bar, so a link copied
-  from it stays on that day.
+- `/{genre}` puts today's dated path in the address bar, so a link copied from
+  it stays on that day.
+- The genres share these pages, and a daily puzzle's page takes its board from
+  the genre's own player (`web/src/DailyPlay.tsx`). Free play is each player's
+  own app.
 - **Decided (owner, 2026-12-18):** the player's records live at `/me`, outside
   any genre, since a streak spans genres. Every page's header links to it,
   beside the account, and a visitor who hasn't logged in has records too.
@@ -199,7 +201,7 @@ Rules for page URLs (Proposed):
 Past days (Proposed, built in Phase 4): any past day's puzzles are a few taps
 away, whether or not the player played them.
 
-- `/skyscrapers/archive` lists 14 days to a page, newest first, starting with
+- `/{genre}/archive` lists 14 days to a page, newest first, starting with
   today and leaving out any day without puzzles. Each day shows its puzzles,
   one per tier, with their size and difficulty, the visitor's time on those
   they solved, and links to each. A link at the bottom opens the next 14 days
@@ -207,9 +209,9 @@ away, whether or not the player played them.
   page shows. A URL therefore names only dates whose puzzles are out, never
   tomorrow's, as `?before=` would for the page that ends with today. Every
   page but the newest links back to it.
-- A day's page links to the nearest earlier and later days with puzzles,
-  which the API names (5.4), so the page computes no dates. It links to the
-  archive too, and so do the top page and `/me`.
+- A day's page links to the nearest earlier and later days with puzzles of
+  any genre, which the API names (5.4), so the page computes no dates. It
+  links to the archive too, and so do the top page and `/me`.
 - The archive reads the days from `GET /api/days` (5.4), and the visitor's
   plays of them from `GET /api/me/plays?from={date}&to={date}` (section 8).
 
@@ -505,12 +507,11 @@ a result, and request the extra scopes then.
 
 ### 5.1 Tiers (built in Phase 2)
 
-**Decided:** Skyscrapers' tier sizes and difficulty bands (section 2).
+**Decided:** the tiers' sizes and difficulty bands (section 2).
 
 **Proposed:** tiers belong to a genre. Each genre lists its own, and a tier id
-means something only within its genre (Skyscrapers: `beginner`,
-`intermediate`, `advanced`). A genre with a single daily puzzle still names
-one tier. `crates/gen/tiers.toml` holds one TOML table per genre and tier
+means something only within its genre. A genre with a single daily puzzle still
+names one tier. `crates/gen/tiers.toml` holds one TOML table per genre and tier
 (`[skyscrapers.beginner]`), with its size and allowed difficulties. daily-gen
 generates puzzles only for the genre and tier pairs listed there; the
 database does not list them (section 7). When a tier allows several
@@ -535,14 +536,13 @@ tier is Easy on some days and Medium on others.
   existing rows. A date's puzzles are therefore stored a week before it
   begins. Today is in the range so that the first run, a run after a week of
   failures, and a tier added to `tiers.toml` fill the current day too.
-- Each seed comes from the OS random number generator. The puzzle is
-  `generate(ChaCha20Rng::seed_from_u64(seed), params)`, with the day's
-  difficulty (5.1) as the target: the same call the browser's
-  `generate_puzzle(n, seed, difficulty)` makes. daily-gen builds with
-  `--locked`, so the engine's random number crates stay at the versions
-  `Cargo.lock` pins, the ones the engine's own lockfile uses for the
-  browser's WebAssembly. A stored seed therefore reproduces its puzzle in
-  free play with the same generator version.
+- Each seed comes from the OS random number generator. The genre's engine
+  makes the seed's puzzle, with the day's difficulty (5.1) as the target, by
+  the same call as in the browser. daily-gen builds with `--locked`, so the
+  engines' random number crates stay at the versions `Cargo.lock` pins, the
+  ones each engine's own lockfile uses for the browser's WebAssembly. A stored
+  seed therefore reproduces its puzzle in free play with the same generator
+  version.
 - Output is SQL (`INSERT OR IGNORE INTO daily_puzzles …`), applied with
   `wrangler d1 execute DB --remote --command …` using a Cloudflare API token
   from GitHub secrets. D1 runs the statements as one batch, in a single
@@ -556,11 +556,10 @@ tier is Easy on some days and Medium on others.
   output for an `INSERT` holds only counts. Puzzles sit in D1 before their
   date; only the API's date check hides them.
 - The stored puzzle is canonical. Generator changes never alter past or
-  scheduled puzzles. `generator_rev` records the engine commit that made each
-  one (for Skyscrapers, a sugyan/skyscrapers commit); daily-gen reads it from
-  the workspace `Cargo.toml`.
-- Native generation is quick: a 6×6 Expert puzzle takes about 60 ms, so
-  daily-gen regenerates the whole week on every run and lets
+  scheduled puzzles. `generator_rev` records the commit of the genre's engine
+  that made each one; daily-gen reads it from the workspace `Cargo.toml`.
+- Native generation is quick: the whole week, 48 puzzles, takes about a
+  second, so daily-gen makes it again on every run and lets
   `INSERT OR IGNORE` keep the puzzles already stored.
 - GitHub disables scheduled workflows in a public repository after 60 days
   without activity in it, and warns the owner by email first. The stored week
@@ -611,18 +610,18 @@ and daily-gen. `Date::at(now)` gives the date at a moment. `Date::at` and
   whatever `to` says.
 - Every query reads the primary key of `daily_puzzles`. A date's response
   reads that date's rows, as many as it has puzzles, and one row each for
-  `previous` and `next`. A page of the archive reads about 42 rows, for three
-  tiers over 14 days, and one for `older`.
+  `previous` and `next`. A page of the archive reads about 84 rows, for six
+  puzzles a day over 14 days, and one for `older`.
 - **Decided (owner, 2026-12-11):** the response leaves out the solution, so
   reading it from the network response no longer gives the answer away.
   `<Player>` still needs the solution for completion, the Check button and
-  hints, so the page gets it from the generator WebAssembly's `solve_puzzle`
-  (sugyan/skyscrapers#84), which takes a few milliseconds on the daily
-  boards. This stops only the easiest cheat. The solution still sits in the
-  page, where a few lines in the developer console can read it and enter it,
-  and the solver is open source. Other anti-cheat work is separate
-  (section 13). The stored solution stays on the server, which checks plays
-  against it (6.1).
+  hints, so the page gets it from the solver in the genre engine's WebAssembly
+  (sugyan/skyscrapers#84, sugyan/guchopa#1), which takes a few milliseconds on
+  the daily boards. This stops only the easiest cheat. The solution still sits
+  in the page, where a few lines in the developer console can read it and enter
+  it, and the solver is open source. Other anti-cheat work is separate (section
+  13). The stored solution stays on the server, which checks plays against it
+  (6.1).
 - A puzzle never changes once it is published, so responses can be cached at
   the edge. Today's list can still grow on the day itself, when daily-gen
   fills a missing day or a newly added tier (5.2), so cache a response only
@@ -644,11 +643,11 @@ and daily-gen. `Date::at(now)` gives the date at a moment. `Date::at` and
   page is visible and focused again.
 - The frontend records every action that reaches the player's reducer, with its
   time, plus events outside the reducer: hint requests, pauses and resumes.
-  `<Player>` reports them through `onAction` and `onHintRequest`
-  (sugyan/skyscrapers#89).
+  Each genre's `<Player>` reports them through `onAction` and `onHintRequest`
+  (sugyan/skyscrapers#89, sugyan/guchopa#1).
 - `hintsUsed` counts presses of Hint, whether or not a hint came back.
-  `checksUsed` counts `CHECK` actions: presses of Check, and the checks Hint
-  runs when an entry is wrong. Reset doesn't lower either count.
+  `checksUsed` counts the player's check actions: presses of Check, and the
+  checks Hint runs when an entry is wrong. Reset doesn't lower either count.
 - `POST /api/plays` body:
   `{ date, genre, tier, timeMs, hintsUsed, checksUsed, finalBoard, log }`.
   The Worker reads a body of at most 80 KiB, by its `Content-Length`.
@@ -659,12 +658,12 @@ and daily-gen. `Date::at(now)` gives the date at a moment. `Date::at` and
   minimal:
   - The puzzle (date, genre, tier) exists and its date is not in the future.
   - `finalBoard` equals the stored solution. The frontend sends it in the
-    stored solution's JSON shape (for Skyscrapers, `{ n, cells }`), and the
-    Worker compares the two as parsed JSON values, so it needs no code per
-    genre. This works only if each genre's solution has a single JSON form.
-  - `timeMs` is at least a floor for the board: 200 ms a cell, so 3.2 s for
-    4×4 and 7.2 s for 6×6. Filling a cell takes two taps, so no player is
-    that fast.
+    stored solution's JSON shape, and the Worker compares the two as parsed
+    JSON values, so it needs no code per genre. This works only if each
+    genre's solution has a single JSON form.
+  - `timeMs` is at least a floor for the board: 100 ms a cell, so 1.6 s for
+    4×4 and 6.4 s for 8×8. Even where one tap fills a cell, as in guchopa, no
+    player is that fast.
   - `log` is at most 64 KiB of JSON.
   - One play per user, date, genre and tier; the first completion wins.
   - `official = 1` only when the play is submitted on the puzzle's date. Later
@@ -678,34 +677,21 @@ and daily-gen. `Date::at(now)` gives the date at a moment. `Date::at` and
   `dt` is the milliseconds on the play's timer since the previous event, or
   since Start for the first. The timer stops while the play is paused, so the
   events' `dt` add up to the play's time at its last event.
-- Codes, which `web/src/replay/log.ts` writes and reads:
-
-  | Code | Event                          | Arguments          |
-  | ---- | ------------------------------ | ------------------ |
-  | `s`  | `SELECT_CELL`                  | row, column        |
-  | `d`  | `DESELECT`                     |                    |
-  | `v`  | `SET_VALUE`                    | value              |
-  | `x`  | `CLEAR_CELL`                   |                    |
-  | `c`  | `TOGGLE_CANDIDATE`             | value              |
-  | `e`  | `CLEAR_CANDIDATES`             |                    |
-  | `m`  | `SET_INPUT_MODE`               | mode               |
-  | `u`  | `UNDO`                         |                    |
-  | `a`  | Any other action               | the action's JSON  |
-  | `h`  | The player asked for a hint    |                    |
-  | `p`  | The timer paused               |                    |
-  | `r`  | The timer resumed              | the pause's length |
-
-- Frequent actions use short codes. Rare ones (`RESET`, `CHECK`,
-  `FILL_ALL_CANDIDATES`, `APPLY_HINT`) keep their full `GameAction` JSON, and
-  so will actions the player adds later.
-- A frequent action takes 10–15 bytes. A script that solves the way a person
+- Codes: every genre's log has `h` for a hint request, `p` and `r` for the
+  timer's pauses and resumes, and `a` for an action, kept as the JSON of the
+  player's `GameAction`. A genre's frequent actions have short codes of their
+  own instead. `web/src/replay/log.ts`, and the file beside it named after the
+  genre, list them all. Rare actions, such as a reset or a check, stay JSON,
+  and so will actions that a player adds later.
+- A frequent action takes 10–15 bytes, and a tap in guchopa about 30, since it
+  keeps its time for undo. A script that solves Skyscrapers the way a person
   does, with candidates on most cells and a few mistakes, wrote about 0.9, 1.7
   and 3.2 KB for 4×4, 5×5 and 6×6. The Daily puzzles workflow shows the real
   sizes (section 11). A log over 64 KiB keeps its first events and says
   `"truncated": true`, so that a very long play still counts.
-- Playback feeds the actions, in order, through the player's `gameReducer`
-  from `createInitialState(puzzle, solution)`, which the player package
-  exports (sugyan/skyscrapers#89).
+- Playback feeds the actions, in order, through the `gameReducer` of the
+  genre's player, starting from a new game of the puzzle. Both player packages
+  export what this takes.
 - The Worker stores the log as opaque text and checks only its size, to save
   CPU.
 
@@ -761,6 +747,10 @@ solve the puzzle, or the next day.
 
 A streak counts consecutive days with at least one daily puzzle (any genre, any
 tier) completed on its own date, with or without hints and checks (6.5).
+
+**Decided (owner, 2026-12-23):** there is one streak for all genres. One for
+each genre or tier would be too complex, and there is little call for it.
+
 There is no separate table. The streak comes from the distinct dates of the
 player's official plays since a floor date, a fixed number of days before
 today, which caps the streak the site can show:
@@ -773,8 +763,8 @@ to zero each morning before the day's first solve. Today joins it once one of
 today's puzzles is solved.
 
 The floor is 400 days before today (`STREAK_DAYS`), so the query reads at most
-three rows a day for 400 days, and the longest streak the site shows is 401
-days. `daily_core::play::streak` counts it.
+a row for each puzzle of those days, and the longest streak the site shows is
+401 days. `daily_core::play::streak` counts it.
 
 The day page and the top page show today's streak from
 `GET /api/me/daily/{date}`, and mark each puzzle the player solved with its
@@ -799,7 +789,7 @@ the board and the rules alone tell is not help:
 | Check                               | Which entries are wrong                                            | A check                     |
 | Hint                                | The next step, why it holds, and the wrong memo marks in its cells | A hint, whatever comes back |
 | Hint, when an entry is wrong        | Which entries are wrong, with "Fix incorrect entries first"        | A hint and a check          |
-| Duplicates turning red as one types | A rule broken in a row or column                                   | Nothing                     |
+| Broken rules marked as one plays    | The cells that break a rule                                        | Nothing                     |
 | Fill memo                           | In each empty, unmarked cell, the values its row and column lack   | Nothing                     |
 
 The counts follow the buttons the player pressed, and `<Player>` shows each
@@ -822,9 +812,8 @@ stay ranked can hide them:
 - It is off by default, since beginners need hints most.
 - It isn't a promise. A player who gets stuck can turn it off during a play,
   and help counts as usual from then on.
-- `<Player>` leaves both buttons out with `assist="none"`
-  (sugyan/skyscrapers#92). Neither has a keyboard shortcut, so that is
-  enough.
+- Each genre's `<Player>` leaves both buttons out, and guchopa's their keys
+  too, with `assist="none"` (sugyan/skyscrapers#92, sugyan/guchopa#1).
 
 Help never breaks a streak (6.4). The NYT Crossword resets its streak when a
 player uses Check or Reveal, but Rizume puts daily players first (section 2),
@@ -1019,17 +1008,17 @@ Why it looks this way:
   key, and a player's history and streak are still read from the `UNIQUE`
   index in date order.
 - `puzzle` and `solution` hold JSON in the genre engine's own shape, and the
-  row's `genre` says which. For Skyscrapers they are the `puzzle` and
-  `solution` fields of the `PuzzleResult` that skyscrapers' `generate_puzzle`
-  returns, so the frontend can rebuild a `PuzzleResult` from an API entry
-  (5.4) and reuse `convertPuzzleResult` from `skyscrapers-player`.
+  row's `genre` says which. They are the `puzzle` and `solution` that the
+  engine's generator returns in the browser, so the frontend can hand an API
+  entry (5.4) to the genre's player as it hands over a generated puzzle.
 - SQLite works out `plays.help`, the help level (6.5), from the counts of
   hints and checks, so it can't disagree with them. The index
   `plays_ranking` holds a puzzle's plays in the order its leaderboard lists
   them (6.3).
 - `n`, `difficulty`, `seed` and `generator_rev` describe a generated,
-  solver-rated Skyscrapers puzzle. Whether a later genre fills them or needs
-  other columns is settled when that genre is chosen (section 13).
+  solver-rated puzzle on a square board, as both genres have. Whether a later
+  genre fills them or needs other columns is settled when that genre is chosen
+  (section 13).
 
 ## 8. HTTP API (Proposed)
 
@@ -1176,9 +1165,6 @@ token from them. Neither do those that change only documentation.
 | sugyan/skyscrapers | Keep every `player-dist` build reachable, for example by committing on top of the previous build or tagging each one. Each build is a new root commit that replaces the branch, so the commit `web/package.json` pins leaves every branch at the next build, and GitHub may eventually delete it | Before the pin breaks |
 | sugyan/skyscrapers | Optional: ship skyscrapers-web's `WasmEngine` with the generator WebAssembly or the player, so `web/src/engine/skyscrapers.ts` needn't copy it                                   | Any time              |
 | sugyan/skyscrapers | Optional: export the player's source stylesheet (`src/styles/app.css`) for hosts that run their own Tailwind build. The pre-built `styles.css` can't share a page with a second Tailwind build, so `web/src/index.css` imports the source file by its path inside `node_modules` | Any time              |
-| sugyan/guchopa     | `<Player>` props that report each action with the board it leads to and each request for a hint, as skyscrapers-player's do, so a play can be recorded (6.1, 6.2), and one that hides Check and Hint (6.5) | guchopa's daily puzzles |
-| sugyan/guchopa     | A `solve` in the engine's WebAssembly, since a daily puzzle comes without its solution (5.4)                                                                                     | guchopa's daily puzzles |
-| sugyan/guchopa     | Set in the player's stylesheet what a host's CSS reset takes away: a dialog's margin and the marks of lists. `web/src/index.css` restores them                                   | Any time              |
 | atrium-rs/atrium   | Keep the app state in the error from `OAuthClient::callback`, as `@atproto/oauth-client` does, so a failed login can go back to the page it started on                           | Any time              |
 | atrium-rs/atrium   | Let the client metadata set `client_name` (and `logo_uri`, `tos_uri`, `policy_uri`), which authorization servers show to the player. The Worker adds `client_name` itself         | Any time              |
 | atrium-rs/atrium   | On wasm32, drop the `Send + Sync` bounds on `OAuthClient`'s type parameters, so `SendWrapper` is unnecessary                                                                     | Any time              |
@@ -1191,8 +1177,9 @@ token from them. Neither do those that change only documentation.
 ## 11. Platform limits and budget
 
 Free-plan limits, with estimates for 1,000 daily players who each solve the
-three Skyscrapers puzzles. Each added genre adds plays, and most of these
-numbers grow with them:
+three puzzles of one genre. A player who solves both genres' takes about twice
+as much of each. Rows read grow faster, since each streak then reads twice the
+plays: about 6,800 rows a day for such a player, so 700 of them reach the limit.
 
 | Resource        | Free limit                             | Estimate                                                                                                        |
 | --------------- | -------------------------------------- | --------------------------------------------------------------------------------------------------------------- |
@@ -1251,7 +1238,6 @@ the genres after Skyscrapers (section 2).
 | When other players' replays become visible (6.3)                               | Phase 4                             |
 | Whether the advanced tier may include Master (5.1). Until then, Expert only    | Before the launch (Phase 5)         |
 | Tier filters for extreme puzzles (5.1). Until then, none                       | Before the launch (Phase 5)         |
-| guchopa's daily puzzles: their tiers, and whether v1 has them (section 2)      | Before the launch (Phase 5)         |
 | Free play links: seed links, the engine version or the puzzle in the link (3.4) | Phase 5, before free play sharing   |
 | Link cards of their own for shared pages (3.3)                                 | Phase 5, with the share text        |
 | Domain (one origin for all genres, 3.2)                                        | Phase 5                             |
@@ -1260,10 +1246,8 @@ the genres after Skyscrapers (section 2).
 | When to offer keeping records in the player's PDS, and its lexicon (4.2)       | After Phase 3                       |
 | How a second login provider is linked to a user (4.4)                          | When a second provider is added     |
 | A name for players who log in only with Google (6.7). Proposed: none; linking Bluesky or GitHub gives one | When Google is added |
-| How several genres share a day: a daily set per genre, or one combined set     | With guchopa's daily puzzles        |
-| Whether a streak spans genres (Proposed: yes, 6.4)                             | With guchopa's daily puzzles        |
 | Whether a genre needs a generator and a logic solver to join the daily puzzles | When a genre without them is chosen |
-| Which `daily_puzzles` columns a later genre fills or adds (section 7)          | With guchopa's daily puzzles        |
+| Which `daily_puzzles` columns a later genre fills or adds (section 7)          | When such a genre is chosen         |
 
 ## 14. Alternatives considered
 

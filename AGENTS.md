@@ -12,18 +12,18 @@ Claude Code stop reading this file. For personal instructions in
 Rizume is a daily logic puzzle site where players compare times and watch
 each other's solves. The name is the Japanese 理詰め, "by pure logic".
 [Skyscrapers](https://www.nikoli.co.jp/en/puzzles/skyscrapers/) is the first
-genre and [guchopa](https://github.com/sugyan/guchopa) the second, with free
-play only so far; more may follow (docs/design.md, section 2). The Worker is
-`rizume`, so until the custom domain arrives the site lives at
-`https://rizume.sugyan.workers.dev`. Names that players never see are
-brand-neutral and don't follow the site's name: the D1 database and the root
-npm package are `daily-puzzles`, and the session cookie is `session`. Don't
-rename any of these; renaming the Worker changes the site's origin (see
-"Origin and OAuth client id" below).
+genre and [guchopa](https://github.com/sugyan/guchopa) the second; more may
+follow (docs/design.md, section 2). The Worker is `rizume`, so until the custom
+domain arrives the site lives at `https://rizume.sugyan.workers.dev`. Names
+that players never see are brand-neutral and don't follow the site's name: the
+D1 database and the root npm package are `daily-puzzles`, and the session
+cookie is `session`. Don't rename any of these; renaming the Worker changes the
+site's origin (see "Origin and OAuth client id" below).
 
-- Three Skyscrapers puzzles every day: beginner 4×4 (Easy–Medium), intermediate
-  5×5 (Hard), advanced 6×6 (Expert). Everyone gets the same puzzle for a given
-  date, genre and tier.
+- Three puzzles of each genre every day: beginner (Easy–Medium), intermediate
+  (Hard) and advanced (Expert), on 4×4, 5×5 and 6×6 boards for Skyscrapers and
+  4×4, 6×6 and 8×8 boards for guchopa. Everyone gets the same puzzle for a
+  given date, genre and tier.
 - Free play for 7×7 and 8×8 Skyscrapers, and for guchopa.
 - Players can see other people's times and replay how they solved a puzzle.
 - Anti-cheat is deliberately minimal. Getting more people to play every day
@@ -251,9 +251,9 @@ shows only counts.
   instead of copying code into this repository. The design doc's "Upstream
   changes" section tracks pending work.
 - **sugyan/guchopa** provides the same for guchopa, under the same rules: the
-  `rev` of `guchopa-generator` in the workspace `Cargo.toml`, from which the
-  script builds `guchopa-wasm`, and `guchopa-player` in `web/package.json`, by
-  the `player-dist-…` tag that names the first 8 digits of that `rev`. The
+  `rev` of its crates in the workspace `Cargo.toml`, from which the script
+  builds `guchopa-wasm`, and `guchopa-player` in `web/package.json`, by the
+  `player-dist-…` tag that names the first 8 digits of that `rev`. The
   player comes with its own stylesheet, without Tailwind; `web/src/index.css`
   fits it to the site.
 - **atrium-rs/atrium** provides the OAuth client. When atrium gets in the way,
