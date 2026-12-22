@@ -1,5 +1,12 @@
 import { describe, expect, it } from "vitest";
-import { dailyPath, dayPath, isDate, redirectFor, routeFor } from "./routes";
+import {
+  archivePath,
+  dailyPath,
+  dayPath,
+  isDate,
+  redirectFor,
+  routeFor,
+} from "./routes";
 
 describe("routeFor", () => {
   it.each([
@@ -24,6 +31,8 @@ describe("routeFor", () => {
     ],
     ["/skyscrapers/free", { page: "skyscrapers-free-play" }],
     ["/skyscrapers/free/", { page: "skyscrapers-free-play" }],
+    ["/skyscrapers/archive", { page: "skyscrapers-archive" }],
+    ["/skyscrapers/archive/", { page: "skyscrapers-archive" }],
     ["/login", { page: "login" }],
     ["/login/", { page: "login" }],
     ["/me", { page: "me" }],
@@ -37,6 +46,8 @@ describe("routeFor", () => {
   it.each([
     "/nope",
     "/skyscrapers/free/extra",
+    "/skyscrapers/archive/2026-12-09",
+    "/archive",
     "/skyscrapers/2026-12-9",
     "/skyscrapers/2026-02-30",
     "/skyscrapers/today",
@@ -63,6 +74,7 @@ describe("redirectFor", () => {
     "/",
     "/skyscrapers",
     "/skyscrapers/free",
+    "/skyscrapers/archive",
     "/skyscrapers/2026-12-09",
     "/skyscrapers/2026-12-09/advanced",
     "/login",
@@ -110,5 +122,13 @@ describe("paths", () => {
       date: "2026-12-09",
       tier: "advanced",
     });
+    expect(routeFor(archivePath())).toEqual({ page: "skyscrapers-archive" });
+  });
+
+  it("names the archive's page in the query string", () => {
+    expect(archivePath()).toBe("/skyscrapers/archive");
+    expect(archivePath("2026-12-08")).toBe(
+      "/skyscrapers/archive?to=2026-12-08",
+    );
   });
 });

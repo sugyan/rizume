@@ -11,7 +11,7 @@ use serde_json::{Value, json};
 use worker::{D1Database, D1PreparedStatement, Env, Request, Response, Result};
 
 use crate::session::{self, Visitor};
-use crate::{error, private_json};
+use crate::{date_param, error, private_json};
 
 /// How many plays `GET /api/me/plays` lists.
 const HISTORY_LIMIT: u32 = 100;
@@ -185,23 +185,49 @@ pub async fn submit(
 }
 
 /// `GET /api/me/plays`: the visitor's latest plays, newest first, and their
-/// streak (6.4). Reads the `UNIQUE` index on (user_id, date, genre, tier)
+/// streak (6.4). With `from` and `to`, it lists instead all their plays of
+/// the puzzles from one date to the other, which the archive shows (3.3).
+/// Either way, it reads the `UNIQUE` index on (user_id, date, genre, tier)
 /// backwards.
-pub async fn history(env: &Env, visitor: &Visitor, now_ms: i64) -> Result<Response> {
+pub async fn history(req: &Request, env: &Env, visitor: &Visitor, now_ms: i64) -> Result<Response> {
+    let url = req.url()?;
+    let dates = match (date_param(&url, "from"), date_param(&url, "to")) {
+        (Ok(None), Ok(None)) => None,
+        (Ok(Some(from)), Ok(Some(to))) => Some((from, to)),
+        _ => {
+            return error(
+                400,
+                "bad_request",
+                "`from` and `to` must both be dates, YYYY-MM-DD",
+            );
+        }
+    };
     let today = Date::at(now_ms);
     if visitor.is_new() {
         return private_json(&json!({ "plays": [], "streak": 0 }), 200);
     }
     let db = env.d1("DB")?;
-    let results = db
-        .batch(vec![
-            db.prepare(format!(
+    let plays_query = match dates {
+        None => db
+            .prepare(format!(
                 "SELECT {PLAY_COLUMNS} FROM plays WHERE user_id = ?1 \
                  ORDER BY date DESC, genre DESC, tier DESC LIMIT {HISTORY_LIMIT}"
             ))
             .bind(&[visitor.uid().into()])?,
-            streak_dates(&db, visitor.uid(), today)?,
-        ])
+        Some((from, to)) => db
+            .prepare(format!(
+                "SELECT {PLAY_COLUMNS} FROM plays \
+                 WHERE user_id = ?1 AND date >= ?2 AND date <= ?3 \
+                 ORDER BY date DESC, genre DESC, tier DESC"
+            ))
+            .bind(&[
+                visitor.uid().into(),
+                from.to_string().into(),
+                to.to_string().into(),
+            ])?,
+    };
+    let results = db
+        .batch(vec![plays_query, streak_dates(&db, visitor.uid(), today)?])
         .await?;
     let plays = plays(results.first().map(|result| result.results()).transpose()?);
     let streak = streak(

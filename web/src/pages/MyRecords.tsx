@@ -7,7 +7,7 @@ import {
   playNotes,
   type MyPlays,
 } from "../plays";
-import { dailyPath, dayPath } from "../routes";
+import { archivePath, dailyPath, dayPath } from "../routes";
 import { useMyPlays } from "../use-plays";
 
 const LINK =
@@ -38,14 +38,26 @@ export default function MyRecords() {
 function Records({ myPlays }: { myPlays: MyPlays }) {
   const t = useText();
   const days = byDate(myPlays.plays);
+  const missed = (
+    <p className={`mt-2 ${NOTE}`}>
+      {t.records.missed(
+        <a href={archivePath()} className={LINK}>
+          {t.common.pastPuzzles}
+        </a>,
+      )}
+    </p>
+  );
   if (days.length === 0) {
     return (
-      <p className="mt-6">
-        {t.records.none}{" "}
-        <a href="/skyscrapers" className={LINK}>
-          {t.common.todaysPuzzles}
-        </a>
-      </p>
+      <>
+        <p className="mt-6">
+          {t.records.none}{" "}
+          <a href="/skyscrapers" className={LINK}>
+            {t.common.todaysPuzzles}
+          </a>
+        </p>
+        {missed}
+      </>
     );
   }
   return (
@@ -61,6 +73,7 @@ function Records({ myPlays }: { myPlays: MyPlays }) {
           )
         )}
       </p>
+      {missed}
       <ul className="mt-6 space-y-6">
         {days.map(({ date, plays }) => (
           <li key={date}>

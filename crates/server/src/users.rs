@@ -6,6 +6,8 @@ use serde::{Deserialize, Serialize};
 use worker::wasm_bindgen::JsValue;
 use worker::{D1Database, D1PreparedStatement, Result};
 
+use crate::rows;
+
 /// The provider of AT Protocol identities: Bluesky and every other service
 /// on the AT Protocol. The subject is the account's DID.
 pub const ATPROTO: &str = "atproto";
@@ -64,14 +66,10 @@ pub async fn account(db: &D1Database, user: &str) -> Result<(Vec<Identity>, Show
                 .bind(&[user.into()])?,
         ])
         .await?;
-    let identities = results.first().map(|result| result.results()).transpose()?;
+    let identities = rows(&results, 0)?;
     // A user without a row hasn't chosen.
-    let shown = results
-        .get(1)
-        .map(|result| result.results())
-        .transpose()?
-        .and_then(|rows| rows.into_iter().next());
-    Ok((identities.unwrap_or_default(), shown.unwrap_or_default()))
+    let shown = rows(&results, 1)?.pop().unwrap_or_default();
+    Ok((identities, shown))
 }
 
 /// Shows `user`'s name and icon to others, or hides them, and returns the id

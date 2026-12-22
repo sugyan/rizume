@@ -1,5 +1,11 @@
 import { useEffect, useState } from "react";
-import { fetchMyDay, fetchMyPlays, type MyDay, type MyPlays } from "./plays";
+import {
+  fetchMyDay,
+  fetchMyPlays,
+  type DateRange,
+  type MyDay,
+  type MyPlays,
+} from "./plays";
 
 export type MyDayState =
   | { status: "loading" }
@@ -38,12 +44,18 @@ export type MyPlaysState =
   | { status: "ok"; myPlays: MyPlays }
   | { status: "error"; message: string };
 
-/** Loads the visitor's latest plays, and their streak, once per page. */
-export function useMyPlays(): MyPlaysState {
+/**
+ * Loads the visitor's latest plays, or all their plays of the puzzles of
+ * `dates`, and their streak, once per page.
+ */
+export function useMyPlays(dates?: DateRange): MyPlaysState {
   const [state, setState] = useState<MyPlaysState>({ status: "loading" });
+  const from = dates?.from;
+  const to = dates?.to;
   useEffect(() => {
     const controller = new AbortController();
-    fetchMyPlays(controller.signal).then(
+    const range = from && to ? { from, to } : null;
+    fetchMyPlays(range, controller.signal).then(
       (myPlays) => setState({ status: "ok", myPlays }),
       (error: unknown) => {
         if (controller.signal.aborted) return;
@@ -54,6 +66,6 @@ export function useMyPlays(): MyPlaysState {
       },
     );
     return () => controller.abort();
-  }, []);
+  }, [from, to]);
   return state;
 }
