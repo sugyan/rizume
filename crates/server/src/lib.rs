@@ -5,6 +5,7 @@
 
 mod days;
 mod http;
+mod leaderboard;
 mod oauth;
 mod plays;
 mod session;
@@ -29,6 +30,12 @@ enum Route {
     Daily(Option<Date>),
     /// `/api/days`
     Days,
+    /// `/api/leaderboard/{genre}/{date}/{tier}`
+    Leaderboard {
+        genre: String,
+        date: Date,
+        tier: String,
+    },
     /// `/api/me`
     Me,
     /// `/api/plays`
@@ -68,6 +75,16 @@ impl Route {
                     Date::parse(date).map(|date| Self::Daily(Some(date)))
                 } else if let Some(date) = path.strip_prefix("/api/me/daily/") {
                     Date::parse(date).map(Self::MyDay)
+                } else if let Some(puzzle) = path.strip_prefix("/api/leaderboard/") {
+                    let mut parts = puzzle.split('/');
+                    match (parts.next(), parts.next(), parts.next(), parts.next()) {
+                        (Some(genre), Some(date), Some(tier), None) => Some(Self::Leaderboard {
+                            genre: genre.into(),
+                            date: Date::parse(date)?,
+                            tier: tier.into(),
+                        }),
+                        _ => None,
+                    }
                 } else {
                     None
                 }
@@ -124,6 +141,9 @@ async fn fetch(mut req: Request, env: Env, _ctx: Context) -> Result<Response> {
             Route::Health => Response::from_json(&json!({ "status": "ok" })),
             Route::Daily(date) => boxed(daily(&env, date)).await,
             Route::Days => boxed(days::days(&req, &env, now_ms)).await,
+            Route::Leaderboard { genre, date, tier } => {
+                boxed(leaderboard::leaderboard(&env, &genre, date, &tier, now_ms)).await
+            }
             Route::ClientMetadata => oauth::client_metadata(&env, now_ms),
             Route::Jwks => oauth::jwks(&env, now_ms),
             _ => unreachable!("routes with a visitor are handled above"),

@@ -6,11 +6,11 @@ import {
   type Daily,
 } from "../daily";
 import { useText } from "../i18n/language";
+import { FlameIcon, GridIcon } from "../icons";
 import { formatTime, playOf, type MyDay } from "../plays";
 import { archivePath, dailyPath } from "../routes";
 import { useDaily, useNow } from "../use-daily";
 import { useMyDay } from "../use-plays";
-import { FlameIcon, GridIcon } from "./icons";
 
 const LINK =
   "font-medium text-brand-700 underline decoration-brand-300 underline-offset-2 hover:decoration-brand-700 dark:text-brand-300 dark:decoration-brand-600 dark:hover:decoration-brand-300";

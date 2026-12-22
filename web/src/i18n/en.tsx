@@ -1,6 +1,7 @@
 import type { ReactNode } from "react";
 import type { Difficulty } from "skyscrapers-player";
 import type { LoginError } from "../account";
+import type { Appearance } from "../appearance";
 
 /** A number of things, such as "1 day" or "3 days". */
 function count(n: number, noun: string): string {
@@ -26,6 +27,7 @@ export const en = {
     pastPuzzles: "Past puzzles",
     freePlay: "Free play",
     records: "Records",
+    settings: "Settings",
     logIn: "Log in",
     howToPlay: "How to play",
     notReady: "Today's puzzles aren't ready yet. Check back soon.",
@@ -83,12 +85,6 @@ export const en = {
     keepToday: "Solve one of today's puzzles to keep it going.",
   },
 
-  /** The account in the header. */
-  account: {
-    logOut: "Log out",
-    logOutFailed: "Couldn't log out",
-  },
-
   /** The top page. */
   home: {
     intro: (
@@ -125,10 +121,9 @@ export const en = {
     records: "Keep your streak",
     recordsText:
       "Play without an account. Log in with Bluesky to keep your records on every device.",
-    compare: "Compare and replay",
+    compare: "Everyone's times",
     compareText:
-      "See how your time stacks up, and watch how other players solved the same puzzle.",
-    comingSoon: "Coming soon",
+      "Once you solve a puzzle, see how long the others took. Replays of how they solved it will come later.",
   },
 
   /** Today's puzzles on the top page. */
@@ -199,6 +194,33 @@ export const en = {
     allThisDay: "That's all of this day's puzzles.",
   },
 
+  /**
+   * Everyone who solved a daily puzzle, on its page (6.3). `more` says that
+   * there are more of them than `n`.
+   */
+  leaderboard: {
+    // Before the visitor solves it.
+    solved: (n: number, more: boolean) =>
+      n === 1
+        ? "1 person has solved it."
+        : `${n}${more ? "+" : ""} people have solved it.`,
+    none: "Nobody has solved it yet. Be the first!",
+
+    // After.
+    heading: "Everyone's times",
+    first: "You're the first! Others will show up here.",
+    youAndOthers: (n: number, more: boolean) =>
+      n === 1
+        ? "You and 1 other have solved it."
+        : `You and ${n}${more ? "+" : ""} others have solved it.`,
+    you: "You",
+    anonymous: "Anonymous",
+    usual: "Your usual time",
+    others: "Also solved it, with help or after its day",
+    showMore: "Show more",
+    error: (message: string) => `Couldn't load everyone's times (${message}).`,
+  },
+
   /** The visitor's records, at /me. */
   records: {
     heading: "Your records",
@@ -218,6 +240,23 @@ export const en = {
     checks: (n: number) => count(n, "check"),
     late: "after its day",
     latest: (n: number) => `These are your latest ${n} puzzles.`,
+  },
+
+  /** The visitor's settings, at /settings. */
+  settings: {
+    appearance: "Appearance",
+    appearances: {
+      system: "System",
+      light: "Light",
+      dark: "Dark",
+    } satisfies Record<Appearance, string>,
+    appearanceNote:
+      "System follows your device's setting. Your choice is kept in this browser.",
+    account: "Account",
+    loggedIn: (name: string) => `Logged in with Bluesky as ${name}.`,
+    loggedOut: "Log in with Bluesky to keep your records on every device.",
+    logOut: "Log out",
+    logOutFailed: "Couldn't log out. Please try again.",
   },
 
   /** The login page, at /login. */

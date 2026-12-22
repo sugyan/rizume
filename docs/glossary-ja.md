@@ -112,7 +112,6 @@ buildings, 並び.
 | Past puzzles (archive)      | 過去の問題                         |                  | |
 | New puzzles in 9h 08m       | 次の問題まであと9時間08分          |                  | |
 | Start                       | スタート                           |                  | |
-| Resume                      | 再開                               |                  | docs/design.md, 6.6 |
 | Play again                  | もう一度解く                       |                  | |
 | Paused                      | 一時停止中                         |                  | |
 | time                        | タイム                             |                  | |
@@ -121,11 +120,17 @@ buildings, 並び.
 | Records (`/me`)             | 記録                               |                  | |
 | Log in, Log out             | ログイン, ログアウト               |                  | |
 | Settings                    | 設定                               |                  | `/settings` (docs/design.md, section 3) |
+| Appearance                  | 外観モード                         | 表示モード, テーマ | Light or dark pages, by the name the iPhone's settings use. テーマ is kept for sets of colors, which may come later (docs/design.md, 3.3). |
+| System, Light, Dark         | 端末に合わせる, ライト, ダーク     | システム, 自動   | What Appearance offers. |
+| Account                     | アカウント                         |                  | |
 | Show my name                | 名前を公開する                     | 名前を表示する   | The setting in docs/design.md, 6.7: whether others see the player's name, their Bluesky handle in v1. |
 | Anonymous                   | 匿名                               | 名無し, ゲスト   | What others see in place of a hidden name, and for players who haven't logged in. ゲスト would say the player hasn't logged in, which isn't always so. |
 | a player's page             | 〜の記録                           | 成績ページ, プレイヤーページ | `/players/{id}` is `/me` as others see it, so it keeps 記録: 「@alice.bsky.social の記録」. |
 | You (one's own entry)       | あなた                             | 自分             | A leaderboard marks the player's own entry. |
 | leaderboard                 | ランキング                         |                  | |
+| Everyone's times            | みんなのタイム                     | ランキング       | The heading of a puzzle's leaderboard (docs/design.md, 6.3). It lists everyone, so with a few players it shouldn't sound like a contest. |
+| Your usual time             | いつものタイム                     | ふだんのタイム, 平均タイム | The player's own row among the others'. Not 平均, since it is a median. |
+| You're the first!           | 一番乗り！                         | 1位！            | For the first player who solved the puzzle, whatever their rank. |
 | rank                        | 順位                               |                  | |
 | replay                      | リプレイ                           |                  | |
 | help levels 0, 1 and 2      | 自力, 答え合わせあり, ヒントあり   | なし, 答え合わせのみ, ヒントあり | docs/design.md, 6.5. 自力 says the player solved it on their own. |

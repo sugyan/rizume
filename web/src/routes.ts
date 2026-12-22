@@ -17,6 +17,8 @@ export type Route =
   | { page: "login" }
   /** The visitor's records: their streak and latest plays. */
   | { page: "me" }
+  /** The visitor's settings. */
+  | { page: "settings" }
   | { page: "not-found" };
 
 /**
@@ -44,6 +46,7 @@ function match(path: string): Route | null {
   if (path === "/") return { page: "home" };
   if (path === "/login") return { page: "login" };
   if (path === "/me") return { page: "me" };
+  if (path === "/settings") return { page: "settings" };
   const [genre, ...rest] = path.slice(1).split("/");
   if (genre !== "skyscrapers") return null;
   if (rest.length === 0) return { page: "skyscrapers-day", date: null };

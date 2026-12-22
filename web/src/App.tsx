@@ -9,6 +9,7 @@ import Home from "./pages/Home";
 import Login from "./pages/Login";
 import MyRecords from "./pages/MyRecords";
 import NotFound from "./pages/NotFound";
+import Settings from "./pages/Settings";
 import SkyscrapersArchive from "./pages/SkyscrapersArchive";
 import SkyscrapersDaily from "./pages/SkyscrapersDaily";
 import SkyscrapersDay from "./pages/SkyscrapersDay";
@@ -40,6 +41,8 @@ function pageName(route: Route, t: Dictionary): string | null {
       return t.common.logIn;
     case "me":
       return t.records.heading;
+    case "settings":
+      return t.common.settings;
     case "not-found":
       return t.notFound.heading;
   }
@@ -52,7 +55,7 @@ function pageName(route: Route, t: Dictionary): string | null {
 function SiteHeader({ account }: { account: boolean }) {
   return (
     <header className="border-b border-gray-200 dark:border-slate-800">
-      <div className="mx-auto flex h-14 max-w-5xl items-center justify-between gap-4 px-5">
+      <div className="mx-auto flex h-14 max-w-5xl items-center justify-between gap-3 px-5 sm:gap-4">
         <SiteLogo />
         {account && <AccountStatus />}
       </div>
@@ -111,6 +114,8 @@ function Page({ route }: { route: Route }) {
       return <Login />;
     case "me":
       return <MyRecords />;
+    case "settings":
+      return <Settings />;
     case "not-found":
       return <NotFound />;
   }

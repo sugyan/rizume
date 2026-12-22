@@ -7,6 +7,7 @@ import {
   playNotes,
   playOf,
   submitPlay,
+  usedHelp,
   type Play,
   type Submission,
 } from "./plays";
@@ -171,6 +172,16 @@ describe("byDate", () => {
 
   it("has nothing for no plays", () => {
     expect(byDate([])).toEqual([]);
+  });
+});
+
+describe("usedHelp", () => {
+  it("is true after a hint or a check", () => {
+    expect(usedHelp(play("beginner", { checksUsed: 0 }))).toBe(false);
+    expect(usedHelp(play("beginner", { checksUsed: 1 }))).toBe(true);
+    expect(usedHelp(play("beginner", { checksUsed: 0, hintsUsed: 1 }))).toBe(
+      true,
+    );
   });
 });
 

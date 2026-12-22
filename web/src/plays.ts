@@ -181,11 +181,21 @@ export function byDate(
     }));
 }
 
+/** Whether a play used a hint or a check, and so can't be ranked (6.3). */
+export function usedHelp(
+  play: Pick<Play, "hintsUsed" | "checksUsed">,
+): boolean {
+  return play.hintsUsed > 0 || play.checksUsed > 0;
+}
+
 /**
  * What else to say about a play: the hints and checks it used, and whether it
  * came after its day.
  */
-export function playNotes(play: Play, t: Dictionary): string[] {
+export function playNotes(
+  play: Pick<Play, "hintsUsed" | "checksUsed" | "official">,
+  t: Dictionary,
+): string[] {
   const notes: string[] = [];
   if (play.hintsUsed > 0) notes.push(t.records.hints(play.hintsUsed));
   if (play.checksUsed > 0) notes.push(t.records.checks(play.checksUsed));
