@@ -40,6 +40,8 @@ describe("fetchDaily", () => {
   const daily: Daily = {
     date: "2026-12-09",
     endsAt: 1796860800000,
+    previous: "2026-12-08",
+    next: null,
     puzzles: [puzzle("beginner", 4)],
   };
 
@@ -87,9 +89,7 @@ describe("fetchDaily", () => {
 
 describe("skyscrapersPuzzles", () => {
   it("lists the tiers from easiest to hardest, unknown ones last", () => {
-    const daily: Daily = {
-      date: "2026-12-09",
-      endsAt: 0,
+    const day = {
       puzzles: [
         puzzle("advanced", 6),
         puzzle("zz-huge", 9),
@@ -99,7 +99,7 @@ describe("skyscrapersPuzzles", () => {
         puzzle("intermediate", 5),
       ],
     };
-    expect(skyscrapersPuzzles(daily).map((p) => p.tier)).toEqual([
+    expect(skyscrapersPuzzles(day).map((p) => p.tier)).toEqual([
       "beginner",
       "intermediate",
       "advanced",

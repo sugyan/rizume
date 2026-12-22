@@ -9,6 +9,7 @@ import Home from "./pages/Home";
 import Login from "./pages/Login";
 import MyRecords from "./pages/MyRecords";
 import NotFound from "./pages/NotFound";
+import SkyscrapersArchive from "./pages/SkyscrapersArchive";
 import SkyscrapersDaily from "./pages/SkyscrapersDaily";
 import SkyscrapersDay from "./pages/SkyscrapersDay";
 import SkyscrapersFreePlay from "./pages/SkyscrapersFreePlay";
@@ -31,6 +32,8 @@ function pageName(route: Route, t: Dictionary): string | null {
         : t.titles.day(genre, route.date);
     case "skyscrapers-daily":
       return t.titles.daily(genre, route.date, tierName(route.tier, t));
+    case "skyscrapers-archive":
+      return t.titles.archive(genre);
     case "skyscrapers-free-play":
       return t.titles.freePlay(genre);
     case "login":
@@ -100,6 +103,8 @@ function Page({ route }: { route: Route }) {
       return <SkyscrapersDay date={route.date} />;
     case "skyscrapers-daily":
       return <SkyscrapersDaily date={route.date} tier={route.tier} />;
+    case "skyscrapers-archive":
+      return <SkyscrapersArchive />;
     case "skyscrapers-free-play":
       return <SkyscrapersFreePlay />;
     case "login":

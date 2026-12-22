@@ -128,15 +128,26 @@ describe("fetchMyPlays", () => {
   it("fetches the latest plays", async () => {
     const mine = { plays: [play("beginner")], streak: 1 };
     const fetch = respond(200, mine);
-    expect(await fetchMyPlays()).toEqual(mine);
+    expect(await fetchMyPlays(null)).toEqual(mine);
     expect(fetch.mock.calls[0][0]).toBe("/api/me/plays");
+  });
+
+  it("fetches the plays of some dates", async () => {
+    const mine = { plays: [play("beginner")], streak: 1 };
+    const fetch = respond(200, mine);
+    expect(
+      await fetchMyPlays({ from: "2026-12-04", to: "2026-12-17" }),
+    ).toEqual(mine);
+    expect(fetch.mock.calls[0][0]).toBe(
+      "/api/me/plays?from=2026-12-04&to=2026-12-17",
+    );
   });
 
   it("rejects on an error", async () => {
     respond(500, {
       error: { code: "internal", message: "Something went wrong" },
     });
-    await expect(fetchMyPlays()).rejects.toThrow("Something went wrong");
+    await expect(fetchMyPlays(null)).rejects.toThrow("Something went wrong");
   });
 });
 

@@ -31,14 +31,14 @@ export interface MyDay {
   streak: number;
 }
 
-/** `GET /api/me/plays`: the visitor's latest plays, newest first. */
+/** `GET /api/me/plays`: the visitor's plays, newest first. */
 export interface MyPlays {
   plays: Play[];
   streak: number;
 }
 
 /**
- * The most plays `GET /api/me/plays` lists: `HISTORY_LIMIT` in
+ * The most plays `GET /api/me/plays` lists without dates: `HISTORY_LIMIT` in
  * crates/server/src/plays.rs.
  */
 export const HISTORY_LIMIT = 100;
@@ -68,7 +68,7 @@ export type SubmitResult =
   | { status: "error"; code: string | null; message: string; retry: boolean };
 
 /** The error the API sent, if the body is one. */
-async function apiError(
+export async function apiError(
   response: Response,
 ): Promise<{ code: string | null; message: string }> {
   const body: unknown = await response.json().catch(() => null);
@@ -96,12 +96,22 @@ export async function fetchMyDay(
   return (await response.json()) as MyDay;
 }
 
+/** The dates from `from` to `to`, both included. */
+export interface DateRange {
+  from: string;
+  to: string;
+}
+
 /**
- * Fetches the visitor's latest plays, and their streak. Rejects on an HTTP or
- * network error.
+ * Fetches the visitor's latest plays, or all their plays of the puzzles of
+ * `dates`, and their streak. Rejects on an HTTP or network error.
  */
-export async function fetchMyPlays(signal?: AbortSignal): Promise<MyPlays> {
-  const response = await fetch("/api/me/plays", { signal });
+export async function fetchMyPlays(
+  dates: DateRange | null,
+  signal?: AbortSignal,
+): Promise<MyPlays> {
+  const query = dates === null ? "" : `?from=${dates.from}&to=${dates.to}`;
+  const response = await fetch(`/api/me/plays${query}`, { signal });
   if (!response.ok) throw new Error((await apiError(response)).message);
   return (await response.json()) as MyPlays;
 }

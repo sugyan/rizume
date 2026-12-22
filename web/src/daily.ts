@@ -21,6 +21,10 @@ export interface Daily {
   date: string;
   /** When the date ends and the next one's puzzles come out, epoch ms. */
   endsAt: number;
+  /** The nearest earlier date with puzzles, or null if there is none. */
+  previous: string | null;
+  /** The nearest later date with puzzles that are out, or null. */
+  next: string | null;
   puzzles: DailyPuzzle[];
 }
 
@@ -94,8 +98,10 @@ export function tierOrder(tier: string): number {
  * A day's Skyscrapers puzzles, easiest tier first. Tiers this page doesn't
  * know yet come last, smallest board first.
  */
-export function skyscrapersPuzzles(daily: Daily): DailyPuzzle[] {
-  return daily.puzzles
+export function skyscrapersPuzzles<
+  P extends Pick<DailyPuzzle, "genre" | "tier" | "n">,
+>(day: { puzzles: readonly P[] }): P[] {
+  return day.puzzles
     .filter((p) => p.genre === "skyscrapers")
     .sort(
       (a, b) =>

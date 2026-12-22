@@ -7,11 +7,13 @@ import {
 } from "../daily";
 import { useText } from "../i18n/language";
 import { formatTime, playOf, type MyDay } from "../plays";
-import { dailyPath } from "../routes";
+import { archivePath, dailyPath } from "../routes";
 import { useDaily, useNow } from "../use-daily";
 import { useMyDay } from "../use-plays";
 import { FlameIcon, GridIcon } from "./icons";
 
+const LINK =
+  "font-medium text-brand-700 underline decoration-brand-300 underline-offset-2 hover:decoration-brand-700 dark:text-brand-300 dark:decoration-brand-600 dark:hover:decoration-brand-300";
 const NOTE = "text-sm text-gray-600 dark:text-slate-400";
 /** One card per puzzle: a row on a phone, a column on a wider screen. */
 const CARD =
@@ -74,9 +76,14 @@ function Puzzles({ daily }: { daily: Daily }) {
         <p className={`mt-2 ${NOTE}`}>{t.common.resultsError(myDay.message)}</p>
       )}
       {/* A later genre adds a heading and cards of its own. */}
-      <h3 className="mt-5 text-sm font-semibold text-gray-500 dark:text-slate-400">
-        {t.genres.skyscrapers}
-      </h3>
+      <div className="mt-5 flex items-baseline justify-between gap-4 text-sm">
+        <h3 className="font-semibold text-gray-500 dark:text-slate-400">
+          {t.genres.skyscrapers}
+        </h3>
+        <a href={archivePath()} className={LINK}>
+          {t.common.pastPuzzles}
+        </a>
+      </div>
       <ul className="mt-2 grid gap-3 sm:grid-cols-3">
         {puzzles.map((puzzle) => {
           const play = playOf(plays, puzzle.genre, puzzle.tier);

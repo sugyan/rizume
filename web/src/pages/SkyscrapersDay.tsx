@@ -8,7 +8,7 @@ import {
 } from "../daily";
 import { useText } from "../i18n/language";
 import { formatTime, playOf, type MyDay } from "../plays";
-import { dailyPath, dayPath } from "../routes";
+import { archivePath, dailyPath, dayPath } from "../routes";
 import { useDaily, useNow } from "../use-daily";
 import { useMyDay } from "../use-plays";
 
@@ -42,7 +42,9 @@ export default function SkyscrapersDay({ date }: { date: string | null }) {
   return (
     <main className="mx-auto max-w-md px-5 pt-10 pb-10">
       <h1 className="text-3xl font-bold">{t.genres.skyscrapers}</h1>
-      {state.status === "loading" && <p className="mt-6">{t.day.loading}</p>}
+      {state.status === "loading" && (
+        <p className="mt-6">{t.common.loadingPuzzles}</p>
+      )}
       {state.status === "ok" && <Day daily={state.daily} />}
       {state.status === "not-published" && (
         <p className="mt-6">
@@ -54,7 +56,7 @@ export default function SkyscrapersDay({ date }: { date: string | null }) {
       )}
       {state.status === "not-found" && <p className="mt-6">{t.day.notFound}</p>}
       {state.status === "error" && (
-        <p className="mt-6">{t.day.error(state.message)}</p>
+        <p className="mt-6">{t.common.puzzlesError(state.message)}</p>
       )}
       <p className={`mt-10 ${NOTE}`}>
         {t.day.more(
@@ -68,8 +70,8 @@ export default function SkyscrapersDay({ date }: { date: string | null }) {
 }
 
 /**
- * The day's date, its puzzles with the visitor's times, and when the next
- * ones come out.
+ * The day's date, its puzzles with the visitor's times, when the next ones
+ * come out, and links to other days.
  */
 function Day({ daily }: { daily: Daily }) {
   const t = useText();
@@ -132,7 +134,43 @@ function Day({ daily }: { daily: Daily }) {
           </>
         )}
       </p>
+      <OtherDays previous={daily.previous} next={daily.next} />
     </>
+  );
+}
+
+/** Links to the nearest days with puzzles, and to the archive between them. */
+function OtherDays({
+  previous,
+  next,
+}: {
+  previous: string | null;
+  next: string | null;
+}) {
+  const t = useText();
+  return (
+    <nav
+      aria-label={t.day.otherDays}
+      className="mt-6 grid grid-cols-[1fr_auto_1fr] gap-1 text-sm whitespace-nowrap"
+    >
+      <span>
+        {previous && (
+          <a href={dayPath(previous)} className={LINK}>
+            ← {previous}
+          </a>
+        )}
+      </span>
+      <a href={archivePath()} className={LINK}>
+        {t.common.pastPuzzles}
+      </a>
+      <span className="text-right">
+        {next && (
+          <a href={dayPath(next)} className={LINK}>
+            {next} →
+          </a>
+        )}
+      </span>
+    </nav>
   );
 }
 
