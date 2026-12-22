@@ -2,7 +2,7 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 import {
   fetchPastDays,
   parseArchiveSearch,
-  skyscrapersTiers,
+  tiersOf,
   type PastDay,
   type PastDays,
 } from "./archive";
@@ -31,7 +31,8 @@ afterEach(() => {
 
 describe("parseArchiveSearch", () => {
   it("reads the date that archivePath writes", () => {
-    const url = new URL(archivePath("2026-12-08"), "https://example.com");
+    const path = archivePath("skyscrapers", "2026-12-08");
+    const url = new URL(path, "https://example.com");
     expect(parseArchiveSearch(url.search)).toBe("2026-12-08");
   });
 
@@ -69,12 +70,12 @@ describe("fetchPastDays", () => {
   });
 });
 
-describe("skyscrapersTiers", () => {
-  it("lists each tier of the days once, easiest first", () => {
+describe("tiersOf", () => {
+  it("lists each tier of a genre's puzzles once, easiest first", () => {
     expect(
-      skyscrapersTiers([
+      tiersOf("skyscrapers", [
         day("2026-12-09", ["advanced", "beginner"]),
-        day("2026-12-08", ["other"], "another-genre"),
+        day("2026-12-08", ["other"], "guchopa"),
         day("2026-12-07", ["weekly", "advanced", "intermediate", "beginner"]),
       ]),
     ).toEqual(["beginner", "intermediate", "advanced", "weekly"]);

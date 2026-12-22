@@ -1,13 +1,16 @@
+import { Fragment } from "react";
 import { useText } from "../i18n/language";
 import PlayDays from "../PlayDays";
 import { HISTORY_LIMIT, type MyPlays } from "../plays";
-import { archivePath, playerPath } from "../routes";
+import { archivePath, GENRES, playerPath } from "../routes";
 import { useMe } from "../use-account";
 import { useMyPlays } from "../use-plays";
 
 const LINK =
   "text-blue-600 underline hover:text-blue-800 dark:text-blue-400 dark:hover:text-blue-300";
 const NOTE = "text-sm text-gray-600 dark:text-slate-400";
+/** Today's puzzles of every genre, on the top page. */
+const TODAY = "/#today";
 
 /** The visitor's records, at /me: their streak and their latest plays. */
 export default function MyRecords() {
@@ -64,11 +67,15 @@ function Records({ myPlays }: { myPlays: MyPlays }) {
   const t = useText();
   const missed = (
     <p className={`mt-2 ${NOTE}`}>
-      {t.records.missed(
-        <a href={archivePath()} className={LINK}>
-          {t.common.pastPuzzles}
-        </a>,
-      )}
+      {t.records.missed}
+      {GENRES.map((genre, i) => (
+        <Fragment key={genre}>
+          {i > 0 && " ·"}{" "}
+          <a href={archivePath(genre)} className={LINK}>
+            {t.genres[genre]}
+          </a>
+        </Fragment>
+      ))}
     </p>
   );
   if (myPlays.plays.length === 0) {
@@ -76,7 +83,7 @@ function Records({ myPlays }: { myPlays: MyPlays }) {
       <>
         <p className="mt-6">
           {t.records.none}{" "}
-          <a href="/skyscrapers" className={LINK}>
+          <a href={TODAY} className={LINK}>
             {t.common.todaysPuzzles}
           </a>
         </p>
@@ -91,7 +98,7 @@ function Records({ myPlays }: { myPlays: MyPlays }) {
           <span className="font-semibold">{t.streak.long(myPlays.streak)}</span>
         ) : (
           t.records.noStreak(
-            <a href="/skyscrapers" className={LINK}>
+            <a href={TODAY} className={LINK}>
               {t.records.todaysPuzzles}
             </a>,
           )

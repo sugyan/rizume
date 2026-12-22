@@ -1,3 +1,7 @@
+/** The genres, in the order the site lists them, by id (docs/design.md, 3.2). */
+export const GENRES = ["skyscrapers", "guchopa"] as const;
+export type Genre = (typeof GENRES)[number];
+
 /**
  * The site's pages and their paths (docs/design.md, section 3). Each page is
  * its own document: links between pages load a new page, and free play
@@ -6,14 +10,13 @@
  */
 export type Route =
   | { page: "home" }
-  /** A day's Skyscrapers puzzles. `date` is null for today's, at /skyscrapers. */
-  | { page: "skyscrapers-day"; date: string | null }
-  /** One daily Skyscrapers puzzle. */
-  | { page: "skyscrapers-daily"; date: string; tier: string }
-  /** Past days' Skyscrapers puzzles. The query string says from which day. */
-  | { page: "skyscrapers-archive" }
-  | { page: "skyscrapers-free-play" }
-  | { page: "guchopa-free-play" }
+  /** A day's puzzles of a genre. `date` is null for today's, at /{genre}. */
+  | { page: "day"; genre: Genre; date: string | null }
+  /** One daily puzzle. */
+  | { page: "daily"; genre: Genre; date: string; tier: string }
+  /** Past days' puzzles of a genre. The query string says from which day. */
+  | { page: "archive"; genre: Genre }
+  | { page: "free-play"; genre: Genre }
   /** Logging in with Bluesky. The Worker's paths are under /oauth. */
   | { page: "login" }
   /** The visitor's records: their streak and latest plays. */
@@ -50,33 +53,30 @@ function match(path: string): Route | null {
   if (path === "/login") return { page: "login" };
   if (path === "/me") return { page: "me" };
   if (path === "/settings") return { page: "settings" };
-  if (path === "/guchopa/free") return { page: "guchopa-free-play" };
   const [top, ...rest] = path.slice(1).split("/");
   if (top === "players") {
     return rest.length === 1 && isSlug(rest[0])
       ? { page: "player", id: rest[0] }
       : null;
   }
-  if (top !== "skyscrapers") return null;
-  if (rest.length === 0) return { page: "skyscrapers-day", date: null };
+  const genre = GENRES.find((genre) => genre === top);
+  if (genre === undefined) return null;
+  if (rest.length === 0) return { page: "day", genre, date: null };
   if (rest.length === 1 && rest[0] === "free") {
-    return { page: "skyscrapers-free-play" };
+    return { page: "free-play", genre };
   }
   if (rest.length === 1 && rest[0] === "archive") {
-    return { page: "skyscrapers-archive" };
+    return { page: "archive", genre };
   }
   const [date, tier, ...more] = rest;
   if (!isDate(date) || more.length > 0) return null;
-  if (tier === undefined) return { page: "skyscrapers-day", date };
-  return isSlug(tier) ? { page: "skyscrapers-daily", date, tier } : null;
+  if (tier === undefined) return { page: "day", genre, date };
+  return isSlug(tier) ? { page: "daily", genre, date, tier } : null;
 }
 
 /** `pathname` without trailing slashes, as links to its page have it. */
 function canonical(pathname: string): string {
-  const path = pathname.replace(/\/+$/, "") || "/";
-  // Guchopa's own path is kept for its daily puzzles. Until there are any, it
-  // leads to free play.
-  return path === "/guchopa" ? "/guchopa/free" : path;
+  return pathname.replace(/\/+$/, "") || "/";
 }
 
 /** The page to show for `pathname`. */
@@ -94,22 +94,22 @@ export function redirectFor(pathname: string): string | null {
   return path !== pathname && match(path) !== null ? path : null;
 }
 
-/** The path of a day's Skyscrapers puzzles. */
-export function dayPath(date: string): string {
-  return `/skyscrapers/${date}`;
+/** The path of a day's puzzles of a genre. */
+export function dayPath(genre: string, date: string): string {
+  return `/${genre}/${date}`;
 }
 
-/** The path of one daily Skyscrapers puzzle. */
-export function dailyPath(date: string, tier: string): string {
-  return `/skyscrapers/${date}/${tier}`;
+/** The path of one daily puzzle. */
+export function dailyPath(genre: string, date: string, tier: string): string {
+  return `/${genre}/${date}/${tier}`;
 }
 
 /**
- * The path of the page of past Skyscrapers puzzles that starts at the date
- * `to` and goes back, or at today without it.
+ * The path of the page of a genre's past puzzles that starts at the date `to`
+ * and goes back, or at today without it.
  */
-export function archivePath(to?: string): string {
-  return `/skyscrapers/archive${to === undefined ? "" : `?to=${to}`}`;
+export function archivePath(genre: string, to?: string): string {
+  return `/${genre}/archive${to === undefined ? "" : `?to=${to}`}`;
 }
 
 /** The path of a player's page. `id` is the id others know the player by. */

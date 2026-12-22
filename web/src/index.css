@@ -86,15 +86,3 @@
     --guchopa-color-line: var(--color-slate-500);
   }
 }
-
-/* Browser defaults that guchopa's player counts on and Tailwind's reset takes
-   away: a dialog in the middle of the window, and the marks of lists. */
-.guchopa-dialog {
-  margin: auto;
-}
-.guchopa-help-rules {
-  list-style: decimal;
-}
-.guchopa-hint-list {
-  list-style: disc;
-}

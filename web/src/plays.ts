@@ -3,7 +3,7 @@
  * sections 6.1, 6.4 and 8). The Worker keeps them for the visitor's user,
  * whether or not they logged in.
  */
-import { tierOrder } from "./daily";
+import { genreOrder, tierOrder } from "./daily";
 import type { Dictionary } from "./i18n/en";
 import type { StoredLog } from "./replay/log";
 
@@ -160,30 +160,38 @@ export function playOf(
   return plays.find((play) => play.genre === genre && play.tier === tier);
 }
 
+/** Plays of the puzzles that one page lists: a genre's, of one day. */
+export interface PlayDay {
+  date: string;
+  genre: string;
+  plays: PublicPlay[];
+}
+
 /**
- * Plays by date, newest date first, as `GET /api/me/plays` lists them. Each
- * date's plays come in the order its page lists the puzzles.
+ * Plays by day and genre, newest day first, as `GET /api/me/plays` lists
+ * them. Each day's plays come in the order its page lists the puzzles.
  */
-export function byDate(
-  plays: readonly PublicPlay[],
-): { date: string; plays: PublicPlay[] }[] {
-  const days = new Map<string, PublicPlay[]>();
+export function byDay(plays: readonly PublicPlay[]): PlayDay[] {
+  const days = new Map<string, PlayDay>();
   for (const play of plays) {
-    const day = days.get(play.date);
-    if (day) day.push(play);
-    else days.set(play.date, [play]);
+    const { date, genre } = play;
+    const key = `${date}/${genre}`;
+    const day = days.get(key);
+    if (day) day.plays.push(play);
+    else days.set(key, { date, genre, plays: [play] });
   }
-  return [...days]
-    .sort(([a], [b]) => b.localeCompare(a))
-    .map(([date, plays]) => ({
-      date,
-      plays: plays.sort(
-        (a, b) =>
-          a.genre.localeCompare(b.genre) ||
-          tierOrder(a.tier) - tierOrder(b.tier) ||
-          a.tier.localeCompare(b.tier),
-      ),
-    }));
+  for (const day of days.values()) {
+    day.plays.sort(
+      (a, b) =>
+        tierOrder(a.tier) - tierOrder(b.tier) || a.tier.localeCompare(b.tier),
+    );
+  }
+  return [...days.values()].sort(
+    (a, b) =>
+      b.date.localeCompare(a.date) ||
+      genreOrder(a.genre) - genreOrder(b.genre) ||
+      a.genre.localeCompare(b.genre),
+  );
 }
 
 /** Whether a play used a hint or a check, and so can't be ranked (6.3). */

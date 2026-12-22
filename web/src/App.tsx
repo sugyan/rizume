@@ -1,10 +1,13 @@
-import { useEffect } from "react";
+import { Fragment, useEffect } from "react";
 import AccountStatus from "./AccountStatus";
 import { SealMark, SiteLogo } from "./Logo";
 import { tierName } from "./daily";
 import type { Dictionary } from "./i18n/en";
 import { useText } from "./i18n/language";
-import type { Route } from "./routes";
+import { GENRES, type Route } from "./routes";
+import Archive from "./pages/Archive";
+import Day from "./pages/Day";
+import GuchopaDaily from "./pages/GuchopaDaily";
 import GuchopaFreePlay from "./pages/GuchopaFreePlay";
 import Home from "./pages/Home";
 import Login from "./pages/Login";
@@ -12,9 +15,7 @@ import MyRecords from "./pages/MyRecords";
 import NotFound from "./pages/NotFound";
 import PlayerRecords from "./pages/PlayerRecords";
 import Settings from "./pages/Settings";
-import SkyscrapersArchive from "./pages/SkyscrapersArchive";
 import SkyscrapersDaily from "./pages/SkyscrapersDaily";
-import SkyscrapersDay from "./pages/SkyscrapersDay";
 import SkyscrapersFreePlay from "./pages/SkyscrapersFreePlay";
 import { pageTitle } from "./title";
 
@@ -23,22 +24,25 @@ type TitledRoute = Exclude<Route, { page: "player" }>;
 
 /** What the title calls the page. The top page is the site itself. */
 function pageName(route: TitledRoute, t: Dictionary): string | null {
-  const genre = t.genres.skyscrapers;
   switch (route.page) {
     case "home":
       return null;
-    case "skyscrapers-day":
+    case "day": {
+      const genre = t.genres[route.genre];
       return route.date === null
         ? t.titles.today(genre)
         : t.titles.day(genre, route.date);
-    case "skyscrapers-daily":
-      return t.titles.daily(genre, route.date, tierName(route.tier, t));
-    case "skyscrapers-archive":
-      return t.titles.archive(genre);
-    case "skyscrapers-free-play":
-      return t.titles.freePlay(genre);
-    case "guchopa-free-play":
-      return t.titles.freePlay(t.genres.guchopa);
+    }
+    case "daily":
+      return t.titles.daily(
+        t.genres[route.genre],
+        route.date,
+        tierName(route.tier, t),
+      );
+    case "archive":
+      return t.titles.archive(t.genres[route.genre]);
+    case "free-play":
+      return t.titles.freePlay(t.genres[route.genre]);
     case "login":
       return t.common.logIn;
     case "me":
@@ -82,15 +86,16 @@ function SiteFooter() {
           </span>
         </p>
         <nav className="flex flex-wrap gap-x-5 gap-y-1">
-          <a href="/skyscrapers" className={link}>
-            {t.genres.skyscrapers}
-          </a>
-          <a href="/skyscrapers/free" className={link}>
-            {t.titles.freePlay(t.genres.skyscrapers)}
-          </a>
-          <a href="/guchopa/free" className={link}>
-            {t.titles.freePlay(t.genres.guchopa)}
-          </a>
+          {GENRES.map((genre) => (
+            <Fragment key={genre}>
+              <a href={`/${genre}`} className={link}>
+                {t.genres[genre]}
+              </a>
+              <a href={`/${genre}/free`} className={link}>
+                {t.titles.freePlay(t.genres[genre])}
+              </a>
+            </Fragment>
+          ))}
           <a href="/me" className={link}>
             {t.common.records}
           </a>
@@ -107,16 +112,24 @@ function Page({ route }: { route: Route }) {
   switch (route.page) {
     case "home":
       return <Home />;
-    case "skyscrapers-day":
-      return <SkyscrapersDay date={route.date} />;
-    case "skyscrapers-daily":
-      return <SkyscrapersDaily date={route.date} tier={route.tier} />;
-    case "skyscrapers-archive":
-      return <SkyscrapersArchive />;
-    case "skyscrapers-free-play":
-      return <SkyscrapersFreePlay />;
-    case "guchopa-free-play":
-      return <GuchopaFreePlay />;
+    case "day":
+      return <Day genre={route.genre} date={route.date} />;
+    case "daily": {
+      const { genre, date, tier } = route;
+      return genre === "guchopa" ? (
+        <GuchopaDaily date={date} tier={tier} />
+      ) : (
+        <SkyscrapersDaily date={date} tier={tier} />
+      );
+    }
+    case "archive":
+      return <Archive genre={route.genre} />;
+    case "free-play":
+      return route.genre === "guchopa" ? (
+        <GuchopaFreePlay />
+      ) : (
+        <SkyscrapersFreePlay />
+      );
     case "login":
       return <Login />;
     case "me":
