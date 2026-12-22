@@ -129,9 +129,9 @@ site's name (Proposed): the D1 database and the root npm package are
 `daily-puzzles`, and the session cookie is `session`.
 
 Reserved names (Proposed): a genre id must not equal another top-level path:
-`api`, `oauth`, `assets`, `login` and `me` today, `players` and `settings`
-from Phase 4, and `privacy` and `terms` from Phase 5. A page the site adds
-later takes a name no genre has. A genre id is never two letters long, since
+`api`, `oauth`, `assets`, `login`, `me` and `settings` today, `players` from
+Phase 4, and `privacy` and `terms` from Phase 5. A page the site adds later
+takes a name no genre has. A genre id is never two letters long, since
 two-letter top-level paths stay free for languages (3.5). No fixed path
 directly under a genre, such as `free` or `archive`, may look like a date.
 
@@ -206,14 +206,16 @@ not the player played them.
 
 Settings (Proposed): one page, `/settings`, holds every setting a player has,
 so there is one place to look. Every page's header links to it, beside
-Records, and Log out moves there, which leaves the header room on a phone.
+Records, with a gear on a phone, and Log out is there, which leaves the header
+room. The page is built, with Appearance and Log out; each other setting comes
+with what it changes.
 
 | Setting                                            | Kept                       | Also changed on                                   |
 | -------------------------------------------------- | -------------------------- | ------------------------------------------------- |
 | Show my name, for a player who logged in (6.7)     | With the account (`users`) | The result of a ranked play, until chosen (6.7)   |
 | Hide Check and Hint on daily puzzles (6.5)         | In the browser             | Each daily puzzle's page                          |
 | Language (3.5)                                     | In the browser             | Every page's header                               |
-| Theme (light, dark or the system's), when it comes | In the browser             | –                                                 |
+| Appearance: light, dark or the system's (built)    | In the browser             | –                                                 |
 
 - A setting that changes what others see is kept with the account, so it
   holds on every device. One that changes only what this browser shows stays
@@ -221,6 +223,10 @@ Records, and Log out moves there, which leaves the header room on a phone.
   same values.
 - A visitor who hasn't logged in gets the page too, with the browser's
   settings, and a link to log in where their name would be.
+- Appearance decides whether pages are dark (`web/src/appearance.ts`), the
+  player's part included, and starts as the system's. It isn't called a
+  theme, since that is a set of colors: the owner may offer a few to pick from
+  later (2026-12-21), and each would come in light and dark.
 - Later, the page takes the account's other actions: linking a second login
   (4.4), keeping records in the PDS (4.2), and deleting the account with its
   records, which the privacy policy (Phase 5) can point to.
@@ -943,7 +949,7 @@ minute. Names can change, so a past puzzle's leaderboard can't be cached for
 good, as the puzzle itself is (5.4).
 
 Building it in Phase 4: the leaderboard can come first, with every entry
-anonymous. Names arrive with the setting and `/settings`, and the player's
+anonymous. Names arrive with the setting on `/settings`, and the player's
 page after them, since names link to it. The page reuses `/me`'s list and
 the query of `GET /api/me/plays`. None of it needs an upstream change.
 

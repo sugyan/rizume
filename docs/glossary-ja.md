@@ -121,6 +121,9 @@ buildings, 並び.
 | Records (`/me`)             | 記録                               |                  | |
 | Log in, Log out             | ログイン, ログアウト               |                  | |
 | Settings                    | 設定                               |                  | `/settings` (docs/design.md, section 3) |
+| Appearance                  | 外観モード                         | 表示モード, テーマ | Light or dark pages, by the name the iPhone's settings use. テーマ is kept for sets of colors, which may come later (docs/design.md, 3.3). |
+| System, Light, Dark         | 端末に合わせる, ライト, ダーク     | システム, 自動   | What Appearance offers. |
+| Account                     | アカウント                         |                  | |
 | Show my name                | 名前を公開する                     | 名前を表示する   | The setting in docs/design.md, 6.7: whether others see the player's name, their Bluesky handle in v1. |
 | Anonymous                   | 匿名                               | 名無し, ゲスト   | What others see in place of a hidden name, and for players who haven't logged in. ゲスト would say the player hasn't logged in, which isn't always so. |
 | a player's page             | 〜の記録                           | 成績ページ, プレイヤーページ | `/players/{id}` is `/me` as others see it, so it keeps 記録: 「@alice.bsky.social の記録」. |

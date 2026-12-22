@@ -1,6 +1,5 @@
 /**
- * Small line drawings for the top page, in the text's color unless a class
- * says otherwise.
+ * Small line drawings, in the text's color unless a class says otherwise.
  */
 
 const STROKE = {
@@ -80,6 +79,19 @@ export function BookmarkIcon({ className }: { className?: string }) {
   return (
     <svg viewBox="0 0 24 24" aria-hidden="true" className={className}>
       <path d="M6.5 3.5h11v17L12 16.5l-5.5 4Z" {...STROKE} />
+    </svg>
+  );
+}
+
+/** A gear, for the settings. */
+export function GearIcon({ className }: { className?: string }) {
+  return (
+    <svg viewBox="0 0 24 24" aria-hidden="true" className={className}>
+      <polygon
+        points="10.6 5.3 10.7 2.9 13.3 2.9 13.4 5.3 15.7 6.3 17.5 4.7 19.3 6.5 17.7 8.3 18.7 10.6 21.1 10.7 21.1 13.3 18.7 13.4 17.7 15.7 19.3 17.5 17.5 19.3 15.7 17.7 13.4 18.7 13.3 21.1 10.7 21.1 10.6 18.7 8.3 17.7 6.5 19.3 4.7 17.5 6.3 15.7 5.3 13.4 2.9 13.3 2.9 10.7 5.3 10.6 6.3 8.3 4.7 6.5 6.5 4.7 8.3 6.3"
+        {...STROKE}
+      />
+      <circle cx="12" cy="12" r="2.75" {...STROKE} />
     </svg>
   );
 }
