@@ -116,10 +116,9 @@ export const en = {
     records: "Keep your streak",
     recordsText:
       "Play without an account. Log in with Bluesky to keep your records on every device.",
-    compare: "Compare and replay",
+    compare: "Everyone's times",
     compareText:
-      "See how your time stacks up, and watch how other players solved the same puzzle.",
-    comingSoon: "Coming soon",
+      "Once you solve a puzzle, see how long the others took. Replays of how they solved it will come later.",
   },
 
   /** Today's puzzles on the top page. */
@@ -183,6 +182,33 @@ export const en = {
     next: (tier: string) => `Next: ${tier}`,
     allToday: "That's all of today's puzzles.",
     allThisDay: "That's all of this day's puzzles.",
+  },
+
+  /**
+   * Everyone who solved a daily puzzle, on its page (6.3). `more` says that
+   * there are more of them than `n`.
+   */
+  leaderboard: {
+    // Before the visitor solves it.
+    solved: (n: number, more: boolean) =>
+      n === 1
+        ? "1 person has solved it."
+        : `${n}${more ? "+" : ""} people have solved it.`,
+    none: "Nobody has solved it yet. Be the first!",
+
+    // After.
+    heading: "Everyone's times",
+    first: "You're the first! Others will show up here.",
+    youAndOthers: (n: number, more: boolean) =>
+      n === 1
+        ? "You and 1 other have solved it."
+        : `You and ${n}${more ? "+" : ""} others have solved it.`,
+    you: "You",
+    anonymous: "Anonymous",
+    usual: "Your usual time",
+    others: "Also solved it, with help or after its day",
+    showMore: "Show more",
+    error: (message: string) => `Couldn't load everyone's times (${message}).`,
   },
 
   /** The visitor's records, at /me. */

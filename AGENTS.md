@@ -79,7 +79,8 @@ If the tree and this section disagree, fix this section in the same PR.
 ├── Cargo.toml           Workspace; default-members leaves out crates/server
 ├── crates/
 │   ├── core/            daily-core: pure logic (sessions, login rules, dates,
-│   │                    validation, streaks). Builds for native and wasm32
+│   │                    validation, ranks, streaks). Builds for native and
+│   │                    wasm32
 │   ├── server/          daily-server: the Worker (routing, D1, OAuth). wasm32 only
 │   └── gen/             daily-gen: native CLI that generates daily puzzles
 │                        and emits SQL for D1. tiers.toml lists the tiers
