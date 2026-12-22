@@ -46,9 +46,9 @@ worker = "0.9"
 # the browser's generator WebAssembly from this same rev, and web/package.json
 # pins the player-dist commit built from it, so daily-gen, the browser and the
 # player agree. Change them all together; the three crates here share the rev.
-skyscrapers-generator = { git = "https://github.com/sugyan/skyscrapers", rev = "df9cb4cb48d13db48b5f46272b56640d0382787b" }
-skyscrapers-core = { git = "https://github.com/sugyan/skyscrapers", rev = "df9cb4cb48d13db48b5f46272b56640d0382787b" }
-skyscrapers-solver = { git = "https://github.com/sugyan/skyscrapers", rev = "df9cb4cb48d13db48b5f46272b56640d0382787b" }
+skyscrapers-generator = { git = "https://github.com/sugyan/skyscrapers", rev = "c6f1bdb6d161c87d73da26cf567efe28e020988f" }
+skyscrapers-core = { git = "https://github.com/sugyan/skyscrapers", rev = "c6f1bdb6d161c87d73da26cf567efe28e020988f" }
+skyscrapers-solver = { git = "https://github.com/sugyan/skyscrapers", rev = "c6f1bdb6d161c87d73da26cf567efe28e020988f" }
 
 # The Worker's build: wrangler.toml runs `worker-build --profile worker`. Link-
 # time optimization makes the WebAssembly about 12% smaller, and no slower,
