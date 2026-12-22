@@ -40,7 +40,7 @@ pub struct Submission {
     /// How many times the player checked the board.
     pub checks_used: u32,
     /// The completed board, in the stored solution's JSON shape: for
-    /// Skyscrapers, `{ n, cells }`.
+    /// Skyscrapers, `{ n, cells }`, and for guchopa, the rows.
     pub final_board: Value,
     /// The replay log (6.2). It is stored as the browser wrote it, without
     /// being read.
@@ -90,12 +90,11 @@ impl Submission {
     }
 }
 
-/// The shortest time a play of an `n`×`n` Skyscrapers board may take: 200 ms
-/// a cell. Filling a cell takes at least two taps, one to select it and one
-/// for the digit, and only a few cells are given, so the floor refuses only
-/// times no player could reach.
+/// The shortest time a play of an `n`×`n` board may take: 100 ms a cell.
+/// Filling a cell takes at least one tap, most of them two, and a player
+/// thinks as well, so the floor refuses only times no player could reach.
 pub fn min_time_ms(n: u32) -> u32 {
-    n * n * 200
+    n * n * 100
 }
 
 /// Whether a play submitted at `now_ms` was played on its puzzle's `date`, in
@@ -282,13 +281,12 @@ mod tests {
     }
 
     #[test]
-    fn a_play_takes_at_least_200_ms_a_cell() {
-        assert_eq!(min_time_ms(4), 3_200);
-        assert_eq!(min_time_ms(5), 5_000);
-        assert_eq!(min_time_ms(6), 7_200);
-        assert_eq!(play(3_200, solution(), "{}").check(4, &solution()), Ok(()));
+    fn a_play_takes_at_least_100_ms_a_cell() {
+        assert_eq!(min_time_ms(4), 1_600);
+        assert_eq!(min_time_ms(8), 6_400);
+        assert_eq!(play(1_600, solution(), "{}").check(4, &solution()), Ok(()));
         assert_eq!(
-            play(3_199, solution(), "{}").check(4, &solution()),
+            play(1_599, solution(), "{}").check(4, &solution()),
             Err(Refusal::TooFast)
         );
     }
