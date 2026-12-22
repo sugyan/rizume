@@ -109,7 +109,7 @@ buildings, 並び.
 | --------------------------- | ---------------------------------- | ---------------- | ----- |
 | Today's puzzles             | 今日の問題                         |                  | |
 | Free play                   | フリープレイ                       |                  | |
-| Past days (archive)         | 過去の問題                         |                  | |
+| Past puzzles (archive)      | 過去の問題                         |                  | |
 | New puzzles in 9h 08m       | 次の問題まであと9時間08分          |                  | |
 | Start                       | スタート                           |                  | |
 | Play again                  | もう一度解く                       |                  | |

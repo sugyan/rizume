@@ -10,6 +10,8 @@ export type Route =
   | { page: "skyscrapers-day"; date: string | null }
   /** One daily Skyscrapers puzzle. */
   | { page: "skyscrapers-daily"; date: string; tier: string }
+  /** Past days' Skyscrapers puzzles. The query string says from which day. */
+  | { page: "skyscrapers-archive" }
   | { page: "skyscrapers-free-play" }
   /** Logging in with Bluesky. The Worker's paths are under /oauth. */
   | { page: "login" }
@@ -51,6 +53,9 @@ function match(path: string): Route | null {
   if (rest.length === 1 && rest[0] === "free") {
     return { page: "skyscrapers-free-play" };
   }
+  if (rest.length === 1 && rest[0] === "archive") {
+    return { page: "skyscrapers-archive" };
+  }
   const [date, tier, ...more] = rest;
   if (!isDate(date) || more.length > 0) return null;
   if (tier === undefined) return { page: "skyscrapers-day", date };
@@ -85,4 +90,12 @@ export function dayPath(date: string): string {
 /** The path of one daily Skyscrapers puzzle. */
 export function dailyPath(date: string, tier: string): string {
   return `/skyscrapers/${date}/${tier}`;
+}
+
+/**
+ * The path of the page of past Skyscrapers puzzles that starts at the date
+ * `to` and goes back, or at today without it.
+ */
+export function archivePath(to?: string): string {
+  return `/skyscrapers/archive${to === undefined ? "" : `?to=${to}`}`;
 }

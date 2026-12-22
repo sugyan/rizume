@@ -3,6 +3,7 @@
 //! Worker first only for these two prefixes (docs/design.md, section 3), so
 //! no other path reaches it.
 
+mod days;
 mod http;
 mod leaderboard;
 mod oauth;
@@ -16,9 +17,10 @@ use std::pin::Pin;
 
 use daily_core::Date;
 use serde::Deserialize;
+use serde::de::DeserializeOwned;
 use serde_json::{Value, json};
 use session::{Keys, Visitor};
-use worker::{Context, Env, Request, Response, Result, console_error, event};
+use worker::{Context, D1Result, Env, Request, Response, Result, Url, console_error, event};
 
 /// The endpoints, by path (docs/design.md, section 8).
 enum Route {
@@ -26,6 +28,8 @@ enum Route {
     Health,
     /// `/api/daily`, today's puzzles, or `/api/daily/{date}`.
     Daily(Option<Date>),
+    /// `/api/days`
+    Days,
     /// `/api/leaderboard/{genre}/{date}/{tier}`
     Leaderboard {
         genre: String,
@@ -57,6 +61,7 @@ impl Route {
         match path {
             "/api/health" => Some(Self::Health),
             "/api/daily" => Some(Self::Daily(None)),
+            "/api/days" => Some(Self::Days),
             "/api/me" => Some(Self::Me),
             "/api/plays" => Some(Self::Plays),
             "/api/me/plays" => Some(Self::MyPlays),
@@ -135,6 +140,7 @@ async fn fetch(mut req: Request, env: Env, _ctx: Context) -> Result<Response> {
         match route {
             Route::Health => Response::from_json(&json!({ "status": "ok" })),
             Route::Daily(date) => boxed(daily(&env, date)).await,
+            Route::Days => boxed(days::days(&req, &env, now_ms)).await,
             Route::Leaderboard { genre, date, tier } => {
                 boxed(leaderboard::leaderboard(&env, &genre, date, &tier, now_ms)).await
             }
@@ -162,7 +168,7 @@ async fn with_visitor(req: &mut Request, env: &Env, route: Route) -> Result<Resp
         Route::Callback => boxed(oauth::callback(req, env, &mut visitor, now_ms)).await?,
         Route::Logout => oauth::logout(&mut visitor, now_ms)?,
         Route::Plays => boxed(plays::submit(req, env, &visitor, now_ms)).await?,
-        Route::MyPlays => boxed(plays::history(env, &visitor, now_ms)).await?,
+        Route::MyPlays => boxed(plays::history(req, env, &visitor, now_ms)).await?,
         Route::MyDay(date) => boxed(plays::day(env, &visitor, date, now_ms)).await?,
         _ => unreachable!("only routes with a visitor come here"),
     };
@@ -216,6 +222,13 @@ struct DailyPuzzleRow {
     puzzle: String,
 }
 
+/// The nearest dates with puzzles before and after a date.
+#[derive(Default, Deserialize)]
+struct NeighborsRow {
+    previous: Option<String>,
+    next: Option<String>,
+}
+
 /// `GET /api/daily` and `GET /api/daily/{date}` (docs/design.md, section
 /// 5.4): a date's puzzles, every genre and tier, once the date has begun in
 /// the site's day. `None` means today.
@@ -226,20 +239,29 @@ async fn daily(env: &Env, date: Option<Date>) -> Result<Response> {
         return error(404, "not_published", "This date's puzzles are not out yet");
     }
 
-    // Reads the date's rows from the primary key (date, genre, tier).
-    let rows: Vec<DailyPuzzleRow> = env
-        .d1("DB")?
-        .prepare(
-            "SELECT genre, tier, n, difficulty, puzzle FROM daily_puzzles \
-             WHERE date = ?1 ORDER BY genre, tier",
-        )
-        .bind(&[date.to_string().into()])?
-        .all()
-        .await?
-        .results()?;
-    let puzzles = rows
+    let date_text = date.to_string();
+    let db = env.d1("DB")?;
+    let results = db
+        .batch(vec![
+            // Reads the date's rows from the primary key (date, genre, tier).
+            db.prepare(
+                "SELECT genre, tier, n, difficulty, puzzle FROM daily_puzzles \
+                 WHERE date = ?1 ORDER BY genre, tier",
+            )
+            .bind(&[date_text.as_str().into()])?,
+            // Reads one row on each side of them from the same key. Today has
+            // no next date, since later puzzles aren't out yet.
+            db.prepare(
+                "SELECT \
+                 (SELECT MAX(date) FROM daily_puzzles WHERE date < ?1) AS previous, \
+                 (SELECT MIN(date) FROM daily_puzzles WHERE date > ?1 AND date <= ?2) AS next",
+            )
+            .bind(&[date_text.as_str().into(), today.to_string().into()])?,
+        ])
+        .await?;
+    let puzzles = rows(&results, 0)?
         .into_iter()
-        .map(|row| {
+        .map(|row: DailyPuzzleRow| {
             Ok(json!({
                 "genre": row.genre,
                 "tier": row.tier,
@@ -249,14 +271,33 @@ async fn daily(env: &Env, date: Option<Date>) -> Result<Response> {
             }))
         })
         .collect::<Result<Vec<_>>>()?;
+    let neighbors: NeighborsRow = rows(&results, 1)?.pop().unwrap_or_default();
 
     Response::from_json(&json!({
-        "date": date.to_string(),
+        "date": date_text,
         // When the date ends and the next one's puzzles come out, in epoch
         // milliseconds. Pages use it to tell whether a date is still today.
         "endsAt": date.ends_at(),
+        "previous": neighbors.previous,
+        "next": neighbors.next,
         "puzzles": puzzles,
     }))
+}
+
+/// The rows that a batch's statement number `i`, from 0, returned.
+fn rows<T: DeserializeOwned>(results: &[D1Result], i: usize) -> Result<Vec<T>> {
+    results
+        .get(i)
+        .map_or_else(|| Ok(Vec::new()), |result| result.results())
+}
+
+/// The date in the query parameter `name`, or `None` without one. Fails when
+/// its value isn't a date.
+fn date_param(url: &Url, name: &str) -> Result<Option<Date>, ()> {
+    match url.query_pairs().find(|(key, _)| key == name) {
+        Some((_, value)) => Date::parse(&value).map(Some).ok_or(()),
+        None => Ok(None),
+    }
 }
 
 /// An error response in the API's shape: `{ "error": { "code", "message" } }`.

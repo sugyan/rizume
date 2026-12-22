@@ -24,12 +24,16 @@ export const en = {
   common: {
     tagline: "Daily puzzles, solved by pure logic.",
     todaysPuzzles: "Today's puzzles",
+    pastPuzzles: "Past puzzles",
     freePlay: "Free play",
     records: "Records",
     settings: "Settings",
     logIn: "Log in",
     howToPlay: "How to play",
     notReady: "Today's puzzles aren't ready yet. Check back soon.",
+    loadingPuzzles: "Loading the puzzles…",
+    puzzlesError: (message: string) =>
+      `Couldn't load the puzzles (${message}). Try reloading the page.`,
     resultsError: (message: string) =>
       `Couldn't load your results (${message}).`,
   },
@@ -60,6 +64,7 @@ export const en = {
     day: (genre: string, date: string) => `${genre} ${date}`,
     daily: (genre: string, date: string, tier: string) =>
       `${genre} ${date} ${tier}`,
+    archive: (genre: string) => `Past ${genre} puzzles`,
     freePlay: (genre: string) => `${genre} free play`,
   },
 
@@ -131,18 +136,23 @@ export const en = {
 
   /** A day's puzzles, at /skyscrapers/{date}. */
   day: {
-    loading: "Loading the puzzles…",
     today: (date: string) => `Today, ${date}`,
     none: "There are no puzzles for this day.",
     newPuzzles: (countdown: string) => `New puzzles in ${countdown}.`,
     past: "These are past puzzles.",
     notOut: "This day's puzzles aren't out yet.",
     notFound: "There are no puzzles at this address.",
-    error: (message: string) =>
-      `Couldn't load the puzzles (${message}). Try reloading the page.`,
+    otherDays: "Other days",
     more: (freePlay: ReactNode) => (
       <>Want more? {freePlay} has puzzles of any size, any time.</>
     ),
+  },
+
+  /** Past days' puzzles, at /skyscrapers/archive. */
+  archive: {
+    none: "There are no puzzles for these days.",
+    older: "Older puzzles",
+    latest: "Latest puzzles",
   },
 
   /** A daily puzzle, at /skyscrapers/{date}/{tier}. */
@@ -223,6 +233,9 @@ export const en = {
       <>No streak right now. Solve one of {todaysPuzzles} to start one.</>
     ),
     todaysPuzzles: "today's puzzles",
+    missed: (pastPuzzles: ReactNode) => (
+      <>Missed a day? {pastPuzzles} are still there to solve.</>
+    ),
     hints: (n: number) => count(n, "hint"),
     checks: (n: number) => count(n, "check"),
     late: "after its day",
