@@ -11,9 +11,9 @@ use serde_json::{Value, json};
 use worker::{D1Database, D1PreparedStatement, Env, Request, Response, Result};
 
 use crate::session::{self, Visitor};
-use crate::{date_param, error, private_json};
+use crate::{date_param, error, private_json, rows};
 
-/// How many plays `GET /api/me/plays` lists.
+/// How many plays `GET /api/me/plays` and a player's page list.
 const HISTORY_LIMIT: u32 = 100;
 
 /// The columns of `plays` that the API serves, in `PlayRow`'s order.
@@ -22,7 +22,7 @@ const PLAY_COLUMNS: &str =
 
 /// A row of `plays`, as the API serves it.
 #[derive(Deserialize)]
-struct PlayRow {
+pub struct PlayRow {
     id: String,
     date: String,
     genre: String,
@@ -35,8 +35,9 @@ struct PlayRow {
 }
 
 impl PlayRow {
-    /// The play in the API's shape.
-    fn to_json(&self) -> Value {
+    /// The play in the API's shape, for others than its player. It leaves out
+    /// when it was submitted, which would tell when the player is up (6.7).
+    pub fn to_public_json(&self) -> Value {
         json!({
             "id": self.id,
             "date": self.date,
@@ -46,8 +47,14 @@ impl PlayRow {
             "hintsUsed": self.hints_used,
             "checksUsed": self.checks_used,
             "official": self.official == 1,
-            "createdAt": self.created_at,
         })
+    }
+
+    /// The play in the API's shape, for its player.
+    fn to_json(&self) -> Value {
+        let mut play = self.to_public_json();
+        play["createdAt"] = self.created_at.into();
+        play
     }
 }
 
@@ -168,16 +175,10 @@ pub async fn submit(
         ])
         .await?;
 
-    let play = results
-        .get(3)
-        .map(|result| result.results::<PlayRow>())
-        .transpose()?
-        .and_then(|rows| rows.into_iter().next())
+    let play: PlayRow = rows(&results, 3)?
+        .pop()
         .ok_or_else(|| worker::Error::RustError("the play was not stored".into()))?;
-    let streak = streak(
-        results.get(4).map(|result| result.results()).transpose()?,
-        today,
-    );
+    let streak = streak(&rows(&results, 4)?, today);
     private_json(
         &json!({ "play": play.to_json(), "streak": streak }),
         if play.id == id { 201 } else { 200 },
@@ -187,8 +188,6 @@ pub async fn submit(
 /// `GET /api/me/plays`: the visitor's latest plays, newest first, and their
 /// streak (6.4). With `from` and `to`, it lists instead all their plays of
 /// the puzzles from one date to the other, which the archive shows (3.3).
-/// Either way, it reads the `UNIQUE` index on (user_id, date, genre, tier)
-/// backwards.
 pub async fn history(req: &Request, env: &Env, visitor: &Visitor, now_ms: i64) -> Result<Response> {
     let url = req.url()?;
     let dates = match (date_param(&url, "from"), date_param(&url, "to")) {
@@ -202,39 +201,45 @@ pub async fn history(req: &Request, env: &Env, visitor: &Visitor, now_ms: i64) -
             );
         }
     };
-    let today = Date::at(now_ms);
     if visitor.is_new() {
         return private_json(&json!({ "plays": [], "streak": 0 }), 200);
     }
     let db = env.d1("DB")?;
+    let (plays, streak) = records(&db, visitor.uid(), dates, Date::at(now_ms)).await?;
+    private_json(
+        &json!({ "plays": plays_json(&plays), "streak": streak }),
+        200,
+    )
+}
+
+/// The latest plays of `user`, newest first, or all their plays of the puzzles
+/// from one date to the other, and their streak (6.4). Either way, it reads
+/// the `UNIQUE` index on (user_id, date, genre, tier) backwards.
+pub async fn records(
+    db: &D1Database,
+    user: &str,
+    dates: Option<(Date, Date)>,
+    today: Date,
+) -> Result<(Vec<PlayRow>, u32)> {
     let plays_query = match dates {
         None => db
             .prepare(format!(
                 "SELECT {PLAY_COLUMNS} FROM plays WHERE user_id = ?1 \
                  ORDER BY date DESC, genre DESC, tier DESC LIMIT {HISTORY_LIMIT}"
             ))
-            .bind(&[visitor.uid().into()])?,
+            .bind(&[user.into()])?,
         Some((from, to)) => db
             .prepare(format!(
                 "SELECT {PLAY_COLUMNS} FROM plays \
                  WHERE user_id = ?1 AND date >= ?2 AND date <= ?3 \
                  ORDER BY date DESC, genre DESC, tier DESC"
             ))
-            .bind(&[
-                visitor.uid().into(),
-                from.to_string().into(),
-                to.to_string().into(),
-            ])?,
+            .bind(&[user.into(), from.to_string().into(), to.to_string().into()])?,
     };
     let results = db
-        .batch(vec![plays_query, streak_dates(&db, visitor.uid(), today)?])
+        .batch(vec![plays_query, streak_dates(db, user, today)?])
         .await?;
-    let plays = plays(results.first().map(|result| result.results()).transpose()?);
-    let streak = streak(
-        results.get(1).map(|result| result.results()).transpose()?,
-        today,
-    );
-    private_json(&json!({ "plays": plays, "streak": streak }), 200)
+    Ok((rows(&results, 0)?, streak(&rows(&results, 1)?, today)))
 }
 
 /// `GET /api/me/daily/{date}`: the visitor's plays of a date's puzzles, and
@@ -259,11 +264,8 @@ pub async fn day(env: &Env, visitor: &Visitor, date: Date, now_ms: i64) -> Resul
             streak_dates(&db, visitor.uid(), today)?,
         ])
         .await?;
-    let plays = plays(results.first().map(|result| result.results()).transpose()?);
-    let streak = streak(
-        results.get(1).map(|result| result.results()).transpose()?,
-        today,
-    );
+    let plays = plays_json(&rows(&results, 0)?);
+    let streak = streak(&rows(&results, 1)?, today);
     private_json(
         &json!({ "date": date_text, "plays": plays, "streak": streak }),
         200,
@@ -312,21 +314,17 @@ fn streak_dates(db: &D1Database, user: &str, today: Date) -> Result<D1PreparedSt
 }
 
 /// The streak that `rows` from `streak_dates` make.
-fn streak(rows: Option<Vec<DateRow>>, today: Date) -> u32 {
+fn streak(rows: &[DateRow], today: Date) -> u32 {
     let dates: Vec<Date> = rows
-        .unwrap_or_default()
         .iter()
         .filter_map(|row| Date::parse(&row.date))
         .collect();
     play::streak(&dates, today)
 }
 
-/// Plays in the API's shape.
-fn plays(rows: Option<Vec<PlayRow>>) -> Vec<Value> {
-    rows.unwrap_or_default()
-        .iter()
-        .map(PlayRow::to_json)
-        .collect()
+/// Plays in the API's shape, for their player.
+fn plays_json(plays: &[PlayRow]) -> Vec<Value> {
+    plays.iter().map(PlayRow::to_json).collect()
 }
 
 /// A response that refuses a play, by why.

@@ -1,6 +1,12 @@
 import { useEffect, useSyncExternalStore } from "react";
 import { blueskyAccount, type Me } from "./account";
-import { fetchProfiles, look, type Look, type Profile } from "./bluesky";
+import {
+  fetchProfiles,
+  look,
+  type Account,
+  type Look,
+  type Profile,
+} from "./bluesky";
 import type { Entry } from "./leaderboard";
 import { createStore } from "./store";
 
@@ -29,11 +35,15 @@ export function useProfiles(
   return useSyncExternalStore(store.subscribe, store.get);
 }
 
-/** What others see of the visitor if the visitor shows their name. */
-export function useMyLook(me: Me | null): Look {
-  const account = me && blueskyAccount(me);
+/** What others see of an account whose player shows it. */
+export function useLook(account: Account | null): Look {
   const profiles = useProfiles(account === null ? [] : [account.subject]);
   return look(account, profiles);
+}
+
+/** What others see of the visitor if the visitor shows their name. */
+export function useMyLook(me: Me | null): Look {
+  return useLook(me && blueskyAccount(me));
 }
 
 /** Finds what others see of the player of a leaderboard's entry. */

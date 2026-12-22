@@ -7,6 +7,7 @@ mod days;
 mod http;
 mod leaderboard;
 mod oauth;
+mod players;
 mod plays;
 mod session;
 mod state_store;
@@ -36,6 +37,8 @@ enum Route {
         date: Date,
         tier: String,
     },
+    /// `/api/players/{id}`
+    Player(String),
     /// `/api/me`
     Me,
     /// `/api/plays`
@@ -78,6 +81,8 @@ impl Route {
                     Date::parse(date).map(|date| Self::Daily(Some(date)))
                 } else if let Some(date) = path.strip_prefix("/api/me/daily/") {
                     Date::parse(date).map(Self::MyDay)
+                } else if let Some(id) = path.strip_prefix("/api/players/") {
+                    Some(Self::Player(id.into()))
                 } else if let Some(puzzle) = path.strip_prefix("/api/leaderboard/") {
                     let mut parts = puzzle.split('/');
                     match (parts.next(), parts.next(), parts.next(), parts.next()) {
@@ -148,6 +153,7 @@ async fn fetch(mut req: Request, env: Env, _ctx: Context) -> Result<Response> {
             Route::Leaderboard { genre, date, tier } => {
                 boxed(leaderboard::leaderboard(&env, &genre, date, &tier, now_ms)).await
             }
+            Route::Player(id) => boxed(players::player(&env, &id, now_ms)).await,
             Route::ClientMetadata => oauth::client_metadata(&env, now_ms),
             Route::Jwks => oauth::jwks(&env, now_ms),
             _ => unreachable!("routes with a visitor are handled above"),

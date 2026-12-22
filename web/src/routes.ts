@@ -17,6 +17,8 @@ export type Route =
   | { page: "login" }
   /** The visitor's records: their streak and latest plays. */
   | { page: "me" }
+  /** A player's records, as others see them. */
+  | { page: "player"; id: string }
   /** The visitor's settings. */
   | { page: "settings" }
   | { page: "not-found" };
@@ -36,8 +38,8 @@ export function isDate(text: string): boolean {
   );
 }
 
-/** Whether `text` can be a tier id: a lowercase slug. */
-function isTier(text: string): boolean {
+/** Whether `text` can be a tier's id or a player's: a lowercase slug. */
+function isSlug(text: string): boolean {
   return /^[a-z0-9-]+$/.test(text);
 }
 
@@ -47,8 +49,13 @@ function match(path: string): Route | null {
   if (path === "/login") return { page: "login" };
   if (path === "/me") return { page: "me" };
   if (path === "/settings") return { page: "settings" };
-  const [genre, ...rest] = path.slice(1).split("/");
-  if (genre !== "skyscrapers") return null;
+  const [top, ...rest] = path.slice(1).split("/");
+  if (top === "players") {
+    return rest.length === 1 && isSlug(rest[0])
+      ? { page: "player", id: rest[0] }
+      : null;
+  }
+  if (top !== "skyscrapers") return null;
   if (rest.length === 0) return { page: "skyscrapers-day", date: null };
   if (rest.length === 1 && rest[0] === "free") {
     return { page: "skyscrapers-free-play" };
@@ -59,7 +66,7 @@ function match(path: string): Route | null {
   const [date, tier, ...more] = rest;
   if (!isDate(date) || more.length > 0) return null;
   if (tier === undefined) return { page: "skyscrapers-day", date };
-  return isTier(tier) ? { page: "skyscrapers-daily", date, tier } : null;
+  return isSlug(tier) ? { page: "skyscrapers-daily", date, tier } : null;
 }
 
 /** `pathname` without trailing slashes; "/" stays "/". */
@@ -98,4 +105,9 @@ export function dailyPath(date: string, tier: string): string {
  */
 export function archivePath(to?: string): string {
   return `/skyscrapers/archive${to === undefined ? "" : `?to=${to}`}`;
+}
+
+/** The path of a player's page. `id` is the id others know the player by. */
+export function playerPath(id: string): string {
+  return `/players/${id}`;
 }

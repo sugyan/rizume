@@ -85,6 +85,14 @@ function smallIcon(avatar: string): string {
   return avatar.replace("/img/avatar/", "/img/avatar_thumbnail/");
 }
 
+/** An account to look up, as a login of its player has it. */
+export interface Account {
+  /** Its DID. */
+  subject: string;
+  /** Its handle, as verified at the last login. */
+  handle: string | null;
+}
+
 /** What others see of a player. */
 export interface Look {
   /** Their handle, or null for Anonymous. */
@@ -98,7 +106,7 @@ export interface Look {
  * now, or the handle verified at its last login while Bluesky doesn't answer.
  */
 export function look(
-  account: { subject: string; handle: string | null } | null,
+  account: Account | null,
   profiles: ReadonlyMap<string, Profile>,
 ): Look {
   const profile = account === null ? undefined : profiles.get(account.subject);

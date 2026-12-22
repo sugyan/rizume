@@ -129,11 +129,11 @@ site's name (Proposed): the D1 database and the root npm package are
 `daily-puzzles`, and the session cookie is `session`.
 
 Reserved names (Proposed): a genre id must not equal another top-level path:
-`api`, `oauth`, `assets`, `login`, `me` and `settings` today, `players` from
-Phase 4, and `privacy` and `terms` from Phase 5. A page the site adds later
-takes a name no genre has. A genre id is never two letters long, since
-two-letter top-level paths stay free for languages (3.5). No fixed path
-directly under a genre, such as `free` or `archive`, may look like a date.
+`api`, `oauth`, `assets`, `login`, `me`, `players` and `settings` today, and
+`privacy` and `terms` from Phase 5. A page the site adds later takes a name no
+genre has. A genre id is never two letters long, since two-letter top-level
+paths stay free for languages (3.5). No fixed path directly under a genre,
+such as `free` or `archive`, may look like a date.
 
 ### 3.3 Pages
 
@@ -846,10 +846,10 @@ most on the first try:
   leaderboard, it could rank only logged-in players, and list the others
   without a number.
 
-### 6.7 Names, icons, and who sees a player's records (Proposed, partly built in Phase 4)
+### 6.7 Names, icons, and who sees a player's records (Proposed, built in Phase 4)
 
 One setting, with two choices, decides everything another player can see of
-a player. It is built, and so are leaderboards with names and icons:
+a player. All of it is built but replays:
 
 | What others see                        | Name shown                                         | Name hidden, or not logged in |
 | -------------------------------------- | -------------------------------------------------- | ----------------------------- |
@@ -918,12 +918,17 @@ player by the DID of their login, and the page looks up its profile
   page they come from. The privacy policy (Phase 5) has to tell them.
 
 The player's page, `/players/{id}`, is `/me` as others see it: the player's
-icon and name, linking to their Bluesky profile, their streak, and their
-latest plays, each with its time, help level (6.5) and a link to its puzzle.
-It leaves out when each play was submitted, which would tell others when the
-player is up. Names on leaderboards and replays link to it. `/me` links to it
-while the player's name is shown, and otherwise says that others see
-Anonymous.
+icon and name, a link to their Bluesky profile, their streak, and their latest
+plays, each with its time, help level (6.5) and a link to its puzzle. Names on
+leaderboards and replays link to it. `/me` links to it while the player's name
+is shown, and otherwise says that others see Anonymous.
+
+- It adds little to what leaderboards show under the player's name: the
+  streak, which their plays tell anyway. It leaves out when each play was
+  submitted, which would tell others when the player is up.
+- It asks search engines not to list it (`noindex`). Players show who they are
+  to each other, and a search for someone's handle shouldn't bring up their
+  times.
 
 The page's `{id}` is the player's public id, `users.public_id`, as the owner
 suggested (2026-12-21): a random 128-bit id like the site's other ids, issued
@@ -968,10 +973,6 @@ can be cached for about a minute if they come to read too many rows (section
 11). A change of setting then reaches every page within that minute. A
 player may show or hide their name later, so a past puzzle's leaderboard can't
 be cached for good, as the puzzle itself is (5.4).
-
-The player's page comes next, and names link nowhere until then. It reuses
-`/me`'s list and the query of `GET /api/me/plays`. None of it needs an
-upstream change.
 
 Not in v1: nicknames, friends and follows (section 2), and a setting for
 each play or each page.
@@ -1021,8 +1022,7 @@ Why it looks this way:
 
 ## 8. HTTP API (Proposed)
 
-The endpoints of Phases 0–3, past days (3.3), the leaderboard and the settings
-are built; the Phase column says when the others come.
+All of these endpoints are built but the replay's.
 
 | Method and path                              | Cookie  | Purpose                                                                         | Phase |
 | -------------------------------------------- | ------- | ------------------------------------------------------------------------------- | ----- |
@@ -1153,7 +1153,7 @@ numbers grow with them:
 | Worker requests | 100,000 per day                        | About 27,000 (around 27 API calls per player; static assets are free)                                           |
 | Worker CPU      | 10 ms per request                      | Typical calls: 1–2 ms locally on a warm isolate, more on a new one. Login: 53 ms on the live site (4.3)         |
 | D1 rows written | 100,000 per day                        | About 20,000 (each play writes about six rows: the play, its index entries and its log)                         |
-| D1 rows read    | 5,000,000 per day                      | About 3,200,000 at most once each player has a month of plays: the leaderboards read up to 1,800,000 of them, if every player shows their name. It grows with their history, since a streak reads up to 400 days of plays (6.4) |
+| D1 rows read    | 5,000,000 per day                      | About 3,200,000 at most once each player has a month of plays: the leaderboards read up to 1,800,000 of them, if every player shows their name. Opening a player's page reads about 200 more. It grows with their history, since a streak reads up to 400 days of plays (6.4) |
 | D1 storage      | 500 MB per database (5 GB per account) | About 7 KB a player: a log of 1–3 KB for each of three plays (6.2), and the plays' rows. About 7 MB a day, which fills the database in about 10 weeks; see below |
 
 Workers Paid ($5 a month) raises all of these. It is the first fallback if the
@@ -1181,8 +1181,8 @@ upgrading, or another platform. Logs could also move out of the main database:
 
 Each phase ends with a deploy to `*.workers.dev` and a check on the live site.
 Phases 0–3 are built and deployed. Phase 4 is under way: the leaderboard, with
-the names and icons of players who show them, and the archive of past days
-(3.3) are built.
+the names and icons of players who show them, those players' pages (6.7) and
+the archive of past days (3.3) are built.
 
 | Phase                      | Done when                                                                                                     | Decide first                           |
 | -------------------------- | ------------------------------------------------------------------------------------------------------------- | -------------------------------------- |

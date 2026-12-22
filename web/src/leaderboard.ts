@@ -1,17 +1,8 @@
 /**
  * Everyone who solved a daily puzzle, and their times (docs/design.md, 6.3).
  */
+import type { Player } from "./player";
 import { apiError, usedHelp, type Play } from "./plays";
-
-/** A player who shows others who they are (6.7). */
-export interface Player {
-  /** The id others know them by, on every leaderboard. */
-  id: string;
-  /** The login that names them, as `Identity` in account.ts has it. */
-  provider: string;
-  subject: string;
-  handle: string | null;
-}
 
 /** One play on a puzzle's leaderboard, as the API serves it. */
 export interface Entry {

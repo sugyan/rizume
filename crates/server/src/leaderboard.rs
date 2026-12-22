@@ -7,10 +7,11 @@
 
 use daily_core::{Date, play};
 use serde::Deserialize;
-use serde_json::{Value, json};
+use serde_json::json;
 use worker::{Env, Response, Result};
 
 use crate::error;
+use crate::players::Player;
 use crate::users::ATPROTO;
 
 /// How many plays a leaderboard lists.
@@ -41,13 +42,13 @@ impl EntryRow {
     }
 
     /// Who played, as others see them, or `None` for Anonymous.
-    fn player(&self) -> Option<Value> {
-        Some(json!({
-            "id": self.public_id.as_ref()?,
-            "provider": self.provider.as_ref()?,
-            "subject": self.subject.as_ref()?,
-            "handle": self.handle,
-        }))
+    fn player(&self) -> Option<Player<'_>> {
+        Some(Player {
+            id: self.public_id.as_deref()?,
+            provider: self.provider.as_deref()?,
+            subject: self.subject.as_deref()?,
+            handle: self.handle.as_deref(),
+        })
     }
 }
 
