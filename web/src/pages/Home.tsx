@@ -154,7 +154,6 @@ function Features() {
         <Feature
           icon={<StopwatchIcon className="size-6" />}
           title={t.home.compare}
-          soon
         >
           {t.home.compareText}
         </Feature>
@@ -166,29 +165,19 @@ function Features() {
 function Feature({
   icon,
   title,
-  soon = false,
   children,
 }: {
   icon: ReactNode;
   title: string;
-  soon?: boolean;
   children: ReactNode;
 }) {
-  const t = useText();
   return (
     <li className="flex gap-4">
       <span className="flex size-11 shrink-0 items-center justify-center rounded-xl bg-brand-50 text-brand-700 dark:bg-brand-950 dark:text-brand-300">
         {icon}
       </span>
       <div>
-        <h3 className="font-semibold">
-          {title}
-          {soon && (
-            <span className="ml-2 rounded-full bg-gray-100 px-2 py-0.5 align-middle text-xs font-medium text-gray-600 dark:bg-slate-800 dark:text-slate-400">
-              {t.home.comingSoon}
-            </span>
-          )}
-        </h3>
+        <h3 className="font-semibold">{title}</h3>
         <p className={`mt-1 text-pretty ${NOTE}`}>{children}</p>
       </div>
     </li>

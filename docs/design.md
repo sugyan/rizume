@@ -94,7 +94,7 @@ native apps, and languages other than English and Japanese.
 | -------------------------- | -------------------------------- | ---------------------------------------------------------------------------------------------- |
 | Frontend (`web/`)          | Browser                          | Play UI (`skyscrapers-player`), hints and checks (solver wasm), timer, move recording, replays, free play |
 | daily-server (`crates/server`) | Cloudflare Workers           | Sessions, Bluesky login, serving puzzles on or after their date, storing plays, leaderboard and replay API |
-| daily-core (`crates/core`) | Inside the Worker; native tests  | Pure logic: cookie signing, login rules, day boundary, play validation, streaks                |
+| daily-core (`crates/core`) | Inside the Worker; native tests  | Pure logic: cookie signing, login rules, day boundary, play validation, ranks, streaks         |
 | daily-gen (`crates/gen`)   | GitHub Actions                   | Generating and selecting daily puzzles, emitting SQL                                           |
 | D1                         | Cloudflare                       | All persistent data                                                                            |
 
@@ -253,7 +253,7 @@ play gets a share button (Phase 5):
   generates a puzzle and registers it, which the Worker can store but can't
   check for a unique solution.
 
-Whether numbered puzzles will come is worth settling before Phase 4
+Whether numbered puzzles will come is worth settling early in Phase 4
 (Proposed). Phase 4 builds the leaderboard and replays for daily puzzles,
 keyed by date, genre and tier; knowing first, it can leave room for puzzles
 keyed by id, instead of a second set of tables and endpoints later. The other
@@ -695,38 +695,52 @@ For past days (3.3), not built yet:
 - The Worker stores the log as opaque text and checks only its size, to save
   CPU.
 
-### 6.3 Leaderboard (Proposed, Phase 4)
+### 6.3 Leaderboard (Proposed, built in Phase 4)
 
 - **Decided (owner, 2026-12-18):** only official plays that used no help
-  (help level 0, 6.5) are ranked: the top N, ranks and percentiles count no
-  other play. A play with hints or checks keeps its time and its place in the
-  streak (6.4). Its result says that plays with help aren't ranked, but still
-  marks its time on the distribution. The leaderboard may offer a switch that
-  lists those plays too, unnumbered and marked with their help level. Section
-  14 records the other rules considered.
+  (help level 0, 6.5) are ranked. A play with hints or checks keeps its time
+  and its place in the streak (6.4). Section 14 records the other rules
+  considered.
 - Ranks stay in the background, as the owner suggested (2026-12-18). A play's
   result leads with its time, its help level (6.5) and the streak it keeps,
-  and marks the time on the day's distribution of times, without a rank
-  number. The top N and the player's own rank are on the leaderboard page,
-  one tap away. The day page and `/me` show times and help levels, not ranks.
-- Top N reads the ranking index:
-  `SELECT … FROM plays WHERE date = ? AND genre = ? AND tier = ? AND official = 1 AND help = 0 ORDER BY time_ms LIMIT 50`.
-  `help` and the index that includes it arrive with Phase 4 (section 7).
-  Each entry's name comes from its player's setting and Bluesky handle
-  (6.7): two more rows read per entry, from the primary key of `users` and
-  the `identities_user` index.
-- Public data (top N, the time distribution) and per-player data (my rank) are
-  separate endpoints, so the public responses can be cached.
-- Rank and percentile come from `COUNT(*)` range queries, which read as many
-  rows as they count. That is fine for hundreds of players. At about 1,000
-  players per tier, uncached rank checks alone would approach the free plan's
-  5M rows read per day. At that point, cache each puzzle's sorted times for
-  about a minute and compute ranks in the Worker by binary search.
-- **Open, Phase 4:**
-  - Whether Skyscrapers' beginner tier shows times, or only completion and
-    streaks.
-  - When other players' replays become visible: after you solve the puzzle,
-    or the next day.
+  and names no rank. Neither do the day page and `/me`.
+
+The page of each daily puzzle, whatever its tier, shows everyone who solved
+it, once the visitor has solved it too. At first that is a handful of
+players, and the owner wants it not to feel lonely then (2026-12-21), so the
+list has to read well even with one player on it:
+
+- It leaves nobody out. The ranked plays come first, fastest first, with
+  their ranks in small gray numbers. The plays with help and those from after
+  the puzzle's date follow without a number, and say what they were.
+- The player's usual time has a row among the ranked plays, so that even a
+  player who is alone has a time to compare with: the median of their latest
+  10 plays of the tier without help, once there are 3. It shows only when
+  their play is ranked too.
+- The texts never say how few there are. The first player reads "You're the
+  first! Others will show up here."
+- Each player has a mark, four buildings on a colored tile, which the play's
+  id picks. Anonymous players then look like different people, and still
+  can't be linked from one puzzle to the next (6.7). The visitor's own tile
+  is vermilion.
+- Before the visitor solves the puzzle, the Start panel says how many have,
+  with a few of their marks. It leaves out their times, so that nobody starts
+  in a hurry.
+- A long list folds to its top and the rows around the player's own.
+
+`GET /api/leaderboard/{genre}/{date}/{tier}` answers everyone alike, and the
+page finds the visitor's play by its id. The Worker lists 100 plays at most,
+from an index in the list's own order (section 7), and says whether there are
+more. The page then says "100+", and adds the visitor's own play when the
+list ends before it.
+
+Later, with more players: how the times are distributed, with the player's
+own marked, and their percentile, once a puzzle has about 20 ranked plays,
+since neither says much before that. Past 100 plays, how many there are, and
+the rank of a play that the list leaves out.
+
+**Open, Phase 4:** when other players' replays become visible: after you
+solve the puzzle, or the next day.
 
 ### 6.4 Streaks (Proposed, built in Phase 3)
 
@@ -816,21 +830,17 @@ most on the first try:
   server keeps the earlier play. What gives a puzzle's answer away, other
   players' replays (6.3) and the solution walkthrough (Phase 5), appears only
   after the player has completed the puzzle or after its day ends.
-- **After a reload, before completing it:** today the play starts over, with
-  an empty board and the timer at 0:00, though the player has seen the
-  puzzle. Instead, the browser keeps a play in progress (its time, counts,
-  log and board, in localStorage) until the play is sent, and a reload brings
-  it back: Start becomes Resume, and the timer goes on from where it stopped.
-  The timer doesn't run while the page is closed, as it doesn't while the
-  page is hidden (6.1), and an accidental reload loses nothing. Bringing back
-  the board needs a `<Player>` prop (section 10).
+- **After a reload, before completing it:** the play starts over, with an
+  empty board and the timer at 0:00, though the player has seen the puzzle.
+  **Decided (owner, 2026-12-21):** reloads need no more care than that
+  (section 14).
 - **In another browser or a private window:** that browser is another
   anonymous player (4.4), who can solve the puzzle there first and then again
   here. So can a second account, and a play started on one device and
   finished on another starts its timer afresh. Nothing cheap stops these,
-  and anti-cheat stays minimal (section 2). If such plays crowd the top N, it
-  could list only logged-in players, while every player still sees their own
-  time on the distribution.
+  and anti-cheat stays minimal (section 2). If such plays crowd the
+  leaderboard, it could rank only logged-in players, and list the others
+  without a number.
 
 ### 6.7 Names, and who sees a player's records (Proposed, Phase 4)
 
@@ -842,7 +852,7 @@ a player:
 | An entry on a leaderboard (6.3)        | The player's Bluesky handle, linking to their page | "Anonymous", linking nowhere  |
 | A replay (6.2)                         | The handle                                         | "Anonymous"                   |
 | The player's page, `/players/{id}`     | Their streak and latest plays, as `/me` lists them | No page                       |
-| Ranks and the time distribution (6.3)  | Counted                                            | Counted                       |
+| Ranks (6.3)                            | Counted                                            | Counted                       |
 
 - **A name is a Bluesky handle** in v1, as verified at the player's last
   login (4.3, and Handles below), never text typed on Rizume. A player
@@ -856,8 +866,7 @@ a player:
   play stays on the leaderboard and in the ranks, whatever its player chose.
   No third choice takes a player's plays off the leaderboard (section 14).
 - **The setting covers every play, past and future.** Pages read it when they
-  show a play, so hiding the name hides it on old leaderboards too, once
-  their cached responses expire (Caching, below).
+  show a play, so hiding the name hides it on old leaderboards too.
 - **A player always sees all of their own records,** at `/me`. On a
   leaderboard their entry says "You" and, while their name is hidden, that
   others see Anonymous.
@@ -937,10 +946,11 @@ player's:
   shows each kind of name its own way, and a second provider needs no new
   shape.
 
-Caching: leaderboards and players' pages are public responses, cached for
-about a minute (6.3), so a change of setting reaches every page within that
-minute. Names can change, so a past puzzle's leaderboard can't be cached for
-good, as the puzzle itself is (5.4).
+Caching: leaderboards and players' pages are the same for everyone, so they
+can be cached for about a minute if they come to read too many rows (section
+11). A change of setting then reaches every page within that minute. Names
+can change, so a past puzzle's leaderboard can't be cached for good, as the
+puzzle itself is (5.4).
 
 Building it in Phase 4: the leaderboard can come first, with every entry
 anonymous. Names arrive with the setting and `/settings`, and the player's
@@ -962,7 +972,7 @@ new one. Built so far:
 | `users`         | `id`, the session's `uid`                      | Player who logged in or submitted a play (4.1)                     | 0003      |
 | `identities`    | `provider, subject`; `user_id, provider` too   | Login: for Bluesky, a DID, and the handle verified at its login    | 0003      |
 | `oauth_states`  | `key`                                          | Login in progress, for at most 10 minutes (atrium's `StateStore`)  | 0003      |
-| `plays`         | `id`; `user_id, date, genre, tier` too         | A player's first completion of a daily puzzle (6.1)                | 0004      |
+| `plays`         | `id`; `user_id, date, genre, tier` too         | A player's first completion of a daily puzzle (6.1)                | 0004–0005 |
 | `play_logs`     | `play_id`                                      | Replay log of a play (6.2), apart so ranking queries never read it | 0004      |
 
 Why it looks this way:
@@ -985,19 +995,16 @@ Why it looks this way:
   `solution` fields of the `PuzzleResult` that skyscrapers' `generate_puzzle`
   returns, so the frontend can rebuild a `PuzzleResult` from an API entry
   (5.4) and reuse `convertPuzzleResult` from `skyscrapers-player`.
+- SQLite works out `plays.help`, the help level (6.5), from the counts of
+  hints and checks, so it can't disagree with them. The index
+  `plays_ranking` holds a puzzle's plays in the order its leaderboard lists
+  them (6.3).
 - `n`, `difficulty`, `seed` and `generator_rev` describe a generated,
   solver-rated Skyscrapers puzzle. Whether a later genre fills them or needs
   other columns is settled when that genre is chosen (section 13).
 
-Phase 4 (Proposed) adds `plays.help`, the help level (0–2, 6.5), filling it
-for existing rows from `hints_used` and `checks_used`, and replaces
-`plays_ranking` with an index on
-`(date, genre, tier, official, help, time_ms)`. The ranked plays of a puzzle
-are then one range of that index, so the top N and the rank counts (6.3) read
-no play that used help.
-
-Phase 4 also adds the setting of 6.7, the public id of a player's page, and
-an index that keeps a handle to one identity:
+Phase 4 (Proposed) also adds the setting of 6.7, the public id of a player's
+page, and an index that keeps a handle to one identity:
 
 ```sql
 -- 1: others see the player's name; 0: hidden; NULL: not chosen yet, hidden.
@@ -1016,8 +1023,8 @@ login or after a play.
 
 ## 8. HTTP API (Proposed)
 
-The endpoints of Phases 0–3 are built; the Phase column says when the others
-come.
+The endpoints of Phases 0–3 and the leaderboard are built; the Phase column
+says when the others come.
 
 | Method and path                              | Cookie  | Purpose                                                                         | Phase |
 | -------------------------------------------- | ------- | ------------------------------------------------------------------------------- | ----- |
@@ -1035,8 +1042,7 @@ come.
 | `GET /api/me/plays`                          | yes     | My latest 100 plays, newest first, and my streak: `{ plays, streak }`           | 3     |
 | `GET /api/me/plays?from={date}&to={date}`    | yes     | My plays of the dates from `from` to `to`, for the archive, and my streak       | 5     |
 | `GET /api/me/daily/{date}`                   | yes     | My plays of that date's puzzles, and my streak: `{ date, plays, streak }`       | 3     |
-| `GET /api/leaderboard/{genre}/{date}/{tier}` | –       | Top N of plays without help, with names (6.7), and the time distribution (6.3)  | 4     |
-| `GET /api/me/rank/{genre}/{date}/{tier}`     | yes     | My rank and percentile; none for a play with help (6.3)                         | 4     |
+| `GET /api/leaderboard/{genre}/{date}/{tier}` | –       | Everyone who solved a puzzle, up to 100 plays (6.3): `{ entries, more }`        | 4     |
 | `GET /api/plays/{id}/replay`                 | depends | Replay log with the play's genre, date, tier and name; visibility is Open (6.3)  | 4     |
 | `POST /api/me/settings`                      | yes     | Change the settings kept with the account: `{ showName }` (6.7)                 | 4     |
 | `GET /api/players/{id}`                      | –       | A player's page: `{ player, streak, plays }`; 404 while they hide their name    | 4     |
@@ -1069,13 +1075,17 @@ Paths that name one puzzle put the genre first, as page URLs do (3.3).
 The replay response carries the play's genre, date and tier, which the replay
 page needs to load the puzzle.
 
+An entry of a leaderboard is a play as above, without its puzzle and
+`createdAt`, and with its `rank`, or null for a play that isn't ranked.
+`more` says that the list ends before the last play.
+
 Public responses, those of the leaderboard, replays and players' pages, never
-carry a user id or a DID (6.7). An entry names its player with `player`:
-`{ id, provider, handle }`, their public id and the login that names them,
-or null for Anonymous. `provider` and `handle` are the pair `GET /api/me`
-lists for an identity, so another provider's names need no new shape.
-`GET /api/players/{id}` answers 404 (`not_found`) alike for an id never
-issued and for a player who hides their name, and its plays leave out
+carry a user id or a DID (6.7). Once names are built, an entry names its
+player with `player`: `{ id, provider, handle }`, their public id and the
+login that names them, or null for Anonymous. `provider` and `handle` are the
+pair `GET /api/me` lists for an identity, so another provider's names need no
+new shape. `GET /api/players/{id}` answers 404 (`not_found`) alike for an id
+never issued and for a player who hides their name, and its plays leave out
 `createdAt`.
 
 ## 9. Configuration (built in Phases 0 and 1)
@@ -1117,8 +1127,7 @@ database can't move after it is created.
 | Repository         | Change                                                                                                                                                                           | Needed by             |
 | ------------------ | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | --------------------- |
 | sugyan/skyscrapers | A way to show the board a replay reaches: a read-only replay mode for `<Player>`, or its grid component exported. `gameReducer` and `createInitialState` are exported already (#89) | Phase 4               |
-| sugyan/skyscrapers | A `<Player>` prop for the state to start from, so a page reloaded during a play brings back its board (6.6). The page can rebuild that state from its log with `gameReducer`      | Phase 4               |
-| sugyan/skyscrapers | A `locale` prop for `<Player>`, `<PuzzleApp>` and `<HowToPlayModal>`, with the player's English text in a typed dictionary and a Japanese one beside it, hints included (3.5). Sent with the props above, it moves the pin in `web/package.json` only once. The Japanese text follows `docs/glossary-ja.md` and can come in a later build, before the launch | Phase 4               |
+| sugyan/skyscrapers | A `locale` prop for `<Player>`, `<PuzzleApp>` and `<HowToPlayModal>`, with the player's English text in a typed dictionary and a Japanese one beside it, hints included (3.5). Sent with the other changes for Phase 4, it moves the pin in `web/package.json` only once. The Japanese text follows `docs/glossary-ja.md` and can come in a later build, before the launch | Phase 4               |
 | sugyan/skyscrapers | A `<Player>` prop that leaves out its heading, the genre's name and the difficulty, which a daily puzzle's page shows in its own navigation                                      | Phase 4               |
 | sugyan/skyscrapers | Optional: hints in steps. A first press shows where to look, a second the technique and why it holds, and a third the step itself, so a player can take less help (6.5), as tryhardpuzzles.com does. The sentences come in both languages (3.5) | Any time              |
 | sugyan/skyscrapers | Optional: mark a full row or column whose buildings don't match its clues, as duplicates are marked now. That tells only what the rules tell, so it isn't help (6.5), and players would need Check less | Any time              |
@@ -1144,10 +1153,10 @@ numbers grow with them:
 
 | Resource        | Free limit                             | Estimate                                                                                                        |
 | --------------- | -------------------------------------- | --------------------------------------------------------------------------------------------------------------- |
-| Worker requests | 100,000 per day                        | About 15,000 (around 15 API calls per player; static assets are free)                                           |
+| Worker requests | 100,000 per day                        | About 27,000 (around 27 API calls per player; static assets are free)                                           |
 | Worker CPU      | 10 ms per request                      | Typical calls: 1–2 ms locally on a warm isolate, more on a new one. Login: 53 ms on the live site (4.3)         |
 | D1 rows written | 100,000 per day                        | About 20,000 (each play writes about six rows: the play, its index entries and its log)                         |
-| D1 rows read    | 5,000,000 per day                      | Depends on rank queries; see 6.3                                                                                |
+| D1 rows read    | 5,000,000 per day                      | About 2,000,000 once each player has a month of plays, of which the leaderboards read about 600,000. It grows with their history, since a streak reads up to 400 days of plays (6.4) |
 | D1 storage      | 500 MB per database (5 GB per account) | About 7 KB a player: a log of 1–3 KB for each of three plays (6.2), and the plays' rows. About 7 MB a day, which fills the database in about 10 weeks; see below |
 
 Workers Paid ($5 a month) raises all of these. It is the first fallback if the
@@ -1174,7 +1183,8 @@ upgrading, or another platform. Logs could also move out of the main database:
 ## 12. Phases
 
 Each phase ends with a deploy to `*.workers.dev` and a check on the live site.
-Phases 0–3 are built and deployed; Phase 4 is next.
+Phases 0–3 are built and deployed. Phase 4 is under way: the leaderboard is
+built, with every entry anonymous.
 
 | Phase                      | Done when                                                                                                     | Decide first                           |
 | -------------------------- | ------------------------------------------------------------------------------------------------------------- | -------------------------------------- |
@@ -1191,9 +1201,8 @@ Work that runs alongside the phases: the upstream changes in section 10.
 
 | Question                                                                       | Decide in                           |
 | ------------------------------------------------------------------------------ | ----------------------------------- |
-| Whether free play gets numbered puzzles, with times and replays (3.4)          | Before Phase 4                      |
-| Anti-cheat beyond keeping the solution out of the API, such as confirming on the server that a puzzle was solved step by step by replaying its move log (5.4, 6.1) | Separate work, before Phase 4 |
-| Whether Skyscrapers' beginner tier shows times (6.3)                           | Phase 4                             |
+| Whether free play gets numbered puzzles, with times and replays (3.4)          | Early in Phase 4                    |
+| Anti-cheat beyond keeping the solution out of the API, such as confirming on the server that a puzzle was solved step by step by replaying its move log (5.4, 6.1) | Separate work |
 | When other players' replays become visible (6.3)                               | Phase 4                             |
 | Whether the advanced tier may include Master (5.1). Until then, Expert only    | Before the launch (Phase 5)         |
 | Tier filters for extreme puzzles (5.1). Until then, none                       | Before the launch (Phase 5)         |
@@ -1249,6 +1258,14 @@ Work that runs alongside the phases: the upstream changes in section 10.
   - Recording each Start on the server, so a play's timer runs from its first
     Start on any device: a write for every Start, and a second browser gets
     around it all the same.
+- **Bringing a play back after a reload** (2026-12-21; 6.6): the browser
+  would have to keep its time, counts, log and board until it is sent, and
+  the player would need a prop to start from them. The owner doesn't think
+  reloads need that much care.
+- **Other leaderboards for a few players** (2026-12-22; 6.3): a chart of
+  three times looks emptier than a list of them, and so would a page of its
+  own for each leaderboard. Times that nobody played, such as a solver's,
+  would pass for players.
 - **A page a month for the archive** (2026-12-21; 3.3): the newest days would
   split across two pages at the turn of a month, and a month is about 90
   links on a phone's screen.

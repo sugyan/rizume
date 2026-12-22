@@ -1,5 +1,5 @@
 //! Plays (docs/design.md, section 6.1): what a submitted play must pass to be
-//! stored, and the streak a player's plays make (6.4).
+//! stored, how plays rank (6.3), and the streak a player's plays make (6.4).
 //!
 //! The Worker reads the puzzle and the player's dates from D1 and passes them
 //! in, so the checks run natively in tests.
@@ -102,6 +102,22 @@ pub fn min_time_ms(n: u32) -> u32 {
 /// the site's day. Only these plays are ranked and make streaks.
 pub fn is_official(date: Date, now_ms: i64) -> bool {
     Date::at(now_ms) == date
+}
+
+/// The ranks of plays that took `times`, the fastest first: one more than how
+/// many plays were faster, so plays with the same time share a rank.
+pub fn ranks(times: &[u32]) -> Vec<usize> {
+    let mut rank = 0;
+    times
+        .iter()
+        .enumerate()
+        .map(|(i, time)| {
+            if i == 0 || times[i - 1] != *time {
+                rank = i + 1;
+            }
+            rank
+        })
+        .collect()
 }
 
 /// Days in a row, up to `today`, with an official play. Today joins the
@@ -298,6 +314,16 @@ mod tests {
         assert!(is_official(day, day.ends_at() - 1));
         assert!(!is_official(day, day.ends_at()));
         assert!(!is_official(day, day.ends_at() + 3 * DAY_MS));
+    }
+
+    #[test]
+    fn ranks_count_the_faster_plays() {
+        assert!(ranks(&[]).is_empty());
+        assert_eq!(ranks(&[60_000]), [1]);
+        assert_eq!(ranks(&[60_000, 60_001, 90_000]), [1, 2, 3]);
+        // The same time shares a rank, and the next one skips it.
+        assert_eq!(ranks(&[60_000, 60_000, 60_000, 90_000]), [1, 1, 1, 4]);
+        assert_eq!(ranks(&[50_000, 60_000, 60_000, 90_000]), [1, 2, 2, 4]);
     }
 
     #[test]

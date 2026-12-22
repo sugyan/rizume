@@ -14,6 +14,7 @@ import {
 } from "../daily";
 import { WasmEngine } from "../engine/wasm-engine";
 import { useText } from "../i18n/language";
+import LeaderboardPanel, { SolvedBy } from "../LeaderboardPanel";
 import {
   formatTime,
   playOf,
@@ -26,6 +27,7 @@ import { encodeLog } from "../replay/log";
 import { PlayRecorder } from "../replay/recorder";
 import { dailyPath, dayPath } from "../routes";
 import { useDaily } from "../use-daily";
+import { useLeaderboard } from "../use-leaderboard";
 import { usePageActive } from "../use-page-active";
 import { useMyDay } from "../use-plays";
 import { useSolution } from "../use-solution";
@@ -179,6 +181,19 @@ function DailyPlayer({
     );
   }, []);
 
+  // The visitor's stored play of the puzzle, and everyone's, with it.
+  const saved =
+    finish?.save.status === "stored" || finish?.save.status === "earlier"
+      ? finish.save.play
+      : undefined;
+  const mine = saved ?? earlier;
+  const leaderboard = useLeaderboard(
+    puzzle.genre,
+    daily.date,
+    puzzle.tier,
+    saved?.id ?? null,
+  );
+
   // Only the first completion counts: undoing a value and completing the
   // board again changes nothing.
   const handleComplete = useCallback(() => {
@@ -203,6 +218,15 @@ function DailyPlayer({
     });
     save(submission);
   }, [recorder, daily, puzzle, solution, save]);
+
+  // The result and everyone's times come above the board, where a player who
+  // scrolled down to the number pad wouldn't see them.
+  const finished = finish !== null;
+  useEffect(() => {
+    if (!finished) return;
+    const calm = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+    window.scrollTo({ top: 0, behavior: calm ? "auto" : "smooth" });
+  }, [finished]);
 
   return (
     <>
@@ -240,14 +264,22 @@ function DailyPlayer({
             onRetry={() => save(finish.submission)}
           />
         )}
+        {mine && (recorder === null || saved) && (
+          <LeaderboardPanel state={leaderboard} mine={mine} />
+        )}
       </div>
       {recorder === null ? (
         <div className="flex flex-col items-center p-5 sm:p-8">
           <div className={PANEL}>
-            {earlier && (
+            {earlier ? (
               <p className="mb-3">
                 {t.daily.solvedBefore(formatTime(earlier.timeMs))}
               </p>
+            ) : (
+              // Empty until it is known that the visitor didn't solve it.
+              <SolvedBy
+                state={myDay.status === "loading" ? myDay : leaderboard}
+              />
             )}
             <p className={NOTE}>{t.daily.timer}</p>
             <button
