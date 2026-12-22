@@ -41,6 +41,7 @@ export const en = {
   /** What a page shows for each id (3.2). */
   genres: {
     skyscrapers: "Skyscrapers",
+    guchopa: "Guchopa",
   },
   tiers: {
     beginner: "Beginner",
@@ -98,7 +99,7 @@ export const en = {
     play: "Play today's puzzles",
     exampleBoard: (n: number) =>
       `A solved ${n} by ${n} Skyscrapers puzzle, with the clues around it`,
-    firstGenre: "The first genre",
+    everyDay: "New puzzles every day",
     skyscrapers: (
       <>
         Fill the grid with buildings from 1 to <i>N</i> stories high, one of
@@ -112,6 +113,12 @@ export const en = {
       `The row ${heights.join(" ")} seen from the left: ${visible} buildings can be seen`,
     sightLineCaption:
       "From the left you see the 2 and the 4. The 1 and the 3 hide behind taller buildings, so the clue is 2.",
+    guchopa:
+      "Fill the grid with rock and paper. Every row and every column holds as many of one as of the other, and never more than two of a kind next to each other. A sign between two cells says whether they hold the same hand (=) or different ones (×).",
+    guchopaRow:
+      "A 4 by 4 Guchopa puzzle. Its second row holds two rocks, and its other two cells are marked as paper.",
+    guchopaRowCaption:
+      "The second row already has its two rocks, so its other two cells are paper.",
     features: "How Rizume works",
     daily: "A new set every day",
     dailyText: (time: string) =>

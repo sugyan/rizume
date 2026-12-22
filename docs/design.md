@@ -22,13 +22,13 @@ document keeps the rules and the reasons for them.
 Rizume is a daily logic puzzle site. Its name is the Japanese 理詰め, "by pure
 logic". Every player gets the same puzzles each day, then compares times and
 watches replays. Skyscrapers is the first genre, with three puzzles a day, one
-per tier. Other genres may be added later (section 2).
+per tier. guchopa is the second, with free play only so far (section 2).
 
 Everything runs on Cloudflare's free plan. One Rust Worker handles the API and
 Bluesky login (through atrium-oauth), D1 stores all data, and the React
 frontend is served as the Worker's static assets. A native Rust CLI in GitHub
 Actions generates puzzles a few days ahead; the Worker never generates or
-solves puzzles. In the browser, the existing skyscrapers player and solver
+solves puzzles. In the browser, each genre's own player and engine
 (WebAssembly) handle play, hints and free play.
 
 ## 2. Goals and scope
@@ -36,9 +36,14 @@ solves puzzles. In the browser, the existing skyscrapers player and solver
 **Decided**
 
 - The site is called Rizume (2026-12-06). The domain is Open (section 13).
-- Skyscrapers is the first genre. Other puzzle genres may be added later;
-  which ones, and when, is Open (section 13). Skyscrapers itself may also grow
-  through variant rules (special cells, non-square boards). (2026-12-05)
+- Skyscrapers is the first genre. It may also grow through variant rules
+  (special cells, non-square boards). (2026-12-05)
+- Two more puzzles that the owner is making come next,
+  [guchopa](https://github.com/sugyan/guchopa) and
+  [Zebra Loop](https://github.com/sugyan/zebra-loop), each as far as its
+  engine and player are ready (2026-12-22). guchopa has free play; its daily
+  puzzles need changes to its player and engine first (section 10). Zebra
+  Loop has its rules, but no generator or player yet.
 - Three daily Skyscrapers puzzles, one per tier. For a given date, genre and
   tier, every player gets the same puzzle. Difficulty comes mainly from the
   techniques a puzzle needs:
@@ -62,15 +67,16 @@ solves puzzles. In the browser, the existing skyscrapers player and solver
   from day one, because replays need them and future analysis can reuse them.
 
 **Proposed**, built in Phase 2: every daily puzzle and every play belongs to a
-genre, named by a genre id (3.2): `skyscrapers` in v1. The genre is part of a
-daily puzzle's key in D1 (`date, genre, tier`), of every API request and
-response that names a puzzle, and of page URLs, because adding it later would
-mean rebuilding tables and changing links that have already been shared.
-Nothing else is made generic until work on a second genre starts: no plugin
-system, genre trait or registry.
+genre, named by a genre id (3.2). The genre is part of a daily puzzle's key in
+D1 (`date, genre, tier`), of every API request and response that names a
+puzzle, and of page URLs, because adding it later would mean rebuilding tables
+and changing links that have already been shared. Nothing else is generic: each
+genre has pages of its own, around its own player and engine, and genres share
+plain functions and components where two of them need the same. There is no
+plugin system, genre trait or registry.
 
-**Not in v1** (Proposed): a second puzzle genre, friends and groups, ratings,
-native apps, and languages other than English and Japanese.
+**Not in v1** (Proposed): friends and groups, ratings, native apps, and
+languages other than English and Japanese.
 
 ## 3. Architecture
 
@@ -79,7 +85,7 @@ native apps, and languages other than English and Japanese.
 ```
                  static assets (free, never invoke the Worker)
  Browser ─────────────────────────────────────────────► web/dist
-   │  player + solver (wasm), timer, move recording
+   │  players + engines (wasm), timer, move recording
    │
    │  /api/*, /oauth/*
    ▼
@@ -92,7 +98,7 @@ native apps, and languages other than English and Japanese.
 
 | Part                       | Runs on                          | Responsibility                                                                                 |
 | -------------------------- | -------------------------------- | ---------------------------------------------------------------------------------------------- |
-| Frontend (`web/`)          | Browser                          | Play UI (`skyscrapers-player`), hints and checks (solver wasm), timer, move recording, replays, free play |
+| Frontend (`web/`)          | Browser                          | Play UI (each genre's player), hints and checks (its engine's wasm), timer, move recording, replays, free play |
 | daily-server (`crates/server`) | Cloudflare Workers           | Sessions, Bluesky login, serving puzzles on or after their date, storing plays, leaderboard and replay API |
 | daily-core (`crates/core`) | Inside the Worker; native tests  | Pure logic: cookie signing, login rules, day boundary, play validation, ranks, streaks         |
 | daily-gen (`crates/gen`)   | GitHub Actions                   | Generating and selecting daily puzzles, emitting SQL                                           |
@@ -110,10 +116,11 @@ paths to pages in the browser.
 Genres (Proposed, built in Phase 2): a genre id is the genre's generic name as
 a lowercase slug (`[a-z0-9-]+`), never a product or brand name. It is
 permanent once it appears in a stored row or a URL; the genre's display name
-is UI text and can change. v1 has one genre, `skyscrapers`. All genres share
-one origin, one Worker, one D1 database, one session cookie and one OAuth
-client: a genre is a value in the data and a segment in URLs, never a
-subdomain or a separate deployment.
+is UI text and can change. The genres are `skyscrapers` and `guchopa`: guchopa
+is the owner's own puzzle, so the name the owner gave it is its generic name.
+All genres share one origin, one Worker, one D1 database, one session cookie
+and one OAuth client: a genre is a value in the data and a segment in URLs,
+never a subdomain or a separate deployment.
 
 Variants (Proposed): a variant of a genre's rules, such as Skyscrapers with
 special cells (section 2), stays under the genre's id when the genre's own
@@ -174,6 +181,7 @@ Rules for page URLs (Proposed):
 | `/skyscrapers/{date}/{tier}/replays/{playId}` | One play's replay                                                               | 4     |
 | `/skyscrapers/archive`                        | Past days, played or not, 14 a page, newest first; `?to={date}` starts back     | 4     |
 | `/skyscrapers/free`                           | Free play, with the puzzle in the query string: `?n=7&seed=123&difficulty=hard` | 0     |
+| `/guchopa/free`                               | The same: `?size=6&difficulty=hard&style=mixed&seed=123`. `/guchopa` leads here until it has daily puzzles | –     |
 | `/login`                                      | Log in with Bluesky. A login that doesn't finish comes back here (4.3)          | 1     |
 | `/me`                                         | The visitor's records: their streak and latest plays, from `GET /api/me/plays`  | 3     |
 | `/players/{id}`                               | A player's records, as others see them, if the player shows their name (6.7)    | 4     |
@@ -235,13 +243,15 @@ other setting comes with what it changes.
 ### 3.4 Free play links (Open)
 
 A seed reproduces a puzzle only with the engine version that generated it
-(5.2). When the pinned sugyan/skyscrapers commit changes, an old `?seed=` link
-may show a different puzzle, and nothing tells the player. Decide before free
-play gets a share button (Phase 5):
+(5.2). When an engine's pinned commit changes, an old `?seed=` link may show a
+different puzzle, and nothing tells the player. Decide before free play gets a
+share button (Phase 5):
 
 - Keep seed links, and accept that they can change.
 - Add the engine version to the link. The page can then say that a link comes
-  from another version, but it still can't show the old puzzle.
+  from another version, but it still can't show the old puzzle. guchopa's
+  engine has a number for this, which goes up only when seeds change their
+  puzzles.
 - Put the puzzle itself in the link, in the player's compact encoding (78
   digits for 7×7, 97 for 8×8), which no engine change can alter. The page can
   compute the solution with the generator WebAssembly's `solve_puzzle`, as
@@ -301,7 +311,8 @@ The site is in English and Japanese (Decided, section 2).
   returns each hint as data: its technique, its actions and a typed reason
   that names cells, lines and values. The player builds the English sentences
   from it, in `utils/hint.ts` and `HintPanel.tsx`, so Japanese hints need no
-  engine change, only about 60 more texts beside the English ones.
+  engine change, only about 60 more texts beside the English ones. guchopa's
+  player already takes all its texts, hints included, as a prop.
 - `docs/glossary-ja.md` lists the Japanese terms, from the genre's name to
   the solver's techniques. The owner picks them before the Japanese text is
   written (section 13). Clues, for one, aren't called ヒント, which would
@@ -1131,8 +1142,11 @@ database can't move after it is created.
 | sugyan/skyscrapers | `decodePuzzle` accepts only n = 5–9. Needed only if share URLs or storage use the compact encoding for 4×4 (3.4)                                                                  | Phase 5               |
 | sugyan/skyscrapers | Optional: publish the generator WebAssembly the way `player-dist` publishes the player. Until then, CI builds it with `wasm-pack` from the pinned commit                         | Any time              |
 | sugyan/skyscrapers | Keep every `player-dist` build reachable, for example by committing on top of the previous build or tagging each one. Each build is a new root commit that replaces the branch, so the commit `web/package.json` pins leaves every branch at the next build, and GitHub may eventually delete it | Before the pin breaks |
-| sugyan/skyscrapers | Optional: ship skyscrapers-web's `WasmEngine` with the generator WebAssembly or the player, so `web/src/engine/wasm-engine.ts` needn't copy it                                   | Any time              |
+| sugyan/skyscrapers | Optional: ship skyscrapers-web's `WasmEngine` with the generator WebAssembly or the player, so `web/src/engine/skyscrapers.ts` needn't copy it                                   | Any time              |
 | sugyan/skyscrapers | Optional: export the player's source stylesheet (`src/styles/app.css`) for hosts that run their own Tailwind build. The pre-built `styles.css` can't share a page with a second Tailwind build, so `web/src/index.css` imports the source file by its path inside `node_modules` | Any time              |
+| sugyan/guchopa     | `<Player>` props that report each action with the board it leads to and each request for a hint, as skyscrapers-player's do, so a play can be recorded (6.1, 6.2), and one that hides Check and Hint (6.5) | guchopa's daily puzzles |
+| sugyan/guchopa     | A `solve` in the engine's WebAssembly, since a daily puzzle comes without its solution (5.4)                                                                                     | guchopa's daily puzzles |
+| sugyan/guchopa     | Set in the player's stylesheet what a host's CSS reset takes away: a dialog's margin and the marks of lists. `web/src/index.css` restores them                                   | Any time              |
 | atrium-rs/atrium   | Keep the app state in the error from `OAuthClient::callback`, as `@atproto/oauth-client` does, so a failed login can go back to the page it started on                           | Any time              |
 | atrium-rs/atrium   | Let the client metadata set `client_name` (and `logo_uri`, `tos_uri`, `policy_uri`), which authorization servers show to the player. The Worker adds `client_name` itself         | Any time              |
 | atrium-rs/atrium   | On wasm32, drop the `Send + Sync` bounds on `OAuthClient`'s type parameters, so `SendWrapper` is unnecessary                                                                     | Any time              |
@@ -1193,7 +1207,8 @@ the archive of past days (3.3) are built.
 | 4. Leaderboard and replays | Another account's play appears in the leaderboard, under the name its player chose (6.7), and its replay plays back | Open items in 6.3, numbered puzzles (3.4) |
 | 5. Launch prep             | Share text and link cards, solution walkthrough, privacy and terms pages, the Japanese text and the custom domain are in place, so the site can be shared | Domain, Japanese terms (section 13)    |
 
-Work that runs alongside the phases: the upstream changes in section 10.
+Work that runs alongside the phases: the upstream changes in section 10, and
+the genres after Skyscrapers (section 2).
 
 ## 13. Open questions
 
@@ -1204,7 +1219,7 @@ Work that runs alongside the phases: the upstream changes in section 10.
 | When other players' replays become visible (6.3)                               | Phase 4                             |
 | Whether the advanced tier may include Master (5.1). Until then, Expert only    | Before the launch (Phase 5)         |
 | Tier filters for extreme puzzles (5.1). Until then, none                       | Before the launch (Phase 5)         |
-| Whether v1 ships a second genre (Proposed: no, section 2)                      | Before the launch (Phase 5)         |
+| guchopa's daily puzzles: their tiers, and whether v1 has them (section 2)      | Before the launch (Phase 5)         |
 | Free play links: seed links, the engine version or the puzzle in the link (3.4) | Phase 5, before free play sharing   |
 | Link cards of their own for shared pages (3.3)                                 | Phase 5, with the share text        |
 | Domain (one origin for all genres, 3.2)                                        | Phase 5                             |
@@ -1213,11 +1228,10 @@ Work that runs alongside the phases: the upstream changes in section 10.
 | When to offer keeping records in the player's PDS, and its lexicon (4.2)       | After Phase 3                       |
 | How a second login provider is linked to a user (4.4)                          | When a second provider is added     |
 | A name for players who log in only with Google (6.7). Proposed: none; linking Bluesky or GitHub gives one | When Google is added |
-| Which other genres to add, and when (section 2)                                | Any time                            |
-| How several genres share a day: a daily set per genre, or one combined set     | When a second genre is chosen       |
-| Whether a streak spans genres (Proposed: yes, 6.4)                             | When a second genre is chosen       |
-| Whether a genre needs a generator and a logic solver to join the daily puzzles | When a second genre is chosen       |
-| Which `daily_puzzles` columns a later genre fills or adds (section 7)          | When a second genre is chosen       |
+| How several genres share a day: a daily set per genre, or one combined set     | With guchopa's daily puzzles        |
+| Whether a streak spans genres (Proposed: yes, 6.4)                             | With guchopa's daily puzzles        |
+| Whether a genre needs a generator and a logic solver to join the daily puzzles | When a genre without them is chosen |
+| Which `daily_puzzles` columns a later genre fills or adds (section 7)          | With guchopa's daily puzzles        |
 
 ## 14. Alternatives considered
 

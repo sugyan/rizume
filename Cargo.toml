@@ -49,6 +49,10 @@ worker = "0.9"
 skyscrapers-generator = { git = "https://github.com/sugyan/skyscrapers", rev = "c6f1bdb6d161c87d73da26cf567efe28e020988f" }
 skyscrapers-core = { git = "https://github.com/sugyan/skyscrapers", rev = "c6f1bdb6d161c87d73da26cf567efe28e020988f" }
 skyscrapers-solver = { git = "https://github.com/sugyan/skyscrapers", rev = "c6f1bdb6d161c87d73da26cf567efe28e020988f" }
+# The guchopa engine. Only the browser uses it so far: build-engine-wasm.sh
+# builds its WebAssembly from this rev, and web/package.json pins the
+# player-dist build of the same commit. Change the two together.
+guchopa-generator = { git = "https://github.com/sugyan/guchopa", rev = "4f179a0c99719fedb97e16b0b5b44c9ac4dee70e" }
 
 # The Worker's build: wrangler.toml runs `worker-build --profile worker`. Link-
 # time optimization makes the WebAssembly about 12% smaller, and no slower,

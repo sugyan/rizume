@@ -37,6 +37,8 @@ describe("routeFor", () => {
     ["/skyscrapers/free/", { page: "skyscrapers-free-play" }],
     ["/skyscrapers/archive", { page: "skyscrapers-archive" }],
     ["/skyscrapers/archive/", { page: "skyscrapers-archive" }],
+    ["/guchopa/free", { page: "guchopa-free-play" }],
+    ["/guchopa", { page: "guchopa-free-play" }],
     ["/login", { page: "login" }],
     ["/login/", { page: "login" }],
     ["/me", { page: "me" }],
@@ -60,6 +62,9 @@ describe("routeFor", () => {
     "/skyscrapers/2026-12-09/Beginner",
     "/skyscrapers/2026-12-09/beginner/extra",
     "/skyscrapers//2026-12-09",
+    "/guchopa/2026-12-09",
+    "/guchopa/archive",
+    "/guchopa/free/extra",
     "/Skyscrapers",
     "/api",
     "/index.html",
@@ -87,6 +92,7 @@ describe("redirectFor", () => {
     "/skyscrapers/archive",
     "/skyscrapers/2026-12-09",
     "/skyscrapers/2026-12-09/advanced",
+    "/guchopa/free",
     "/login",
   ])("keeps %s", (pathname) => {
     expect(redirectFor(pathname)).toBeNull();
@@ -96,6 +102,8 @@ describe("redirectFor", () => {
     ["/skyscrapers/", "/skyscrapers"],
     ["/skyscrapers/free/", "/skyscrapers/free"],
     ["/skyscrapers/2026-12-09//", "/skyscrapers/2026-12-09"],
+    ["/guchopa", "/guchopa/free"],
+    ["/guchopa/", "/guchopa/free"],
     ["/login/", "/login"],
     ["//", "/"],
   ])("sends %s to %s", (pathname, target) => {
