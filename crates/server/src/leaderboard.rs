@@ -1,20 +1,24 @@
 //! A daily puzzle's leaderboard (docs/design.md, section 6.3):
 //! `GET /api/leaderboard/{genre}/{date}/{tier}`.
 //!
-//! The response is the same for everyone, and says nothing about who a
-//! player is. A page finds the visitor's own play by its id.
+//! The response is the same for everyone. It says who played only for the
+//! players who chose to show their name (6.7). A page finds the visitor's own
+//! play by its id.
 
 use daily_core::{Date, play};
 use serde::Deserialize;
-use serde_json::json;
+use serde_json::{Value, json};
 use worker::{Env, Response, Result};
 
 use crate::error;
+use crate::users::ATPROTO;
 
 /// How many plays a leaderboard lists.
 const LIST_LIMIT: usize = 100;
 
-/// A row of `plays`, as a leaderboard lists it.
+/// A row of `plays`, as a leaderboard lists it, with the login that names its
+/// player. That login's columns are NULL for a player who doesn't show their
+/// name.
 #[derive(Deserialize)]
 struct EntryRow {
     id: String,
@@ -23,6 +27,10 @@ struct EntryRow {
     checks_used: u32,
     official: u8,
     help: u8,
+    public_id: Option<String>,
+    provider: Option<String>,
+    subject: Option<String>,
+    handle: Option<String>,
 }
 
 impl EntryRow {
@@ -30,6 +38,16 @@ impl EntryRow {
     /// help.
     fn is_ranked(&self) -> bool {
         self.official == 1 && self.help == 0
+    }
+
+    /// Who played, as others see them, or `None` for Anonymous.
+    fn player(&self) -> Option<Value> {
+        Some(json!({
+            "id": self.public_id.as_ref()?,
+            "provider": self.provider.as_ref()?,
+            "subject": self.subject.as_ref()?,
+            "handle": self.handle,
+        }))
     }
 }
 
@@ -48,16 +66,26 @@ pub async fn leaderboard(
         return error(404, "not_published", "This date's puzzles are not out yet");
     }
     // Reads the index plays_ranking in its own order, and stops at the limit.
-    // The row past the list only tells that there are more.
+    // The row past the list only tells that there are more. The joins match
+    // only for a player who shows their name.
     let mut rows: Vec<EntryRow> = env
         .d1("DB")?
         .prepare(format!(
-            "SELECT id, time_ms, hints_used, checks_used, official, help FROM plays \
+            "SELECT plays.id, time_ms, hints_used, checks_used, official, help, \
+             public_id, provider, subject, handle \
+             FROM plays \
+             LEFT JOIN users ON users.id = plays.user_id AND show_name = 1 \
+             LEFT JOIN identities ON identities.user_id = users.id AND provider = ?4 \
              WHERE date = ?1 AND genre = ?2 AND tier = ?3 \
              ORDER BY official DESC, help, time_ms LIMIT {}",
             LIST_LIMIT + 1
         ))
-        .bind(&[date.to_string().into(), genre.into(), tier.into()])?
+        .bind(&[
+            date.to_string().into(),
+            genre.into(),
+            tier.into(),
+            ATPROTO.into(),
+        ])?
         .all()
         .await?
         .results()?;
@@ -81,6 +109,7 @@ pub async fn leaderboard(
                 "hintsUsed": row.hints_used,
                 "checksUsed": row.checks_used,
                 "official": row.official == 1,
+                "player": row.player(),
             })
         })
         .collect();

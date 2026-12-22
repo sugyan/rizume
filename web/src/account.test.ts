@@ -6,6 +6,7 @@ import {
   loginPath,
   parseLoginSearch,
   safeReturnTo,
+  saveShowName,
   type Me,
 } from "./account";
 
@@ -28,6 +29,8 @@ afterEach(() => {
 const ANONYMOUS: Me = {
   uid: "0123456789abcdef0123456789abcdef",
   identities: [],
+  showName: null,
+  publicId: null,
 };
 
 const ALICE: Me = {
@@ -39,6 +42,8 @@ const ALICE: Me = {
       handle: "alice.test",
     },
   ],
+  showName: null,
+  publicId: null,
 };
 
 describe("fetchMe", () => {
@@ -82,6 +87,24 @@ describe("logOut", () => {
   it("rejects when the Worker refuses", async () => {
     respond(403, { error: { code: "forbidden", message: "forbidden" } });
     await expect(logOut()).rejects.toThrow("HTTP 403");
+  });
+});
+
+describe("saveShowName", () => {
+  it("sends the choice, and returns what others see", async () => {
+    const shown = { showName: true, publicId: "f".repeat(32) };
+    respond(200, shown);
+    await expect(saveShowName(true)).resolves.toEqual(shown);
+    expect(fetch).toHaveBeenCalledWith("/api/me/settings", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: '{"showName":true}',
+    });
+  });
+
+  it("rejects when the Worker refuses", async () => {
+    respond(403, { error: { code: "login_required", message: "Log in" } });
+    await expect(saveShowName(true)).rejects.toThrow("HTTP 403");
   });
 });
 

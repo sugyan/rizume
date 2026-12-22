@@ -123,7 +123,10 @@ buildings, 並び.
 | Appearance                  | 外観モード                         | 表示モード, テーマ | Light or dark pages, by the name the iPhone's settings use. テーマ is kept for sets of colors, which may come later (docs/design.md, 3.3). |
 | System, Light, Dark         | 端末に合わせる, ライト, ダーク     | システム, 自動   | What Appearance offers. |
 | Account                     | アカウント                         |                  | |
-| Show my name                | 名前を公開する                     | 名前を表示する   | The setting in docs/design.md, 6.7: whether others see the player's name, their Bluesky handle in v1. |
+| How others see you          | ほかの人からの見え方               | 名前の公開, 公開設定 | The setting in docs/design.md, 6.7. Its two choices are the player's own icon and name, and 匿名. |
+| How should others see you?  | ほかの人にどう見せますか？         | 名前とアイコンを公開しますか？ | The same choice, as a ranked result asks it once. |
+| Others see you as …         | ほかの人には「…」と表示されます    |                  | Below a leaderboard, from then on. |
+| icon                        | アイコン                           | プロフィール画像 | A player's picture on Bluesky, by the word people use there. |
 | Anonymous                   | 匿名                               | 名無し, ゲスト   | What others see in place of a hidden name, and for players who haven't logged in. ゲスト would say the player hasn't logged in, which isn't always so. |
 | a player's page             | 〜の記録                           | 成績ページ, プレイヤーページ | `/players/{id}` is `/me` as others see it, so it keeps 記録: 「@alice.bsky.social の記録」. |
 | You (one's own entry)       | あなた                             | 自分             | A leaderboard marks the player's own entry. |

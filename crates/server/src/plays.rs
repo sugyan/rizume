@@ -11,7 +11,7 @@ use serde_json::{Value, json};
 use worker::{D1Database, D1PreparedStatement, Env, Request, Response, Result};
 
 use crate::session::{self, Visitor};
-use crate::{date_param, error};
+use crate::{date_param, error, private_json};
 
 /// How many plays `GET /api/me/plays` lists.
 const HISTORY_LIMIT: u32 = 100;
@@ -338,11 +338,4 @@ fn refused(refusal: Refusal) -> Result<Response> {
         Refusal::TooFast => error(422, "too_fast", "Faster than the puzzle can be solved"),
         Refusal::LogTooLarge => error(413, "too_large", "The play is too large"),
     }
-}
-
-/// A JSON response about one player, which no cache may store.
-fn private_json(body: &Value, status: u16) -> Result<Response> {
-    let mut response = Response::from_json(body)?.with_status(status);
-    response.headers_mut().set("Cache-Control", "no-store")?;
-    Ok(response)
 }

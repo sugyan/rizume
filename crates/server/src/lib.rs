@@ -44,6 +44,8 @@ enum Route {
     MyPlays,
     /// `/api/me/daily/{date}`
     MyDay(Date),
+    /// `/api/me/settings`
+    Settings,
     /// `/oauth/client-metadata.json`
     ClientMetadata,
     /// `/oauth/jwks.json`
@@ -65,6 +67,7 @@ impl Route {
             "/api/me" => Some(Self::Me),
             "/api/plays" => Some(Self::Plays),
             "/api/me/plays" => Some(Self::MyPlays),
+            "/api/me/settings" => Some(Self::Settings),
             "/oauth/client-metadata.json" => Some(Self::ClientMetadata),
             "/oauth/jwks.json" => Some(Self::Jwks),
             "/oauth/login" => Some(Self::Login),
@@ -96,7 +99,7 @@ impl Route {
     /// response to HEAD.
     fn methods(&self) -> &'static [&'static str] {
         match self {
-            Self::Logout | Self::Plays => &["POST"],
+            Self::Logout | Self::Plays | Self::Settings => &["POST"],
             _ => &["GET", "HEAD"],
         }
     }
@@ -114,6 +117,7 @@ impl Route {
                 | Self::Plays
                 | Self::MyPlays
                 | Self::MyDay(_)
+                | Self::Settings
         )
     }
 }
@@ -170,6 +174,7 @@ async fn with_visitor(req: &mut Request, env: &Env, route: Route) -> Result<Resp
         Route::Plays => boxed(plays::submit(req, env, &visitor, now_ms)).await?,
         Route::MyPlays => boxed(plays::history(req, env, &visitor, now_ms)).await?,
         Route::MyDay(date) => boxed(plays::day(env, &visitor, date, now_ms)).await?,
+        Route::Settings => boxed(settings(req, env, &visitor, now_ms)).await?,
         _ => unreachable!("only routes with a visitor come here"),
     };
     visitor.set_cookie(&mut response, &keys)?;
@@ -194,20 +199,64 @@ fn same_origin(req: &Request) -> Result<bool> {
     Ok(req.headers().get("Origin")?.as_deref() == Some(origin.as_str()))
 }
 
-/// `GET /api/me`: who the visitor is, and the identities they have logged
-/// in with. A visitor who never logged in has none.
+/// `GET /api/me`: who the visitor is, the identities they have logged in
+/// with, and what they chose to show others. A visitor who never logged in has
+/// no identities and nothing to show.
 async fn me(env: &Env, visitor: &Visitor) -> Result<Response> {
-    let identities = if visitor.is_new() {
-        Vec::new()
+    let (identities, shown) = if visitor.is_new() {
+        Default::default()
     } else {
-        users::identities(&env.d1("DB")?, visitor.uid()).await?
+        users::account(&env.d1("DB")?, visitor.uid()).await?
     };
-    let mut response = Response::from_json(&json!({
-        "uid": visitor.uid(),
-        "identities": identities,
-    }))?;
-    response.headers_mut().set("Cache-Control", "no-store")?;
-    Ok(response)
+    private_json(
+        &json!({
+            "uid": visitor.uid(),
+            "identities": identities,
+            "showName": shown.name(),
+            "publicId": shown.public_id,
+        }),
+        200,
+    )
+}
+
+/// The settings kept with the account, as `POST /api/me/settings` takes them.
+#[derive(Deserialize)]
+#[serde(rename_all = "camelCase")]
+struct Settings {
+    show_name: bool,
+}
+
+/// The longest body that settings take.
+const MAX_SETTINGS_BYTES: usize = 1024;
+
+/// `POST /api/me/settings` (6.7): whether others see the visitor's name and
+/// icon. Only a visitor who logged in has any.
+async fn settings(
+    req: &mut Request,
+    env: &Env,
+    visitor: &Visitor,
+    now_ms: i64,
+) -> Result<Response> {
+    // Browsers send the length of a string body, so a longer one is refused
+    // before it is read into memory.
+    let length = req.headers().get("Content-Length")?;
+    let settings = match length.and_then(|length| length.parse().ok()) {
+        Some(..=MAX_SETTINGS_BYTES) => req.json().await.ok(),
+        _ => None,
+    };
+    let Some(Settings { show_name }) = settings else {
+        return error(400, "bad_request", "Malformed settings");
+    };
+    let db = env.d1("DB")?;
+    let new_id = session::new_id()?;
+    let public_id = users::show_name(&db, visitor.uid(), show_name, &new_id, now_ms).await?;
+    let Some(public_id) = public_id else {
+        return error(403, "login_required", "Log in to show a name");
+    };
+    private_json(
+        &json!({ "showName": show_name, "publicId": public_id }),
+        200,
+    )
 }
 
 /// A row of `daily_puzzles`, without the columns the API doesn't serve. The
@@ -282,6 +331,13 @@ async fn daily(env: &Env, date: Option<Date>) -> Result<Response> {
         "next": neighbors.next,
         "puzzles": puzzles,
     }))
+}
+
+/// A JSON response about one player, which no cache may store.
+fn private_json(body: &Value, status: u16) -> Result<Response> {
+    let mut response = Response::from_json(body)?.with_status(status);
+    response.headers_mut().set("Cache-Control", "no-store")?;
+    Ok(response)
 }
 
 /// The rows that a batch's statement number `i`, from 0, returned.

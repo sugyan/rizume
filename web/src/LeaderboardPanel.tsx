@@ -1,10 +1,19 @@
 import { useState } from "react";
+import type { Look } from "./bluesky";
 import { useText } from "./i18n/language";
-import { leaderboardRows, usualTime, type Row } from "./leaderboard";
-import { PlayerMark, UsualMark } from "./PlayerMark";
-import { formatTime, playNotes, type Play } from "./plays";
+import {
+  leaderboardRows,
+  usualTime,
+  type Entry,
+  type Row,
+} from "./leaderboard";
+import { PlayerIcon, UsualMark } from "./PlayerMark";
+import { formatTime, playNotes, usedHelp, type Play } from "./plays";
+import { SeenAs } from "./SeenAs";
+import { useMe } from "./use-account";
 import type { LeaderboardState } from "./use-leaderboard";
 import { useMyPlays } from "./use-plays";
+import { useLooks, useMyLook } from "./use-profiles";
 
 const LINK =
   "text-blue-600 underline hover:text-blue-800 dark:text-blue-400 dark:hover:text-blue-300";
@@ -27,10 +36,20 @@ export default function LeaderboardPanel({
 }) {
   const t = useText();
   const myPlays = useMyPlays();
+  const me = useMe();
+  // From `me` and not from the list, since the visitor may choose while they
+  // look at it.
+  const myLook = useMyLook(
+    me.status === "ok" && me.me.showName === true ? me.me : null,
+  );
   const [all, setAll] = useState(false);
 
-  // Both at once, so that no row moves when the other one arrives.
-  if (state.status === "loading" || myPlays.status === "loading") {
+  // All at once, so that nothing moves when the last one arrives.
+  if (
+    state.status === "loading" ||
+    myPlays.status === "loading" ||
+    me.status === "loading"
+  ) {
     return (
       <div
         aria-hidden="true"
@@ -72,7 +91,7 @@ export default function LeaderboardPanel({
           ? t.leaderboard.first
           : t.leaderboard.youAndOthers(otherPlayers, leaderboard.more)}
       </p>
-      {ranked.length > 0 && <Rows rows={ranked} />}
+      {ranked.length > 0 && <Rows rows={ranked} myLook={myLook} />}
       {others.length > 0 && (
         <>
           {ranked.length > 0 && (
@@ -80,7 +99,7 @@ export default function LeaderboardPanel({
               {t.leaderboard.others}
             </h3>
           )}
-          <Rows rows={others} />
+          <Rows rows={others} myLook={myLook} />
         </>
       )}
       {folded && (
@@ -94,16 +113,36 @@ export default function LeaderboardPanel({
           </button>
         </p>
       )}
+      {me.status === "ok" && (
+        <SeenAs
+          me={me.me}
+          ranked={mine.official && !usedHelp(mine)}
+          markId={mine.id}
+        />
+      )}
     </section>
   );
 }
 
-function Rows({ rows }: { rows: readonly Row[] }) {
+/** Rows of the list. `myLook` is what others see of the visitor. */
+function Rows({ rows, myLook }: { rows: readonly Row[]; myLook: Look }) {
+  const lookOf = useLooks(
+    rows.flatMap((row) => (row.kind === "play" && !row.mine ? row.entry : [])),
+  );
   return (
     <ul className="mt-2">
-      {rows.map((row, i) => (
-        <RowItem key={row.kind === "play" ? row.entry.id : i} row={row} />
-      ))}
+      {rows.map((row, i) =>
+        row.kind === "play" ? (
+          <PlayRow
+            key={row.entry.id}
+            entry={row.entry}
+            mine={row.mine}
+            look={row.mine ? myLook : lookOf(row.entry)}
+          />
+        ) : (
+          <OtherRow key={i} row={row} />
+        ),
+      )}
     </ul>
   );
 }
@@ -113,7 +152,49 @@ const ROW = "flex items-center gap-2.5 px-3 py-1.5";
 const RANK =
   "w-5 shrink-0 text-right text-xs tabular-nums text-gray-500 dark:text-slate-400";
 
-function RowItem({ row }: { row: Row }) {
+function PlayRow({
+  entry,
+  mine,
+  look: { handle, icons },
+}: {
+  entry: Entry;
+  mine: boolean;
+  look: Look;
+}) {
+  const t = useText();
+  const name = mine
+    ? t.leaderboard.you
+    : handle === null
+      ? t.names.anonymous
+      : `@${handle}`;
+  const notes = playNotes(entry, t);
+  return (
+    <li
+      className={`${ROW} ${mine ? "bg-brand-50 font-semibold dark:bg-brand-950" : ""}`}
+    >
+      <span className={RANK}>{entry.rank}</span>
+      <PlayerIcon
+        icons={icons}
+        id={entry.player?.id ?? entry.id}
+        mine={mine}
+        className="size-7 shrink-0"
+      />
+      {/* The notes go below a name that leaves them no room. */}
+      <span className="flex min-w-0 flex-1 flex-wrap items-baseline gap-x-2">
+        <span className="truncate" title={name}>
+          {name}
+        </span>
+        {notes.length > 0 && (
+          <span className={`font-normal ${NOTE}`}>{notes.join(" · ")}</span>
+        )}
+      </span>
+      <span className="tabular-nums">{formatTime(entry.timeMs)}</span>
+    </li>
+  );
+}
+
+/** The player's usual time, or plays left out. */
+function OtherRow({ row }: { row: Exclude<Row, { kind: "play" }> }) {
   const t = useText();
   if (row.kind === "gap") {
     return (
@@ -122,33 +203,12 @@ function RowItem({ row }: { row: Row }) {
       </li>
     );
   }
-  if (row.kind === "usual") {
-    return (
-      <li className={`${ROW} text-gray-500 dark:text-slate-400`}>
-        <span className={RANK} />
-        <UsualMark className="size-6 shrink-0 text-gray-400 dark:text-slate-500" />
-        <span className="flex-1">{t.leaderboard.usual}</span>
-        <span className="tabular-nums">{formatTime(row.timeMs)}</span>
-      </li>
-    );
-  }
-  const { entry, mine } = row;
-  const notes = playNotes(entry, t);
   return (
-    <li
-      className={`${ROW} ${mine ? "bg-brand-50 font-semibold dark:bg-brand-950" : ""}`}
-    >
-      <span className={RANK}>{entry.rank}</span>
-      <PlayerMark id={entry.id} mine={mine} className="size-6 shrink-0" />
-      <span className="min-w-0 flex-1">
-        {mine ? t.leaderboard.you : t.leaderboard.anonymous}
-        {notes.length > 0 && (
-          <span className={`ml-2 font-normal ${NOTE}`}>
-            {notes.join(" · ")}
-          </span>
-        )}
-      </span>
-      <span className="tabular-nums">{formatTime(entry.timeMs)}</span>
+    <li className={`${ROW} text-gray-500 dark:text-slate-400`}>
+      <span className={RANK} />
+      <UsualMark className="size-7 shrink-0 text-gray-400 dark:text-slate-500" />
+      <span className="flex-1">{t.leaderboard.usual}</span>
+      <span className="tabular-nums">{formatTime(row.timeMs)}</span>
     </li>
   );
 }
@@ -158,26 +218,38 @@ const MARKS = 3;
 
 /**
  * How many players solved a puzzle, for one who hasn't yet, with some of
- * their marks but not their times, so that nobody starts in a hurry.
+ * their icons or marks but not their times, so that nobody starts in a hurry.
  */
 export function SolvedBy({ state }: { state: LeaderboardState }) {
   const t = useText();
+  const entries = state.status === "ok" ? state.leaderboard.entries : [];
+  // Players who show who they are come first.
+  const some = [
+    ...entries.filter(({ player }) => player !== null),
+    ...entries.filter(({ player }) => player === null),
+  ].slice(0, MARKS);
+  const lookOf = useLooks(some);
+
   // Keeps its line while empty, so that Start doesn't move when it fills.
   const line =
     "mb-3 flex min-h-6 flex-wrap items-center justify-center gap-x-2.5 gap-y-1 text-sm";
   if (state.status !== "ok") return <p className={line} />;
-  const { entries, more } = state.leaderboard;
   if (entries.length === 0) {
     return <p className={line}>{t.leaderboard.none}</p>;
   }
   return (
     <p className={line}>
       <span className="flex gap-1">
-        {entries.slice(0, MARKS).map((entry) => (
-          <PlayerMark key={entry.id} id={entry.id} className="size-6" />
+        {some.map((entry) => (
+          <PlayerIcon
+            key={entry.id}
+            icons={lookOf(entry).icons}
+            id={entry.player?.id ?? entry.id}
+            className="size-6"
+          />
         ))}
       </span>
-      {t.leaderboard.solved(entries.length, more)}
+      {t.leaderboard.solved(entries.length, state.leaderboard.more)}
     </p>
   );
 }

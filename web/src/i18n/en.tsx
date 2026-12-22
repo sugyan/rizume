@@ -214,11 +214,23 @@ export const en = {
         ? "You and 1 other have solved it."
         : `You and ${n}${more ? "+" : ""} others have solved it.`,
     you: "You",
-    anonymous: "Anonymous",
     usual: "Your usual time",
     others: "Also solved it, with help or after its day",
     showMore: "Show more",
     error: (message: string) => `Couldn't load everyone's times (${message}).`,
+  },
+
+  /** Who a player is to others, on leaderboards and at /settings (6.7). */
+  names: {
+    anonymous: "Anonymous",
+    ask: "How should others see you?",
+    askNote: "On every leaderboard. You can change it in Settings.",
+    seenAs: (name: string) => `Others see you as ${name}.`,
+    change: "Change",
+    logIn: (logIn: ReactNode) => (
+      <>Others see you as Anonymous. {logIn} to show your name and icon.</>
+    ),
+    saveFailed: "Couldn't save your choice. Please try again.",
   },
 
   /** The visitor's records, at /me. */
@@ -252,9 +264,17 @@ export const en = {
     } satisfies Record<Appearance, string>,
     appearanceNote:
       "System follows your device's setting. Your choice is kept in this browser.",
+    seenAs: "How others see you",
+    seenAsNote:
+      "On every leaderboard, past ones too. Your name and icon are the ones you have on Bluesky.",
+    loggedInOnly:
+      "Your Bluesky settings hide your profile from people who aren't logged in, so your icon doesn't show here.",
+    noHandle:
+      "Bluesky can't confirm your handle right now, so there is no name to show.",
     account: "Account",
     loggedIn: (name: string) => `Logged in with Bluesky as ${name}.`,
-    loggedOut: "Log in with Bluesky to keep your records on every device.",
+    loggedOut:
+      "Log in with Bluesky to keep your records on every device, and to show your name on leaderboards.",
     logOut: "Log out",
     logOutFailed: "Couldn't log out. Please try again.",
   },
