@@ -88,10 +88,11 @@ If the tree and this section disagree, fix this section in the same PR.
 │                        generator wasm that scripts/ builds (gitignored)
 ├── migrations/          D1 migrations (`wrangler d1 migrations`)
 ├── scripts/             build-engine-wasm.sh: builds the generator wasm from
-│                        the pinned skyscrapers commit
+│                        the pinned skyscrapers commit. sample-data.sql: past
+│                        days and made-up players, to try the site with
 ├── package.json         Pins wrangler for the repo root
-├── wrangler.toml        Worker config: assets, D1 binding, vars
-└── .github/workflows/   ci, deploy, daily-gen
+├── wrangler.toml        Worker config: assets, D1 binding, vars, previews
+└── .github/workflows/   ci, preview, deploy, daily-gen
 ```
 
 `wrangler.toml` sits at the repository root. Its build command is
@@ -142,11 +143,12 @@ npm --prefix web ci
 npx wrangler d1 migrations apply DB --local
 cargo run -p daily-gen -- /tmp/daily-puzzles.sql    # puzzles for today and the next 7 days
 npx wrangler d1 execute DB --local --file /tmp/daily-puzzles.sql
+npx wrangler d1 execute DB --local --file scripts/sample-data.sql    # optional: past days and made-up players
 npm --prefix web run build                # or `npm --prefix web run dev`, which proxies /api and /oauth
 npx wrangler dev                          # Worker + web/dist + local D1 on http://127.0.0.1:8787
 ```
 
-Running daily-gen and the insert again later fills the days that have come
+Running daily-gen and the inserts again later fills the days that have come
 into range and leaves stored puzzles alone.
 
 Secrets for `wrangler dev` go in `.dev.vars`, which is gitignored. The design
@@ -163,6 +165,18 @@ SESSION_SECRET=any-random-string-for-local-use
 Log in on `http://127.0.0.1:8787`, from the build in `web/dist`, not on the
 Vite dev server. The callback comes back to `PUBLIC_URL`, and only a browser
 with the cookie of the origin that started the login can finish it.
+
+Previews: `.github/workflows/preview.yml` deploys every pull request that
+changes more than documentation to
+`https://pr-<number>-rizume.sugyan.workers.dev`, about 5 minutes after each
+push, and links it in a comment. A preview has its own database, filled by
+daily-gen and `scripts/sample-data.sql`, and its own login secrets, so Bluesky
+login works there and nothing in it reaches the real site. It inherits no
+vars, bindings or secrets from production: a change that adds one has to give
+it to previews too, in `wrangler.toml`'s `[previews]` or in the workflow. A
+migration that changes a table the sample data fills may have to change
+`scripts/sample-data.sql` as well. Closing the pull request deletes the
+preview and its database.
 
 Deploying: `.github/workflows/deploy.yml` deploys `main` after CI passes on it.
 It builds the frontend, creates the D1 database if it is missing, applies the
@@ -216,7 +230,8 @@ shows only counts.
   `PUBLIC_URL` var, and the session cookie is host-only. Renaming the Worker
   or changing the domain therefore means updating `PUBLIC_URL`, changes the
   client id and drops every player's session. A renamed Worker is a new
-  Worker, so its secrets have to be set again.
+  Worker, so its secrets have to be set again, and `preview.yml` needs the new
+  name in its `PUBLIC_URL`.
 - **Bundle size:** with atrium, the Worker is about 2.6 MB uncompressed
   (880 KiB gzipped). Run `npx wrangler deploy --dry-run --outdir /tmp/ds-dry`
   when you add Rust dependencies, and mention notable growth in the PR.
@@ -243,6 +258,9 @@ shows only counts.
   and deploy. Reference the issue with `Closes #N`.
 - `main` is protected. Never push to it directly: create a branch, push it and
   open a pull request.
+- The owner tries a PR in its preview before merging it. Say in the PR's
+  description what to try there: which page to open, what to do and what
+  should happen. If there is nothing to see, say so.
 - `main` deploys to production automatically. Every PR keeps CI green: the
   native Rust checks, the wasm32 clippy run and the frontend checks above.
 - A phase is done only when its result works on the deployed site. The design

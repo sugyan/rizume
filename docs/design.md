@@ -1096,7 +1096,7 @@ and for a player who hides their name, and its plays leave out `createdAt`.
 | `SESSION_SECRET_PREVIOUS`                       | secret (optional) | Previous key, accepted during rotation                                |
 | `DB`                                            | D1 binding        | The database, `daily-puzzles`; code and commands use the binding name |
 | `ASSETS`                                        | assets binding    | `web/dist`                                                            |
-| `CLOUDFLARE_API_TOKEN`, `CLOUDFLARE_ACCOUNT_ID` | GitHub secrets    | Deploys, migrations and daily-gen                                     |
+| `CLOUDFLARE_API_TOKEN`, `CLOUDFLARE_ACCOUNT_ID` | GitHub secrets    | Deploys, previews, migrations and daily-gen                           |
 
 The two login secrets are made once and go straight into Wrangler, so they
 are never printed or stored in a file:
@@ -1118,6 +1118,38 @@ up by name in the account it deploys to, so the repository holds no
 account-specific ids. The deploy workflow creates the database on its first
 run with the location hint `apac` (Asia Pacific), near the first players. A D1
 database can't move after it is created.
+
+### 9.1 Previews of pull requests (built)
+
+The owner wants to try a change in a browser before merging it (2026-12-22).
+So `.github/workflows/preview.yml` deploys each pull request as a Cloudflare
+Worker Preview, a copy of the site at
+`https://pr-<number>-rizume.sugyan.workers.dev`, and links it in a comment. A
+push updates it, and closing the pull request deletes it. Worker Previews are
+in open beta (since September 2026).
+
+- **Nothing of the real site's:** a preview inherits no var, binding or secret
+  from production. It gets those of `[previews]` in `wrangler.toml` and those
+  the workflow makes for it.
+- **A database for each pull request:** pull requests may bring migrations,
+  which would collide in a shared one. A push that changes the migrations
+  starts with a new database, and any other push keeps what is there.
+- **Data to look at:** daily-gen makes puzzles for the preview alone, so it
+  can't give away the real ones (5.4). `scripts/sample-data.sql` adds past
+  days and made-up players, or the archive and the leaderboards would be
+  empty.
+- **Bluesky login works,** with keys the workflow makes at the first deploy:
+  the client id and redirect are built from the preview's own `PUBLIC_URL`.
+  Bluesky has to be able to read the client metadata, so Cloudflare Access
+  can't stand in front.
+- **Open to everyone,** like the pull requests themselves. Cloudflare asks
+  search engines not to list previews.
+- **Limits:** the free plan allows 10 databases, the real site's among them,
+  so up to 9 pull requests can have a preview at a time. Requests to previews
+  count toward the account's daily limit (section 11).
+
+Pull requests from forks have no preview, since GitHub keeps the Cloudflare
+token from them. Neither do those that change only documentation.
 
 ## 10. Upstream changes
 
@@ -1308,6 +1340,13 @@ Work that runs alongside the phases: the upstream changes in section 10.
   - Looking players up by handle, which would keep DIDs out of public
     responses: a handle that passed to someone else would bring that person's
     icon.
+- **Other ways to try a pull request** (2026-12-22; 9.1):
+  - The preview URLs of uploaded versions (`wrangler versions upload`): they
+    run on the real site's database and secrets.
+  - One staging site for all pull requests: it shows one at a time, and their
+    migrations would collide.
+  - A Worker for each pull request: Worker Previews do the same with less to
+    set up and to delete.
 
 ## 15. References
 
@@ -1315,6 +1354,7 @@ Work that runs alongside the phases: the upstream changes in section 10.
 - Cloudflare Workers pricing: https://developers.cloudflare.com/workers/platform/pricing/
 - Static assets configuration: https://developers.cloudflare.com/workers/static-assets/binding/
 - Static assets billing: https://developers.cloudflare.com/workers/static-assets/billing-and-limitations/
+- Worker Previews: https://developers.cloudflare.com/workers/previews/
 - D1 pricing: https://developers.cloudflare.com/d1/platform/pricing/
 - D1 limits: https://developers.cloudflare.com/d1/platform/limits/
 - D1 indexes and rows read: https://developers.cloudflare.com/d1/best-practices/use-indexes/

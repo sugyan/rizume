@@ -1,0 +1,208 @@
+name: Preview
+
+# Deploys each pull request to an address of its own, to try it in a browser
+# before merging (docs/design.md, section 9.1). A comment on the pull request
+# links it: https://pr-<number>-rizume.sugyan.workers.dev. It is a Worker
+# Preview: a copy of the site with its own database, vars and secrets. Nothing
+# here reads or writes the real site's.
+#
+# Needs the CLOUDFLARE_API_TOKEN and CLOUDFLARE_ACCOUNT_ID secrets, as the
+# deploy does. GitHub keeps them from the pull requests of forks, so those get
+# no preview.
+on:
+  pull_request:
+    branches: ["main"]
+    types: [opened, synchronize, reopened, closed]
+    paths-ignore: ["**.md", "docs/**"]
+
+permissions:
+  contents: read
+
+# A new push takes over from the run of the last one, and so does closing.
+concurrency:
+  group: preview-${{ github.event.pull_request.number }}
+  cancel-in-progress: true
+
+# GitHub adds pipefail only when the shell is named.
+defaults:
+  run:
+    shell: bash
+
+jobs:
+  deploy:
+    if: >-
+      github.event.action != 'closed' &&
+      github.event.pull_request.head.repo.full_name == github.repository
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      pull-requests: write # for the comment
+    env:
+      PREVIEW: pr-${{ github.event.pull_request.number }}
+      PUBLIC_URL: https://pr-${{ github.event.pull_request.number }}-rizume.sugyan.workers.dev
+    steps:
+      # The pull request merged into main, as CI tests it.
+      - uses: actions/checkout@de0fac2e4500dabe0009e67214ff5f5447ce83dd # v6.0.2
+      - name: Set up Rust
+        uses: dtolnay/rust-toolchain@stable
+        with:
+          targets: wasm32-unknown-unknown
+      - name: Install wasm-pack
+        uses: taiki-e/install-action@3235f8901fd37ffed0052b276cec25a362fb82e9 # v2.77.7
+        with:
+          tool: wasm-pack@0.14.0
+      - name: Build the engine WebAssembly
+        run: scripts/build-engine-wasm.sh
+      - name: Set up Node
+        uses: actions/setup-node@53b83947a5a98c8d113130e565377fae1a50d02f # v6.3.0
+        with:
+          node-version: lts/*
+          cache: npm
+          cache-dependency-path: |
+            package-lock.json
+            web/package-lock.json
+      - name: Install Wrangler
+        run: npm ci
+      - name: Build the frontend
+        working-directory: web
+        run: |
+          npm ci
+          npm run build
+      # Puzzles of the preview's own, so that it can't give away the real
+      # site's.
+      - name: Generate puzzles
+        run: cargo run --locked -p daily-gen -- "$RUNNER_TEMP/daily-puzzles.sql"
+
+      # The name ends with a hash of the migrations: a push that leaves them
+      # alone keeps the database with everything done there, and one that
+      # changes them gets a new database.
+      #
+      # In wrangler.toml, DB is the real site's database. The commands below
+      # say PREVIEW_DB, which only a config file of its own knows, so none of
+      # them can reach the real one.
+      #
+      # Only the steps that talk to Cloudflare get its token: the ones above
+      # run code of every package the pull request installs.
+      - name: Create the database if it's missing
+        env: &cloudflare
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+        run: |
+          name="daily-puzzles-$PREVIEW-$(cat migrations/*.sql | sha256sum | cut -c1-8)"
+          find_id() {
+            npx wrangler d1 list --json | jq -r --arg name "$name" '.[] | select(.name == $name).uuid'
+          }
+          id="$(find_id)"
+          if [[ -z "$id" ]]; then
+            npx wrangler d1 create "$name" --location apac
+            id="$(find_id)"
+          fi
+          cat > "$RUNNER_TEMP/preview-db.toml" <<EOF
+          [[d1_databases]]
+          binding = "PREVIEW_DB"
+          database_name = "$name"
+          database_id = "$id"
+          migrations_dir = "$GITHUB_WORKSPACE/migrations"
+          EOF
+          cat >> wrangler.toml <<EOF
+
+          [[previews.d1_databases]]
+          binding = "DB"
+          database_name = "$name"
+          database_id = "$id"
+          EOF
+          echo "DATABASE=$name" >> "$GITHUB_ENV"
+      - name: Apply D1 migrations
+        env: *cloudflare
+        run: npx wrangler d1 migrations apply PREVIEW_DB --remote --config "$RUNNER_TEMP/preview-db.toml"
+      # Both files add only what is missing.
+      - name: Fill the database
+        env: *cloudflare
+        run: |
+          for file in "$RUNNER_TEMP/daily-puzzles.sql" scripts/sample-data.sql; do
+            npx wrangler d1 execute PREVIEW_DB --remote --config "$RUNNER_TEMP/preview-db.toml" --file "$file"
+          done
+
+      # A new preview gets login secrets of its own, made here and never
+      # printed. Later deploys keep them, so a push logs nobody out.
+      - name: Deploy the preview
+        env: *cloudflare
+        run: |
+          secrets=()
+          if ! npx wrangler preview secret list --name "$PREVIEW" --json 2> /dev/null |
+            jq -e '["OAUTH_PRIVATE_JWK", "SESSION_SECRET"] - map(.name) == []' > /dev/null; then
+            node -e '
+              const { generateKeyPairSync, randomBytes, randomUUID } = require("node:crypto");
+              const jwk = generateKeyPairSync("ec", { namedCurve: "P-256" }).privateKey.export({ format: "jwk" });
+              console.log(JSON.stringify({
+                OAUTH_PRIVATE_JWK: JSON.stringify({ ...jwk, kid: randomUUID() }),
+                SESSION_SECRET: randomBytes(32).toString("base64"),
+              }));' > "$RUNNER_TEMP/secrets.json"
+            secrets=(--secrets-file "$RUNNER_TEMP/secrets.json")
+          fi
+          npx wrangler preview --name "$PREVIEW" --var "PUBLIC_URL:$PUBLIC_URL" "${secrets[@]}"
+      # These need the session secret, the database and the login key, in this
+      # order. A new address can take a moment to answer.
+      - name: Check that the preview works
+        run: |
+          for path in /api/me /api/daily /oauth/client-metadata.json; do
+            curl --silent --show-error --fail --retry 10 --retry-all-errors --retry-delay 3 \
+              --output /dev/null --write-out "$path: %{http_code}\n" "$PUBLIC_URL$path"
+          done
+      - name: Link the preview from the pull request
+        env:
+          GH_TOKEN: ${{ github.token }}
+          PR: ${{ github.event.pull_request.number }}
+          SHA: ${{ github.event.pull_request.head.sha }}
+        run: |
+          gh pr comment "$PR" --edit-last --create-if-none --body "**Preview:** $PUBLIC_URL
+
+          This is the site with the changes of this pull request, as of ${SHA::7}. Its players are made up and its puzzles are not the real site's, and nothing you do here reaches the real site. Closing the pull request deletes it."
+      - name: Delete the databases of earlier migrations
+        env: *cloudflare
+        run: |
+          names="$(npx wrangler d1 list --json | jq -r '.[].name')"
+          for name in $names; do
+            if [[ "$name" == "daily-puzzles-$PREVIEW-"* && "$name" != "$DATABASE" ]]; then
+              npx wrangler d1 delete "$name" --skip-confirmation
+            fi
+          done
+
+  # Deletes the previews of closed pull requests with their databases, of which
+  # the free plan allows 10. That is the pull request that just closed, and any
+  # that closed while it conflicted with main: GitHub runs no workflow for it.
+  delete:
+    if: >-
+      github.event.action == 'closed' &&
+      github.event.pull_request.head.repo.full_name == github.repository
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      pull-requests: read # for their states
+    env:
+      GH_TOKEN: ${{ github.token }}
+    steps:
+      - uses: actions/checkout@de0fac2e4500dabe0009e67214ff5f5447ce83dd # v6.0.2
+      - name: Set up Node
+        uses: actions/setup-node@53b83947a5a98c8d113130e565377fae1a50d02f # v6.3.0
+        with:
+          node-version: lts/*
+          cache: npm
+          cache-dependency-path: package-lock.json
+      - name: Install Wrangler
+        run: npm ci
+      # A preview's database is named daily-puzzles-pr-<number>-<hash>.
+      - name: Delete the previews of closed pull requests
+        env: *cloudflare
+        run: |
+          names="$(npx wrangler d1 list --json | jq -r '.[].name')"
+          for name in $names; do
+            if [[ ! "$name" =~ ^daily-puzzles-(pr-([0-9]+))-[0-9a-f]+$ ]]; then continue; fi
+            preview="${BASH_REMATCH[1]}"
+            state="$(gh api "repos/$GITHUB_REPOSITORY/pulls/${BASH_REMATCH[2]}" --jq .state)"
+            if [[ "$state" == "closed" ]]; then
+              npx wrangler preview delete --name "$preview" --skip-confirmation ||
+                echo "::warning::$preview was not deleted. It may have had no deployment."
+              npx wrangler d1 delete "$name" --skip-confirmation
+            fi
+          done

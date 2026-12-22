@@ -6,6 +6,8 @@
 name = "rizume"
 main = "crates/server/build/index.js"
 compatibility_date = "2026-11-27"
+# Gives each preview an address ([previews], below).
+preview_urls = true
 
 # The frontend. Wrangler doesn't build it: run `npm --prefix web run build`
 # before `wrangler dev` or `wrangler deploy` (AGENTS.md lists the steps).
@@ -34,6 +36,14 @@ database_name = "daily-puzzles"
 # `wrangler secret put`, never here.
 [vars]
 PUBLIC_URL = "https://rizume.sugyan.workers.dev"
+OAUTH_CLIENT_MODE = "confidential"
+
+# Previews: a copy of the site for each pull request, to try it in a browser
+# before merging (docs/design.md, section 9.1). A preview gets none of the vars,
+# the database or the secrets above. It gets what stands here, and what
+# .github/workflows/preview.yml makes for each pull request: a database, a
+# PUBLIC_URL and login secrets of its own.
+[previews.vars]
 OAUTH_CLIENT_MODE = "confidential"
 
 # Workers Logs, which record each request's CPU time: login has to stay under
