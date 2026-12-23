@@ -1,6 +1,5 @@
 import { useState, type ReactNode } from "react";
 import { HowToPlayModal } from "skyscrapers-player";
-import { HowToPlayModal as ZebraLoopHowToPlay } from "zebra-loop-player";
 import { formatDayStart } from "../daily";
 import GuchopaHowToPlay from "../GuchopaHowToPlay";
 import { useLanguage, useText } from "../i18n/language";
@@ -15,8 +14,9 @@ import {
   SolvedIcon,
   StopwatchIcon,
 } from "../icons";
-import type { FreePlayGenre } from "../routes";
+import type { Genre } from "../routes";
 import { useNow } from "../use-daily";
+import ZebraLoopHowToPlay from "../ZebraLoopHowToPlay";
 
 const PRIMARY =
   "inline-flex items-center justify-center rounded-lg bg-brand-700 px-5 py-2.5 font-semibold text-white shadow-sm hover:bg-brand-800 dark:bg-brand-500 dark:hover:bg-brand-400";
@@ -32,9 +32,8 @@ const NOTE = "text-gray-600 dark:text-slate-400";
  */
 export default function Home() {
   const t = useText();
-  const language = useLanguage();
   /** The genre whose rules are open. */
-  const [rules, setRules] = useState<FreePlayGenre | null>(null);
+  const [rules, setRules] = useState<Genre | null>(null);
   return (
     <main>
       <Hero />
@@ -59,7 +58,6 @@ export default function Home() {
           />
           <GenreCard
             id="zebra-loop"
-            daily={false}
             largest="10×10"
             rules={t.home.zebraLoop}
             picture={<ZebraLoopExample />}
@@ -76,7 +74,7 @@ export default function Home() {
         <GuchopaHowToPlay onClose={() => setRules(null)} />
       )}
       {rules === "zebra-loop" && (
-        <ZebraLoopHowToPlay lang={language} onClose={() => setRules(null)} />
+        <ZebraLoopHowToPlay onClose={() => setRules(null)} />
       )}
     </main>
   );
@@ -118,16 +116,13 @@ function Hero() {
 /** A genre: its rules, with a picture that explains one, and where to play it. */
 function GenreCard({
   id,
-  daily = true,
   largest,
   rules,
   picture,
   caption,
   onShowHowToPlay,
 }: {
-  id: FreePlayGenre;
-  /** Whether it has daily puzzles, and not only free play. */
-  daily?: boolean;
+  id: Genre;
   /** The size of free play's largest boards. */
   largest: string;
   rules: ReactNode;
@@ -143,7 +138,7 @@ function GenreCard({
     >
       <div>
         <p className="text-sm font-semibold text-seal-600 dark:text-seal-400">
-          {daily ? t.home.everyDay : t.common.freePlay}
+          {t.home.everyDay}
         </p>
         <h2 id={id} className="mt-1 text-2xl font-bold tracking-tight">
           {t.genres[id]}
@@ -157,11 +152,9 @@ function GenreCard({
           >
             {t.common.howToPlay}
           </button>
-          {daily && (
-            <a href={`/${id}`} className={LINK}>
-              {t.common.todaysPuzzles}
-            </a>
-          )}
+          <a href={`/${id}`} className={LINK}>
+            {t.common.todaysPuzzles}
+          </a>
           <a href={`/${id}/free`} className={LINK}>
             {t.home.freePlay(largest)}
           </a>

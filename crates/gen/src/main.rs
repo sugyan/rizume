@@ -15,6 +15,7 @@
 mod guchopa;
 mod skyscrapers;
 mod tiers;
+mod zebra_loop;
 
 use std::fs::OpenOptions;
 use std::io::Write;
@@ -68,6 +69,7 @@ fn run(output: &str) -> Result<String, String> {
     let tiers = Tiers::load()?;
     let skyscrapers_rev = engine_rev(WORKSPACE_MANIFEST, "skyscrapers-generator")?;
     let guchopa_rev = engine_rev(WORKSPACE_MANIFEST, "guchopa-generator")?;
+    let zebra_loop_rev = engine_rev(WORKSPACE_MANIFEST, "zebra-loop-generator")?;
     let now = SystemTime::now()
         .duration_since(UNIX_EPOCH)
         .map_err(|e| format!("the clock is before 1970: {e}"))?;
@@ -101,6 +103,18 @@ fn run(output: &str) -> Result<String, String> {
                 generated: guchopa::generate_puzzle(settings, &mut rng)
                     .map_err(|e| format!("{date} guchopa.{tier}: {e}"))?,
                 generator_rev: &guchopa_rev,
+                created_at: now,
+            });
+        }
+        for (tier, settings) in &tiers.zebra_loop {
+            rows.push(Row {
+                date,
+                genre: "zebra-loop",
+                tier,
+                n: settings.n,
+                generated: zebra_loop::generate_puzzle(settings, &mut rng)
+                    .map_err(|e| format!("{date} zebra-loop.{tier}: {e}"))?,
+                generator_rev: &zebra_loop_rev,
                 created_at: now,
             });
         }
@@ -241,7 +255,7 @@ mod tests {
     #[test]
     fn reads_the_pinned_engine_commits() {
         let manifest: toml::Table = toml::from_str(WORKSPACE_MANIFEST).unwrap();
-        for genre in ["skyscrapers", "guchopa"] {
+        for genre in ["skyscrapers", "guchopa", "zebra-loop"] {
             let rev = engine_rev(WORKSPACE_MANIFEST, &format!("{genre}-generator")).unwrap();
             assert_eq!(rev.len(), 40);
             // The engine's crates all come from the same commit.

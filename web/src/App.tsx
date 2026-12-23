@@ -17,6 +17,7 @@ import PlayerRecords from "./pages/PlayerRecords";
 import Settings from "./pages/Settings";
 import SkyscrapersDaily from "./pages/SkyscrapersDaily";
 import SkyscrapersFreePlay from "./pages/SkyscrapersFreePlay";
+import ZebraLoopDaily from "./pages/ZebraLoopDaily";
 import ZebraLoopFreePlay from "./pages/ZebraLoopFreePlay";
 import { pageTitle } from "./title";
 
@@ -97,9 +98,6 @@ function SiteFooter() {
               </a>
             </Fragment>
           ))}
-          <a href="/zebra-loop/free" className={link}>
-            {t.titles.freePlay(t.genres["zebra-loop"])}
-          </a>
           <a href="/me" className={link}>
             {t.common.records}
           </a>
@@ -120,6 +118,9 @@ function Page({ route }: { route: Route }) {
       return <Day genre={route.genre} date={route.date} />;
     case "daily": {
       const { genre, date, tier } = route;
+      if (genre === "zebra-loop") {
+        return <ZebraLoopDaily date={date} tier={tier} />;
+      }
       return genre === "guchopa" ? (
         <GuchopaDaily date={date} tier={tier} />
       ) : (

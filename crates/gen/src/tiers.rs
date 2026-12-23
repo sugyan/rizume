@@ -15,6 +15,8 @@ const TIERS_TOML: &str = include_str!("../tiers.toml");
 pub struct Tiers {
     pub skyscrapers: BTreeMap<String, Tier<skyscrapers_solver::Difficulty>>,
     pub guchopa: BTreeMap<String, Tier<guchopa_solver::logic::Difficulty>>,
+    #[serde(rename = "zebra-loop")]
+    pub zebra_loop: BTreeMap<String, Tier<zebra_loop_core::Difficulty>>,
 }
 
 /// One tier. `Difficulty` is the rating of the genre's solver.
@@ -41,10 +43,11 @@ impl Tiers {
         }
         check("skyscrapers", &tiers.skyscrapers)?;
         check("guchopa", &tiers.guchopa)?;
+        check("zebra-loop", &tiers.zebra_loop)?;
         for (id, tier) in &tiers.skyscrapers {
             // The engine's Latin square sampler needs 2 or more, and its
-            // generator allows 9 at most. guchopa's engine refuses a size
-            // that it doesn't offer.
+            // generator allows 9 at most. The other engines refuse a size
+            // that they don't make.
             if !(2..=9).contains(&tier.n) {
                 return Err(format!(
                     "tiers.toml: skyscrapers.{id}: n must be 2 to 9, not {}",
@@ -57,7 +60,7 @@ impl Tiers {
 
     /// The number of tiers, across all genres.
     pub fn len(&self) -> usize {
-        self.skyscrapers.len() + self.guchopa.len()
+        self.skyscrapers.len() + self.guchopa.len() + self.zebra_loop.len()
     }
 }
 
@@ -122,7 +125,15 @@ mod tests {
                 "intermediate: 6 hard",
             ]
         );
-        assert_eq!(tiers.len(), 6);
+        assert_eq!(
+            summary(&tiers.zebra_loop),
+            [
+                "advanced: 10 expert",
+                "beginner: 6 easy",
+                "intermediate: 8 hard",
+            ]
+        );
+        assert_eq!(tiers.len(), 9);
     }
 
     #[test]

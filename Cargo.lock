@@ -359,6 +359,9 @@ dependencies = [
  "skyscrapers-generator",
  "skyscrapers-solver",
  "toml",
+ "zebra-loop-core",
+ "zebra-loop-generator",
+ "zebra-loop-solver",
 ]
 
 [[package]]
@@ -2111,6 +2114,42 @@ dependencies = [
  "quote",
  "syn 3.0.10",
  "synstructure",
+]
+
+[[package]]
+name = "zebra-loop-core"
+version = "0.1.0"
+source = "git+https://github.com/sugyan/zebra-loop?rev=b8ebf99e3f0294250e209a8e28df8072b673087f#b8ebf99e3f0294250e209a8e28df8072b673087f"
+dependencies = [
+ "serde",
+]
+
+[[package]]
+name = "zebra-loop-generator"
+version = "0.1.0"
+source = "git+https://github.com/sugyan/zebra-loop?rev=b8ebf99e3f0294250e209a8e28df8072b673087f#b8ebf99e3f0294250e209a8e28df8072b673087f"
+dependencies = [
+ "serde",
+ "zebra-loop-core",
+ "zebra-loop-sampler",
+ "zebra-loop-solver",
+]
+
+[[package]]
+name = "zebra-loop-sampler"
+version = "0.1.0"
+source = "git+https://github.com/sugyan/zebra-loop?rev=b8ebf99e3f0294250e209a8e28df8072b673087f#b8ebf99e3f0294250e209a8e28df8072b673087f"
+dependencies = [
+ "zebra-loop-core",
+]
+
+[[package]]
+name = "zebra-loop-solver"
+version = "0.1.0"
+source = "git+https://github.com/sugyan/zebra-loop?rev=b8ebf99e3f0294250e209a8e28df8072b673087f#b8ebf99e3f0294250e209a8e28df8072b673087f"
+dependencies = [
+ "serde",
+ "zebra-loop-core",
 ]
 
 [[package]]
