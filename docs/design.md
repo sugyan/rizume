@@ -22,7 +22,8 @@ document keeps the rules and the reasons for them.
 Rizume is a daily logic puzzle site. Its name is the Japanese 理詰め, "by pure
 logic". Every player gets the same puzzles each day, then compares times and
 watches replays. Skyscrapers is the first genre and guchopa the second, each
-with three puzzles a day, one per tier.
+with three puzzles a day, one per tier. Zebra Loop, the third, has free play so
+far.
 
 Everything runs on Cloudflare's free plan. One Rust Worker handles the API and
 Bluesky login (through atrium-oauth), D1 stores all data, and the React
@@ -41,8 +42,8 @@ solves puzzles. In the browser, each genre's own player and engine
 - Two more puzzles that the owner is making come next,
   [guchopa](https://github.com/sugyan/guchopa) and
   [Zebra Loop](https://github.com/sugyan/zebra-loop), each as far as its
-  engine and player are ready (2026-12-22). guchopa is built. Zebra Loop waits
-  for an engine that runs in the browser.
+  engine and player are ready (2026-12-22). guchopa is built, and so is Zebra
+  Loop's free play. The tiers of its daily puzzles are Open (section 13).
 - Three daily puzzles of each genre, one per tier. For a given date, genre
   and tier, every player gets the same puzzle. Difficulty comes mainly from
   the techniques a puzzle needs, as the genre's solver rates it:
@@ -115,8 +116,9 @@ paths to pages in the browser.
 Genres (Proposed, built in Phase 2): a genre id is the genre's generic name as
 a lowercase slug (`[a-z0-9-]+`), never a product or brand name. It is
 permanent once it appears in a stored row or a URL; the genre's display name
-is UI text and can change. The genres are `skyscrapers` and `guchopa`: guchopa
-is the owner's own puzzle, so the name the owner gave it is its generic name.
+is UI text and can change. The genres are `skyscrapers`, `guchopa` and
+`zebra-loop`: the last two are the owner's own puzzles, so the names the owner
+gave them are their generic names.
 All genres share one origin, one Worker, one D1 database, one session cookie
 and one OAuth client: a genre is a value in the data and a segment in URLs,
 never a subdomain or a separate deployment.
@@ -181,6 +183,7 @@ Rules for page URLs (Proposed):
 | `/{genre}/archive`                            | Past days, played or not, 14 a page, newest first; `?to={date}` starts back     | 4     |
 | `/skyscrapers/free`                           | Free play, with the puzzle in the query string: `?n=7&seed=123&difficulty=hard` | 0     |
 | `/guchopa/free`                               | The same: `?size=6&difficulty=hard&style=mixed&seed=123`                        | –     |
+| `/zebra-loop/free`                            | The same: `?n=8&seed=123&difficulty=hard`. `/zebra-loop` leads here             | –     |
 | `/login`                                      | Log in with Bluesky. A login that doesn't finish comes back here (4.3)          | 1     |
 | `/me`                                         | The visitor's records: their streak and latest plays, from `GET /api/me/plays`  | 3     |
 | `/players/{id}`                               | A player's records, as others see them, if the player shows their name (6.7)    | 4     |
@@ -251,9 +254,9 @@ share button (Phase 5):
 
 - Keep seed links, and accept that they can change.
 - Add the engine version to the link. The page can then say that a link comes
-  from another version, but it still can't show the old puzzle. guchopa's
-  engine has a number for this, which goes up only when seeds change their
-  puzzles.
+  from another version, but it still can't show the old puzzle. The engines of
+  guchopa and Zebra Loop have a number for this, which goes up only when seeds
+  change their puzzles.
 - Put the puzzle itself in the link, in the player's compact encoding (78
   digits for 7×7, 97 for 8×8), which no engine change can alter. The page can
   compute the solution with the generator WebAssembly's `solve_puzzle`, as
@@ -314,7 +317,8 @@ The site is in English and Japanese (Decided, section 2).
   that names cells, lines and values. The player builds the English sentences
   from it, in `utils/hint.ts` and `HintPanel.tsx`, so Japanese hints need no
   engine change, only about 60 more texts beside the English ones. guchopa's
-  player already takes all its texts, hints included, as a prop.
+  player already takes all its texts, hints included, as a prop, and Zebra
+  Loop's speaks both languages.
 - `docs/glossary-ja.md` lists the Japanese terms, from the genre's name to
   the solver's techniques. The owner picks them before the Japanese text is
   written (section 13). Clues, for one, aren't called ヒント, which would
@@ -1244,6 +1248,7 @@ the genres after Skyscrapers (section 2).
 | Whether free play gets numbered puzzles, with times and replays (3.4)          | Early in Phase 4                    |
 | Anti-cheat beyond keeping the solution out of the API, such as confirming on the server that a puzzle was solved step by step by replaying its move log (5.4, 6.1) | Separate work |
 | When other players' replays become visible (6.3)                               | Phase 4                             |
+| The tiers of Zebra Loop's daily puzzles. Proposed: 6×6 Easy, 8×8 Hard and 10×10 Expert, as its repository suggests | After playing its free play         |
 | Whether the advanced tier may include Master (5.1). Until then, Expert only    | Before the launch (Phase 5)         |
 | Tier filters for extreme puzzles (5.1). Until then, none                       | Before the launch (Phase 5)         |
 | Free play links: seed links, the engine version or the puzzle in the link (3.4) | Phase 5, before free play sharing   |

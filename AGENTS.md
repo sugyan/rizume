@@ -12,19 +12,20 @@ Claude Code stop reading this file. For personal instructions in
 Rizume is a daily logic puzzle site where players compare times and watch
 each other's solves. The name is the Japanese 理詰め, "by pure logic".
 [Skyscrapers](https://www.nikoli.co.jp/en/puzzles/skyscrapers/) is the first
-genre and [guchopa](https://github.com/sugyan/guchopa) the second; more may
-follow (docs/design.md, section 2). The Worker is `rizume`, so until the custom
-domain arrives the site lives at `https://rizume.sugyan.workers.dev`. Names
-that players never see are brand-neutral and don't follow the site's name: the
-D1 database and the root npm package are `daily-puzzles`, and the session
-cookie is `session`. Don't rename any of these; renaming the Worker changes the
-site's origin (see "Origin and OAuth client id" below).
+genre, [guchopa](https://github.com/sugyan/guchopa) the second and
+[Zebra Loop](https://github.com/sugyan/zebra-loop) the third; more may follow
+(docs/design.md, section 2). The Worker is `rizume`, so until the custom domain
+arrives the site lives at `https://rizume.sugyan.workers.dev`. Names that
+players never see are brand-neutral and don't follow the site's name: the D1
+database and the root npm package are `daily-puzzles`, and the session cookie
+is `session`. Don't rename any of these; renaming the Worker changes the site's
+origin (see "Origin and OAuth client id" below).
 
 - Three puzzles of each genre every day: beginner (Easy–Medium), intermediate
   (Hard) and advanced (Expert), on 4×4, 5×5 and 6×6 boards for Skyscrapers and
   4×4, 6×6 and 8×8 boards for guchopa. Everyone gets the same puzzle for a
-  given date, genre and tier.
-- Free play for 7×7 and 8×8 Skyscrapers, and for guchopa.
+  given date, genre and tier. Zebra Loop has none yet.
+- Free play for 7×7 and 8×8 Skyscrapers, for guchopa and for Zebra Loop.
 - Players can see other people's times and replay how they solved a puzzle.
 - Anti-cheat is deliberately minimal. Getting more people to play every day
   matters more than a perfectly fair leaderboard.
@@ -32,8 +33,9 @@ site's origin (see "Origin and OAuth client id" below).
   (docs/design.md, 3.5). Japanese text uses the terms in
   `docs/glossary-ja.md`.
 - A genre's engine (generator, logic solver) and React player come from its
-  own repository: [sugyan/skyscrapers](https://github.com/sugyan/skyscrapers)
-  and [sugyan/guchopa](https://github.com/sugyan/guchopa).
+  own repository: [sugyan/skyscrapers](https://github.com/sugyan/skyscrapers),
+  [sugyan/guchopa](https://github.com/sugyan/guchopa) and
+  [sugyan/zebra-loop](https://github.com/sugyan/zebra-loop).
 - Players log in with Bluesky through
   [atrium-oauth](https://github.com/atrium-rs/atrium). Using atrium here is
   intentional dogfooding.
@@ -256,6 +258,11 @@ shows only counts.
   `player-dist-…` tag that names the first 8 digits of that `rev`. The
   player comes with its own stylesheet, without Tailwind; `web/src/index.css`
   fits it to the site.
+- **sugyan/zebra-loop** provides the same for Zebra Loop, pinned as guchopa is:
+  a `rev` for `zebra-loop-wasm`, and the `player-dist-…` tag of the same commit
+  for `zebra-loop-player`. Not every commit has a build of the player, so pick
+  the tag first. The player ships its TypeScript and a Tailwind source
+  stylesheet, which the site's own build takes in.
 - **atrium-rs/atrium** provides the OAuth client. When atrium gets in the way,
   prefer an upstream issue or PR over a silent workaround, and link it from the
   workaround.

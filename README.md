@@ -4,7 +4,7 @@ A daily logic puzzle site. Every day brings new puzzles that can be solved by
 pure logic, 理詰め (*rizume*) in Japanese, which gives the site its name.
 Everyone gets the same puzzles, so after solving you can compare your time with
 other players and watch replays of how they solved them. Skyscrapers is the
-first genre and guchopa the second, and more may follow.
+first genre, guchopa the second and Zebra Loop the third, and more may follow.
 
 > **Status:** not launched yet. The site is being built in phases, following
 > [`docs/design.md`](docs/design.md), which also marks what is decided and what
@@ -24,6 +24,13 @@ many of one as of the other, and never more than two of a kind next to each
 other. A sign between two cells tells whether their hands are the same (`=`)
 or different (`×`).
 
+## Zebra Loop
+
+Draw one closed loop that passes through every open cell exactly once, moving
+up, down, left or right. It never enters a black cell and never crosses a wall.
+A number outside the grid tells how many times the loop crosses that whole grid
+line.
+
 ## What the site offers
 
 - **Three daily puzzles of each genre,** the same for every player on a given
@@ -35,13 +42,14 @@ or different (`×`).
   | Intermediate | 5×5         | 6×6     | Hard        |
   | Advanced     | 6×6         | 8×8     | Expert      |
 
-  Difficulty is set mainly by the solving techniques a puzzle needs.
+  Difficulty is set mainly by the solving techniques a puzzle needs. Zebra Loop
+  has only free play so far.
 - **Leaderboards** for each day's puzzles, and a page of records for each
   player who shows their name.
 - **Replays:** moves on the daily puzzles are recorded, so a solve can be
   played back later.
-- **Free play** on 7×7 and 8×8 Skyscrapers boards, and on guchopa boards from
-  4×4 to 8×8.
+- **Free play** on 7×7 and 8×8 Skyscrapers boards, on guchopa boards from 4×4
+  to 8×8, and on Zebra Loop boards from 6×6 to 10×10.
 - **Bluesky login** to keep your records across devices. Playing doesn't
   require an account.
 
@@ -51,12 +59,13 @@ matters more than a perfectly fair leaderboard.
 ## Built on
 
 Each genre has an engine of its own,
-[sugyan/skyscrapers](https://github.com/sugyan/skyscrapers) and
-[sugyan/guchopa](https://github.com/sugyan/guchopa): a generator that turns any
-seed into a puzzle, a logic solver that rates each puzzle by the techniques it
-needs, and a React player. Fresh seeds mean the puzzles never run out, and the
-solver means every daily puzzle has a solution path that can be explained step
-by step.
+[sugyan/skyscrapers](https://github.com/sugyan/skyscrapers),
+[sugyan/guchopa](https://github.com/sugyan/guchopa) and
+[sugyan/zebra-loop](https://github.com/sugyan/zebra-loop): a generator that
+turns any seed into a puzzle, a logic solver that rates each puzzle by the
+techniques it needs, and a React player. Fresh seeds mean the puzzles never run
+out, and the solver means every daily puzzle has a solution path that can be
+explained step by step.
 
 The site runs on Cloudflare's free plan: one Rust Worker
 ([workers-rs](https://github.com/cloudflare/workers-rs)) for the API and
