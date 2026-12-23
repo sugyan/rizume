@@ -100,7 +100,7 @@ export const en = {
     ),
     play: "Play today's puzzles",
     solvedBoards:
-      "A solved Skyscrapers puzzle, filled with numbers, and a solved Guchopa puzzle, filled with rock and paper",
+      "A solved Skyscrapers puzzle, filled with numbers, a solved Guchopa puzzle, filled with rock and paper, and a solved Zebra Loop puzzle, with one closed loop through its cells",
     everyDay: "New puzzles every day",
     /** `size` is that of the largest boards, such as 8×8. */
     freePlay: (size: string) => `Free play, up to ${size}`,
