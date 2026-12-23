@@ -22,7 +22,7 @@ import { encodeLog, type ActionCodes } from "./replay/log";
 import { PlayRecorder, type PlayerAction } from "./replay/recorder";
 import ResultDialog from "./ResultDialog";
 import { dailyPath, dayPath, type Genre } from "./routes";
-import SolvedEffect from "./SolvedEffect";
+import Stamp from "./Stamp";
 import { useDaily } from "./use-daily";
 import { useLeaderboard, type LeaderboardState } from "./use-leaderboard";
 import { usePageActive } from "./use-page-active";
@@ -34,10 +34,7 @@ const LINK =
 const NOTE = "text-sm text-gray-600 dark:text-slate-400";
 const SOLVED = "text-green-700 dark:text-green-400";
 
-/**
- * How long the finished board shows before the result covers it: as long as
- * the light of `SolvedEffect` takes to cross it.
- */
+/** How long the finished board, and the stamp on it, show before the result. */
 const RESULT_DELAY_MS = 1000;
 
 /** What a genre's player gets from `DailyPlay`, and what it reports. */
@@ -334,9 +331,18 @@ function DailyPlayer<Puzzle, Solution, Action extends PlayerAction>({
           />
         </CoveredBoard>
       </div>
-      {finished && <SolvedEffect />}
+      {/* The site stamps the solved puzzle, the same way in every genre
+          (docs/design.md, 6.3): in the middle of the window, over the player
+          and not as a part of it. The result covers it, and has its own. */}
+      {finished && result === "later" && (
+        <Stamp
+          date={daily.date}
+          className="pointer-events-none fixed top-2/5 left-1/2 z-20 w-[clamp(9.5rem,40vmin,13rem)] -translate-1/2 -rotate-8 animate-stamp rounded-full bg-white/70 text-seal-500 motion-reduce:animate-none dark:bg-slate-900/70 dark:text-seal-400"
+        />
+      )}
       {finish && result === "open" && (
         <ResultDialog
+          date={daily.date}
           finish={finish}
           leaderboard={
             saved && (

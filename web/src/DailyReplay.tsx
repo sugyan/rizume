@@ -226,7 +226,9 @@ function Screen<Puzzle, Solution, View>({
   );
   return (
     <>
-      <div className="mt-5 mb-4 flex w-full justify-center">{board}</div>
+      <div className="solved-quietly mt-5 mb-4 flex w-full justify-center">
+        {board}
+      </div>
       <ReplayControls playback={playback} clock={clock} />
     </>
   );
