@@ -1,8 +1,11 @@
+import { useState } from "react";
 import {
+  HowToPlayModal,
   Player,
   type GameAction,
   type Puzzle,
   type Solution,
+  type Technique,
 } from "zebra-loop-player";
 import DailyPlay, { type DailyBoardProps } from "../DailyPlay";
 import { solveZebraLoop, zebraLoopEngine } from "../engine/zebra-loop";
@@ -24,11 +27,28 @@ export default function ZebraLoopDaily(props: { date: string; tier: string }) {
   );
 }
 
-/** The player, whose heading names the puzzle. */
+/**
+ * The player, whose heading names the puzzle. From a hint, it opens the rules
+ * at the hint's technique.
+ */
 function Board(props: DailyBoardProps<Puzzle, Solution, GameAction>) {
+  const lang = useLanguage();
+  const [rules, setRules] = useState<{ technique?: Technique } | null>(null);
   return (
     <div className="zebra-app mx-auto max-w-2xl px-5 pt-5 pb-10">
-      <Player engine={zebraLoopEngine} lang={useLanguage()} {...props} />
+      <Player
+        engine={zebraLoopEngine}
+        lang={lang}
+        {...props}
+        onShowHowToPlay={(technique) => setRules({ technique })}
+      />
+      {rules && (
+        <HowToPlayModal
+          lang={lang}
+          technique={rules.technique}
+          onClose={() => setRules(null)}
+        />
+      )}
     </div>
   );
 }
