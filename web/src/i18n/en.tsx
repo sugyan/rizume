@@ -177,12 +177,12 @@ export const en = {
     solvedBefore: (time: string) =>
       `You solved this puzzle in ${time}. That time stands, so playing again won't change it.`,
     timer:
-      "The timer starts when you press Start. It stops, and the board is hidden, while you're away from this page.",
+      "The timer starts when you press Start, and stops while you're away.",
     start: "Start",
     playAgain: "Play again",
     paused: "Paused",
     pausedText:
-      "The timer stops, and the board is hidden, while you're away from this page. Click the page to go on.",
+      "The timer stops while you're away from this page. Click the page to go on.",
     time: "Time",
     timePaused: "Time, paused",
 

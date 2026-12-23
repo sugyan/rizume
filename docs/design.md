@@ -634,14 +634,21 @@ and daily-gen. `Date::at(now)` gives the date at a moment. `Date::at` and
 
 ### 6.1 Recording a play (Proposed, built in Phase 3)
 
-- The timer starts when the player reveals the puzzle with a Start button and
-  stops when the puzzle is complete. Until Start, the page shows no part of
-  the puzzle.
+- The timer starts when the player presses Start and stops when the puzzle is
+  complete.
+- **Decided (owner, 2026-12-23):** until Start, the puzzle shows behind a
+  dialog that holds the Start button, too blurred to read. A player sees what
+  is coming, and the timer still covers all of the solving. A glimpse of the
+  puzzle before the blur would be fine.
 - **Decided (owner, 2026-12-17):** the timer pauses while the page is hidden
-  or has lost focus, as tryhardpuzzles.com does, and the board is hidden
-  while the timer is paused. The log records when the timer pauses and
-  resumes, so the rule can change later. The timer resumes by itself when the
-  page is visible and focused again.
+  or has lost focus, as tryhardpuzzles.com does, and the board can't be read
+  while the timer is paused: it is blurred behind a dialog, as before Start.
+  The log records when the timer pauses and resumes, so the rule can change
+  later. The timer resumes by itself when the page is visible and focused
+  again.
+- Both dialogs cover the player and not the page (`web/src/CoveredBoard.tsx`;
+  Proposed), so the page's links work without starting the timer, and so does
+  the leaderboard for a player who solved the puzzle before.
 - The frontend records every action that reaches the player's reducer, with its
   time, plus events outside the reducer: hint requests, pauses and resumes.
   `<Player>` reports them through `onAction` and `onHintRequest`
@@ -738,7 +745,7 @@ list has to read well even with one player on it:
   id picks. Anonymous players then look like different people, and still
   can't be linked from one puzzle to the next. The visitor's own tile is
   vermilion.
-- Before the visitor solves the puzzle, the Start panel says how many have,
+- Before the visitor solves the puzzle, the Start dialog says how many have,
   with a few of their icons and marks. It leaves out their times, so that
   nobody starts in a hurry.
 - A long list folds to its top and the rows around the player's own.
@@ -816,8 +823,8 @@ when a tap gives up the ranking, since a confirmation would slow down every
 player who wants help. Instead, as the owner suggested, a player who wants to
 stay ranked can hide them:
 
-- A "Hide Check and Hint" switch on each daily puzzle's page, on the Start
-  panel and below the board. The browser keeps it (localStorage) for the
+- A "Hide Check and Hint" switch on each daily puzzle's page, in the Start
+  dialog and below the board. The browser keeps it (localStorage) for the
   daily puzzles after it. Free play always shows both.
 - It is off by default, since beginners need hints most.
 - It isn't a promise. A player who gets stuck can turn it off during a play,
@@ -840,7 +847,7 @@ these rules change.
 A player who has seen a puzzle knows part of its answer, so a time means the
 most on the first try:
 
-- **After completing it:** the first completion stands (6.1). The Start panel
+- **After completing it:** the first completion stands (6.1). The Start dialog
   says so and offers "Play again". The page shows that play's time, but the
   server keeps the earlier play. What gives a puzzle's answer away, other
   players' replays (6.3) and the solution walkthrough (Phase 5), appears only
@@ -1302,6 +1309,11 @@ the genres after Skyscrapers (section 2).
   - Recording each Start on the server, so a play's timer runs from its first
     Start on any device: a write for every Start, and a second browser gets
     around it all the same.
+- **Other ways to hold the puzzle back until Start** (2026-12-23; 6.1):
+  showing no part of it, as the page did at first, left the page bare, and
+  the owner didn't like it. A modal dialog over the whole page would block its
+  links, and would keep a player who solved the puzzle before from everyone's
+  times.
 - **Bringing a play back after a reload** (2026-12-21; 6.6): the browser
   would have to keep its time, counts, log and board until it is sent, and
   the player would need a prop to start from them. The owner doesn't think
