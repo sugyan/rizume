@@ -105,7 +105,8 @@ export default function DailyPlay<
       )}
       {state.status === "ok" && !puzzle && (
         <p>
-          {t.daily.noTier(tierName(tier, t), date)}{" "}
+          {t.daily.noTier(tierName(tier, t), date)}
+          {t.common.sentenceGap}
           <a href={dayPath(genre, date)} className={LINK}>
             {t.daily.thisDay}
           </a>
@@ -113,7 +114,8 @@ export default function DailyPlay<
       )}
       {state.status === "not-published" && (
         <p>
-          {t.daily.notOut}{" "}
+          {t.daily.notOut}
+          {t.common.sentenceGap}
           <a href={`/${genre}`} className={LINK}>
             {t.common.todaysPuzzles}
           </a>
@@ -501,7 +503,8 @@ function ResultNote({
       <p role="status" className={box}>
         <span className={`font-semibold ${SOLVED}`}>
           {t.daily.solved(time)}
-        </span>{" "}
+        </span>
+        {t.common.sentenceGap}
         {t.daily.saving}
       </p>
     );
@@ -509,8 +512,10 @@ function ResultNote({
   if (save.status === "error") {
     return (
       <p role="status" className={box}>
-        <span className="font-semibold">{t.daily.solvedUnsaved(time)}</span>{" "}
-        {t.daily.unsaved(save.message)}{" "}
+        <span className="font-semibold">{t.daily.solvedUnsaved(time)}</span>
+        {t.common.sentenceGap}
+        {t.daily.unsaved(save.message)}
+        {t.common.sentenceGap}
         {save.retry && (
           <button
             type="button"
@@ -530,18 +535,21 @@ function ResultNote({
         <>
           <span className={`font-semibold ${SOLVED}`}>
             {t.daily.solvedStored(time)}
-          </span>{" "}
+          </span>
+          {t.common.sentenceGap}
           {save.play.official ? t.daily.streak(save.streak) : t.daily.late}
         </>
       ) : (
         <>
           <span className={`font-semibold ${SOLVED}`}>
             {t.daily.solved(time)}
-          </span>{" "}
+          </span>
+          {t.common.sentenceGap}
           {t.daily.earlier(formatTime(save.play.timeMs))}
         </>
-      )}{" "}
-      {next && next.href === null && <>{next.text} </>}
+      )}
+      {t.common.sentenceGap}
+      {next && next.href === null && next.text + t.common.sentenceGap}
       <button
         type="button"
         onClick={onShowResult}

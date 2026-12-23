@@ -24,11 +24,14 @@ export const en = {
   /** Texts that more than one page shows. */
   common: {
     tagline: "Daily puzzles, solved by pure logic.",
+    /** What stands between two sentences, or a sentence and a link. */
+    sentenceGap: " ",
     todaysPuzzles: "Today's puzzles",
     pastPuzzles: "Past puzzles",
     freePlay: "Free play",
     records: "Records",
     settings: "Settings",
+    language: "Language",
     logIn: "Log in",
     howToPlay: "How to play",
     notReady: "Today's puzzles aren't ready yet. Check back soon.",
@@ -296,6 +299,8 @@ export const en = {
 
   /** The visitor's settings, at /settings. */
   settings: {
+    languageNote:
+      "Starts as your browser's language. Your choice is kept in this browser.",
     appearance: "Appearance",
     appearances: {
       system: "System",

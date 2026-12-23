@@ -41,7 +41,8 @@ export function SeenAs({
       );
     content = (
       <p className={NOTE}>
-        {t.names.seenAs(name)}{" "}
+        {t.names.seenAs(name)}
+        {t.common.sentenceGap}
         <a href="/settings" className={LINK}>
           {t.names.change}
         </a>

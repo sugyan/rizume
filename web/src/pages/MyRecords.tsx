@@ -54,7 +54,8 @@ function WhoSees() {
   }
   return (
     <>
-      {t.names.seenAs(t.names.anonymous)}{" "}
+      {t.names.seenAs(t.names.anonymous)}
+      {t.common.sentenceGap}
       <a href="/settings" className={LINK}>
         {t.names.change}
       </a>
@@ -70,7 +71,7 @@ function Records({ myPlays }: { myPlays: MyPlays }) {
       {t.records.missed}
       {GENRES.map((genre, i) => (
         <Fragment key={genre}>
-          {i > 0 && " ·"}{" "}
+          {i > 0 ? " · " : t.common.sentenceGap}
           <a href={archivePath(genre)} className={LINK}>
             {t.genres[genre]}
           </a>
@@ -82,7 +83,8 @@ function Records({ myPlays }: { myPlays: MyPlays }) {
     return (
       <>
         <p className="mt-6">
-          {t.records.none}{" "}
+          {t.records.none}
+          {t.common.sentenceGap}
           <a href={TODAY} className={LINK}>
             {t.common.todaysPuzzles}
           </a>

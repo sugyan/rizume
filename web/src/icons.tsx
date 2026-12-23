@@ -95,3 +95,16 @@ export function GearIcon({ className }: { className?: string }) {
     </svg>
   );
 }
+
+/** A globe, for the page's language. */
+export function GlobeIcon({ className }: { className?: string }) {
+  return (
+    <svg viewBox="0 0 24 24" aria-hidden="true" className={className}>
+      <circle cx="12" cy="12" r="8.5" {...STROKE} />
+      <path
+        d="M3.5 12h17M12 3.5c2.4 2.5 3.6 5.3 3.6 8.5s-1.2 6-3.6 8.5c-2.4-2.5-3.6-5.3-3.6-8.5s1.2-6 3.6-8.5Z"
+        {...STROKE}
+      />
+    </svg>
+  );
+}

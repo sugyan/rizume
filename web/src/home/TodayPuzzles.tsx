@@ -161,7 +161,8 @@ function Streak({ myDay }: { myDay: MyDay }) {
       <FlameIcon className="mr-1 inline size-5 align-[-4px] text-seal-500" />
       <span className="font-semibold text-gray-900 dark:text-white">
         {t.streak.short(myDay.streak)}
-      </span>{" "}
+      </span>
+      {t.common.sentenceGap}
       {solvedToday ? t.streak.keepTomorrow : t.streak.keepToday}
     </p>
   );

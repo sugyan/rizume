@@ -54,7 +54,8 @@ export default function Day({
       {state.status === "ok" && <Puzzles genre={genre} daily={state.daily} />}
       {state.status === "not-published" && (
         <p className="mt-6">
-          {t.day.notOut}{" "}
+          {t.day.notOut}
+          {t.common.sentenceGap}
           <a href={`/${genre}`} className={LINK}>
             {t.common.todaysPuzzles}
           </a>
@@ -133,7 +134,8 @@ function Puzzles({ genre, daily }: { genre: Genre; daily: Daily }) {
           t.day.newPuzzles(formatCountdown(daily.endsAt - now, t))
         ) : (
           <>
-            {t.day.past}{" "}
+            {t.day.past}
+            {t.common.sentenceGap}
             <a href={`/${genre}`} className={LINK}>
               {t.common.todaysPuzzles}
             </a>
@@ -190,7 +192,8 @@ function Streak({ myDay }: { myDay: MyDay }) {
   }
   return (
     <p className="mt-4">
-      <span className="font-semibold">{t.streak.long(myDay.streak)}</span>{" "}
+      <span className="font-semibold">{t.streak.long(myDay.streak)}</span>
+      {t.common.sentenceGap}
       {myDay.plays.some((play) => play.official)
         ? t.streak.keepTomorrow
         : t.streak.keepToday}

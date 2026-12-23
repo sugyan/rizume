@@ -45,7 +45,9 @@ export function SiteLogo() {
       className="flex shrink-0 items-center gap-2 rounded-md text-lg font-bold tracking-tight"
     >
       <SealMark className="size-7" />
-      Rizume
+      {/* The narrowest phones have no room for the name beside the header's
+          links. */}
+      <span className="max-[360px]:sr-only">Rizume</span>
     </a>
   );
 }

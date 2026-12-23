@@ -1,17 +1,27 @@
 /**
  * The language pages show, and its dictionary (docs/design.md, 3.5). The URL
- * never names a language: each visitor gets their own.
+ * never names a language: each visitor gets their own. The visitor picks in
+ * every page's header or at /settings, or leaves it to their browser.
  */
+import { useSyncExternalStore } from "react";
+import { createStore } from "../store";
 import { en, type Dictionary } from "./en";
+import { ja } from "./ja";
 
 /**
  * The languages the site offers. The first is the one a visitor gets when
  * nothing else picks one.
  */
-export const LANGUAGES = ["en"] as const;
+export const LANGUAGES = ["en", "ja"] as const;
 export type Language = (typeof LANGUAGES)[number];
 
-const DICTIONARIES: Record<Language, Dictionary> = { en };
+/** What each language calls itself, for a reader of any. */
+export const LANGUAGE_NAMES: Record<Language, string> = {
+  en: "English",
+  ja: "日本語",
+};
+
+const DICTIONARIES: Record<Language, Dictionary> = { en, ja };
 
 /** Where the browser keeps the language the visitor picked last. */
 const STORAGE_KEY = "language";
@@ -22,7 +32,7 @@ const STORAGE_KEY = "language";
  * one offered. A browser language counts by its primary subtag, so "ja-JP"
  * is "ja".
  */
-export function pickLanguage<L extends string>(
+export function chooseLanguage<L extends string>(
   offered: readonly [L, ...L[]],
   picked: string | null,
   preferred: readonly string[],
@@ -38,33 +48,61 @@ export function pickLanguage<L extends string>(
   return offered[0];
 }
 
-/** The language the visitor picked last, if the page may read it. */
+const store = createStore<Language>(LANGUAGES[0]);
+/** The visitor's pick on this page, in case the browser can't keep it. */
+let pickedHere: Language | null = null;
+
+/** The language the visitor picked last, if there is one. */
 function pickedLanguage(): string | null {
   try {
     return localStorage.getItem(STORAGE_KEY);
   } catch {
-    // Storage can be blocked, as in some private windows.
-    return null;
+    // Storage can be blocked, as in some private windows. A pick then lasts
+    // as long as the page.
+    return pickedHere;
   }
 }
 
-let current: Language | undefined;
+/** Shows pages in `language`. */
+function show(language: Language): void {
+  // The browser picks glyphs, and a screen reader its voice, by the page's
+  // language.
+  document.documentElement.lang = language;
+  store.set(language);
+}
 
-/** The language pages show, picked once per page load. */
-export function currentLanguage(): Language {
-  current ??= pickLanguage(LANGUAGES, pickedLanguage(), navigator.languages);
-  return current;
+/** Shows pages in the language the visitor picks, and keeps the pick. */
+export function pickLanguage(language: Language): void {
+  pickedHere = language;
+  try {
+    localStorage.setItem(STORAGE_KEY, language);
+  } catch {
+    // As in pickedLanguage.
+  }
+  show(language);
 }
 
 /**
- * The language pages show. Components call it as a hook, at the top, so that
- * they can follow a change of language.
+ * Shows the page in the visitor's language, and again whenever that may have
+ * changed: when their browser's languages change, when they pick in another
+ * tab, and when the Back button brings back a page that the browser kept as
+ * it was.
  */
-export function useLanguage(): Language {
-  return currentLanguage();
+export function followLanguage(): void {
+  const update = () =>
+    show(chooseLanguage(LANGUAGES, pickedLanguage(), navigator.languages));
+  update();
+  window.addEventListener("languagechange", update);
+  window.addEventListener("storage", update);
+  window.addEventListener("pageshow", update);
 }
 
-/** The dictionary of the language pages show. Call it as a hook. */
+/** The language pages show. Re-renders when that changes. */
+export function useLanguage(): Language {
+  return useSyncExternalStore(store.subscribe, store.get);
+}
+
+/** The dictionary of the language pages show. */
 export function useText(): Dictionary {
-  return DICTIONARIES[currentLanguage()];
+  return DICTIONARIES[useLanguage()];
 }

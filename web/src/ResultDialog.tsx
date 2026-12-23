@@ -46,7 +46,8 @@ export default function ResultDialog({
   } else if (save.status === "error") {
     outcome = (
       <span className="text-red-700 dark:text-red-400">
-        {t.daily.notSaved(save.message)}{" "}
+        {t.daily.notSaved(save.message)}
+        {t.common.sentenceGap}
         {save.retry && (
           <button
             type="button"

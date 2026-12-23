@@ -32,6 +32,16 @@
   }
 }
 
+/* A line of Japanese can end inside a word. In headings and centered texts,
+   which are short, lines end between phrases instead, in a browser that can
+   tell them apart. */
+@layer base {
+  :lang(ja) :is(h1, h2, h3, .text-center) {
+    word-break: auto-phrase;
+    text-wrap: balance;
+  }
+}
+
 /* Rizume's own colors, named by what they are for, beside the gray and slate
    the player uses for its board:
 

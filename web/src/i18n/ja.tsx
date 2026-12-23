@@ -1,0 +1,299 @@
+import type { Dictionary } from "./en";
+
+/**
+ * Every text the site's pages show, in Japanese. The terms are those of
+ * docs/glossary-ja.md, and so is the style: です・ます, half-width digits and
+ * letters, and no space beside them.
+ */
+export const ja: Dictionary = {
+  common: {
+    tagline: "理詰めで解く、毎日のパズル",
+    sentenceGap: "",
+    todaysPuzzles: "今日の問題",
+    pastPuzzles: "過去の問題",
+    freePlay: "フリープレイ",
+    records: "記録",
+    settings: "設定",
+    language: "言語",
+    logIn: "ログイン",
+    howToPlay: "遊び方",
+    notReady:
+      "今日の問題はまだ準備中です。しばらくしてから、もう一度開いてください。",
+    loadingPuzzles: "問題を読み込んでいます…",
+    puzzlesError: (message) =>
+      `問題を読み込めませんでした（${message}）。ページを読み込み直してください。`,
+    resultsError: (message) =>
+      `あなたの記録を読み込めませんでした（${message}）。`,
+  },
+
+  genres: {
+    skyscrapers: "Skyscrapers",
+    guchopa: "Guchopa",
+    "zebra-loop": "Zebra Loop",
+  },
+  tiers: {
+    beginner: "初級",
+    intermediate: "中級",
+    advanced: "上級",
+  },
+  difficulties: {
+    easy: "簡単",
+    medium: "普通",
+    hard: "難しい",
+    expert: "超級",
+    master: "達人級",
+  },
+
+  titles: {
+    today: (genre) => `今日の${genre}`,
+    day: (genre, date) => `${genre} ${date}`,
+    daily: (genre, date, tier) => `${genre} ${date} ${tier}`,
+    archive: (genre) => `${genre}の過去の問題`,
+    freePlay: (genre) => `${genre}のフリープレイ`,
+    player: (name) => `${name}の記録`,
+  },
+
+  countdown: {
+    underAMinute: "1分未満",
+    minutes: (minutes) => `${minutes}分`,
+    hours: (hours, minutes) =>
+      `${hours}時間${String(minutes).padStart(2, "0")}分`,
+  },
+
+  streak: {
+    start: "今日の問題を1つ解くと、連続日数が始まります。",
+    short: (days) => (days === 1 ? "連続1日目です。" : `${days}日連続です。`),
+    long: (days) => `連続日数は${days}日です。`,
+    keepTomorrow: "明日も解くと、さらに伸びます。",
+    keepToday: "今日の問題を1つ解くと、途切れずに続きます。",
+  },
+
+  home: {
+    intro: (
+      <>
+        毎日新しい問題が出て、みんなが同じ問題を解きます。どの問題も答えは1つだけ。勘に頼らなくても、一歩ずつ考えれば必ずたどり着けます。この「理詰め」が、Rizumeという名前の由来です。
+      </>
+    ),
+    play: "今日の問題を解く",
+    solvedBoards:
+      "解き終えた3つの盤面。数字の入ったSkyscrapers、グーとパーの入ったGuchopa、1本の輪がマスをめぐるZebra Loop",
+    everyDay: "毎日新しい問題",
+    freePlay: (size) => `フリープレイ（${size}まで）`,
+    skyscrapers: (
+      <>
+        どの行と列にも、高さ1から<i>N</i>
+        までのビルが1つずつ入るように、マスを埋めます。盤面の外の数字は、そこから見えるビルの数です。高いビルの後ろにある低いビルは、隠れて見えません。
+      </>
+    ),
+    sightLine: (heights, visible) =>
+      `左から見た「${heights.join(" ")}」の行。ビルが${visible}つ見えます`,
+    sightLineCaption:
+      "左から見ると、2と4のビルが見えます。1と3は高いビルに隠れるので、外の数字は2です。",
+    guchopa:
+      "マスをグーとパーで埋めます。どの行と列にも、グーとパーが同じ数ずつ入ります。同じ手が3つ以上続くことはありません。マスの間の記号は、両どなりが同じ手（=）か、違う手（×）かを表します。",
+    guchopaRow:
+      "4×4のGuchopaの問題。2行目にグーが2つあり、残りの2マスにパーが入っています",
+    guchopaRowCaption:
+      "2行目にはもうグーが2つあるので、残りの2マスはパーです。",
+    zebraLoop:
+      "黒マス以外のすべてのマスを1回ずつ通る、1本の輪を描きます。線は上下左右に進みます。黒マスには入れず、壁は越えられません。盤面の外の数字は、その位置の格子線を、端から端までの間に輪が横切る回数です。",
+    zebraLoopExample:
+      "5×5のZebra Loopの解答。黒マスと壁が1つずつあり、2行目の下の格子線に数字の4がついています",
+    zebraLoopCaption:
+      "輪が2行目の下の格子線を4か所で横切っているので、数字は4です。",
+    features: "Rizumeの特徴",
+    daily: "毎日、新しい問題",
+    dailyText: (time) =>
+      `お手元の時計で毎日${time}に、手軽な4×4から手ごわい10×10まで、新しい問題が出ます。みんなが同じ問題を解きます。`,
+    logic: "勘ではなく、理詰めで",
+    logicText:
+      "どの問題も答えは1つだけで、考えるだけで必ず解けます。行き詰まったら、ヒントが次の一手を説明します。",
+    records: "連続日数を伸ばそう",
+    recordsText:
+      "アカウントがなくても遊べます。Blueskyでログインすると、どの端末でも同じ記録が見られます。",
+    compare: "みんなのタイム",
+    compareText:
+      "問題を解くと、ほかの人のタイムが見られます。解き方のリプレイも、いずれ見られるようになります。",
+  },
+
+  today: {
+    newPuzzles: (countdown) => `次の問題まであと${countdown}`,
+    play: "解く",
+    error: (message) =>
+      `今日の問題を読み込めませんでした（${message}）。ページを読み込み直してください。`,
+  },
+
+  day: {
+    today: (date) => `今日（${date}）`,
+    none: "この日の問題はありません。",
+    newPuzzles: (countdown) => `次の問題まであと${countdown}です。`,
+    past: "これは過去の問題です。",
+    notOut: "この日の問題はまだ出ていません。",
+    notFound: "このアドレスに問題はありません。",
+    otherDays: "ほかの日",
+    more: (freePlay) => (
+      <>
+        もっと解きたくなったら、{freePlay}
+        へ。好きなサイズの問題をいつでも作れます。
+      </>
+    ),
+  },
+
+  archive: {
+    none: "この期間の問題はありません。",
+    older: "もっと前の問題",
+    latest: "最新の問題",
+  },
+
+  daily: {
+    loading: "問題を読み込んでいます…",
+    error: (message) =>
+      `問題を読み込めませんでした（${message}）。ページを読み込み直してください。`,
+    noTier: (tier, date) => `${date}に${tier}の問題はありません。`,
+    thisDay: "この日の問題",
+    notOut: "この問題はまだ出ていません。",
+    notFound: "このアドレスに問題はありません。",
+    puzzle: (tier, size) => `${tier} ${size}`,
+    solvedBefore: (time) =>
+      `この問題は${time}でクリア済みです。もう一度解いても、タイムは変わりません。`,
+    timer:
+      "ボタンを押すとタイマーが動き出します。ページを離れている間は止まります。",
+    start: "スタート",
+    playAgain: "もう一度解く",
+    paused: "一時停止中",
+    pausedText:
+      "ページを離れている間、タイマーは止まります。ページをクリックすると再開します。",
+    time: "タイム",
+    timePaused: "タイム（一時停止中）",
+
+    solvedTitle: "クリア！",
+    seeBoard: "盤面を見る",
+    close: "閉じる",
+    notSaved: (message) => `タイムを保存できませんでした（${message}）。`,
+    solved: (time) => `${time}でクリア。`,
+    saving: "タイムを保存しています…",
+    solvedUnsaved: (time) => `${time}でクリアしましたが、`,
+    unsaved: (message) => `タイムを保存できませんでした（${message}）。`,
+    tryAgain: "もう一度試す",
+    solvedStored: (time) => `${time}でクリア！`,
+    streak: (days) =>
+      days === 1 ? "今日が連続1日目です。" : `今日で${days}日連続です。`,
+    late: "この問題の日は過ぎているので、連続日数には入りません。",
+    earlier: (time) =>
+      `この問題は前に${time}でクリアしているので、そのタイムが記録に残ります。`,
+    next: (tier, genre) =>
+      genre === null ? `次の問題：${tier}` : `次の問題：${genre} ${tier}`,
+    allToday: "今日の問題はこれで全部です。",
+    allThisDay: "この日の問題はこれで全部です。",
+  },
+
+  leaderboard: {
+    solved: (n, more) => `これまでに${n}人${more ? "以上" : ""}が解きました。`,
+    none: "まだ誰も解いていません。一番乗りのチャンスです！",
+
+    heading: "みんなのタイム",
+    first: "一番乗り！ほかの人が解くと、ここに並びます。",
+    youAndOthers: (n, more) =>
+      `あなたのほかに${n}人${more ? "以上" : ""}が解きました。`,
+    you: "あなた",
+    usual: "いつものタイム",
+    others: "ヒントやチェックを使った人と、後日に解いた人",
+    showMore: "もっと見る",
+    error: (message) => `みんなのタイムを読み込めませんでした（${message}）。`,
+  },
+
+  names: {
+    anonymous: "匿名",
+    ask: "ほかの人にどう見せますか？",
+    askNote:
+      "どのランキングでも同じように表示されます。名前を出すと、あなたの記録のページへのリンクになります。あとから設定で変えられます。",
+    seenAs: (name) => <>ほかの人には「{name}」と表示されます。</>,
+    change: "変更",
+    logIn: (logIn) => (
+      <>
+        ほかの人には「匿名」と表示されます。{logIn}
+        すると、名前とアイコンを出せます。
+      </>
+    ),
+    saveFailed: "選択を保存できませんでした。もう一度試してください。",
+  },
+
+  records: {
+    heading: "あなたの記録",
+    kept: "このブラウザの記録です。ログインすると、Blueskyのアカウントの記録になります。",
+    shown: (yourPage) => <>ほかの人も{yourPage}で見られます。</>,
+    yourPage: "あなたのページ",
+    loading: "記録を読み込んでいます…",
+    error: (message) =>
+      `記録を読み込めませんでした（${message}）。ページを読み込み直してください。`,
+    none: "毎日の問題は、まだ1つも解いていません。",
+    noStreak: (todaysPuzzles) => (
+      <>連続日数は0日です。{todaysPuzzles}を1つ解くと始まります。</>
+    ),
+    todaysPuzzles: "今日の問題",
+    missed: "解きそびれた日の問題も、まだ解けます：",
+    hints: (n) => `ヒント${n}回`,
+    checks: (n) => `チェック${n}回`,
+    late: "後日",
+    latest: (n) => `最近の${n}問を表示しています。`,
+  },
+
+  player: {
+    heading: "プレイヤーの記録",
+    loading: "プレイヤーの記録を読み込んでいます…",
+    error: (message) =>
+      `プレイヤーの記録を読み込めませんでした（${message}）。ページを読み込み直してください。`,
+    profile: "Blueskyのプロフィール",
+    yours: "ほかの人に見えるあなたの記録です。",
+    none: "毎日の問題は、まだ1つも解いていません。",
+    latest: (n) => `最近の${n}問を表示しています。`,
+    notFound: "プレイヤーが見つかりません",
+    notFoundNote:
+      "プレイヤーが名前を出すのをやめたか、アドレスが間違っているのかもしれません。",
+  },
+
+  settings: {
+    languageNote:
+      "ブラウザの言語に合わせて決まります。選んだ言語は、このブラウザに保存されます。",
+    appearance: "外観モード",
+    appearances: {
+      system: "端末に合わせる",
+      light: "ライト",
+      dark: "ダーク",
+    },
+    appearanceNote: "選んだ外観は、このブラウザに保存されます。",
+    seenAs: "ほかの人からの見え方",
+    seenAsNote:
+      "過去のものも含めて、どのランキングでも同じように表示されます。名前とアイコンはBlueskyのもので、あなたの記録のページへのリンクになります。",
+    loggedInOnly:
+      "Blueskyの設定で、ログインしていない人にはプロフィールを見せないようにしているため、ここにはアイコンが出ません。",
+    noHandle:
+      "いまはBlueskyでハンドルを確認できないため、出せる名前がありません。",
+    account: "アカウント",
+    loggedIn: (name) => `Blueskyの「${name}」でログインしています。`,
+    loggedOut:
+      "Blueskyでログインすると、どの端末でも同じ記録が見られます。ランキングに名前を出すこともできます。",
+    logOut: "ログアウト",
+    logOutFailed: "ログアウトできませんでした。もう一度試してください。",
+  },
+
+  login: {
+    intro:
+      "Blueskyのアカウントでログインします。ログインしなくても、すべての問題を遊べます。",
+    errors: {
+      handle:
+        "そのハンドルのBlueskyアカウントは見つかりませんでした。つづりを確かめるか、空欄のままbsky.socialでログインしてください。",
+      cancelled: "ログインはキャンセルされました。",
+      failed: "ログインできませんでした。もう一度試してください。",
+    },
+    handle: "Blueskyのハンドル",
+    handleHint: "空欄にすると、bsky.socialでログインします。",
+    submit: "Blueskyでログイン",
+    back: "ログインせずに戻る",
+  },
+
+  notFound: {
+    heading: "ページが見つかりません",
+    home: "トップページへ",
+  },
+};

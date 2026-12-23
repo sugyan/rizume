@@ -72,7 +72,8 @@ function Records({
     <>
       {me.status === "ok" && me.me.publicId === player.id && (
         <p className={`mt-4 ${NOTE}`}>
-          {t.player.yours}{" "}
+          {t.player.yours}
+          {t.common.sentenceGap}
           <a href="/settings" className={LINK}>
             {t.names.change}
           </a>
