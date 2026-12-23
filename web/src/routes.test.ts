@@ -7,11 +7,14 @@ import {
   isDate,
   playerPath,
   redirectFor,
+  replayPath,
   routeFor,
 } from "./routes";
 
 /** The id others know a player by, as the Worker issues them. */
 const PLAYER = "0123456789abcdef0123456789abcdef";
+/** A play's id. */
+const PLAY = "fedcba9876543210fedcba9876543210";
 
 describe("routeFor", () => {
   it.each([
@@ -42,6 +45,10 @@ describe("routeFor", () => {
         "/2026-12-09/tier-2",
         { page: "daily", date: "2026-12-09", tier: "tier-2" },
       ],
+      [
+        `/2026-12-09/beginner/replays/${PLAY}`,
+        { page: "replay", date: "2026-12-09", tier: "beginner", id: PLAY },
+      ],
       ["/free", { page: "free-play" }],
       ["/free/", { page: "free-play" }],
       ["/archive", { page: "archive" }],
@@ -61,6 +68,10 @@ describe("routeFor", () => {
     "/skyscrapers/today",
     "/skyscrapers/2026-12-09/Beginner",
     "/skyscrapers/2026-12-09/beginner/extra",
+    "/skyscrapers/2026-12-09/beginner/replays",
+    `/skyscrapers/2026-12-09/beginner/plays/${PLAY}`,
+    `/skyscrapers/2026-12-09/beginner/replays/${PLAY}/extra`,
+    `/skyscrapers/2026-12-09/Beginner/replays/${PLAY}`,
     "/skyscrapers//2026-12-09",
     "/Skyscrapers",
     "/api",
@@ -137,6 +148,13 @@ describe("paths", () => {
       date: "2026-12-09",
       tier: "advanced",
     });
+    const replay = {
+      genre: "guchopa",
+      date: "2026-12-09",
+      tier: "advanced",
+      id: PLAY,
+    };
+    expect(routeFor(replayPath(replay))).toEqual({ page: "replay", ...replay });
     expect(routeFor(archivePath("guchopa"))).toEqual({
       page: "archive",
       genre: "guchopa",

@@ -10,6 +10,7 @@ const RECORDS: PlayerRecords = {
     subject: "did:plc:mika",
     handle: "mika.example",
   },
+  showReplays: true,
   plays: [
     {
       id: "play",

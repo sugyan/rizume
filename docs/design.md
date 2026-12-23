@@ -219,12 +219,13 @@ away, whether or not the player played them.
 Settings (Proposed): one page, `/settings`, holds every setting a player has,
 so there is one place to look. Every page's header links to it, beside
 Records, with a gear on a phone, and Log out is there, which leaves the header
-room. The page is built, with Appearance, How others see you and Log out; each
-other setting comes with what it changes.
+room. The page is built, with Appearance, How others see you, Who can watch
+your replays and Log out; each other setting comes with what it changes.
 
 | Setting                                            | Kept                       | Also changed on                                   |
 | -------------------------------------------------- | -------------------------- | ------------------------------------------------- |
 | How others see you, after logging in (6.7; built)  | With the account (`users`) | The result of a ranked play, until chosen (6.7)   |
+| Who can watch your replays (6.7; built)            | With the account (`users`) | The result of a play, until chosen (6.7)          |
 | Hide Check and Hint on daily puzzles (6.5)         | In the browser             | Each daily puzzle's page                          |
 | Language (3.5)                                     | In the browser             | Every page's header                               |
 | Appearance: light, dark or the system's (built)    | In the browser             | –                                                 |
@@ -234,7 +235,8 @@ other setting comes with what it changes.
   in the browser. `/settings` and the switches elsewhere read and write the
   same values.
 - A visitor who hasn't logged in gets the page too, with the browser's
-  settings, and a link to log in where their name would be.
+  settings, who can watch their replays, and a link to log in where their name
+  would be.
 - Appearance decides whether pages are dark (`web/src/appearance.ts`), the
   player's part included, and starts as the system's. It isn't called a
   theme, since that is a set of colors: the owner may offer a few to pick from
@@ -482,10 +484,11 @@ decide what happens (`daily_core::login::login`):
 When the browser becomes another user, and the user it leaves never logged
 in, the plays of the user it leaves move over, except where the other user
 already has a play for the same date, genre and tier; those are dropped with
-their logs, and so is the row of the user it leaves. A user who had logged in
-keeps their plays. The same move happens when two browsers log in with a new
-identity at once and the other one stores it first (`plays::merge` in the
-Worker).
+their logs, and so is the row of the user it leaves. What that user chose about
+their replays (6.7) moves too, unless the other user has chosen. A user who had
+logged in keeps their plays. The same move happens when two browsers log in
+with a new identity at once and the other one stores it first (`plays::merge`
+in the Worker).
 
 `identities.handle` is refreshed from the DID document at every login.
 
@@ -701,13 +704,16 @@ and daily-gen. `Date::at(now)` gives the date at a moment. `Date::at` and
   for 4×4, 5×5 and 6×6. The Daily puzzles workflow shows the real sizes
   (section 11). A log over 64 KiB keeps its first events and says
   `"truncated": true`, so that a very long play still counts.
-- Playback feeds the actions, in order, through the `gameReducer` of the
-  genre's player, starting from a new game of the puzzle. Both player packages
-  export what this takes.
+- Playback (`web/src/replay/playback.ts`) feeds the actions, in order, through
+  the `gameReducer` of the genre's player, starting from a new game of the
+  puzzle. So a player's actions have to keep their meaning: a change to one
+  upstream would change the replays of earlier plays.
 - The Worker stores the log as opaque text and checks only its size, to save
-  CPU.
+  CPU. Playback therefore trusts nothing in it. A log that puts something on
+  the board which the genre doesn't have, or that doesn't end with the puzzle
+  solved, makes no replay, and the page says so.
 
-### 6.3 Leaderboard (Proposed, built in Phase 4)
+### 6.3 Leaderboard and replays (Proposed, built in Phase 4)
 
 - **Decided (owner, 2026-12-18):** only official plays that used no help
   (help level 0, 6.5) are ranked. A play with hints or checks keeps its time
@@ -764,8 +770,28 @@ own marked, and their percentile, once a puzzle has about 20 ranked plays,
 since neither says much before that. Past 100 plays, how many there are, and
 the rank of a play that the list leaves out.
 
-**Open, Phase 4:** when other players' replays become visible: after you
-solve the puzzle, or the next day.
+A replay plays the moves of one play back on the genre's own board, at
+`/{genre}/{date}/{tier}/replays/{playId}` (`web/src/DailyReplay.tsx`):
+
+- **Decided (owner, 2026-12-23):** a player can watch others' replays of a
+  puzzle as soon as they have solved it, and everyone else once its day is
+  over. A replay gives nothing away to someone who has solved the puzzle, and
+  that is when they want to compare.
+- **Decided (owner, 2026-12-23):** each player says whether others can watch
+  their replays at all (6.7). They can always watch their own.
+- A play that has a replay to watch links to it from the leaderboard, from
+  `/me` and from the player's page.
+- The board shows what the player saw, with their notes, wrong entries and what
+  Check marked. A slider has a mark for each move, hint and check, and buttons
+  go from move to move.
+- Nobody has to watch a player think: long waits pass faster, while the clock
+  keeps showing the play's own time. A replay starts at the slowest speed that
+  takes a minute at most.
+- To a visitor who hasn't solved the puzzle, the page says that the replay
+  shows the answer, and it waits until they press Play.
+- What is no action of the game isn't in the log. So Skyscrapers' Highlight
+  doesn't show, and Zebra Loop's automatic crosses always do, though a player
+  can switch them off.
 
 ### 6.4 Streaks (Proposed, built in Phase 3)
 
@@ -873,13 +899,14 @@ most on the first try:
 
 ### 6.7 Names, icons, and who sees a player's records (Proposed, built in Phase 4)
 
-One setting, with two choices, decides everything another player can see of
-a player. All of it is built but replays:
+Two settings, with two choices each, decide everything another player can see
+of a player. One is about who they are, and the other about how they solved a
+puzzle (Replays, below). The first:
 
 | What others see                        | Name shown                                         | Name hidden, or not logged in |
 | -------------------------------------- | -------------------------------------------------- | ----------------------------- |
 | An entry on a leaderboard (6.3)        | The player's icon and handle on Bluesky, linking to their page | "Anonymous" and a mark, linking nowhere |
-| A replay (6.2)                         | The icon and handle                                | "Anonymous"                   |
+| A replay, if the player shows them (6.3) | The icon and handle, linking to their page       | "Anonymous" and the same mark |
 | The player's page, `/players/{id}`     | Their streak and latest plays, as `/me` lists them | No page                       |
 | Ranks (6.3)                            | Counted                                            | Counted                       |
 
@@ -922,6 +949,22 @@ Section 14 records the other choices the owner was offered. The question
 reads "How should others see you?", and its two answers look just as others
 would see the player: their icon and handle, or a mark and "Anonymous".
 `/settings` shows the same two.
+
+**Replays.** **Decided (owner, 2026-12-23):** a second setting, like the one
+for the name, says whether others can watch a player's replays (6.3). How it
+works follows the first (Proposed):
+
+- Only the player can watch their replays until they choose. A replay shows
+  every wrong turn, and one that was shown by mistake can't be taken back.
+- The question, "Who can watch your replays?", comes on the result of a play,
+  after the one about the name, and on the page of the player's own replay.
+  `/settings` changes the answer at any time, for past plays too.
+- It has nothing to do with the name. A player can show how they solved a
+  puzzle and stay Anonymous, so a visitor who hasn't logged in is asked too.
+- A replay that its player keeps to themselves looks like one that doesn't
+  exist.
+- Whoever can watch a replay gets the log as it is stored. It also tells how
+  long each pause was, which the page doesn't show.
 
 Icons and handles come from Bluesky when a page shows them. The Worker names a
 player by the DID of their login, and the page looks up its profile
@@ -1011,7 +1054,7 @@ new one. Built so far:
 | Table           | Key                                            | One row per                                                        | Migration |
 | --------------- | ---------------------------------------------- | ------------------------------------------------------------------ | --------- |
 | `daily_puzzles` | `date, genre, tier`                            | Daily puzzle, with its solution, seed and `generator_rev` (5.2)    | 0002      |
-| `users`         | `id`, the session's `uid`; `public_id` too     | Player who logged in or submitted a play (4.1), and whether they show their name (6.7) | 0003, 0006 |
+| `users`         | `id`, the session's `uid`; `public_id` too     | Player who logged in or submitted a play (4.1), and whether they show their name and their replays (6.7) | 0003, 0006, 0007 |
 | `identities`    | `provider, subject`; `user_id, provider` too   | Login: for Bluesky, a DID, and the handle verified at its last login | 0003      |
 | `oauth_states`  | `key`                                          | Login in progress, for at most 10 minutes (atrium's `StateStore`)  | 0003      |
 | `plays`         | `id`; `user_id, date, genre, tier` too         | A player's first completion of a daily puzzle (6.1)                | 0004–0005 |
@@ -1047,7 +1090,7 @@ Why it looks this way:
 
 ## 8. HTTP API (Proposed)
 
-All of these endpoints are built but the replay's.
+All of these endpoints are built.
 
 | Method and path                              | Cookie  | Purpose                                                                         | Phase |
 | -------------------------------------------- | ------- | ------------------------------------------------------------------------------- | ----- |
@@ -1057,7 +1100,7 @@ All of these endpoints are built but the replay's.
 | `GET /oauth/login`                           | yes     | Start login, bound to the browser's user (4.3)                                  | 1     |
 | `GET /oauth/callback`                        | yes     | Finish login and link the account (4.4)                                         | 1     |
 | `POST /oauth/logout`                         | yes     | Switch to a new anonymous user                                                  | 1     |
-| `GET /api/me`                                | yes     | `{ uid, identities: [{ provider, subject, handle }], showName, publicId }`      | 1     |
+| `GET /api/me`                                | yes     | `{ uid, identities: [{ provider, subject, handle }], showName, publicId, showReplays }` | 1     |
 | `GET /api/daily`                             | –       | Today's date and all of its puzzles, each with genre and tier (5.4)             | 2     |
 | `GET /api/daily/{date}`                      | –       | The same for a past date; 404 for future dates                                  | 2     |
 | `GET /api/days?to={date}`                    | –       | Up to 14 days with puzzles, newest first, without the puzzles themselves (5.4)  | 4     |
@@ -1066,18 +1109,19 @@ All of these endpoints are built but the replay's.
 | `GET /api/me/plays?from={date}&to={date}`    | yes     | My plays of the dates from `from` to `to`, for the archive, and my streak       | 4     |
 | `GET /api/me/daily/{date}`                   | yes     | My plays of that date's puzzles, and my streak: `{ date, plays, streak }`       | 3     |
 | `GET /api/leaderboard/{genre}/{date}/{tier}` | –       | Everyone who solved a puzzle, up to 100 plays (6.3): `{ entries, more }`        | 4     |
-| `GET /api/plays/{id}/replay`                 | depends | Replay log with the play's genre, date, tier and name; visibility is Open (6.3)  | 4     |
-| `POST /api/me/settings`                      | yes     | Change the settings kept with the account: `{ showName }` (6.7)                 | 4     |
-| `GET /api/players/{id}`                      | –       | A player's page: `{ player, streak, plays }`; 404 while they hide their name    | 4     |
+| `GET /api/plays/{id}/replay`                 | yes     | A play and its move log, for those who can watch it (6.3): `{ play, player, mine, solved, log }` | 4     |
+| `POST /api/me/settings`                      | yes     | Change a setting kept with the account: `{ showName }` or `{ showReplays }` (6.7) | 4     |
+| `GET /api/players/{id}`                      | –       | A player's page: `{ player, showReplays, streak, plays }`; 404 while they hide their name | 4     |
 
 `GET /api/me` lists the user's logins, oldest first. A visitor without a
 login gets an empty list, and one whose cookie was just minted gets it
 without a D1 read. The page shows the Bluesky handle, or the DID when the
-handle didn't verify. `showName` (6.7) is `true`, `false`, or `null` while the
-player hasn't chosen, and `publicId`, the id of the player's page, is `null`
-until then. `POST /api/me/settings` answers with both as they are from then
-on, or 403 (`login_required`) for a visitor without a login, who has no name
-to show.
+handle didn't verify. `showName` and `showReplays` (6.7) are `true`, `false`,
+or `null` while the player hasn't chosen, and `publicId`, the id of the
+player's page, is `null` until they choose about their name.
+`POST /api/me/settings` takes one setting at a time and answers with it as it
+is from then on, `showName` with the `publicId`. A visitor without a login has
+no name to show, and gets 403 (`login_required`) for that one.
 
 A play in these responses is
 `{ id, date, genre, tier, timeMs, hintsUsed, checksUsed, official, createdAt }`,
@@ -1095,12 +1139,17 @@ dates, newest first, from the `UNIQUE` index of `plays`, as the streak does
 (`bad_request`), as such a `to` does from `GET /api/days`.
 
 Paths that name one puzzle put the genre first, as page URLs do (3.3).
-The replay response carries the play's genre, date and tier, which the replay
-page needs to load the puzzle.
+
+A replay's `play` leaves out `createdAt`. `mine` says that it is the visitor's
+own, `solved` that the visitor has solved the puzzle, and `log` is the log as
+the browser sent it (6.2). A visitor who still has to solve a puzzle of today
+gets 403 (`not_solved`), and 404 (`not_found`) stands for a replay that its
+player keeps to themselves as well as for none at all.
 
 An entry of a leaderboard is a play as above, without its puzzle and
 `createdAt`, and with its `rank`, or null for a play that isn't ranked.
-`more` says that the list ends before the last play.
+`replay` says whether others can watch it, and `more` that the list ends
+before the last play.
 
 Public responses, those of the leaderboard, replays and players' pages, never
 carry a user id, and name a player only while the player shows it (6.7). An
@@ -1180,7 +1229,7 @@ token from them. Neither do those that change only documentation.
 
 | Repository         | Change                                                                                                                                                                           | Needed by             |
 | ------------------ | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | --------------------- |
-| sugyan/skyscrapers | A way to show the board a replay reaches: a read-only replay mode for `<Player>`, or its grid component exported. `gameReducer` and `createInitialState` are exported already (#89) | Phase 4               |
+| sugyan/skyscrapers | Export the player's board, `PuzzleGrid`, to show what a replay reaches (#96). Until a build has it, `web/src/pages/SkyscrapersReplay.tsx` imports it by its path inside `node_modules` | Phase 4               |
 | sugyan/skyscrapers | A `locale` prop for `<Player>`, `<PuzzleApp>` and `<HowToPlayModal>`, with the player's English text in a typed dictionary and a Japanese one beside it, hints included (3.5). Sent with the other changes for Phase 4, it moves the pin in `web/package.json` only once. The Japanese text follows `docs/glossary-ja.md` and can come in a later build, before the launch | Phase 4               |
 | sugyan/skyscrapers | A `<Player>` prop that leaves out its heading, the genre's name and the difficulty, which a daily puzzle's page shows in its own navigation                                      | Phase 4               |
 | sugyan/skyscrapers | Optional: hints in steps. A first press shows where to look, a second the technique and why it holds, and a third the step itself, so a player can take less help (6.5), as tryhardpuzzles.com does. The sentences come in both languages (3.5) | Any time              |
@@ -1214,7 +1263,7 @@ plays: about 6,800 rows a day for such a player, so 700 of them reach the limit.
 | Worker requests | 100,000 per day                        | About 27,000 (around 27 API calls per player; static assets are free)                                           |
 | Worker CPU      | 10 ms per request                      | Typical calls: 1–2 ms locally on a warm isolate, more on a new one. Login: 53 ms on the live site (4.3)         |
 | D1 rows written | 100,000 per day                        | About 20,000 (each play writes about six rows: the play, its index entries and its log)                         |
-| D1 rows read    | 5,000,000 per day                      | About 3,200,000 at most once each player has a month of plays: the leaderboards read up to 1,800,000 of them, if every player shows their name. Opening a player's page reads about 200 more. It grows with their history, since a streak reads up to 400 days of plays (6.4) |
+| D1 rows read    | 5,000,000 per day                      | About 3,200,000 at most once each player has a month of plays: the leaderboards read up to 1,800,000 of them, if every player shows their name. Opening a player's page reads about 200 more, and a replay about 20. It grows with their history, since a streak reads up to 400 days of plays (6.4) |
 | D1 storage      | 500 MB per database (5 GB per account) | About 7 KB a player: a log of 1–3 KB for each of three plays (6.2), and the plays' rows. About 7 MB a day, which fills the database in about 10 weeks; see below |
 
 Workers Paid ($5 a month) raises all of these. It is the first fallback if the
@@ -1242,8 +1291,8 @@ upgrading, or another platform. Logs could also move out of the main database:
 
 Each phase ends with a deploy to `*.workers.dev` and a check on the live site.
 Phases 0–3 are built and deployed. Phase 4 is under way: the leaderboard, with
-the names and icons of players who show them, those players' pages (6.7) and
-the archive of past days (3.3) are built.
+the names and icons of players who show them, those players' pages (6.7),
+replays (6.3) and the archive of past days (3.3) are built.
 
 | Phase                      | Done when                                                                                                     | Decide first                           |
 | -------------------------- | ------------------------------------------------------------------------------------------------------------- | -------------------------------------- |
@@ -1251,7 +1300,7 @@ the archive of past days (3.3) are built.
 | 1. Login (built)           | The owner logs in with Bluesky on the deployed site. Login takes more CPU than 10 ms, which the owner accepted (4.3) | —                                |
 | 2. Daily puzzles (built)   | Every device gets the same three Skyscrapers puzzles on the same day, and tomorrow's can't be fetched         | —                                      |
 | 3. Records (built)         | Plays and move logs are saved; history and streak show correctly over several days                            | —                                      |
-| 4. Leaderboard and replays | Another account's play appears in the leaderboard, under the name its player chose (6.7), and its replay plays back | Open items in 6.3, numbered puzzles (3.4) |
+| 4. Leaderboard and replays | Another account's play appears in the leaderboard, under the name its player chose (6.7), and its replay plays back | Numbered puzzles (3.4) |
 | 5. Launch prep             | Share text and link cards, solution walkthrough, privacy and terms pages, the Japanese text and the custom domain are in place, so the site can be shared | Domain, Japanese terms (section 13)    |
 
 Work that runs alongside the phases: the upstream changes in section 10, and
@@ -1263,7 +1312,6 @@ the genres after Skyscrapers (section 2).
 | ------------------------------------------------------------------------------ | ----------------------------------- |
 | Whether free play gets numbered puzzles, with times and replays (3.4)          | Early in Phase 4                    |
 | Anti-cheat beyond keeping the solution out of the API, such as confirming on the server that a puzzle was solved step by step by replaying its move log (5.4, 6.1) | Separate work |
-| When other players' replays become visible (6.3)                               | Phase 4                             |
 | Whether the advanced tier may include Master (5.1). Until then, Expert only    | Before the launch (Phase 5)         |
 | Tier filters for extreme puzzles (5.1). Until then, only Zebra Loop's          | Before the launch (Phase 5)         |
 | Free play links: seed links, the engine version or the puzzle in the link (3.4) | Phase 5, before free play sharing   |
@@ -1373,6 +1421,18 @@ the genres after Skyscrapers (section 2).
   - Looking players up by handle, which would keep DIDs out of public
     responses: a handle that passed to someone else would bring that person's
     icon.
+- **Other times for a replay to open** (2026-12-23; 6.3):
+  - The next day, for everyone: nobody could get a puzzle's answer from a
+    replay on its day, but those who have just solved it know the answer, and
+    would have to come back to compare.
+  - Only for those who solved the puzzle, even after its day: a link to a
+    replay would open for few of its readers.
+- **Other ways to show or hide replays** (2026-12-23; 6.7):
+  - Shown until the player hides them, as times are: more to watch at first,
+    but players would find their mistakes on show without having been asked.
+  - One setting for the name and the replays: a player who likes to be on the
+    leaderboard by name may not want to show each wrong turn, and one who
+    stays Anonymous may be glad to show a good solve.
 - **Other ways to try a pull request** (2026-12-22; 9.1):
   - The preview URLs of uploaded versions (`wrangler versions upload`): they
     run on the real site's database and secrets.

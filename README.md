@@ -47,7 +47,7 @@ line.
 - **Leaderboards** for each day's puzzles, and a page of records for each
   player who shows their name.
 - **Replays:** moves on the daily puzzles are recorded, so a solve can be
-  played back later.
+  played back. Players choose whether others can watch theirs.
 - **Free play** on 7×7 and 8×8 Skyscrapers boards, on guchopa boards from 4×4
   to 8×8, and on Zebra Loop boards from 6×6 to 10×10.
 - **Bluesky login** to keep your records across devices. Playing doesn't

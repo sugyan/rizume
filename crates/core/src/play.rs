@@ -1,5 +1,6 @@
 //! Plays (docs/design.md, section 6.1): what a submitted play must pass to be
-//! stored, how plays rank (6.3), and the streak a player's plays make (6.4).
+//! stored, how plays rank and who can watch their replays (6.3), and the streak
+//! a player's plays make (6.4).
 //!
 //! The Worker reads the puzzle and the player's dates from D1 and passes them
 //! in, so the checks run natively in tests.
@@ -117,6 +118,47 @@ pub fn ranks(times: &[u32]) -> Vec<usize> {
             rank
         })
         .collect()
+}
+
+/// What decides whether a visitor can watch the replay of a play.
+#[derive(Clone, Copy, Debug)]
+pub struct ReplayRequest {
+    /// The date of the play's puzzle.
+    pub date: Date,
+    /// Whether the play is the visitor's own.
+    pub mine: bool,
+    /// Whether its player shows their replays to others (6.7).
+    pub shown: bool,
+    /// Whether the visitor has solved the puzzle too.
+    pub solved: bool,
+}
+
+/// What a visitor gets who asks for a replay.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum ReplayAccess {
+    /// The replay.
+    Open,
+    /// Nothing yet, since it would give away a puzzle of today that they
+    /// haven't solved.
+    Unsolved,
+    /// Nothing, since its player keeps their replays to themselves.
+    Hidden,
+}
+
+impl ReplayRequest {
+    /// Players can always watch their own replays. Others can watch the ones
+    /// that are shown, once they have solved the puzzle or its date has ended.
+    pub fn access(self, today: Date) -> ReplayAccess {
+        if self.mine {
+            ReplayAccess::Open
+        } else if !self.shown {
+            ReplayAccess::Hidden
+        } else if self.solved || self.date < today {
+            ReplayAccess::Open
+        } else {
+            ReplayAccess::Unsolved
+        }
+    }
 }
 
 /// Days in a row, up to `today`, with an official play. Today joins the
@@ -322,6 +364,45 @@ mod tests {
         // The same time shares a rank, and the next one skips it.
         assert_eq!(ranks(&[60_000, 60_000, 60_000, 90_000]), [1, 1, 1, 4]);
         assert_eq!(ranks(&[50_000, 60_000, 60_000, 90_000]), [1, 2, 2, 4]);
+    }
+
+    #[test]
+    fn a_replay_opens_once_it_gives_nothing_away() {
+        let day = date("2026-12-17");
+        let request = ReplayRequest {
+            date: day,
+            mine: false,
+            shown: true,
+            solved: false,
+        };
+        assert_eq!(request.access(day), ReplayAccess::Unsolved);
+        assert_eq!(request.access(day.add_days(1)), ReplayAccess::Open);
+        let solved = ReplayRequest {
+            solved: true,
+            ..request
+        };
+        assert_eq!(solved.access(day), ReplayAccess::Open);
+    }
+
+    #[test]
+    fn only_their_player_can_watch_hidden_replays() {
+        let day = date("2026-12-17");
+        for solved in [false, true] {
+            for today in [day, day.add_days(1)] {
+                let request = ReplayRequest {
+                    date: day,
+                    mine: false,
+                    shown: false,
+                    solved,
+                };
+                assert_eq!(request.access(today), ReplayAccess::Hidden);
+                let mine = ReplayRequest {
+                    mine: true,
+                    ..request
+                };
+                assert_eq!(mine.access(today), ReplayAccess::Open);
+            }
+        }
     }
 
     #[test]

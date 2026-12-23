@@ -70,6 +70,8 @@ export const en = {
     archive: (genre: string) => `Past ${genre} puzzles`,
     freePlay: (genre: string) => `${genre} free play`,
     player: (name: string) => `${name}'s records`,
+    /** `puzzle` is the title of its page. */
+    replay: (puzzle: string) => `Replay of ${puzzle}`,
   },
 
   /** How long until the next puzzles, as `formatCountdown` builds it. */
@@ -140,7 +142,7 @@ export const en = {
       "Play without an account. Log in with Bluesky to keep your records on every device.",
     compare: "Everyone's times",
     compareText:
-      "Once you solve a puzzle, see how long the others took. Replays of how they solved it will come later.",
+      "Once you solve a puzzle, see how long the others took, and watch the replays they share.",
   },
 
   /** Today's puzzles on the top page. */
@@ -257,6 +259,62 @@ export const en = {
     saveFailed: "Couldn't save your choice. Please try again.",
   },
 
+  /**
+   * The replay of a play, at /{genre}/{date}/{tier}/replays/{id} (6.3), and
+   * who can watch the visitor's (6.7).
+   */
+  replays: {
+    heading: "Replay",
+    // Names a link that shows only a triangle.
+    watch: (name: string) => `Watch the replay of ${name}`,
+    watchYours: "Watch your replay",
+    loading: "Loading the replay…",
+    error: (message: string) =>
+      `Couldn't load the replay (${message}). Try reloading the page.`,
+    broken: "This replay can't be played.",
+    locked:
+      "This replay opens once you have solved the puzzle, or once its day is over.",
+    toPuzzle: "Go to the puzzle",
+    notFound: "There is no replay here.",
+    notFoundNote:
+      "The player may keep their replays to themselves, or the address may be wrong.",
+    unsolved: (solveItFirst: ReactNode) => (
+      <>
+        You haven't solved this puzzle yet, and the replay shows its answer.{" "}
+        {solveItFirst}
+      </>
+    ),
+    solveItFirst: "Solve it first",
+
+    // The controls.
+    board: "The board",
+    play: "Play",
+    pause: "Pause",
+    playAgain: "Play again",
+    previous: "Previous move",
+    next: "Next move",
+    position: "Position in the replay",
+    time: (at: string, end: string) => `${at} of ${end}`,
+    speed: "Speed",
+    hint: "Hint",
+    check: "Check",
+    waits: "Long waits between moves pass faster.",
+    truncated:
+      "This play was too long to keep whole, so its replay ends early.",
+
+    // Who can watch the visitor's.
+    ask: "Who can watch your replays?",
+    everyone: "Everyone",
+    onlyMe: "Only me",
+    about:
+      "A replay plays your moves back. Others can watch it once they have solved the puzzle too, or once its day is over.",
+    askNote: "This goes for past puzzles too. You can change it in Settings.",
+    whoCan: (everyone: boolean): string =>
+      everyone
+        ? "Everyone can watch your replays."
+        : "Only you can watch your replays.",
+  },
+
   /** The visitor's records, at /me. */
   records: {
     heading: "Your records",
@@ -307,6 +365,8 @@ export const en = {
     seenAs: "How others see you",
     seenAsNote:
       "On every leaderboard, past ones too. Your name and icon are the ones you have on Bluesky, and link to a page of your records.",
+    replays: "Who can watch your replays",
+    replaysNote: "Your choice goes for past puzzles too.",
     loggedInOnly:
       "Your Bluesky settings hide your profile from people who aren't logged in, so your icon doesn't show here.",
     noHandle:

@@ -62,7 +62,7 @@ export default function PlayerRecords({ id }: { id: string }) {
 
 /** The streak, then the plays by date, newest first. */
 function Records({
-  records: { player, streak, plays },
+  records: { player, showReplays, streak, plays },
 }: {
   records: RecordsOfPlayer;
 }) {
@@ -84,7 +84,7 @@ function Records({
       {plays.length === 0 ? (
         <p className="mt-6">{t.player.none}</p>
       ) : (
-        <PlayDays plays={plays} />
+        <PlayDays plays={plays} replays={showReplays} />
       )}
       {plays.length >= HISTORY_LIMIT && (
         <p className={`mt-6 ${NOTE}`}>{t.player.latest(HISTORY_LIMIT)}</p>

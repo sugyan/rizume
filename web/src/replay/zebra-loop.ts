@@ -1,5 +1,6 @@
 /**
- * The codes of Zebra Loop's frequent actions in a move log:
+ * Zebra Loop's part in move logs and replays. The codes of its frequent
+ * actions in a log:
  *
  * | Code | Action                         | Arguments               |
  * | ---- | ------------------------------ | ----------------------- |
@@ -9,8 +10,17 @@
  * | `u`  | `UNDO`                         |                         |
  * | `y`  | `REDO`                         |                         |
  */
-import type { GameAction } from "zebra-loop-player";
+import {
+  createInitialState,
+  gameReducer,
+  type GameAction,
+  type Mark,
+  type Marks,
+  type Puzzle,
+  type Solution,
+} from "zebra-loop-player";
 import { isCount, type ActionCodes } from "./log";
+import { playBack, type BoardState, type Playback } from "./playback";
 
 export const zebraLoopCodes: ActionCodes<GameAction> = {
   encode(action) {
@@ -51,3 +61,29 @@ export const zebraLoopCodes: ActionCodes<GameAction> = {
     }
   },
 };
+
+const MARKS: readonly unknown[] = ["unknown", "line", "cross"] satisfies Mark[];
+
+/** What the board shows in a replay. */
+export interface ZebraLoopView extends BoardState {
+  /** The marks on the board. */
+  board: Marks;
+  wrong: ReadonlySet<number>;
+}
+
+/** The playback of a play of `puzzle`, or null if its log can't be played. */
+export function playBackZebraLoop(
+  puzzle: Puzzle,
+  solution: Solution,
+  { log, timeMs }: { log: unknown; timeMs: number },
+): Playback<ZebraLoopView> | null {
+  return playBack(log, timeMs, zebraLoopCodes, {
+    start: createInitialState(puzzle, solution),
+    reduce: gameReducer,
+    view: ({ marks, wrong, completed }) =>
+      // The reducer takes whatever a hint puts on a side for a mark.
+      marks.every((mark) => MARKS.includes(mark))
+        ? { board: marks, wrong, solved: completed }
+        : null,
+  });
+}
