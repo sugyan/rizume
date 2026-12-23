@@ -188,6 +188,10 @@ export const en = {
     timePaused: "Time, paused",
 
     // The result of a play completed on this visit.
+    solvedTitle: "Solved!",
+    seeBoard: "See the board",
+    close: "Close",
+    notSaved: (message: string) => `Your time wasn't saved (${message}).`,
     solved: (time: string) => `Solved in ${time}.`,
     saving: "Saving your time…",
     solvedUnsaved: (time: string) => `Solved in ${time},`,
