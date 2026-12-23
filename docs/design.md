@@ -318,10 +318,11 @@ The site is in English and Japanese (Decided, section 2).
   tells its player which language to show. So far, only Zebra Loop's player
   has Japanese.
 - `docs/glossary-ja.md` lists the Japanese terms. **Decided (owner,
-  2026-12-23):** the genres' names stay in Latin letters, and the
-  difficulties are 簡単, 普通, 難しい and 超級, from Easy to Expert. Master,
-  which only free play has, is 達人級 (Proposed). Clues, for one, aren't
-  called ヒント, which would read as the Hint button.
+  2026-12-23 and 24):** the genres' names stay in Latin letters, and the
+  difficulties are 簡単, 普通, 難しい, 激ムズ and 極限, from Easy to Master.
+  None of them ends in 級, as the tiers 初級, 中級 and 上級 do, which a page
+  shows right beside them. Clues, for one, aren't called ヒント, which would
+  read as the Hint button.
 - Search engines see the site in English only: Google indexes one language
   for each URL, and its crawler sends no `Accept-Language`. If searches in
   Japanese come to matter, a few pages, such as the top page and a genre's

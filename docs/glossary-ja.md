@@ -77,11 +77,11 @@ changes in all of them. How the terms read in a sentence is there, too.
 | beginner     | 初級     |                  | From the project brief, as are the two below. |
 | intermediate | 中級     |                  | |
 | advanced     | 上級     |                  | |
-| Easy         | 簡単     | やさしい, Easy   | The solver's difficulty, as a day's page shows it beside the board's size (4×4 · 簡単). The words for Easy to Expert are the owner's (Decided, 2026-12-23). |
+| Easy         | 簡単     | やさしい, Easy   | The solver's difficulty, as a day's page shows it beside the board's size (4×4 · 簡単). The words for the five difficulties are the owner's (Decided, 2026-12-24). |
 | Medium       | 普通     | ふつう, Medium   | |
 | Hard         | 難しい   | むずかしい, Hard | |
-| Expert       | 超級     | エキスパート, 難問 | |
-| Master       | 達人級   | 極級, 鬼級, マスター | Proposed. Only free play has puzzles this hard. |
+| Expert       | 激ムズ   | 至難, 超難, エキスパート | Not 超級: beside the tier, 上級 6×6 · 超級 has 級 twice. |
+| Master       | 極限     | 規格外, 人外, マスター | Only free play has puzzles this hard, and few people get through one without a computer. Not 達人級, which says that an expert can. |
 
 ## Skyscrapers' techniques
 
