@@ -2119,7 +2119,7 @@ dependencies = [
 [[package]]
 name = "zebra-loop-core"
 version = "0.1.0"
-source = "git+https://github.com/sugyan/zebra-loop?rev=aebc861cd6407112cd100cd8611760882c4c1125#aebc861cd6407112cd100cd8611760882c4c1125"
+source = "git+https://github.com/sugyan/zebra-loop?rev=c467db2e12545d03b5858dd884525ca919156761#c467db2e12545d03b5858dd884525ca919156761"
 dependencies = [
  "serde",
 ]
@@ -2127,7 +2127,7 @@ dependencies = [
 [[package]]
 name = "zebra-loop-generator"
 version = "0.1.0"
-source = "git+https://github.com/sugyan/zebra-loop?rev=aebc861cd6407112cd100cd8611760882c4c1125#aebc861cd6407112cd100cd8611760882c4c1125"
+source = "git+https://github.com/sugyan/zebra-loop?rev=c467db2e12545d03b5858dd884525ca919156761#c467db2e12545d03b5858dd884525ca919156761"
 dependencies = [
  "serde",
  "zebra-loop-core",
@@ -2138,7 +2138,7 @@ dependencies = [
 [[package]]
 name = "zebra-loop-sampler"
 version = "0.1.0"
-source = "git+https://github.com/sugyan/zebra-loop?rev=aebc861cd6407112cd100cd8611760882c4c1125#aebc861cd6407112cd100cd8611760882c4c1125"
+source = "git+https://github.com/sugyan/zebra-loop?rev=c467db2e12545d03b5858dd884525ca919156761#c467db2e12545d03b5858dd884525ca919156761"
 dependencies = [
  "zebra-loop-core",
 ]
@@ -2146,7 +2146,7 @@ dependencies = [
 [[package]]
 name = "zebra-loop-solver"
 version = "0.1.0"
-source = "git+https://github.com/sugyan/zebra-loop?rev=aebc861cd6407112cd100cd8611760882c4c1125#aebc861cd6407112cd100cd8611760882c4c1125"
+source = "git+https://github.com/sugyan/zebra-loop?rev=c467db2e12545d03b5858dd884525ca919156761#c467db2e12545d03b5858dd884525ca919156761"
 dependencies = [
  "serde",
  "zebra-loop-core",
