@@ -7,8 +7,8 @@
 # and of page URLs. Removing a table stops new puzzles for that tier; the
 # stored ones stay.
 #
-#   n             Board size: 2 to 9 for Skyscrapers, and 4, 6 or 8 for
-#                 guchopa.
+#   n             Board size: 2 to 9 for Skyscrapers, 4, 6 or 8 for guchopa,
+#                 and 6, 8 or 10 for Zebra Loop.
 #   difficulties  The solver ratings the tier allows: easy, medium, hard,
 #                 expert or master. Each day's puzzle gets one of them, chosen
 #                 at random.
@@ -35,4 +35,16 @@ difficulties = ["hard"]
 
 [guchopa.advanced]
 n = 8
+difficulties = ["expert"]
+
+[zebra-loop.beginner]
+n = 6
+difficulties = ["easy"]
+
+[zebra-loop.intermediate]
+n = 8
+difficulties = ["hard"]
+
+[zebra-loop.advanced]
+n = 10
 difficulties = ["expert"]
