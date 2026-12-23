@@ -3,9 +3,9 @@ import { HowToPlayModal } from "skyscrapers-player";
 import { formatDayStart } from "../daily";
 import GuchopaHowToPlay from "../GuchopaHowToPlay";
 import { useLanguage, useText } from "../i18n/language";
-import ExampleBoard from "../home/ExampleBoard";
 import GuchopaRow from "../home/GuchopaRow";
 import SightLine from "../home/SightLine";
+import SolvedBoards from "../home/SolvedBoards";
 import TodayPuzzles from "../home/TodayPuzzles";
 import {
   BookmarkIcon,
@@ -19,7 +19,7 @@ import { useNow } from "../use-daily";
 const PRIMARY =
   "inline-flex items-center justify-center rounded-lg bg-brand-700 px-5 py-2.5 font-semibold text-white shadow-sm hover:bg-brand-800 dark:bg-brand-500 dark:hover:bg-brand-400";
 const SECONDARY =
-  "inline-flex cursor-pointer items-center justify-center rounded-lg border border-gray-300 bg-white px-5 py-2.5 font-semibold text-gray-800 hover:border-gray-400 hover:bg-gray-50 dark:border-slate-600 dark:bg-slate-800 dark:text-slate-100 dark:hover:border-slate-500 dark:hover:bg-slate-700";
+  "inline-flex items-center justify-center rounded-lg border border-gray-300 bg-white px-5 py-2.5 font-semibold text-gray-800 hover:border-gray-400 hover:bg-gray-50 dark:border-slate-600 dark:bg-slate-800 dark:text-slate-100 dark:hover:border-slate-500 dark:hover:bg-slate-700";
 const LINK =
   "font-medium text-brand-700 underline decoration-brand-300 underline-offset-2 hover:decoration-brand-700 dark:text-brand-300 dark:decoration-brand-600 dark:hover:decoration-brand-300";
 const NOTE = "text-gray-600 dark:text-slate-400";
@@ -34,10 +34,10 @@ export default function Home() {
   const [rules, setRules] = useState<Genre | null>(null);
   return (
     <main>
-      <Hero onShowHowToPlay={() => setRules("skyscrapers")} />
+      <Hero />
       <div className="mx-auto max-w-5xl space-y-16 px-5 pb-16 sm:space-y-20">
         <TodayPuzzles />
-        <div className="space-y-6">
+        <div id="genres" className="scroll-mt-6 space-y-6">
           <GenreCard
             id="skyscrapers"
             rules={t.home.skyscrapers}
@@ -65,11 +65,11 @@ export default function Home() {
   );
 }
 
-/** What the site is, beside a solved board. */
-function Hero({ onShowHowToPlay }: { onShowHowToPlay: () => void }) {
+/** What the site is, beside solved boards. */
+function Hero() {
   const t = useText();
   return (
-    // Graph paper behind the board, fading out toward the edges.
+    // Graph paper behind the boards, fading out toward the edges.
     <div className="relative overflow-hidden">
       <div
         aria-hidden="true"
@@ -87,16 +87,12 @@ function Hero({ onShowHowToPlay }: { onShowHowToPlay: () => void }) {
             <a href="#today" className={PRIMARY}>
               {t.home.play}
             </a>
-            <button
-              type="button"
-              onClick={onShowHowToPlay}
-              className={SECONDARY}
-            >
+            <a href="#genres" className={SECONDARY}>
               {t.common.howToPlay}
-            </button>
+            </a>
           </div>
         </div>
-        <ExampleBoard className="mx-auto w-52 sm:w-64 md:w-72" />
+        <SolvedBoards className="mx-auto w-70 sm:w-80 md:w-72 lg:w-96" />
       </div>
     </div>
   );

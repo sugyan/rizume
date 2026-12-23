@@ -1,21 +1,11 @@
-import { Seal } from "../Logo";
-import { useText } from "../i18n/language";
 import { cluesOf, EXAMPLE_BOARD } from "./example";
 
 const CELL = 40;
 /** Room for the clues on each side. */
 const MARGIN = 30;
-/** The seal's size, and how far it reaches over the board's corner. */
-const SEAL = 44;
-const OVERLAP = 8;
 
-/**
- * A solved 4×4 Skyscrapers board with its clues, stamped with the site's
- * seal: the top page's picture of what the site is. It isn't any day's
- * puzzle, so it gives nothing away.
- */
-export default function ExampleBoard({ className }: { className?: string }) {
-  const t = useText();
+/** The solved example board with its clues around it. */
+export default function SkyscrapersBoard() {
   const n = EXAMPLE_BOARD.length;
   const clues = cluesOf(EXAMPLE_BOARD);
   const size = n * CELL;
@@ -35,10 +25,8 @@ export default function ExampleBoard({ className }: { className?: string }) {
 
   return (
     <svg
-      viewBox={`0 0 ${MARGIN + size + SEAL} ${MARGIN + size + SEAL}`}
-      role="img"
-      aria-label={t.home.exampleBoard(n)}
-      className={className}
+      viewBox={`0 0 ${size + 2 * MARGIN} ${size + 2 * MARGIN}`}
+      aria-hidden="true"
     >
       <rect
         x={MARGIN}
@@ -88,14 +76,6 @@ export default function ExampleBoard({ className }: { className?: string }) {
       {clues.right.map((v, i) =>
         clue(MARGIN + size + MARGIN / 2, center(i), v, `r${i}`),
       )}
-      {/* The seal, in the corner as a painter's seal is (落款), past the
-          clues and just over the board. */}
-      <g
-        transform={`translate(${MARGIN + size - OVERLAP} ${MARGIN + size - OVERLAP}) scale(${SEAL / 32}) rotate(-8 16 16)`}
-        className="opacity-90 mix-blend-multiply dark:mix-blend-normal"
-      >
-        <Seal />
-      </g>
     </svg>
   );
 }
