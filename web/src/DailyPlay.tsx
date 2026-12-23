@@ -22,6 +22,7 @@ import { encodeLog, type ActionCodes } from "./replay/log";
 import { PlayRecorder, type PlayerAction } from "./replay/recorder";
 import ResultDialog from "./ResultDialog";
 import { dailyPath, dayPath, type Genre } from "./routes";
+import SolvedEffect from "./SolvedEffect";
 import { useDaily } from "./use-daily";
 import { useLeaderboard, type LeaderboardState } from "./use-leaderboard";
 import { usePageActive } from "./use-page-active";
@@ -33,7 +34,10 @@ const LINK =
 const NOTE = "text-sm text-gray-600 dark:text-slate-400";
 const SOLVED = "text-green-700 dark:text-green-400";
 
-/** How long the finished board shows before the result covers it. */
+/**
+ * How long the finished board shows before the result covers it: as long as
+ * the light of `SolvedEffect` takes to cross it.
+ */
 const RESULT_DELAY_MS = 1000;
 
 /** What a genre's player gets from `DailyPlay`, and what it reports. */
@@ -317,17 +321,20 @@ function DailyPlayer<Puzzle, Solution, Action extends PlayerAction>({
           <LeaderboardPanel state={leaderboard} mine={earlier} />
         )}
       </div>
-      <CoveredBoard dialog={dialog}>
-        <Board
-          puzzle={puzzle.puzzle as Puzzle}
-          solution={solution}
-          difficulty={puzzle.difficulty}
-          onShowHowToPlay={() => setShowHowToPlay(true)}
-          onComplete={handleComplete}
-          onAction={handleAction}
-          onHintRequest={handleHintRequest}
-        />
-      </CoveredBoard>
+      <div className="solved-quietly">
+        <CoveredBoard dialog={dialog}>
+          <Board
+            puzzle={puzzle.puzzle as Puzzle}
+            solution={solution}
+            difficulty={puzzle.difficulty}
+            onShowHowToPlay={() => setShowHowToPlay(true)}
+            onComplete={handleComplete}
+            onAction={handleAction}
+            onHintRequest={handleHintRequest}
+          />
+        </CoveredBoard>
+      </div>
+      {finished && <SolvedEffect />}
       {finish && result === "open" && (
         <ResultDialog
           finish={finish}

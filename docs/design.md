@@ -721,6 +721,13 @@ and daily-gen. `Date::at(now)` gives the date at a moment. `Date::at` and
   puzzle. It waits a moment, so that the player sees the finished board first,
   and closing it leads back to the board. A note above the board opens it
   again.
+- The site celebrates a solved puzzle itself, in the same way for every genre,
+  as the owner suggested (2026-12-23): a puzzle need not have a grid, and a new
+  genre needs no celebration of its own. The players show the finished board and
+  keep still (section 10). The effect (Proposed) is a light in the colors of the
+  rainbow that crosses the window once (`web/src/SolvedEffect.tsx`) and is gone
+  when the result opens. Visitors whose system asks for less motion don't see
+  it. Free play gets it once the players' apps report a solved puzzle.
 
 The page of each daily puzzle, whatever its tier, shows everyone who solved
 it, once the visitor has solved it too. At first that is a handful of
@@ -1178,6 +1185,9 @@ token from them. Neither do those that change only documentation.
 | sugyan/skyscrapers | A `<Player>` prop that leaves out its heading, the genre's name and the difficulty, which a daily puzzle's page shows in its own navigation                                      | Phase 4               |
 | sugyan/skyscrapers | Optional: hints in steps. A first press shows where to look, a second the technique and why it holds, and a third the step itself, so a player can take less help (6.5), as tryhardpuzzles.com does. The sentences come in both languages (3.5) | Any time              |
 | sugyan/skyscrapers | Optional: mark a full row or column whose buildings don't match its clues, as duplicates are marked now. That tells only what the rules tell, so it isn't help (6.5), and players would need Check less | Any time              |
+| sugyan/skyscrapers | A `celebrate` prop that turns the player's own celebration off, since the site has one for every genre (6.3), and `onComplete` for `<PuzzleApp>`, so that free play can have it too (#97). Until then, `web/src/index.css` stops the player's | Any time              |
+| sugyan/guchopa     | The same: a prop that keeps the hands of a solved board from hopping, and `onSolved` for `<PuzzleApp>` (6.3)                                                                      | Any time              |
+| sugyan/zebra-loop  | `onComplete` for `<PuzzleApp>` (6.3)                                                                                                                                             | Any time              |
 | sugyan/skyscrapers | `decodePuzzle` accepts only n = 5–9. Needed only if share URLs or storage use the compact encoding for 4×4 (3.4)                                                                  | Phase 5               |
 | sugyan/skyscrapers | Optional: publish the generator WebAssembly the way `player-dist` publishes the player. Until then, CI builds it with `wasm-pack` from the pinned commit                         | Any time              |
 | sugyan/skyscrapers | Keep every `player-dist` build reachable, for example by committing on top of the previous build or tagging each one. Each build is a new root commit that replaces the branch, so the commit `web/package.json` pins leaves every branch at the next build, and GitHub may eventually delete it | Before the pin breaks |
@@ -1370,6 +1380,8 @@ the genres after Skyscrapers (section 2).
     migrations would collide.
   - A Worker for each pull request: Worker Previews do the same with less to
     set up and to delete.
+- **A celebration in each player** (2026-12-23; 6.3): no two were alike, one
+  had none, and every new genre would need its own.
 
 ## 15. References
 

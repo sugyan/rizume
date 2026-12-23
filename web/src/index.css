@@ -100,3 +100,89 @@
     --zebra-player-max-height: max(38rem, 100svh - 9rem);
   }
 }
+
+/* The celebration of a solved puzzle (src/SolvedEffect.tsx): a slanted band of
+   light in the colors of the rainbow, which crosses the window once and is
+   gone when the result opens (RESULT_DELAY_MS in src/DailyPlay.tsx). It is
+   one see-through layer that only moves, which a phone does smoothly, and not
+   a blend with what is under it, which would have to be drawn anew for every
+   frame. */
+.solved-effect {
+  --band: 72vmax;
+  --strength: 0.27;
+  position: fixed;
+  inset: 0;
+  z-index: 20;
+  overflow: hidden;
+  pointer-events: none;
+
+  @variant dark {
+    --strength: 0.38;
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    display: none;
+  }
+
+  &::before {
+    content: "";
+    position: absolute;
+    top: 50%;
+    left: 50%;
+    width: var(--band);
+    height: 160vmax;
+    margin: -80vmax calc(var(--band) / -2);
+    background: linear-gradient(
+      90deg,
+      rgb(166 47 255 / 0) 0%,
+      rgb(166 47 255 / var(--strength)) 17%,
+      rgb(24 128 255 / var(--strength)) 31%,
+      rgb(20 194 60 / var(--strength)) 45%,
+      rgb(255 209 0 / var(--strength)) 58%,
+      rgb(255 135 0 / var(--strength)) 71%,
+      rgb(255 74 113 / var(--strength)) 84%,
+      rgb(255 74 113 / 0) 100%
+    );
+    animation: solved-effect 1000ms cubic-bezier(0.3, 0.25, 0.6, 0.9) both;
+  }
+}
+
+/* From just outside the window's top left to just outside its bottom right:
+   half of the window, as measured along the 35 degrees, and half of the band. */
+@keyframes solved-effect {
+  from {
+    transform: rotate(35deg) translateX(calc(-41vw - 29vh - var(--band) / 2));
+  }
+  to {
+    transform: rotate(35deg) translateX(calc(41vw + 29vh + var(--band) / 2));
+  }
+}
+
+/* With it, the players don't celebrate on their own. These rules stand in for
+   a prop of the players of Skyscrapers and guchopa (docs/design.md,
+   section 10), until the builds that have it are here. For a visitor who asks
+   for less motion, both players keep still by themselves. */
+@media (prefers-reduced-motion: no-preference) {
+  .solved-quietly {
+    .cell-rainbow {
+      animation: none;
+      background-color: #dcf7dc;
+
+      @variant dark {
+        background-color: #123d27;
+      }
+    }
+
+    /* "Completed!", in the gap above the board, which then stays in place. */
+    .animate-bounce {
+      margin: -1.25rem 0 0;
+      font-size: 1rem;
+      line-height: 1.25rem;
+      animation: none;
+    }
+
+    .guchopa-board[data-solved] .guchopa-glyph {
+      animation: none;
+    }
+  }
+}
