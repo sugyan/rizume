@@ -1,5 +1,6 @@
 /**
- * The codes of guchopa's frequent actions in a move log:
+ * guchopa's part in move logs and replays. The codes of its frequent actions in
+ * a log:
  *
  * | Code | Action                | Arguments                        |
  * | ---- | --------------------- | -------------------------------- |
@@ -15,8 +16,18 @@
  * A tap keeps its `at` as it is, on the page's clock: the reducer takes quick
  * taps on a cell for one step of undo by the difference between two of them.
  */
-import type { Direction, GameAction, Hand } from "guchopa-player";
+import {
+  createGame,
+  gameReducer,
+  type Cell,
+  type Direction,
+  type GameAction,
+  type Grid,
+  type Hand,
+  type Puzzle,
+} from "guchopa-player";
 import { isCount, type ActionCodes } from "./log";
+import { playBack, type BoardState, type Playback } from "./playback";
 
 const DIRECTIONS: readonly unknown[] = [
   "up",
@@ -85,3 +96,30 @@ export const guchopaCodes: ActionCodes<GameAction> = {
     }
   },
 };
+
+/** What the board shows in a replay. */
+export interface GuchopaView extends BoardState {
+  /** The hands on the board. */
+  board: Grid;
+  selected: Cell | null;
+  flagged: readonly Cell[];
+}
+
+/** The playback of a play of `puzzle`, or null if its log can't be played. */
+export function playBackGuchopa(
+  puzzle: Puzzle,
+  solution: Hand[][],
+  { log, timeMs }: { log: unknown; timeMs: number },
+): Playback<GuchopaView> | null {
+  return playBack(log, timeMs, guchopaCodes, {
+    start: createGame(puzzle, solution),
+    // It refuses hands and cells that the game doesn't have.
+    reduce: gameReducer,
+    view: ({ cells, selected, flagged, status }) => ({
+      board: cells,
+      selected,
+      flagged,
+      solved: status === "solved",
+    }),
+  });
+}

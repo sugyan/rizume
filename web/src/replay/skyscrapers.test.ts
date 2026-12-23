@@ -1,0 +1,96 @@
+import type { GameAction, PuzzleResult } from "skyscrapers-player";
+import { describe, expect, it } from "vitest";
+import { encodeLog } from "./log";
+import { viewAt } from "./playback";
+import { playBackSkyscrapers, skyscrapersCodes } from "./skyscrapers";
+
+// log.test.ts has the codes.
+
+const none = [null, null];
+const puzzle: PuzzleResult["puzzle"] = {
+  board: {
+    n: 2,
+    cells: [
+      [1, null],
+      [null, null],
+    ],
+  },
+  clues: { n: 2, top: none, bottom: none, left: none, right: none },
+};
+const solution: PuzzleResult["solution"] = {
+  n: 2,
+  cells: [
+    [1, 2],
+    [2, 1],
+  ],
+};
+
+const select = (row: number, col: number): GameAction => ({
+  type: "SELECT_CELL",
+  row,
+  col,
+});
+const value = (value: number): GameAction => ({ type: "SET_VALUE", value });
+
+/** The playback of actions a second apart, the first at 0. */
+function play(actions: GameAction[]) {
+  const events = actions.map((action, i) => ({
+    at: i * 1000,
+    event: { kind: "action" as const, action },
+  }));
+  return playBackSkyscrapers(puzzle, solution, {
+    log: encodeLog(events, skyscrapersCodes),
+    timeMs: (actions.length - 1) * 1000,
+  });
+}
+
+describe("playBackSkyscrapers", () => {
+  it("shows what the player saw", () => {
+    const playback = play([
+      select(0, 1),
+      value(1),
+      { type: "CHECK" },
+      value(2),
+      select(1, 0),
+      { type: "TOGGLE_CANDIDATE", value: 2 },
+      value(2),
+      select(1, 1),
+      value(1),
+    ]);
+    const at = (second: number) => viewAt(playback!, second * 1000);
+    expect(at(0).selectedCell).toEqual([0, 1]);
+    expect(at(0).board[0][1].value).toBeNull();
+    expect(at(1).board[0][1].value).toBe(1);
+    expect(at(2).errors).toContain("0,1");
+    expect(at(3).errors).not.toContain("0,1");
+    expect(at(5).board[1][0].candidates).toEqual(new Set([2]));
+    expect(at(7).solved).toBe(false);
+    expect(at(8).solved).toBe(true);
+    expect(at(8).board.map((row) => row.map(({ value }) => value))).toEqual(
+      solution.cells,
+    );
+    expect(playback!.moments.map(({ at, kind }) => [at, kind])).toEqual([
+      [1000, "move"],
+      [2000, "check"],
+      [3000, "move"],
+      [5000, "move"],
+      [6000, "move"],
+      [8000, "move"],
+    ]);
+  });
+
+  it("refuses digits and cells that the board doesn't have", () => {
+    const rest = [select(0, 1), value(2), select(1, 0), value(2)];
+    const end = [select(1, 1), value(1)];
+    expect(play([...rest, ...end])).not.toBeNull();
+    for (const wrong of [
+      [value(3)],
+      [value(0)],
+      [{ type: "SET_VALUE", value: "<b>" } as unknown as GameAction],
+      [select(5, 0), value(1)],
+    ]) {
+      const actions = [...rest, ...wrong, { type: "UNDO" as const }, ...end];
+      expect(play(actions), JSON.stringify(wrong)).toBeNull();
+    }
+  });
+});

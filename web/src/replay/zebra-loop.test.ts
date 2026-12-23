@@ -1,7 +1,8 @@
-import type { GameAction } from "zebra-loop-player";
+import type { GameAction, Mark, Puzzle, Solution } from "zebra-loop-player";
 import { describe, expect, it } from "vitest";
 import { decodeLog, encodeLog } from "./log";
-import { zebraLoopCodes } from "./zebra-loop";
+import { viewAt } from "./playback";
+import { playBackZebraLoop, zebraLoopCodes } from "./zebra-loop";
 
 /** The action as a log that was stored as JSON gives it back. */
 function throughLog(action: GameAction): unknown {
@@ -44,5 +45,64 @@ describe("zebraLoopCodes", () => {
     ] as [string, ...unknown[]][]) {
       expect(zebraLoopCodes.decode(code, args), code).toBeNull();
     }
+  });
+});
+
+describe("playBackZebraLoop", () => {
+  // Four cells, and the loop around their common corner.
+  const puzzle: Puzzle = {
+    n: 2,
+    black: [],
+    walls: [],
+    vertical: [2],
+    horizontal: [2],
+  };
+  const solution: Solution = { n: 2, lines: [0, 1, 2, 3] };
+  /** The playback of actions a second apart, the first at 0. */
+  const play = (actions: GameAction[]) =>
+    playBackZebraLoop(puzzle, solution, {
+      log: encodeLog(
+        actions.map((action, i) => ({
+          at: i * 1000,
+          event: { kind: "action", action },
+        })),
+        zebraLoopCodes,
+      ),
+      timeMs: (actions.length - 1) * 1000,
+    });
+
+  it("shows what the player saw", () => {
+    const playback = play([
+      { type: "TOGGLE_CROSS", side: 3 },
+      { type: "CHECK" },
+      { type: "UNDO" },
+      { type: "STROKE", cells: [0, 1, 3] },
+      { type: "STROKE", cells: [3, 2, 0] },
+    ]);
+    const at = (second: number) => viewAt(playback!, second * 1000);
+    expect(at(0).board).toEqual(["unknown", "unknown", "unknown", "cross"]);
+    expect(at(0).wrong).toEqual(new Set());
+    expect(at(1).wrong).toEqual(new Set([3]));
+    expect(at(2).board).not.toContain("cross");
+    expect(at(3).solved).toBe(false);
+    expect(at(4).solved).toBe(true);
+    expect(at(4).board).toEqual(["line", "line", "line", "line"]);
+    expect(playback!.moments.map(({ kind }) => kind)).toEqual([
+      "move",
+      "check",
+      "move",
+      "move",
+      "move",
+    ]);
+  });
+
+  it("refuses marks that the board doesn't have", () => {
+    const hint = (mark: Mark): GameAction[] => [
+      { type: "APPLY_HINT", marks: [{ side: 0, mark: mark as "line" }] },
+      { type: "UNDO" },
+      { type: "STROKE", cells: [0, 1, 3, 2, 0] },
+    ];
+    expect(play(hint("line"))).not.toBeNull();
+    expect(play(hint("dot" as Mark))).toBeNull();
   });
 });

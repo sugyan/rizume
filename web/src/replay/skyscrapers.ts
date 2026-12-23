@@ -1,5 +1,6 @@
 /**
- * The codes of Skyscrapers' frequent actions in a move log:
+ * Skyscrapers' part in move logs and replays. The codes of its frequent
+ * actions in a log:
  *
  * | Code | Action             | Arguments   |
  * | ---- | ------------------ | ----------- |
@@ -12,8 +13,16 @@
  * | `m`  | `SET_INPUT_MODE`   | mode        |
  * | `u`  | `UNDO`             |             |
  */
-import type { GameAction } from "skyscrapers-player";
+import {
+  convertPuzzleResult,
+  createInitialState,
+  gameReducer,
+  type BoardCell,
+  type GameAction,
+  type PuzzleResult,
+} from "skyscrapers-player";
 import { isCount, type ActionCodes } from "./log";
+import { playBack, type BoardState, type Playback } from "./playback";
 
 export const skyscrapersCodes: ActionCodes<GameAction> = {
   encode(action) {
@@ -69,3 +78,36 @@ export const skyscrapersCodes: ActionCodes<GameAction> = {
     }
   },
 };
+
+/** What the board shows in a replay. */
+export interface SkyscrapersView extends BoardState {
+  board: BoardCell[][];
+  selectedCell: [number, number] | null;
+  errors: Set<string>;
+}
+
+/** The playback of a play of `puzzle`, or null if its log can't be played. */
+export function playBackSkyscrapers(
+  puzzle: PuzzleResult["puzzle"],
+  solution: PuzzleResult["solution"],
+  { log, timeMs }: { log: unknown; timeMs: number },
+): Playback<SkyscrapersView> | null {
+  const game = convertPuzzleResult({ puzzle, solution });
+  const isDigit = (value: number) =>
+    isCount(value) && 1 <= value && value <= game.puzzle.n;
+  return playBack(log, timeMs, skyscrapersCodes, {
+    start: createInitialState(game.puzzle, game.solution),
+    reduce: gameReducer,
+    view: ({ board, selectedCell, errors, completed }) =>
+      // The reducer puts any value into a cell.
+      board
+        .flat()
+        .every(
+          ({ value, candidates }) =>
+            (value === null || isDigit(value)) &&
+            [...candidates].every(isDigit),
+        )
+        ? { board, selectedCell, errors, solved: completed }
+        : null,
+  });
+}
