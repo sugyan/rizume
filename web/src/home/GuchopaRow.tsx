@@ -27,15 +27,15 @@ const PUZZLE: Puzzle = {
   },
 };
 
-/** The second row, which has its two rocks, so the rest of it is paper. */
-const HIGHLIGHT = {
-  lines: [{ row: 1 }],
-  ghosts: [1, 2].map((col) => ({
-    kind: "place" as const,
-    cell: { row: 1, col },
-    hand: 1 as const,
-  })),
-};
+/**
+ * The board after its first deduction: the second row has its two rocks, so
+ * the rest of it is paper.
+ */
+const CELLS = PUZZLE.givens.map((row, r): typeof row =>
+  r === 1 ? [0, 1, 1, 0] : row,
+);
+
+const HIGHLIGHT = { lines: [{ row: 1 }] };
 
 /** A guchopa puzzle with a first deduction drawn on it. */
 export default function GuchopaRow() {
@@ -44,6 +44,7 @@ export default function GuchopaRow() {
   return (
     <Board
       puzzle={PUZZLE}
+      cells={CELLS}
       highlight={HIGHLIGHT}
       interactive={false}
       label={t.home.guchopaRow}

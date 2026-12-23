@@ -117,7 +117,7 @@ export const en = {
     guchopa:
       "Fill the grid with rock and paper. Every row and every column holds as many of one as of the other, and never more than two of a kind next to each other. A sign between two cells says whether they hold the same hand (=) or different ones (×).",
     guchopaRow:
-      "A 4 by 4 Guchopa puzzle. Its second row holds two rocks, and its other two cells are marked as paper.",
+      "A 4 by 4 Guchopa puzzle. Its second row has two rocks, and paper in the other two cells.",
     guchopaRowCaption:
       "The second row already has its two rocks, so its other two cells are paper.",
     features: "How Rizume works",
