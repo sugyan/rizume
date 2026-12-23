@@ -98,8 +98,8 @@ export const en = {
       </>
     ),
     play: "Play today's puzzles",
-    exampleBoard: (n: number) =>
-      `A solved ${n} by ${n} Skyscrapers puzzle, with the clues around it`,
+    solvedBoards:
+      "A solved Skyscrapers puzzle, filled with numbers, and a solved Guchopa puzzle, filled with rock and paper",
     everyDay: "New puzzles every day",
     skyscrapers: (
       <>

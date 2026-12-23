@@ -8,15 +8,6 @@
 export function SealMark({ className }: { className?: string }) {
   return (
     <svg viewBox="0 0 32 32" aria-hidden="true" className={className}>
-      <Seal />
-    </svg>
-  );
-}
-
-/** {@link SealMark}'s shapes on a 32×32 grid, to draw inside another SVG. */
-export function Seal() {
-  return (
-    <>
       <rect
         x="1"
         y="1"
@@ -42,7 +33,7 @@ export function Seal() {
         <rect x="15.6" y="19.9" width="10.4" height="2.5" />
         <rect x="14.2" y="24.6" width="13.2" height="2.5" />
       </g>
-    </>
+    </svg>
   );
 }
 
