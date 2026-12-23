@@ -12,6 +12,12 @@ import {
   type Difficulty,
   type PuzzleRequest,
 } from "skyscrapers-player";
+import {
+  normalizeDifficultyParam as zebraLoopDifficulty,
+  parseSeed as parseZebraLoopSeed,
+  PUZZLE_SIZES as ZEBRA_LOOP_SIZES,
+  type PuzzleRequest as ZebraLoopRequest,
+} from "zebra-loop-player";
 
 /** The board sizes Skyscrapers' `<PuzzleApp>` offers. */
 const MIN_N = 4;
@@ -97,3 +103,22 @@ export function guchopaSearch(request: GenerateRequest): string {
   params.set("seed", seed);
   return `?${params}`;
 }
+
+/**
+ * Reads a Zebra Loop puzzle from a query string such as
+ * `?n=8&seed=123&difficulty=hard`, which Zebra Loop's own web app reads too.
+ * Returns null when the query doesn't name a puzzle `<PuzzleApp>` offers. An
+ * unknown difficulty is dropped, as for Skyscrapers.
+ */
+export function parseZebraLoopSearch(search: string): ZebraLoopRequest | null {
+  const params = new URLSearchParams(search);
+  const n = ZEBRA_LOOP_SIZES.find((size) => String(size) === params.get("n"));
+  const seed = parseZebraLoopSeed(params.get("seed") ?? "");
+  if (n === undefined || seed === null) return null;
+
+  const difficulty = zebraLoopDifficulty(params.get("difficulty"));
+  return { n, seed, ...(difficulty && { difficulty }) };
+}
+
+/** The query string that `parseZebraLoopSearch` reads back as this puzzle. */
+export const zebraLoopSearch = skyscrapersSearch;

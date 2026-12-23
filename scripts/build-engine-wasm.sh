@@ -4,9 +4,10 @@
 # the same rev of an engine, so the browser and the daily puzzles share one
 # generator and solver.
 #
-# Output: web/vendor/skyscrapers-generator and web/vendor/guchopa-wasm,
-# wasm-pack packages that web/package.json installs as file: dependencies. Run
-# this before `npm ci` in web/, and again after changing a rev.
+# Output: web/vendor/skyscrapers-generator, web/vendor/guchopa-wasm and
+# web/vendor/zebra-loop-wasm, wasm-pack packages that web/package.json installs
+# as file: dependencies. Run this before `npm ci` in web/, and again after
+# changing a rev.
 #
 # Needs git, wasm-pack and the wasm32-unknown-unknown Rust target.
 set -euo pipefail
@@ -42,3 +43,4 @@ build() {
 
 build skyscrapers skyscrapers-generator skyscrapers-generator
 build guchopa guchopa-generator crates/guchopa-wasm
+build zebra-loop zebra-loop-generator crates/zebra-loop-wasm

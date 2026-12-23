@@ -51,6 +51,15 @@ describe("routeFor", () => {
     });
   });
 
+  it("has free play and nothing else under /zebra-loop", () => {
+    const route = { page: "free-play", genre: "zebra-loop" };
+    expect(routeFor("/zebra-loop/free")).toEqual(route);
+    expect(routeFor("/zebra-loop")).toEqual(route);
+    for (const path of ["/archive", "/2026-12-09", "/2026-12-09/beginner"]) {
+      expect(routeFor(`/zebra-loop${path}`)).toEqual({ page: "not-found" });
+    }
+  });
+
   it.each([
     "/nope",
     "/skyscrapers/free/extra",
@@ -101,6 +110,8 @@ describe("redirectFor", () => {
     ["/skyscrapers/2026-12-09//", "/skyscrapers/2026-12-09"],
     ["/login/", "/login"],
     ["//", "/"],
+    ["/zebra-loop", "/zebra-loop/free"],
+    ["/zebra-loop/", "/zebra-loop/free"],
   ])("sends %s to %s", (pathname, target) => {
     expect(redirectFor(pathname)).toBe(target);
   });

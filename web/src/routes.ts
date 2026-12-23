@@ -1,6 +1,13 @@
-/** The genres, in the order the site lists them, by id (docs/design.md, 3.2). */
+/**
+ * The genres with daily puzzles, in the order the site lists them, by id
+ * (docs/design.md, 3.2).
+ */
 export const GENRES = ["skyscrapers", "guchopa"] as const;
 export type Genre = (typeof GENRES)[number];
+
+/** The genres with free play. Zebra Loop has no daily puzzles yet. */
+export const FREE_PLAY_GENRES = [...GENRES, "zebra-loop"] as const;
+export type FreePlayGenre = (typeof FREE_PLAY_GENRES)[number];
 
 /**
  * The site's pages and their paths (docs/design.md, section 3). Each page is
@@ -16,7 +23,7 @@ export type Route =
   | { page: "daily"; genre: Genre; date: string; tier: string }
   /** Past days' puzzles of a genre. The query string says from which day. */
   | { page: "archive"; genre: Genre }
-  | { page: "free-play"; genre: Genre }
+  | { page: "free-play"; genre: FreePlayGenre }
   /** Logging in with Bluesky. The Worker's paths are under /oauth. */
   | { page: "login" }
   /** The visitor's records: their streak and latest plays. */
@@ -59,12 +66,13 @@ function match(path: string): Route | null {
       ? { page: "player", id: rest[0] }
       : null;
   }
+  if (rest.length === 1 && rest[0] === "free") {
+    const genre = FREE_PLAY_GENRES.find((genre) => genre === top);
+    return genre === undefined ? null : { page: "free-play", genre };
+  }
   const genre = GENRES.find((genre) => genre === top);
   if (genre === undefined) return null;
   if (rest.length === 0) return { page: "day", genre, date: null };
-  if (rest.length === 1 && rest[0] === "free") {
-    return { page: "free-play", genre };
-  }
   if (rest.length === 1 && rest[0] === "archive") {
     return { page: "archive", genre };
   }
@@ -76,7 +84,10 @@ function match(path: string): Route | null {
 
 /** `pathname` without trailing slashes, as links to its page have it. */
 function canonical(pathname: string): string {
-  return pathname.replace(/\/+$/, "") || "/";
+  const path = pathname.replace(/\/+$/, "") || "/";
+  // Zebra Loop's own path is kept for its daily puzzles. Until there are any,
+  // it leads to free play.
+  return path === "/zebra-loop" ? "/zebra-loop/free" : path;
 }
 
 /** The page to show for `pathname`. */

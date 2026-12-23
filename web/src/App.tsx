@@ -17,6 +17,7 @@ import PlayerRecords from "./pages/PlayerRecords";
 import Settings from "./pages/Settings";
 import SkyscrapersDaily from "./pages/SkyscrapersDaily";
 import SkyscrapersFreePlay from "./pages/SkyscrapersFreePlay";
+import ZebraLoopFreePlay from "./pages/ZebraLoopFreePlay";
 import { pageTitle } from "./title";
 
 /** A player's page puts the player's name in its title itself. */
@@ -96,6 +97,9 @@ function SiteFooter() {
               </a>
             </Fragment>
           ))}
+          <a href="/zebra-loop/free" className={link}>
+            {t.titles.freePlay(t.genres["zebra-loop"])}
+          </a>
           <a href="/me" className={link}>
             {t.common.records}
           </a>
@@ -125,6 +129,7 @@ function Page({ route }: { route: Route }) {
     case "archive":
       return <Archive genre={route.genre} />;
     case "free-play":
+      if (route.genre === "zebra-loop") return <ZebraLoopFreePlay />;
       return route.genre === "guchopa" ? (
         <GuchopaFreePlay />
       ) : (
