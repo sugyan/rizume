@@ -1,9 +1,7 @@
-import { HowToPlay } from "guchopa-player";
 import { useState, type ReactNode } from "react";
 import { HowToPlayModal } from "skyscrapers-player";
-import { useGuchopaTheme } from "../appearance";
 import { formatDayStart } from "../daily";
-import type { Dictionary } from "../i18n/en";
+import GuchopaHowToPlay from "../GuchopaHowToPlay";
 import { useLanguage, useText } from "../i18n/language";
 import ExampleBoard from "../home/ExampleBoard";
 import GuchopaRow from "../home/GuchopaRow";
@@ -15,6 +13,7 @@ import {
   SolvedIcon,
   StopwatchIcon,
 } from "../icons";
+import type { Genre } from "../routes";
 import { useNow } from "../use-daily";
 
 const PRIMARY =
@@ -25,15 +24,12 @@ const LINK =
   "font-medium text-brand-700 underline decoration-brand-300 underline-offset-2 hover:decoration-brand-700 dark:text-brand-300 dark:decoration-brand-600 dark:hover:decoration-brand-300";
 const NOTE = "text-gray-600 dark:text-slate-400";
 
-type Genre = keyof Dictionary["genres"];
-
 /**
  * The top page, at /: what the site is, today's puzzles, and what each genre
  * is about.
  */
 export default function Home() {
   const t = useText();
-  const guchopaTheme = useGuchopaTheme();
   /** The genre whose rules are open. */
   const [rules, setRules] = useState<Genre | null>(null);
   return (
@@ -44,31 +40,18 @@ export default function Home() {
         <div className="space-y-6">
           <GenreCard
             id="skyscrapers"
-            label={t.home.everyDay}
             rules={t.home.skyscrapers}
             picture={<SightLine className="w-full" />}
             caption={t.home.sightLineCaption}
             onShowHowToPlay={() => setRules("skyscrapers")}
-          >
-            <a href="/skyscrapers" className={LINK}>
-              {t.common.todaysPuzzles}
-            </a>
-            <a href="/skyscrapers/free" className={LINK}>
-              {t.home.freePlay}
-            </a>
-          </GenreCard>
+          />
           <GenreCard
             id="guchopa"
-            label={t.common.freePlay}
             rules={t.home.guchopa}
             picture={<GuchopaRow />}
             caption={t.home.guchopaRowCaption}
             onShowHowToPlay={() => setRules("guchopa")}
-          >
-            <a href="/guchopa/free" className={LINK}>
-              {t.home.freePlay}
-            </a>
-          </GenreCard>
+          />
         </div>
         <Features />
       </div>
@@ -76,11 +59,7 @@ export default function Home() {
         <HowToPlayModal onClose={() => setRules(null)} />
       )}
       {rules === "guchopa" && (
-        <HowToPlay
-          rules={{ hands: 2 }}
-          theme={guchopaTheme}
-          onClose={() => setRules(null)}
-        />
+        <GuchopaHowToPlay onClose={() => setRules(null)} />
       )}
     </main>
   );
@@ -105,7 +84,7 @@ function Hero({ onShowHowToPlay }: { onShowHowToPlay: () => void }) {
             {t.home.intro}
           </p>
           <div className="mt-6 flex flex-wrap gap-3 sm:mt-7">
-            <a href="/skyscrapers" className={PRIMARY}>
+            <a href="#today" className={PRIMARY}>
               {t.home.play}
             </a>
             <button
@@ -126,22 +105,16 @@ function Hero({ onShowHowToPlay }: { onShowHowToPlay: () => void }) {
 /** A genre: its rules, with a picture that explains one, and where to play it. */
 function GenreCard({
   id,
-  label,
   rules,
   picture,
   caption,
   onShowHowToPlay,
-  children,
 }: {
   id: Genre;
-  /** How the site has the genre: every day, or only as free play. */
-  label: string;
   rules: ReactNode;
   picture: ReactNode;
   caption: string;
   onShowHowToPlay: () => void;
-  /** Links to the genre's pages. */
-  children: ReactNode;
 }) {
   const t = useText();
   return (
@@ -151,7 +124,7 @@ function GenreCard({
     >
       <div>
         <p className="text-sm font-semibold text-seal-600 dark:text-seal-400">
-          {label}
+          {t.home.everyDay}
         </p>
         <h2 id={id} className="mt-1 text-2xl font-bold tracking-tight">
           {t.genres[id]}
@@ -165,7 +138,12 @@ function GenreCard({
           >
             {t.common.howToPlay}
           </button>
-          {children}
+          <a href={`/${id}`} className={LINK}>
+            {t.common.todaysPuzzles}
+          </a>
+          <a href={`/${id}/free`} className={LINK}>
+            {t.home.freePlay}
+          </a>
         </p>
       </div>
       <figure>

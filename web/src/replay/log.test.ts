@@ -5,13 +5,15 @@ import {
   type GameAction,
 } from "skyscrapers-player";
 import { describe, expect, it } from "vitest";
-import {
-  decodeLog,
-  encodeLog,
-  LOG_VERSION,
-  type PlayEvent,
-  type TimedEvent,
-} from "./log";
+import * as log from "./log";
+import { skyscrapersCodes } from "./skyscrapers";
+
+// The log with the codes of Skyscrapers. guchopa.test.ts has guchopa's.
+type PlayEvent = log.PlayEvent<GameAction>;
+type TimedEvent = log.TimedEvent<GameAction>;
+const encodeLog = (events: TimedEvent[], maxBytes?: number) =>
+  log.encodeLog(events, skyscrapersCodes, maxBytes);
+const decodeLog = (value: unknown) => log.decodeLog(value, skyscrapersCodes);
 
 /** One of each action the player has, as `onAction` reports them. */
 const ACTIONS: GameAction[] = [
@@ -76,7 +78,7 @@ describe("encodeLog and decodeLog", () => {
   });
 
   it("write times as the milliseconds since the previous event", () => {
-    const log = encodeLog([
+    const stored = encodeLog([
       { at: 1200, event: { kind: "action", action: ACTIONS[0] } },
       { at: 1200, event: { kind: "pause" } },
       { at: 1200, event: { kind: "resume", pausedMs: 5000 } },
@@ -85,8 +87,8 @@ describe("encodeLog and decodeLog", () => {
         event: { kind: "action", action: { type: "SET_VALUE", value: 4 } },
       },
     ]);
-    expect(log).toEqual({
-      v: LOG_VERSION,
+    expect(stored).toEqual({
+      v: log.LOG_VERSION,
       events: [
         [1200, "s", 2, 3],
         [0, "p"],
@@ -134,20 +136,20 @@ describe("encodeLog for a long play", () => {
 
   it("keeps the first events that fit", () => {
     const maxBytes = 200;
-    const log = encodeLog(events, maxBytes);
-    expect(log.truncated).toBe(true);
-    expect(log.events.length).toBeGreaterThan(0);
-    expect(JSON.stringify(log).length).toBeLessThanOrEqual(maxBytes);
+    const stored = encodeLog(events, maxBytes);
+    expect(stored.truncated).toBe(true);
+    expect(stored.events.length).toBeGreaterThan(0);
+    expect(JSON.stringify(stored).length).toBeLessThanOrEqual(maxBytes);
     // One more event wouldn't have fit.
     const longer = {
-      ...log,
-      events: encodeLog(events).events.slice(0, log.events.length + 1),
+      ...stored,
+      events: encodeLog(events).events.slice(0, stored.events.length + 1),
     };
     expect(JSON.stringify(longer).length).toBeGreaterThan(maxBytes);
 
-    const decoded = decodeLog(throughJson(log));
+    const decoded = decodeLog(throughJson(stored));
     expect(decoded?.truncated).toBe(true);
-    expect(decoded?.events).toEqual(events.slice(0, log.events.length));
+    expect(decoded?.events).toEqual(events.slice(0, stored.events.length));
   });
 
   it("keeps everything when it fits", () => {

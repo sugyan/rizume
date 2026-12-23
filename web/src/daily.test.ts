@@ -4,25 +4,17 @@ import {
   fetchDaily,
   formatCountdown,
   formatDayStart,
-  skyscrapersPuzzles,
+  genreName,
+  nextPuzzle,
+  puzzlesOf,
   tierName,
-  tierOrder,
   type Daily,
   type DailyPuzzle,
 } from "./daily";
 import { en } from "./i18n/en";
 
 function puzzle(tier: string, n: number, genre = "skyscrapers"): DailyPuzzle {
-  return {
-    genre,
-    tier,
-    n,
-    difficulty: "easy",
-    puzzle: {
-      board: { n, cells: [] },
-      clues: { n, top: [], bottom: [], left: [], right: [] },
-    },
-  };
+  return { genre, tier, n, difficulty: "easy", puzzle: {} };
 }
 
 function respond(status: number, body: unknown) {
@@ -87,8 +79,8 @@ describe("fetchDaily", () => {
   });
 });
 
-describe("skyscrapersPuzzles", () => {
-  it("lists the tiers from easiest to hardest, unknown ones last", () => {
+describe("puzzlesOf", () => {
+  it("lists a genre's tiers from easiest to hardest, unknown ones last", () => {
     const day = {
       puzzles: [
         puzzle("advanced", 6),
@@ -99,7 +91,7 @@ describe("skyscrapersPuzzles", () => {
         puzzle("intermediate", 5),
       ],
     };
-    expect(skyscrapersPuzzles(day).map((p) => p.tier)).toEqual([
+    expect(puzzlesOf("skyscrapers", day).map((p) => p.tier)).toEqual([
       "beginner",
       "intermediate",
       "advanced",
@@ -109,28 +101,56 @@ describe("skyscrapersPuzzles", () => {
   });
 });
 
-describe("tierOrder", () => {
-  it("puts the known tiers first, easiest first", () => {
-    expect(tierOrder("beginner")).toBeLessThan(tierOrder("intermediate"));
-    expect(tierOrder("intermediate")).toBeLessThan(tierOrder("advanced"));
-    expect(tierOrder("advanced")).toBeLessThan(tierOrder("new-tier"));
+describe("nextPuzzle", () => {
+  const day = {
+    puzzles: [
+      puzzle("beginner", 4),
+      puzzle("advanced", 6),
+      puzzle("advanced", 8, "guchopa"),
+      puzzle("beginner", 4, "guchopa"),
+    ],
+  };
+
+  /** The next puzzle after one of guchopa's, once these are solved. */
+  function next(...solved: [genre: string, tier: string][]) {
+    const found = nextPuzzle(
+      "guchopa",
+      day,
+      solved.map(([genre, tier]) => ({ genre, tier })),
+    );
+    return found && [found.genre, found.tier];
+  }
+
+  it("stays with the genre until all of its puzzles are solved", () => {
+    expect(next(["guchopa", "advanced"])).toEqual(["guchopa", "beginner"]);
+    expect(next(["guchopa", "advanced"], ["guchopa", "beginner"])).toEqual([
+      "skyscrapers",
+      "beginner",
+    ]);
+  });
+
+  it("is nothing once the whole day is solved", () => {
+    expect(
+      next(
+        ["guchopa", "advanced"],
+        ["guchopa", "beginner"],
+        ["skyscrapers", "advanced"],
+        ["skyscrapers", "beginner"],
+      ),
+    ).toBeUndefined();
   });
 });
 
-describe("tierName", () => {
-  it("names the tier from the dictionary", () => {
+describe("genreName, tierName and difficultyName", () => {
+  it("take the name from the dictionary", () => {
+    expect(genreName("guchopa", en)).toBe("Guchopa");
     expect(tierName("beginner", en)).toBe("Beginner");
+    expect(difficultyName("hard", en)).toBe("Hard");
   });
 
-  it("capitalizes an id the dictionary doesn't know", () => {
+  it("capitalize an id the dictionary doesn't know", () => {
     expect(tierName("weekly", en)).toBe("Weekly");
     expect(tierName("constructor", en)).toBe("Constructor");
-  });
-});
-
-describe("difficultyName", () => {
-  it("names the difficulty from the dictionary", () => {
-    expect(difficultyName("hard", en)).toBe("Hard");
   });
 });
 

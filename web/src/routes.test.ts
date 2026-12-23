@@ -3,6 +3,7 @@ import {
   archivePath,
   dailyPath,
   dayPath,
+  GENRES,
   isDate,
   playerPath,
   redirectFor,
@@ -15,30 +16,6 @@ const PLAYER = "0123456789abcdef0123456789abcdef";
 describe("routeFor", () => {
   it.each([
     ["/", { page: "home" }],
-    ["/skyscrapers", { page: "skyscrapers-day", date: null }],
-    ["/skyscrapers/", { page: "skyscrapers-day", date: null }],
-    [
-      "/skyscrapers/2026-12-09",
-      { page: "skyscrapers-day", date: "2026-12-09" },
-    ],
-    [
-      "/skyscrapers/2026-12-09/",
-      { page: "skyscrapers-day", date: "2026-12-09" },
-    ],
-    [
-      "/skyscrapers/2026-12-09/beginner",
-      { page: "skyscrapers-daily", date: "2026-12-09", tier: "beginner" },
-    ],
-    [
-      "/skyscrapers/2026-12-09/tier-2",
-      { page: "skyscrapers-daily", date: "2026-12-09", tier: "tier-2" },
-    ],
-    ["/skyscrapers/free", { page: "skyscrapers-free-play" }],
-    ["/skyscrapers/free/", { page: "skyscrapers-free-play" }],
-    ["/skyscrapers/archive", { page: "skyscrapers-archive" }],
-    ["/skyscrapers/archive/", { page: "skyscrapers-archive" }],
-    ["/guchopa/free", { page: "guchopa-free-play" }],
-    ["/guchopa", { page: "guchopa-free-play" }],
     ["/login", { page: "login" }],
     ["/login/", { page: "login" }],
     ["/me", { page: "me" }],
@@ -49,6 +26,29 @@ describe("routeFor", () => {
     [`/players/${PLAYER}/`, { page: "player", id: PLAYER }],
   ])("shows %s as %j", (pathname, route) => {
     expect(routeFor(pathname)).toEqual(route);
+  });
+
+  describe.each(GENRES)("under /%s", (genre) => {
+    it.each([
+      ["", { page: "day", date: null }],
+      ["/", { page: "day", date: null }],
+      ["/2026-12-09", { page: "day", date: "2026-12-09" }],
+      ["/2026-12-09/", { page: "day", date: "2026-12-09" }],
+      [
+        "/2026-12-09/beginner",
+        { page: "daily", date: "2026-12-09", tier: "beginner" },
+      ],
+      [
+        "/2026-12-09/tier-2",
+        { page: "daily", date: "2026-12-09", tier: "tier-2" },
+      ],
+      ["/free", { page: "free-play" }],
+      ["/free/", { page: "free-play" }],
+      ["/archive", { page: "archive" }],
+      ["/archive/", { page: "archive" }],
+    ])("shows %j as %j", (path, route) => {
+      expect(routeFor(`/${genre}${path}`)).toEqual({ ...route, genre });
+    });
   });
 
   it.each([
@@ -62,9 +62,6 @@ describe("routeFor", () => {
     "/skyscrapers/2026-12-09/Beginner",
     "/skyscrapers/2026-12-09/beginner/extra",
     "/skyscrapers//2026-12-09",
-    "/guchopa/2026-12-09",
-    "/guchopa/archive",
-    "/guchopa/free/extra",
     "/Skyscrapers",
     "/api",
     "/index.html",
@@ -92,7 +89,7 @@ describe("redirectFor", () => {
     "/skyscrapers/archive",
     "/skyscrapers/2026-12-09",
     "/skyscrapers/2026-12-09/advanced",
-    "/guchopa/free",
+    "/guchopa",
     "/login",
   ])("keeps %s", (pathname) => {
     expect(redirectFor(pathname)).toBeNull();
@@ -102,8 +99,6 @@ describe("redirectFor", () => {
     ["/skyscrapers/", "/skyscrapers"],
     ["/skyscrapers/free/", "/skyscrapers/free"],
     ["/skyscrapers/2026-12-09//", "/skyscrapers/2026-12-09"],
-    ["/guchopa", "/guchopa/free"],
-    ["/guchopa/", "/guchopa/free"],
     ["/login/", "/login"],
     ["//", "/"],
   ])("sends %s to %s", (pathname, target) => {
@@ -131,16 +126,21 @@ describe("isDate", () => {
 
 describe("paths", () => {
   it("round-trips through routeFor", () => {
-    expect(routeFor(dayPath("2026-12-09"))).toEqual({
-      page: "skyscrapers-day",
+    expect(routeFor(dayPath("guchopa", "2026-12-09"))).toEqual({
+      page: "day",
+      genre: "guchopa",
       date: "2026-12-09",
     });
-    expect(routeFor(dailyPath("2026-12-09", "advanced"))).toEqual({
-      page: "skyscrapers-daily",
+    expect(routeFor(dailyPath("guchopa", "2026-12-09", "advanced"))).toEqual({
+      page: "daily",
+      genre: "guchopa",
       date: "2026-12-09",
       tier: "advanced",
     });
-    expect(routeFor(archivePath())).toEqual({ page: "skyscrapers-archive" });
+    expect(routeFor(archivePath("guchopa"))).toEqual({
+      page: "archive",
+      genre: "guchopa",
+    });
     expect(routeFor(playerPath(PLAYER))).toEqual({
       page: "player",
       id: PLAYER,
@@ -148,8 +148,8 @@ describe("paths", () => {
   });
 
   it("names the archive's page in the query string", () => {
-    expect(archivePath()).toBe("/skyscrapers/archive");
-    expect(archivePath("2026-12-08")).toBe(
+    expect(archivePath("skyscrapers")).toBe("/skyscrapers/archive");
+    expect(archivePath("skyscrapers", "2026-12-08")).toBe(
       "/skyscrapers/archive?to=2026-12-08",
     );
   });

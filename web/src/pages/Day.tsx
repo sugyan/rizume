@@ -2,13 +2,13 @@ import { useEffect } from "react";
 import {
   difficultyName,
   formatCountdown,
-  skyscrapersPuzzles,
+  puzzlesOf,
   tierName,
   type Daily,
 } from "../daily";
 import { useText } from "../i18n/language";
 import { formatTime, playOf, type MyDay } from "../plays";
-import { archivePath, dailyPath, dayPath } from "../routes";
+import { archivePath, dailyPath, dayPath, type Genre } from "../routes";
 import { useDaily, useNow } from "../use-daily";
 import { useMyDay } from "../use-plays";
 
@@ -18,14 +18,20 @@ const NOTE = "text-sm text-gray-600 dark:text-slate-400";
 const SOLVED = "text-green-700 dark:text-green-400";
 
 /**
- * A day's Skyscrapers puzzles, one per tier: today's at /skyscrapers, and any
- * day's at /skyscrapers/{date}.
+ * A day's puzzles of a genre, one per tier: today's at /{genre}, and any
+ * day's at /{genre}/{date}.
  */
-export default function SkyscrapersDay({ date }: { date: string | null }) {
+export default function Day({
+  genre,
+  date,
+}: {
+  genre: Genre;
+  date: string | null;
+}) {
   const t = useText();
   const state = useDaily(date);
 
-  // /skyscrapers puts today's dated path in the address bar, so a link copied
+  // /{genre} puts today's dated path in the address bar, so a link copied
   // from it stays on this day (docs/design.md, section 3).
   const loadedDate = state.status === "ok" ? state.daily.date : null;
   useEffect(() => {
@@ -34,22 +40,22 @@ export default function SkyscrapersDay({ date }: { date: string | null }) {
       window.history.replaceState(
         null,
         "",
-        dayPath(loadedDate) + search + hash,
+        dayPath(genre, loadedDate) + search + hash,
       );
     }
-  }, [date, loadedDate]);
+  }, [genre, date, loadedDate]);
 
   return (
     <main className="mx-auto max-w-md px-5 pt-10 pb-10">
-      <h1 className="text-3xl font-bold">{t.genres.skyscrapers}</h1>
+      <h1 className="text-3xl font-bold">{t.genres[genre]}</h1>
       {state.status === "loading" && (
         <p className="mt-6">{t.common.loadingPuzzles}</p>
       )}
-      {state.status === "ok" && <Day daily={state.daily} />}
+      {state.status === "ok" && <Puzzles genre={genre} daily={state.daily} />}
       {state.status === "not-published" && (
         <p className="mt-6">
           {t.day.notOut}{" "}
-          <a href="/skyscrapers" className={LINK}>
+          <a href={`/${genre}`} className={LINK}>
             {t.common.todaysPuzzles}
           </a>
         </p>
@@ -60,7 +66,7 @@ export default function SkyscrapersDay({ date }: { date: string | null }) {
       )}
       <p className={`mt-10 ${NOTE}`}>
         {t.day.more(
-          <a href="/skyscrapers/free" className={LINK}>
+          <a href={`/${genre}/free`} className={LINK}>
             {t.common.freePlay}
           </a>,
         )}
@@ -73,12 +79,12 @@ export default function SkyscrapersDay({ date }: { date: string | null }) {
  * The day's date, its puzzles with the visitor's times, when the next ones
  * come out, and links to other days.
  */
-function Day({ daily }: { daily: Daily }) {
+function Puzzles({ genre, daily }: { genre: Genre; daily: Daily }) {
   const t = useText();
   const now = useNow(30_000);
   // The API serves no future dates, so a date that hasn't ended is today.
   const isToday = now < daily.endsAt;
-  const puzzles = skyscrapersPuzzles(daily);
+  const puzzles = puzzlesOf(genre, daily);
   const myDay = useMyDay(daily.date);
   const plays = myDay.status === "ok" ? myDay.myDay.plays : [];
   return (
@@ -101,7 +107,7 @@ function Day({ daily }: { daily: Daily }) {
             return (
               <li key={puzzle.tier}>
                 <a
-                  href={dailyPath(daily.date, puzzle.tier)}
+                  href={dailyPath(genre, daily.date, puzzle.tier)}
                   className="flex items-baseline justify-between rounded-lg border border-gray-300 p-4 hover:bg-gray-100 dark:border-slate-600 dark:hover:bg-slate-800"
                 >
                   <span className="text-lg font-semibold">
@@ -128,22 +134,24 @@ function Day({ daily }: { daily: Daily }) {
         ) : (
           <>
             {t.day.past}{" "}
-            <a href="/skyscrapers" className={LINK}>
+            <a href={`/${genre}`} className={LINK}>
               {t.common.todaysPuzzles}
             </a>
           </>
         )}
       </p>
-      <OtherDays previous={daily.previous} next={daily.next} />
+      <OtherDays genre={genre} previous={daily.previous} next={daily.next} />
     </>
   );
 }
 
 /** Links to the nearest days with puzzles, and to the archive between them. */
 function OtherDays({
+  genre,
   previous,
   next,
 }: {
+  genre: Genre;
   previous: string | null;
   next: string | null;
 }) {
@@ -155,17 +163,17 @@ function OtherDays({
     >
       <span>
         {previous && (
-          <a href={dayPath(previous)} className={LINK}>
+          <a href={dayPath(genre, previous)} className={LINK}>
             ← {previous}
           </a>
         )}
       </span>
-      <a href={archivePath()} className={LINK}>
+      <a href={archivePath(genre)} className={LINK}>
         {t.common.pastPuzzles}
       </a>
       <span className="text-right">
         {next && (
-          <a href={dayPath(next)} className={LINK}>
+          <a href={dayPath(genre, next)} className={LINK}>
             {next} →
           </a>
         )}

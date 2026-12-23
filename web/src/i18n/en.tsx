@@ -2,6 +2,7 @@ import type { ReactNode } from "react";
 import type { Difficulty } from "skyscrapers-player";
 import type { LoginError } from "../account";
 import type { Appearance } from "../appearance";
+import type { Genre } from "../routes";
 
 /** A number of things, such as "1 day" or "3 days". */
 function count(n: number, noun: string): string {
@@ -42,7 +43,7 @@ export const en = {
   genres: {
     skyscrapers: "Skyscrapers",
     guchopa: "Guchopa",
-  },
+  } satisfies Record<Genre, string>,
   tiers: {
     beginner: "Beginner",
     intermediate: "Intermediate",
@@ -116,13 +117,13 @@ export const en = {
     guchopa:
       "Fill the grid with rock and paper. Every row and every column holds as many of one as of the other, and never more than two of a kind next to each other. A sign between two cells says whether they hold the same hand (=) or different ones (×).",
     guchopaRow:
-      "A 4 by 4 Guchopa puzzle. Its second row holds two rocks, and its other two cells are marked as paper.",
+      "A 4 by 4 Guchopa puzzle. Its second row has two rocks, and paper in the other two cells.",
     guchopaRowCaption:
       "The second row already has its two rocks, so its other two cells are paper.",
     features: "How Rizume works",
     daily: "A new set every day",
     dailyText: (time: string) =>
-      `New puzzles come out every day at ${time} your time, from a quick 4×4 to a tough 6×6. Everyone gets the same ones.`,
+      `New puzzles come out every day at ${time} your time, from a quick 4×4 to a tough 8×8. Everyone gets the same ones.`,
     logic: "Logic, not luck",
     logicText:
       "Every puzzle has exactly one answer, and reasoning alone gets you there. Stuck? A hint explains the next step.",
@@ -142,7 +143,7 @@ export const en = {
       `Couldn't load today's puzzles (${message}). Try reloading the page.`,
   },
 
-  /** A day's puzzles, at /skyscrapers/{date}. */
+  /** A day's puzzles, at /{genre}/{date}. */
   day: {
     today: (date: string) => `Today, ${date}`,
     none: "There are no puzzles for this day.",
@@ -156,14 +157,14 @@ export const en = {
     ),
   },
 
-  /** Past days' puzzles, at /skyscrapers/archive. */
+  /** Past days' puzzles, at /{genre}/archive. */
   archive: {
     none: "There are no puzzles for these days.",
     older: "Older puzzles",
     latest: "Latest puzzles",
   },
 
-  /** A daily puzzle, at /skyscrapers/{date}/{tier}. */
+  /** A daily puzzle, at /{genre}/{date}/{tier}. */
   daily: {
     loading: "Loading the puzzle…",
     error: (message: string) =>
@@ -197,7 +198,9 @@ export const en = {
     late: "This puzzle's day is over, so it doesn't count toward your streak.",
     earlier: (time: string) =>
       `You solved this puzzle before, in ${time}, and that time stands.`,
-    next: (tier: string) => `Next: ${tier}`,
+    /** `genre` is null when it is the genre of the puzzle just solved. */
+    next: (tier: string, genre: string | null) =>
+      genre === null ? `Next: ${tier}` : `Next: ${genre}, ${tier}`,
     allToday: "That's all of today's puzzles.",
     allThisDay: "That's all of this day's puzzles.",
   },
@@ -256,9 +259,8 @@ export const en = {
       <>No streak right now. Solve one of {todaysPuzzles} to start one.</>
     ),
     todaysPuzzles: "today's puzzles",
-    missed: (pastPuzzles: ReactNode) => (
-      <>Missed a day? {pastPuzzles} are still there to solve.</>
-    ),
+    /** Before a link for each genre. */
+    missed: "Missed a day? Past puzzles are still there to solve:",
     hints: (n: number) => count(n, "hint"),
     checks: (n: number) => count(n, "check"),
     late: "after its day",

@@ -2,9 +2,9 @@
  * The archive of past days: a page of it lists 14 days, newest first
  * (docs/design.md, sections 3.3 and 5.4).
  */
-import { skyscrapersPuzzles, type DailyPuzzle } from "./daily";
+import { puzzlesOf, type DailyPuzzle } from "./daily";
 import { apiError } from "./plays";
-import { isDate } from "./routes";
+import { isDate, type Genre } from "./routes";
 
 /** What the archive says about a daily puzzle: all but the puzzle itself. */
 export type PuzzleSummary = Omit<DailyPuzzle, "puzzle">;
@@ -47,8 +47,8 @@ export async function fetchPastDays(
   return (await response.json()) as PastDays;
 }
 
-/** The tiers of these days' Skyscrapers puzzles, as a day lists them. */
-export function skyscrapersTiers(days: readonly PastDay[]): string[] {
+/** The tiers of these days' puzzles of a genre, as a day lists them. */
+export function tiersOf(genre: Genre, days: readonly PastDay[]): string[] {
   const puzzles = days.flatMap((day) => day.puzzles);
-  return [...new Set(skyscrapersPuzzles({ puzzles }).map((p) => p.tier))];
+  return [...new Set(puzzlesOf(genre, { puzzles }).map((p) => p.tier))];
 }

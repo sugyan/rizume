@@ -36,9 +36,10 @@ SELECT
 FROM users WHERE id LIKE 'sample-%' AND show_name = 1;
 
 -- Their plays of the puzzles up to today, but for one in six. `pace` is a
--- player's usual time, in percent of 40 seconds on a 4×4 board, 160 on a 5×5
--- and 360 on a 6×6. `late` players solve a puzzle that many days after its
--- date. `mix` is there to scatter the times and the puzzles left out.
+-- player's usual time, in percent of 40 seconds on a 4×4 board, 160 on a 5×5,
+-- 360 on a 6×6 and 1,000 on an 8×8. `late` players solve a puzzle that many
+-- days after its date. `mix` is there to scatter the times and the puzzles
+-- left out, also between genres.
 WITH
   players (user_id, pace, hints, checks, late) AS (VALUES
     ('sample-alice', 55, 0, 0, 0),
@@ -55,7 +56,7 @@ WITH
     ('sample-8', 100, 0, 0, 1)
   ),
   solved AS (
-    SELECT *, unixepoch(date) / 86400 + n * 5 + pace AS mix
+    SELECT *, unixepoch(date) / 86400 + n * 5 + length(genre) + pace AS mix
     FROM players, daily_puzzles
     WHERE date <= date('now', -late || ' days')
   )

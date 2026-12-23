@@ -1,3 +1,4 @@
+import type { GameAction } from "skyscrapers-player";
 import { describe, expect, it } from "vitest";
 import { PlayRecorder } from "./recorder";
 
@@ -23,7 +24,7 @@ describe("PlayRecorder", () => {
 
   it("logs events at the timer's time", () => {
     const clock = fakeClock();
-    const recorder = new PlayRecorder(clock.now);
+    const recorder = new PlayRecorder<GameAction>(clock.now);
     clock.advance(1200.4);
     recorder.record({
       kind: "action",
@@ -107,15 +108,13 @@ describe("PlayRecorder", () => {
     expect(recorder.paused).toBe(false);
   });
 
-  it("counts hints and checks", () => {
+  // Each genre's player has a name of its own for the action.
+  it.each(["CHECK", "check"])("counts hints and checks (%s)", (type) => {
     const recorder = new PlayRecorder(fakeClock().now);
     recorder.record({ kind: "hint" });
-    recorder.record({ kind: "action", action: { type: "CHECK" } });
+    recorder.record({ kind: "action", action: { type } });
     recorder.record({ kind: "hint" });
-    recorder.record({
-      kind: "action",
-      action: { type: "FILL_ALL_CANDIDATES" },
-    });
+    recorder.record({ kind: "action", action: { type: "undo" } });
     expect(recorder.hintsUsed).toBe(2);
     expect(recorder.checksUsed).toBe(1);
   });

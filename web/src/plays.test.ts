@@ -1,6 +1,6 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
 import {
-  byDate,
+  byDay,
   fetchMyDay,
   fetchMyPlays,
   formatTime,
@@ -152,26 +152,32 @@ describe("fetchMyPlays", () => {
   });
 });
 
-describe("byDate", () => {
-  it("groups plays by date, newest first, in the day's order", () => {
+describe("byDay", () => {
+  it("groups plays by date and genre, newest first, in the day's order", () => {
     const plays = [
       play("intermediate", { date: "2026-12-17" }),
+      play("beginner", { date: "2026-12-17", genre: "guchopa" }),
       play("beginner", { date: "2026-12-17" }),
       play("advanced", { date: "2026-12-17" }),
       play("advanced", { date: "2026-12-15" }),
-      play("beginner", { date: "2026-12-16" }),
+      play("beginner", { date: "2026-12-16", genre: "guchopa" }),
     ];
     expect(
-      byDate(plays).map(({ date, plays }) => [date, plays.map((p) => p.tier)]),
+      byDay(plays).map(({ date, genre, plays }) => [
+        date,
+        genre,
+        plays.map((p) => p.tier),
+      ]),
     ).toEqual([
-      ["2026-12-17", ["beginner", "intermediate", "advanced"]],
-      ["2026-12-16", ["beginner"]],
-      ["2026-12-15", ["advanced"]],
+      ["2026-12-17", "skyscrapers", ["beginner", "intermediate", "advanced"]],
+      ["2026-12-17", "guchopa", ["beginner"]],
+      ["2026-12-16", "guchopa", ["beginner"]],
+      ["2026-12-15", "skyscrapers", ["advanced"]],
     ]);
   });
 
   it("has nothing for no plays", () => {
-    expect(byDate([])).toEqual([]);
+    expect(byDay([])).toEqual([]);
   });
 });
 

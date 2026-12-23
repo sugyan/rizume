@@ -1,18 +1,19 @@
-import type { Difficulty, PuzzleResult } from "skyscrapers-player";
+import type { Difficulty } from "skyscrapers-player";
 import type { Dictionary } from "./i18n/en";
+import { GENRES } from "./routes";
 
 /**
- * One daily puzzle from `GET /api/daily` (docs/design.md, section 5.4). For
- * Skyscrapers, `puzzle` is the `puzzle` field of the generator's
- * `PuzzleResult`. The API doesn't send the solution: the page gets it from
- * the engine's solver (`solvePuzzle`).
+ * One daily puzzle from `GET /api/daily` (docs/design.md, section 5.4).
+ * `puzzle` is in the genre engine's own shape, which only the genre's page
+ * reads. The API doesn't send the solution: that page gets it from the
+ * engine's solver.
  */
 export interface DailyPuzzle {
   genre: string;
   tier: string;
   n: number;
   difficulty: Difficulty;
-  puzzle: PuzzleResult["puzzle"];
+  puzzle: unknown;
 }
 
 /** A date's puzzles, every genre and tier. */
@@ -62,8 +63,8 @@ export async function fetchDaily(
   };
 }
 
-/** The Skyscrapers tiers, in the order a day lists them. */
-const SKYSCRAPERS_TIERS = ["beginner", "intermediate", "advanced"];
+/** The tiers, in the order a day lists them. */
+const TIERS = ["beginner", "intermediate", "advanced"];
 
 /**
  * What a page shows for an id, from `names`: the id itself, capitalized, if
@@ -73,6 +74,11 @@ function nameOf(names: Record<string, string>, id: string): string {
   return Object.hasOwn(names, id)
     ? names[id]
     : id.charAt(0).toUpperCase() + id.slice(1);
+}
+
+/** A genre's display name. */
+export function genreName(genre: string, t: Dictionary): string {
+  return nameOf(t.genres, genre);
 }
 
 /** A tier's display name. */
@@ -85,30 +91,53 @@ export function difficultyName(difficulty: string, t: Dictionary): string {
   return nameOf(t.difficulties, difficulty);
 }
 
-/**
- * Where a Skyscrapers tier comes in a day's list: easiest first, and tiers
- * this page doesn't know yet last.
- */
+/** Where `id` comes in `order`. Ids it doesn't know yet come last. */
+function orderIn(order: readonly string[], id: string): number {
+  const index = order.indexOf(id);
+  return index === -1 ? order.length : index;
+}
+
+/** Where a genre comes in the site's lists. */
+export function genreOrder(genre: string): number {
+  return orderIn(GENRES, genre);
+}
+
+/** Where a tier comes in a day's list: easiest first. */
 export function tierOrder(tier: string): number {
-  const index = SKYSCRAPERS_TIERS.indexOf(tier);
-  return index === -1 ? SKYSCRAPERS_TIERS.length : index;
+  return orderIn(TIERS, tier);
 }
 
 /**
- * A day's Skyscrapers puzzles, easiest tier first. Tiers this page doesn't
+ * A day's puzzles of a genre, easiest tier first. Tiers this page doesn't
  * know yet come last, smallest board first.
  */
-export function skyscrapersPuzzles<
-  P extends Pick<DailyPuzzle, "genre" | "tier" | "n">,
->(day: { puzzles: readonly P[] }): P[] {
+export function puzzlesOf<P extends Pick<DailyPuzzle, "genre" | "tier" | "n">>(
+  genre: string,
+  day: { puzzles: readonly P[] },
+): P[] {
   return day.puzzles
-    .filter((p) => p.genre === "skyscrapers")
+    .filter((p) => p.genre === genre)
     .sort(
       (a, b) =>
         tierOrder(a.tier) - tierOrder(b.tier) ||
         a.n - b.n ||
         a.tier.localeCompare(b.tier),
     );
+}
+
+/**
+ * What to play after a puzzle of `genre`: the day's first puzzle that isn't
+ * `solved`, from the same genre as long as it has one. Undefined once the
+ * whole day is solved.
+ */
+export function nextPuzzle(
+  genre: string,
+  day: Pick<Daily, "puzzles">,
+  solved: readonly Pick<DailyPuzzle, "genre" | "tier">[],
+): DailyPuzzle | undefined {
+  return [genre, ...GENRES.filter((other) => other !== genre)]
+    .flatMap((genre) => puzzlesOf(genre, day))
+    .find((p) => !solved.some((s) => s.genre === p.genre && s.tier === p.tier));
 }
 
 /** How long until `ms` milliseconds have passed, such as "3h 05m". */
