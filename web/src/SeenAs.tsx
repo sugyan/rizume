@@ -1,7 +1,9 @@
-import { useState } from "react";
+import type { ReactNode } from "react";
 import { loginPath, type Me } from "./account";
+import Choice from "./Choice";
 import { useText } from "./i18n/language";
 import { PlayerIcon, PlayerMark } from "./PlayerMark";
+import { AskReplays } from "./ReplayChoice";
 import { playerPath } from "./routes";
 import { pickShowName } from "./use-account";
 import { useMyLook } from "./use-profiles";
@@ -11,9 +13,11 @@ const LINK =
 const NOTE = "text-sm text-gray-600 dark:text-slate-400";
 
 /**
- * How others see the visitor, at the foot of a leaderboard with their play on
- * it (docs/design.md, 6.7). A visitor who logged in is asked once their play
- * is ranked, until they answer. `markId` picks the mark beside their play.
+ * What others see of the visitor, at the foot of a leaderboard with their play
+ * on it (docs/design.md, 6.7): who they are, and whether their replays are
+ * open. The visitor is asked about one and then the other, until they answer:
+ * about their name only after they logged in, once their play is ranked.
+ * `markId` picks the mark beside their play.
  */
 export function SeenAs({
   me,
@@ -27,29 +31,11 @@ export function SeenAs({
   const t = useText();
   const { handle } = useMyLook(me.showName === false ? null : me);
   const loggedIn = me.identities.length > 0;
+  // Without a handle there is nothing to ask, and /settings says why.
+  const nameOpen = loggedIn && me.showName === null && handle !== null;
 
   let content;
-  // Without a handle there is nothing to ask, and /settings says why.
-  if (loggedIn && (me.showName !== null || handle === null)) {
-    const name =
-      me.showName && me.publicId !== null && handle !== null ? (
-        <a href={playerPath(me.publicId)} className={LINK}>
-          @{handle}
-        </a>
-      ) : (
-        t.names.anonymous
-      );
-    content = (
-      <p className={NOTE}>
-        {t.names.seenAs(name)}{" "}
-        <a href="/settings" className={LINK}>
-          {t.names.change}
-        </a>
-      </p>
-    );
-  } else if (!ranked) {
-    return null;
-  } else if (loggedIn) {
+  if (nameOpen && ranked) {
     content = (
       <fieldset>
         <legend className="mb-2 text-sm font-semibold">{t.names.ask}</legend>
@@ -58,33 +44,52 @@ export function SeenAs({
       </fieldset>
     );
   } else {
+    let name: ReactNode = null;
+    if (loggedIn && !nameOpen) {
+      name = t.names.seenAs(
+        me.showName && me.publicId !== null && handle !== null ? (
+          <a href={playerPath(me.publicId)} className={LINK}>
+            @{handle}
+          </a>
+        ) : (
+          t.names.anonymous
+        ),
+      );
+    } else if (!loggedIn && ranked) {
+      name = t.names.logIn(
+        <a href={loginPath(window.location.pathname)} className={LINK}>
+          {t.common.logIn}
+        </a>,
+      );
+    }
+    const replays =
+      me.showReplays === null ? null : t.replays.whoCan(me.showReplays);
     content = (
-      <p className={NOTE}>
-        {t.names.logIn(
-          <a href={loginPath(window.location.pathname)} className={LINK}>
-            {t.common.logIn}
-          </a>,
+      <>
+        {(name !== null || replays !== null) && (
+          <p className={NOTE}>
+            {name} {replays}{" "}
+            {(loggedIn || replays !== null) && (
+              <a href="/settings" className={LINK}>
+                {t.names.change}
+              </a>
+            )}
+          </p>
         )}
-      </p>
+        {replays === null && <AskReplays />}
+      </>
     );
   }
   // The answer takes the question's place, which a screen reader then reads.
   return (
     <div
       aria-live="polite"
-      className="mt-2 border-t border-gray-200 px-3 pt-3 pb-2 dark:border-slate-700"
+      className="mt-2 space-y-3 border-t border-gray-200 px-3 pt-3 pb-2 dark:border-slate-700"
     >
       {content}
     </div>
   );
 }
-
-const CARD =
-  "flex max-w-full cursor-pointer items-center gap-2 rounded-lg border px-3 py-1.5 text-sm font-medium disabled:cursor-default disabled:opacity-60";
-const PLAIN =
-  "border-gray-300 hover:border-gray-400 hover:bg-gray-50 dark:border-slate-600 dark:hover:border-slate-500 dark:hover:bg-slate-700/50";
-const PICKED =
-  "border-brand-500 bg-brand-50 dark:border-brand-400 dark:bg-brand-950";
 
 /**
  * The two ways others can see the visitor, each as they would: by icon and
@@ -102,44 +107,33 @@ export function NameChoice({
 }) {
   const t = useText();
   const { handle, icons } = useMyLook(me);
-  const [status, setStatus] = useState<"idle" | "saving" | "failed">("idle");
-
-  const button = (showName: boolean) => ({
-    type: "button" as const,
-    disabled: status === "saving",
-    "aria-pressed": picked === undefined ? undefined : picked === showName,
-    className: `${CARD} ${picked === showName ? PICKED : PLAIN}`,
-    onClick: () => {
-      setStatus("saving");
-      pickShowName(showName).then(
-        () => setStatus("idle"),
-        () => setStatus("failed"),
-      );
-    },
-  });
+  const anonymous = {
+    value: false,
+    label: (
+      <>
+        <PlayerMark id={markId} className="size-6 shrink-0" />
+        {t.names.anonymous}
+      </>
+    ),
+  };
+  const named = {
+    value: true,
+    label: (
+      <>
+        <PlayerIcon
+          icons={icons}
+          id={me.publicId ?? me.uid}
+          className="size-6 shrink-0"
+        />
+        <span className="truncate">@{handle}</span>
+      </>
+    ),
+  };
   return (
-    <>
-      <div className="flex flex-wrap gap-2">
-        {handle !== null && (
-          <button {...button(true)}>
-            <PlayerIcon
-              icons={icons}
-              id={me.publicId ?? me.uid}
-              className="size-6 shrink-0"
-            />
-            <span className="truncate">@{handle}</span>
-          </button>
-        )}
-        <button {...button(false)}>
-          <PlayerMark id={markId} className="size-6 shrink-0" />
-          {t.names.anonymous}
-        </button>
-      </div>
-      {status === "failed" && (
-        <p role="alert" className="mt-2 text-sm text-red-700 dark:text-red-400">
-          {t.names.saveFailed}
-        </p>
-      )}
-    </>
+    <Choice
+      answers={handle === null ? [anonymous] : [named, anonymous]}
+      picked={picked}
+      save={pickShowName}
+    />
   );
 }
