@@ -1,10 +1,10 @@
 import type { ReactNode } from "react";
 import { loginPath, type Me } from "./account";
-import Choice from "./Choice";
 import { useText } from "./i18n/language";
 import { PlayerIcon, PlayerMark } from "./PlayerMark";
 import { AskReplays } from "./ReplayChoice";
 import { playerPath } from "./routes";
+import SavedChoice from "./SavedChoice";
 import { pickShowName } from "./use-account";
 import { useMyLook } from "./use-profiles";
 
@@ -130,7 +130,7 @@ export function NameChoice({
     ),
   };
   return (
-    <Choice
+    <SavedChoice
       answers={handle === null ? [anonymous] : [named, anonymous]}
       picked={picked}
       save={pickShowName}

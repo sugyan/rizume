@@ -13,7 +13,7 @@ const PICKED =
  * (docs/design.md, 6.7). Picking one saves it with `save`. `picked` is the
  * answer that holds now, for a page that shows it.
  */
-export default function Choice({
+export default function SavedChoice({
   answers,
   picked,
   save,

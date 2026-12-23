@@ -1,6 +1,6 @@
-import Choice from "./Choice";
 import { useText } from "./i18n/language";
 import { LockIcon, PlayIcon } from "./icons";
+import SavedChoice from "./SavedChoice";
 import { pickShowReplays } from "./use-account";
 
 const NOTE = "text-sm text-gray-600 dark:text-slate-400";
@@ -13,7 +13,7 @@ const NOTE = "text-sm text-gray-600 dark:text-slate-400";
 export function ReplayChoice({ picked }: { picked?: boolean }) {
   const t = useText();
   return (
-    <Choice
+    <SavedChoice
       answers={[
         {
           value: true,
