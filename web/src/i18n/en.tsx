@@ -309,7 +309,7 @@ export const en = {
     about:
       "A replay plays your moves back. Others can watch it once they have solved the puzzle too, or once its day is over.",
     askNote: "This goes for past puzzles too. You can change it in Settings.",
-    whoCan: (everyone: boolean) =>
+    whoCan: (everyone: boolean): string =>
       everyone
         ? "Everyone can watch your replays."
         : "Only you can watch your replays.",
