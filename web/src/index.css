@@ -126,11 +126,11 @@
   }
 }
 
-/* With it, the players don't celebrate on their own, and at the end of a
-   replay they don't either. These rules stand in for a prop of the players of
-   Skyscrapers and guchopa (docs/design.md, section 10), until the builds that
-   have it are here. For a visitor who asks for less motion, both players keep
-   still by themselves. */
+/* The site stamps a solved puzzle, so the players don't celebrate it on their
+   own, nor the end of a replay. These rules stand in for a prop of the players
+   of Skyscrapers and guchopa (docs/design.md, section 10), until the builds
+   that have it are here. For a visitor who asks for less motion, both players
+   keep still by themselves. */
 @media (prefers-reduced-motion: no-preference) {
   .solved-quietly {
     .cell-rainbow {

@@ -83,7 +83,7 @@ export default function ResultDialog({
       <div className="relative px-5 pt-6 pb-4 text-center">
         <Stamp
           date={date}
-          className="absolute top-4 left-4 w-19 -rotate-8 animate-[stamp_380ms_160ms_both] text-seal-500 motion-reduce:animate-none dark:text-seal-400"
+          className="absolute top-3 left-3 w-19 -rotate-8 animate-[stamp_380ms_160ms_both] text-seal-500 motion-reduce:animate-none dark:text-seal-400"
         />
         <button
           type="button"
