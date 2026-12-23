@@ -55,6 +55,10 @@ skyscrapers-solver = { git = "https://github.com/sugyan/skyscrapers", rev = "c6f
 guchopa-generator = { git = "https://github.com/sugyan/guchopa", rev = "57f991b6b98396087ae4e9d38168306142def96e" }
 guchopa-core = { git = "https://github.com/sugyan/guchopa", rev = "57f991b6b98396087ae4e9d38168306142def96e" }
 guchopa-solver = { git = "https://github.com/sugyan/guchopa", rev = "57f991b6b98396087ae4e9d38168306142def96e" }
+# The Zebra Loop engine. Only the browser uses it so far: build-engine-wasm.sh
+# builds its WebAssembly from this rev, and web/package.json pins the
+# player-dist build of the same commit. Change the two together.
+zebra-loop-generator = { git = "https://github.com/sugyan/zebra-loop", rev = "2ae69700c0dc9f8efe1042d2f35c37e7dd3429bd" }
 
 # The Worker's build: wrangler.toml runs `worker-build --profile worker`. Link-
 # time optimization makes the WebAssembly about 12% smaller, and no slower,

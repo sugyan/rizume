@@ -10,11 +10,17 @@ const WORKER_ORIGIN = "http://127.0.0.1:8787";
 export default defineConfig({
   plugins: [react(), tailwindcss()],
   optimizeDeps: {
-    // skyscrapers-generator, guchopa-wasm: pre-bundling the wasm-pack output
-    // trips Vite's dependency analyzer.
-    // skyscrapers-player: ships TypeScript source, which Vite compiles like
-    // our own.
-    exclude: ["skyscrapers-generator", "guchopa-wasm", "skyscrapers-player"],
+    // The engines: pre-bundling the wasm-pack output trips Vite's dependency
+    // analyzer.
+    // skyscrapers-player, zebra-loop-player: they ship TypeScript source,
+    // which Vite compiles like our own.
+    exclude: [
+      "skyscrapers-generator",
+      "guchopa-wasm",
+      "zebra-loop-wasm",
+      "skyscrapers-player",
+      "zebra-loop-player",
+    ],
   },
   server: {
     // The paths `run_worker_first` in wrangler.toml sends to the Worker.
@@ -28,8 +34,8 @@ export default defineConfig({
     environment: "node",
     server: {
       deps: {
-        // Node can't import the player's TypeScript source on its own.
-        inline: ["skyscrapers-player"],
+        // Node can't import the players' TypeScript source on its own.
+        inline: ["skyscrapers-player", "zebra-loop-player"],
       },
     },
   },

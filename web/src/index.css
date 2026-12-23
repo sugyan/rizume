@@ -12,6 +12,10 @@
    pre-built file (docs/design.md, section 10). */
 @import "../node_modules/skyscrapers-player/src/styles/app.css";
 
+/* Zebra Loop's player has a source stylesheet as well, and exports it. Tailwind
+   keeps one copy of what both import. */
+@import "zebra-loop-player/styles.css";
+
 /* guchopa's player has a finished stylesheet, without Tailwind, in a cascade
    layer of its own. Imported here, that layer comes after Tailwind's, so
    Tailwind's reset doesn't reach into the player. */
@@ -84,5 +88,15 @@
     --guchopa-color-cell: var(--color-slate-800);
     --guchopa-color-given: var(--color-slate-700);
     --guchopa-color-line: var(--color-slate-500);
+  }
+}
+
+/* Zebra Loop's player fits in what the header and the heading leave of the
+   window. A low window would leave it a tiny board, so there it is higher than
+   that. On a phone it takes the whole window, once the page is scrolled down to
+   it. */
+.zebra-app {
+  @media (min-width: 40rem) and (min-height: 600px) {
+    --zebra-player-max-height: max(38rem, 100svh - 9rem);
   }
 }

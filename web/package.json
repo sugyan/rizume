@@ -19,7 +19,9 @@
     "react": "^19.2.4",
     "react-dom": "^19.2.4",
     "skyscrapers-generator": "file:vendor/skyscrapers-generator",
-    "skyscrapers-player": "github:sugyan/skyscrapers#367fd99ebbac3073ea91bac4faba65a870113733"
+    "skyscrapers-player": "github:sugyan/skyscrapers#367fd99ebbac3073ea91bac4faba65a870113733",
+    "zebra-loop-player": "github:sugyan/zebra-loop#player-dist-2ae69700",
+    "zebra-loop-wasm": "file:vendor/zebra-loop-wasm"
   },
   "devDependencies": {
     "@eslint/js": "^9.39.4",

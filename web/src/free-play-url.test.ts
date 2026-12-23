@@ -3,7 +3,9 @@ import {
   guchopaSearch,
   parseGuchopaSearch,
   parseSkyscrapersSearch,
+  parseZebraLoopSearch,
   skyscrapersSearch,
+  zebraLoopSearch,
 } from "./free-play-url";
 
 describe("parseSkyscrapersSearch", () => {
@@ -107,5 +109,37 @@ describe("guchopaSearch", () => {
   ])("writes %s as parseGuchopaSearch reads it", (search) => {
     const request = parseGuchopaSearch(search);
     expect(request && guchopaSearch(request)).toBe(search);
+  });
+});
+
+describe("parseZebraLoopSearch", () => {
+  it("reads size, seed and difficulty as zebraLoopSearch writes them", () => {
+    const search = zebraLoopSearch(10, "18446744073709551615", "expert");
+    expect(search).toBe("?n=10&seed=18446744073709551615&difficulty=expert");
+    expect(parseZebraLoopSearch(search)).toEqual({
+      n: 10,
+      seed: 2n ** 64n - 1n,
+      difficulty: "expert",
+    });
+  });
+
+  it("leaves the difficulty out when it is missing or unknown", () => {
+    const plain = { n: 6, seed: 1n };
+    expect(parseZebraLoopSearch("?n=6&seed=1")).toEqual(plain);
+    expect(parseZebraLoopSearch("?n=6&seed=1&difficulty=insane")).toEqual(
+      plain,
+    );
+  });
+
+  it.each([
+    "",
+    "?n=8",
+    "?seed=1",
+    "?n=7&seed=1",
+    "?n=8.0&seed=1",
+    "?n=8&seed=-1",
+    "?n=8&seed=18446744073709551616",
+  ])("rejects %j", (search) => {
+    expect(parseZebraLoopSearch(search)).toBeNull();
   });
 });

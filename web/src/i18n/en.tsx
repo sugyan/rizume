@@ -2,7 +2,7 @@ import type { ReactNode } from "react";
 import type { Difficulty } from "skyscrapers-player";
 import type { LoginError } from "../account";
 import type { Appearance } from "../appearance";
-import type { Genre } from "../routes";
+import type { FreePlayGenre } from "../routes";
 
 /** A number of things, such as "1 day" or "3 days". */
 function count(n: number, noun: string): string {
@@ -43,7 +43,8 @@ export const en = {
   genres: {
     skyscrapers: "Skyscrapers",
     guchopa: "Guchopa",
-  } satisfies Record<Genre, string>,
+    "zebra-loop": "Zebra Loop",
+  } satisfies Record<FreePlayGenre, string>,
   tiers: {
     beginner: "Beginner",
     intermediate: "Intermediate",
@@ -101,6 +102,8 @@ export const en = {
     solvedBoards:
       "A solved Skyscrapers puzzle, filled with numbers, and a solved Guchopa puzzle, filled with rock and paper",
     everyDay: "New puzzles every day",
+    /** `size` is that of the largest boards, such as 8×8. */
+    freePlay: (size: string) => `Free play, up to ${size}`,
     skyscrapers: (
       <>
         Fill the grid with buildings from 1 to <i>N</i> stories high, one of
@@ -109,7 +112,6 @@ export const en = {
         the shorter ones behind it.
       </>
     ),
-    freePlay: "Free play, up to 8×8",
     sightLine: (heights: readonly number[], visible: number) =>
       `The row ${heights.join(" ")} seen from the left: ${visible} buildings can be seen`,
     sightLineCaption:
@@ -120,6 +122,12 @@ export const en = {
       "A 4 by 4 Guchopa puzzle. Its second row has two rocks, and paper in the other two cells.",
     guchopaRowCaption:
       "The second row already has its two rocks, so its other two cells are paper.",
+    zebraLoop:
+      "Draw one closed loop that passes through every open cell once. It moves up, down, left or right, never enters a black cell and never crosses a wall. A number outside the grid says how many times the loop crosses that whole grid line.",
+    zebraLoopExample:
+      "A solved 5 by 5 Zebra Loop puzzle, with a black cell, a wall and the number 4 beside the line under the second row.",
+    zebraLoopCaption:
+      "The loop crosses the line under the second row in four places, so its number is 4.",
     features: "How Rizume works",
     daily: "A new set every day",
     dailyText: (time: string) =>
