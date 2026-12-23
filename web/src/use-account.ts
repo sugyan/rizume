@@ -1,5 +1,5 @@
 import { useEffect, useSyncExternalStore } from "react";
-import { fetchMe, saveShowName, type Me } from "./account";
+import { fetchMe, saveShowName, saveShowReplays, type Me } from "./account";
 import { createStore } from "./store";
 
 export type MeState =
@@ -36,13 +36,25 @@ export function useMe(): MeState {
   return useSyncExternalStore(store.subscribe, store.get);
 }
 
+/** Lets the page know what changed about the visitor. */
+function update(change: Partial<Me>): void {
+  const state = store.get();
+  if (state.status !== "ok") return;
+  store.set({ status: "ok", me: { ...state.me, ...change } });
+}
+
 /**
  * Shows the visitor's name and icon to others from now on, or hides them, and
  * lets the page know. Rejects as `saveShowName` does.
  */
 export async function pickShowName(showName: boolean): Promise<void> {
-  const shown = await saveShowName(showName);
-  const state = store.get();
-  if (state.status !== "ok") return;
-  store.set({ status: "ok", me: { ...state.me, ...shown } });
+  update(await saveShowName(showName));
+}
+
+/**
+ * Lets others watch the visitor's replays from now on, or keeps them to the
+ * visitor, and lets the page know. Rejects as `saveShowReplays` does.
+ */
+export async function pickShowReplays(showReplays: boolean): Promise<void> {
+  update(await saveShowReplays(showReplays));
 }

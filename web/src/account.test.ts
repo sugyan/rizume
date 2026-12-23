@@ -7,6 +7,7 @@ import {
   parseLoginSearch,
   safeReturnTo,
   saveShowName,
+  saveShowReplays,
   type Me,
 } from "./account";
 
@@ -31,6 +32,7 @@ const ANONYMOUS: Me = {
   identities: [],
   showName: null,
   publicId: null,
+  showReplays: null,
 };
 
 const ALICE: Me = {
@@ -44,6 +46,7 @@ const ALICE: Me = {
   ],
   showName: null,
   publicId: null,
+  showReplays: null,
 };
 
 describe("fetchMe", () => {
@@ -105,6 +108,25 @@ describe("saveShowName", () => {
   it("rejects when the Worker refuses", async () => {
     respond(403, { error: { code: "login_required", message: "Log in" } });
     await expect(saveShowName(true)).rejects.toThrow("HTTP 403");
+  });
+});
+
+describe("saveShowReplays", () => {
+  it("sends the choice", async () => {
+    respond(200, { showReplays: false });
+    await expect(saveShowReplays(false)).resolves.toEqual({
+      showReplays: false,
+    });
+    expect(fetch).toHaveBeenCalledWith("/api/me/settings", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: '{"showReplays":false}',
+    });
+  });
+
+  it("rejects when the Worker fails", async () => {
+    respond(500, { error: { code: "internal", message: "internal error" } });
+    await expect(saveShowReplays(true)).rejects.toThrow("HTTP 500");
   });
 });
 

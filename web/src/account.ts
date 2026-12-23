@@ -14,7 +14,7 @@ export interface Identity {
   handle: string | null;
 }
 
-/** What the visitor shows others on leaderboards (6.7). */
+/** How the visitor's name shows to others (6.7). */
 export interface Shown {
   /**
    * Whether others see the visitor's name and icon. Null until the visitor
@@ -25,10 +25,18 @@ export interface Shown {
   publicId: string | null;
 }
 
-/** `GET /api/me`: the visitor's user and the logins linked to it. */
+/**
+ * `GET /api/me`: the visitor's user, the logins linked to it, and what others
+ * see of the visitor.
+ */
 export interface Me extends Shown {
   uid: string;
   identities: Identity[];
+  /**
+   * Whether others can watch the visitor's replays. Null until the visitor
+   * chooses, and only they can until then.
+   */
+  showReplays: boolean | null;
 }
 
 /** Fetches who the visitor is. Rejects on an HTTP or network error. */
@@ -53,18 +61,33 @@ export function accountName(me: Me): string | null {
   return bluesky.handle === null ? bluesky.subject : `@${bluesky.handle}`;
 }
 
+/** Saves one of the visitor's settings, and returns what the Worker answers. */
+async function saveSetting(setting: Partial<Me>): Promise<unknown> {
+  const response = await fetch("/api/me/settings", {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify(setting),
+  });
+  if (!response.ok) throw new Error(`HTTP ${response.status}`);
+  return response.json();
+}
+
 /**
  * Shows the visitor's name and icon to others, or hides them, and returns
  * what others see from now on. Rejects on an HTTP or network error.
  */
 export async function saveShowName(showName: boolean): Promise<Shown> {
-  const response = await fetch("/api/me/settings", {
-    method: "POST",
-    headers: { "Content-Type": "application/json" },
-    body: JSON.stringify({ showName }),
-  });
-  if (!response.ok) throw new Error(`HTTP ${response.status}`);
-  return (await response.json()) as Shown;
+  return (await saveSetting({ showName })) as Shown;
+}
+
+/**
+ * Lets others watch the visitor's replays, or keeps them to the visitor, and
+ * returns which it is from now on. Rejects on an HTTP or network error.
+ */
+export async function saveShowReplays(
+  showReplays: boolean,
+): Promise<Pick<Me, "showReplays">> {
+  return (await saveSetting({ showReplays })) as Pick<Me, "showReplays">;
 }
 
 /**

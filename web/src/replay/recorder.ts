@@ -8,6 +8,11 @@ export interface PlayerAction {
 /** The actions that check the board: skyscrapers-player's and guchopa-player's. */
 const CHECKS = ["CHECK", "check"];
 
+/** Whether an action checks the board. */
+export function isCheck(action: PlayerAction): boolean {
+  return CHECKS.includes(action.type);
+}
+
 /**
  * Times a daily play and logs what happens in it (docs/design.md, 6.1). The
  * timer starts when the recorder is made, at Start, and stops at `finish`,
@@ -61,9 +66,7 @@ export class PlayRecorder<Action extends PlayerAction> {
   record(event: PlayEvent<Action>): void {
     if (this.finished) return;
     if (event.kind === "hint") this.#hints += 1;
-    if (event.kind === "action" && CHECKS.includes(event.action.type)) {
-      this.#checks += 1;
-    }
+    if (event.kind === "action" && isCheck(event.action)) this.#checks += 1;
     this.#events.push({ at: Math.round(this.elapsed()), event });
   }
 

@@ -17,6 +17,8 @@ export interface Player {
 /** `GET /api/players/{id}`: a player's latest plays, newest first. */
 export interface PlayerRecords {
   player: Player;
+  /** Whether others can watch the plays' replays. */
+  showReplays: boolean;
   plays: PublicPlay[];
   streak: number;
 }

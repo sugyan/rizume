@@ -19,6 +19,8 @@ export interface Entry {
   official: boolean;
   /** Who played, or null for Anonymous. */
   player: Player | null;
+  /** Whether others can watch its replay. */
+  replay: boolean;
 }
 
 /** `GET /api/leaderboard/{genre}/{date}/{tier}`. */
@@ -122,7 +124,7 @@ export function leaderboardRows(
   if (!entries.some((entry) => entry.id === mine.id)) {
     // The Worker's list ends before it, so its rank isn't known.
     const rows = mine.official && !usedHelp(mine) ? ranked : others;
-    const entry = { ...mine, rank: null, player: null };
+    const entry = { ...mine, rank: null, player: null, replay: false };
     rows.push({ kind: "gap" }, { kind: "play", entry, mine: true });
   }
   if (usualMs !== null && ranked.some(isMine)) {

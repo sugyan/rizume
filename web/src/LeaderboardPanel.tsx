@@ -1,6 +1,7 @@
 import { useState } from "react";
 import type { Look } from "./bluesky";
 import { useText } from "./i18n/language";
+import { PlayIcon } from "./icons";
 import {
   leaderboardRows,
   usualTime,
@@ -9,7 +10,7 @@ import {
 } from "./leaderboard";
 import { PlayerIcon, UsualMark } from "./PlayerMark";
 import { formatTime, playNotes, usedHelp, type Play } from "./plays";
-import { playerPath } from "./routes";
+import { playerPath, replayPath } from "./routes";
 import { SeenAs } from "./SeenAs";
 import { useMe } from "./use-account";
 import type { LeaderboardState } from "./use-leaderboard";
@@ -96,7 +97,7 @@ export default function LeaderboardPanel({
           ? t.leaderboard.first
           : t.leaderboard.youAndOthers(otherPlayers, leaderboard.more)}
       </p>
-      {ranked.length > 0 && <Rows rows={ranked} myLook={myLook} />}
+      {ranked.length > 0 && <Rows rows={ranked} mine={mine} myLook={myLook} />}
       {others.length > 0 && (
         <>
           {ranked.length > 0 && (
@@ -104,7 +105,7 @@ export default function LeaderboardPanel({
               {t.leaderboard.others}
             </h3>
           )}
-          <Rows rows={others} myLook={myLook} />
+          <Rows rows={others} mine={mine} myLook={myLook} />
         </>
       )}
       {folded && (
@@ -129,8 +130,19 @@ export default function LeaderboardPanel({
   );
 }
 
-/** Rows of the list. `myLook` is what others see of the visitor. */
-function Rows({ rows, myLook }: { rows: readonly Row[]; myLook: Look }) {
+/**
+ * Rows of the list. `mine` is the visitor's play of the puzzle, and `myLook`
+ * what others see of the visitor.
+ */
+function Rows({
+  rows,
+  mine,
+  myLook,
+}: {
+  rows: readonly Row[];
+  mine: Play;
+  myLook: Look;
+}) {
   const lookOf = useLooks(
     rows.flatMap((row) => (row.kind === "play" && !row.mine ? row.entry : [])),
   );
@@ -143,6 +155,12 @@ function Rows({ rows, myLook }: { rows: readonly Row[]; myLook: Look }) {
             entry={row.entry}
             mine={row.mine}
             look={row.mine ? myLook : lookOf(row.entry)}
+            // Visitors can always watch their own.
+            replay={
+              row.mine || row.entry.replay
+                ? replayPath({ ...mine, id: row.entry.id })
+                : null
+            }
           />
         ) : (
           <OtherRow key={i} row={row} />
@@ -152,23 +170,30 @@ function Rows({ rows, myLook }: { rows: readonly Row[]; myLook: Look }) {
   );
 }
 
-/** A rank, a mark, who played, and their time. */
+/** A rank, a mark, who played, their time, and their replay. */
 const ROW = "flex items-center gap-2.5 px-3 py-1.5";
 const RANK =
   "w-5 shrink-0 text-right text-xs tabular-nums text-gray-500 dark:text-slate-400";
 
+/** As wide as the button that opens a replay, so that the times line up. */
+const REPLAY = "-my-1 -mr-1.5 -ml-1 size-9 shrink-0";
+
 /**
- * One play. A tap anywhere on it opens the page of a player who shows their
- * name; the visitor's own is linked below the list.
+ * One play. A tap on its button opens its replay, if the visitor can watch it.
+ * A tap anywhere else opens the page of a player who shows their name; the
+ * visitor's own is linked below the list.
  */
 function PlayRow({
   entry,
   mine,
   look: { handle, icons },
+  replay,
 }: {
   entry: Entry;
   mine: boolean;
   look: Look;
+  /** The replay's path, or null. */
+  replay: string | null;
 }) {
   const t = useText();
   const name = mine
@@ -208,6 +233,19 @@ function PlayRow({
         )}
       </span>
       <span className="tabular-nums">{formatTime(entry.timeMs)}</span>
+      {replay === null ? (
+        <span className={REPLAY} />
+      ) : (
+        <a
+          href={replay}
+          aria-label={mine ? t.replays.watchYours : t.replays.watch(name)}
+          title={t.replays.heading}
+          // Above the link that covers the row.
+          className={`relative flex items-center justify-center rounded-full text-brand-700 hover:bg-brand-100 dark:text-brand-300 dark:hover:bg-brand-800 ${REPLAY}`}
+        >
+          <PlayIcon className="size-5" />
+        </a>
+      )}
     </li>
   );
 }
@@ -228,6 +266,7 @@ function OtherRow({ row }: { row: Exclude<Row, { kind: "play" }> }) {
       <UsualMark className="size-7 shrink-0 text-gray-400 dark:text-slate-500" />
       <span className="flex-1">{t.leaderboard.usual}</span>
       <span className="tabular-nums">{formatTime(row.timeMs)}</span>
+      <span className={REPLAY} />
     </li>
   );
 }

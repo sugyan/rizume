@@ -42,6 +42,7 @@ function leaderboard(...plays: Play[]): Leaderboard {
       checksUsed,
       official,
       player: null,
+      replay: false,
     };
   });
   return { entries, more: false };

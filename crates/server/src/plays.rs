@@ -17,7 +17,7 @@ use crate::{date_param, error, private_json, rows};
 const HISTORY_LIMIT: u32 = 100;
 
 /// The columns of `plays` that the API serves, in `PlayRow`'s order.
-const PLAY_COLUMNS: &str =
+pub const PLAY_COLUMNS: &str =
     "id, date, genre, tier, time_ms, hints_used, checks_used, official, created_at";
 
 /// A row of `plays`, as the API serves it.
@@ -35,6 +35,12 @@ pub struct PlayRow {
 }
 
 impl PlayRow {
+    /// The date of the play's puzzle.
+    pub fn date(&self) -> Result<Date> {
+        Date::parse(&self.date)
+            .ok_or_else(|| worker::Error::RustError("a play has a malformed date".into()))
+    }
+
     /// The play in the API's shape, for others than its player. It leaves out
     /// when it was submitted, which would tell when the player is up (6.7).
     pub fn to_public_json(&self) -> Value {
@@ -274,8 +280,9 @@ pub async fn day(env: &Env, visitor: &Visitor, date: Date, now_ms: i64) -> Resul
 
 /// Moves the plays of `from`, a user who never logged in, to `to`, when the
 /// browser logs in to `to` (4.4). A play of a puzzle that `to` has played too
-/// is dropped with its log, and then `from`'s row, which nothing refers to
-/// any more.
+/// is dropped with its log. What `from` chose about replays goes along if `to`
+/// hasn't chosen (6.7). Then `from`'s row goes, which nothing refers to any
+/// more.
 pub async fn merge(db: &D1Database, from: &str, to: &str) -> Result<()> {
     let users = [from.into(), to.into()];
     db.batch(vec![
@@ -296,6 +303,12 @@ pub async fn merge(db: &D1Database, from: &str, to: &str) -> Result<()> {
         .bind(&users)?,
         db.prepare("UPDATE plays SET user_id = ?2 WHERE user_id = ?1")
             .bind(&users)?,
+        db.prepare(
+            "UPDATE users SET show_replays = \
+             (SELECT show_replays FROM users WHERE id = ?1) \
+             WHERE id = ?2 AND show_replays IS NULL",
+        )
+        .bind(&users)?,
         db.prepare("DELETE FROM users WHERE id = ?1")
             .bind(&[from.into()])?,
     ])
