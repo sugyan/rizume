@@ -94,13 +94,13 @@ languages other than English and Japanese.
  GitHub Actions (daily) ── daily-gen (native Rust) ──► D1: daily_puzzles, 7 days ahead
 ```
 
-| Part                           | Runs on                         | Responsibility                                                                                                 |
-| ------------------------------ | ------------------------------- | -------------------------------------------------------------------------------------------------------------- |
-| Frontend (`web/`)              | Browser                         | Play UI (each genre's player), hints and checks (its engine's wasm), timer, move recording, replays, free play |
-| daily-server (`crates/server`) | Cloudflare Workers              | Sessions, Bluesky login, serving puzzles on or after their date, storing plays, leaderboard and replay API     |
-| daily-core (`crates/core`)     | Inside the Worker; native tests | Pure logic: cookie signing, login rules, day boundary, play validation, ranks, streaks                         |
-| daily-gen (`crates/gen`)       | GitHub Actions                  | Generating and selecting daily puzzles, emitting SQL                                                           |
-| D1                             | Cloudflare                      | All persistent data                                                                                            |
+| Part                       | Runs on                          | Responsibility                                                                                 |
+| -------------------------- | -------------------------------- | ---------------------------------------------------------------------------------------------- |
+| Frontend (`web/`)          | Browser                          | Play UI (each genre's player), hints and checks (its engine's wasm), timer, move recording, replays, free play |
+| daily-server (`crates/server`) | Cloudflare Workers           | Sessions, Bluesky login, serving puzzles on or after their date, storing plays, leaderboard and replay API |
+| daily-core (`crates/core`) | Inside the Worker; native tests  | Pure logic: cookie signing, login rules, day boundary, play validation, ranks, streaks         |
+| daily-gen (`crates/gen`)   | GitHub Actions                   | Generating and selecting daily puzzles, emitting SQL                                           |
+| D1                         | Cloudflare                       | All persistent data                                                                            |
 
 Routing (Proposed): `wrangler.toml` serves `web/dist` with
 `not_found_handling = "single-page-application"` and
@@ -171,22 +171,22 @@ Rules for page URLs (Proposed):
   into the HTML, at a Worker request per visit (section 11). Decide with the
   share text, in Phase 5.
 
-| Path                                      | Page                                                                            | Phase |
-| ----------------------------------------- | ------------------------------------------------------------------------------- | ----- |
-| `/`                                       | Top page: what the site is, and today's puzzles of every genre (above)          | 0     |
-| `/{genre}`                                | Today's puzzles of a genre                                                      | 2     |
-| `/{genre}/{date}`                         | One day's puzzles, the player's results, and links to the day before and after  | 2, 4  |
-| `/{genre}/{date}/{tier}`                  | One daily puzzle: play it, then see the result, the leaderboard and replays     | 2–4   |
-| `/{genre}/{date}/{tier}/replays/{playId}` | One play's replay                                                               | 4     |
-| `/{genre}/archive`                        | Past days, played or not, 14 a page, newest first; `?to={date}` starts back     | 4     |
-| `/skyscrapers/free`                       | Free play, with the puzzle in the query string: `?n=7&seed=123&difficulty=hard` | 0     |
-| `/guchopa/free`                           | The same: `?size=6&difficulty=hard&style=mixed&seed=123`                        | –     |
-| `/zebra-loop/free`                        | The same: `?n=8&seed=123&difficulty=hard`                                       | –     |
-| `/login`                                  | Log in with Bluesky. A login that doesn't finish comes back here (4.3)          | 1     |
-| `/me`                                     | The visitor's records: their streak and latest plays, from `GET /api/me/plays`  | 3     |
-| `/players/{id}`                           | A player's records, as others see them, if the player shows their name (6.7)    | 4     |
-| `/settings`                               | The visitor's settings, kept in the browser or with the account (below)         | 4     |
-| `/privacy`, `/terms`                      | Privacy policy and terms of use. The site keeps logins and every play's moves   | 5     |
+| Path                                          | Page                                                                            | Phase |
+| --------------------------------------------- | ------------------------------------------------------------------------------- | ----- |
+| `/`                                           | Top page: what the site is, and today's puzzles of every genre (above)          | 0     |
+| `/{genre}`                                    | Today's puzzles of a genre                                                      | 2     |
+| `/{genre}/{date}`                             | One day's puzzles, the player's results, and links to the day before and after  | 2, 4  |
+| `/{genre}/{date}/{tier}`                      | One daily puzzle: play it, then see the result, the leaderboard and replays     | 2–4   |
+| `/{genre}/{date}/{tier}/replays/{playId}`     | One play's replay                                                               | 4     |
+| `/{genre}/archive`                            | Past days, played or not, 14 a page, newest first; `?to={date}` starts back     | 4     |
+| `/skyscrapers/free`                           | Free play, with the puzzle in the query string: `?n=7&seed=123&difficulty=hard` | 0     |
+| `/guchopa/free`                               | The same: `?size=6&difficulty=hard&style=mixed&seed=123`                        | –     |
+| `/zebra-loop/free`                            | The same: `?n=8&seed=123&difficulty=hard`                                       | –     |
+| `/login`                                      | Log in with Bluesky. A login that doesn't finish comes back here (4.3)          | 1     |
+| `/me`                                         | The visitor's records: their streak and latest plays, from `GET /api/me/plays`  | 3     |
+| `/players/{id}`                               | A player's records, as others see them, if the player shows their name (6.7)    | 4     |
+| `/settings`                                   | The visitor's settings, kept in the browser or with the account (below)         | 4     |
+| `/privacy`, `/terms`                          | Privacy policy and terms of use. The site keeps logins and every play's moves   | 5     |
 
 - `{date}` is `YYYY-MM-DD` in the site's day (5.3). A future date's page says
   that its puzzles aren't out yet; the API doesn't serve them (5.4).
@@ -222,13 +222,13 @@ Records, with a gear on a phone, and Log out is there, which leaves the header
 room. The page is built, with Appearance, How others see you, Who can watch
 your replays and Log out; each other setting comes with what it changes.
 
-| Setting                                           | Kept                       | Also changed on                                 |
-| ------------------------------------------------- | -------------------------- | ----------------------------------------------- |
-| How others see you, after logging in (6.7; built) | With the account (`users`) | The result of a ranked play, until chosen (6.7) |
-| Who can watch your replays (6.7; built)           | With the account (`users`) | The result of a play, until chosen (6.7)        |
-| Hide Check and Hint on daily puzzles (6.5)        | In the browser             | Each daily puzzle's page                        |
-| Language (3.5)                                    | In the browser             | Every page's header                             |
-| Appearance: light, dark or the system's (built)   | In the browser             | –                                               |
+| Setting                                            | Kept                       | Also changed on                                   |
+| -------------------------------------------------- | -------------------------- | ------------------------------------------------- |
+| How others see you, after logging in (6.7; built)  | With the account (`users`) | The result of a ranked play, until chosen (6.7)   |
+| Who can watch your replays (6.7; built)            | With the account (`users`) | The result of a play, until chosen (6.7)          |
+| Hide Check and Hint on daily puzzles (6.5)         | In the browser             | Each daily puzzle's page                          |
+| Language (3.5)                                     | In the browser             | Every page's header                               |
+| Appearance: light, dark or the system's (built)    | In the browser             | –                                                 |
 
 - A setting that changes what others see is kept with the account, so it
   holds on every device. One that changes only what this browser shows stays
@@ -478,7 +478,7 @@ decide what happens (`daily_core::login::login`):
 | ----------------------- | --------------------- | ----------------------------------------------------------------------------- |
 | belongs to this user    | –                     | Nothing moves                                                                 |
 | is new                  | has no login          | The login joins this user, who keeps their id and everything they played      |
-| is new                  | has another login     | The login gets a new user, as if the player had logged out first              |
+| is new                  | has another login     | The login gets a new user, as if the player had logged out first             |
 | belongs to another user | –                     | The browser becomes that user, for example after logging in on another device |
 
 When the browser becomes another user, and the user it leaves never logged
@@ -838,13 +838,13 @@ used neither is ranked (6.3).
 Help is whatever the player asks for that only the solution can answer. What
 the board and the rules alone tell is not help:
 
-| In the player                    | Shows                                                              | Counts as                   |
-| -------------------------------- | ------------------------------------------------------------------ | --------------------------- |
-| Check                            | Which entries are wrong                                            | A check                     |
-| Hint                             | The next step, why it holds, and the wrong memo marks in its cells | A hint, whatever comes back |
-| Hint, when an entry is wrong     | Which entries are wrong, with "Fix incorrect entries first"        | A hint and a check          |
-| Broken rules marked as one plays | The cells that break a rule                                        | Nothing                     |
-| Fill memo                        | In each empty, unmarked cell, the values its row and column lack   | Nothing                     |
+| In the player                       | Shows                                                              | Counts as                   |
+| ----------------------------------- | ------------------------------------------------------------------ | --------------------------- |
+| Check                               | Which entries are wrong                                            | A check                     |
+| Hint                                | The next step, why it holds, and the wrong memo marks in its cells | A hint, whatever comes back |
+| Hint, when an entry is wrong        | Which entries are wrong, with "Fix incorrect entries first"        | A hint and a check          |
+| Broken rules marked as one plays    | The cells that break a rule                                        | Nothing                     |
+| Fill memo                           | In each empty, unmarked cell, the values its row and column lack   | Nothing                     |
 
 The counts follow the buttons the player pressed, and `<Player>` shows each
 beside its button during a play, so a play's result can name them as the
@@ -907,12 +907,12 @@ Two settings, with two choices each, decide everything another player can see
 of a player. One is about who they are, and the other about how they solved a
 puzzle (Replays, below). The first:
 
-| What others see                          | Name shown                                                     | Name hidden, or not logged in           |
-| ---------------------------------------- | -------------------------------------------------------------- | --------------------------------------- |
-| An entry on a leaderboard (6.3)          | The player's icon and handle on Bluesky, linking to their page | "Anonymous" and a mark, linking nowhere |
-| A replay, if the player shows them (6.3) | The icon and handle, linking to their page                     | "Anonymous" and the same mark           |
-| The player's page, `/players/{id}`       | Their streak and latest plays, as `/me` lists them             | No page                                 |
-| Ranks (6.3)                              | Counted                                                        | Counted                                 |
+| What others see                        | Name shown                                         | Name hidden, or not logged in |
+| -------------------------------------- | -------------------------------------------------- | ----------------------------- |
+| An entry on a leaderboard (6.3)        | The player's icon and handle on Bluesky, linking to their page | "Anonymous" and a mark, linking nowhere |
+| A replay, if the player shows them (6.3) | The icon and handle, linking to their page       | "Anonymous" and the same mark |
+| The player's page, `/players/{id}`     | Their streak and latest plays, as `/me` lists them | No page                       |
+| Ranks (6.3)                            | Counted                                            | Counted                       |
 
 - **A name is a Bluesky handle** in v1, never text typed on Rizume. A player
   without a verified handle has no name to show. Logins added later follow
@@ -1021,11 +1021,11 @@ Other logins: when Google or GitHub logins arrive (4.2), a name and an icon
 still come only from a login whose provider shows them in public and vouches
 that they are the player's:
 
-| Login   | The name others see                                     | The icon                                    |
-| ------- | ------------------------------------------------------- | ------------------------------------------- |
-| Bluesky | The handle, verified both ways (4.3)                    | The profile's, looked up by DID             |
-| GitHub  | The login (username), with GitHub's mark                | The account's, whose address has its number |
-| Google  | None: it is often a real name, and the email is private | None: it is often a face                    |
+| Login   | The name others see                                         | The icon                                    |
+| ------- | ----------------------------------------------------------- | ------------------------------------------- |
+| Bluesky | The handle, verified both ways (4.3)                        | The profile's, looked up by DID             |
+| GitHub  | The login (username), with GitHub's mark                    | The account's, whose address has its number |
+| Google  | None: it is often a real name, and the email is private     | None: it is often a face                    |
 
 - A player with several logins that have names picks the one others see, in
   `/settings`. Until they pick, it is the first they linked.
@@ -1055,14 +1055,14 @@ The migrations in `migrations/` are the schema, with a comment on each table
 and on the columns that need one. Never edit one that has been applied; add a
 new one. Built so far:
 
-| Table           | Key                                          | One row per                                                                                              | Migration        |
-| --------------- | -------------------------------------------- | -------------------------------------------------------------------------------------------------------- | ---------------- |
-| `daily_puzzles` | `date, genre, tier`                          | Daily puzzle, with its solution, seed and `generator_rev` (5.2)                                          | 0002             |
-| `users`         | `id`, the session's `uid`; `public_id` too   | Player who logged in or submitted a play (4.1), and whether they show their name and their replays (6.7) | 0003, 0006, 0007 |
-| `identities`    | `provider, subject`; `user_id, provider` too | Login: for Bluesky, a DID, and the handle verified at its last login                                     | 0003             |
-| `oauth_states`  | `key`                                        | Login in progress, for at most 10 minutes (atrium's `StateStore`)                                        | 0003             |
-| `plays`         | `id`; `user_id, date, genre, tier` too       | A player's first completion of a daily puzzle (6.1)                                                      | 0004–0005        |
-| `play_logs`     | `play_id`                                    | Replay log of a play (6.2), apart so ranking queries never read it                                       | 0004             |
+| Table           | Key                                            | One row per                                                        | Migration |
+| --------------- | ---------------------------------------------- | ------------------------------------------------------------------ | --------- |
+| `daily_puzzles` | `date, genre, tier`                            | Daily puzzle, with its solution, seed and `generator_rev` (5.2)    | 0002      |
+| `users`         | `id`, the session's `uid`; `public_id` too     | Player who logged in or submitted a play (4.1), and whether they show their name and their replays (6.7) | 0003, 0006, 0007 |
+| `identities`    | `provider, subject`; `user_id, provider` too   | Login: for Bluesky, a DID, and the handle verified at its last login | 0003      |
+| `oauth_states`  | `key`                                          | Login in progress, for at most 10 minutes (atrium's `StateStore`)  | 0003      |
+| `plays`         | `id`; `user_id, date, genre, tier` too         | A player's first completion of a daily puzzle (6.1)                | 0004–0005 |
+| `play_logs`     | `play_id`                                      | Replay log of a play (6.2), apart so ranking queries never read it | 0004      |
 
 Why it looks this way:
 
@@ -1096,26 +1096,26 @@ Why it looks this way:
 
 All of these endpoints are built.
 
-| Method and path                              | Cookie | Purpose                                                                                          | Phase |
-| -------------------------------------------- | ------ | ------------------------------------------------------------------------------------------------ | ----- |
-| `GET /api/health`                            | –      | Liveness check                                                                                   | 0     |
-| `GET /oauth/client-metadata.json`            | –      | OAuth client metadata                                                                            | 1     |
-| `GET /oauth/jwks.json`                       | –      | Public keys for `private_key_jwt`                                                                | 1     |
-| `GET /oauth/login`                           | yes    | Start login, bound to the browser's user (4.3)                                                   | 1     |
-| `GET /oauth/callback`                        | yes    | Finish login and link the account (4.4)                                                          | 1     |
-| `POST /oauth/logout`                         | yes    | Switch to a new anonymous user                                                                   | 1     |
-| `GET /api/me`                                | yes    | `{ uid, identities: [{ provider, subject, handle }], showName, publicId, showReplays }`          | 1     |
-| `GET /api/daily`                             | –      | Today's date and all of its puzzles, each with genre and tier (5.4)                              | 2     |
-| `GET /api/daily/{date}`                      | –      | The same for a past date; 404 for future dates                                                   | 2     |
-| `GET /api/days?to={date}`                    | –      | Up to 14 days with puzzles, newest first, without the puzzles themselves (5.4)                   | 4     |
-| `POST /api/plays`                            | yes    | Submit a completed play (6.1): `{ play, streak }`                                                | 3     |
-| `GET /api/me/plays`                          | yes    | My latest 100 plays, newest first, and my streak: `{ plays, streak }`                            | 3     |
-| `GET /api/me/plays?from={date}&to={date}`    | yes    | My plays of the dates from `from` to `to`, for the archive, and my streak                        | 4     |
-| `GET /api/me/daily/{date}`                   | yes    | My plays of that date's puzzles, and my streak: `{ date, plays, streak }`                        | 3     |
-| `GET /api/leaderboard/{genre}/{date}/{tier}` | –      | Everyone who solved a puzzle, up to 100 plays (6.3): `{ entries, more }`                         | 4     |
-| `GET /api/plays/{id}/replay`                 | yes    | A play and its move log, for those who can watch it (6.3): `{ play, player, mine, solved, log }` | 4     |
-| `POST /api/me/settings`                      | yes    | Change a setting kept with the account: `{ showName }` or `{ showReplays }` (6.7)                | 4     |
-| `GET /api/players/{id}`                      | –      | A player's page: `{ player, showReplays, streak, plays }`; 404 while they hide their name        | 4     |
+| Method and path                              | Cookie  | Purpose                                                                         | Phase |
+| -------------------------------------------- | ------- | ------------------------------------------------------------------------------- | ----- |
+| `GET /api/health`                            | –       | Liveness check                                                                  | 0     |
+| `GET /oauth/client-metadata.json`            | –       | OAuth client metadata                                                           | 1     |
+| `GET /oauth/jwks.json`                       | –       | Public keys for `private_key_jwt`                                               | 1     |
+| `GET /oauth/login`                           | yes     | Start login, bound to the browser's user (4.3)                                  | 1     |
+| `GET /oauth/callback`                        | yes     | Finish login and link the account (4.4)                                         | 1     |
+| `POST /oauth/logout`                         | yes     | Switch to a new anonymous user                                                  | 1     |
+| `GET /api/me`                                | yes     | `{ uid, identities: [{ provider, subject, handle }], showName, publicId, showReplays }` | 1     |
+| `GET /api/daily`                             | –       | Today's date and all of its puzzles, each with genre and tier (5.4)             | 2     |
+| `GET /api/daily/{date}`                      | –       | The same for a past date; 404 for future dates                                  | 2     |
+| `GET /api/days?to={date}`                    | –       | Up to 14 days with puzzles, newest first, without the puzzles themselves (5.4)  | 4     |
+| `POST /api/plays`                            | yes     | Submit a completed play (6.1): `{ play, streak }`                               | 3     |
+| `GET /api/me/plays`                          | yes     | My latest 100 plays, newest first, and my streak: `{ plays, streak }`           | 3     |
+| `GET /api/me/plays?from={date}&to={date}`    | yes     | My plays of the dates from `from` to `to`, for the archive, and my streak       | 4     |
+| `GET /api/me/daily/{date}`                   | yes     | My plays of that date's puzzles, and my streak: `{ date, plays, streak }`       | 3     |
+| `GET /api/leaderboard/{genre}/{date}/{tier}` | –       | Everyone who solved a puzzle, up to 100 plays (6.3): `{ entries, more }`        | 4     |
+| `GET /api/plays/{id}/replay`                 | yes     | A play and its move log, for those who can watch it (6.3): `{ play, player, mine, solved, log }` | 4     |
+| `POST /api/me/settings`                      | yes     | Change a setting kept with the account: `{ showName }` or `{ showReplays }` (6.7) | 4     |
+| `GET /api/players/{id}`                      | –       | A player's page: `{ player, showReplays, streak, plays }`; 404 while they hide their name | 4     |
 
 `GET /api/me` lists the user's logins, oldest first. A visitor without a
 login gets an empty list, and one whose cookie was just minted gets it
@@ -1231,29 +1231,29 @@ token from them. Neither do those that change only documentation.
 
 ## 10. Upstream changes
 
-| Repository         | Change                                                                                                                                                                                                                                                                                                                                                                     | Needed by             |
-| ------------------ | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | --------------------- |
-| sugyan/skyscrapers | Export the player's board, `PuzzleGrid`, to show what a replay reaches (#96). Until a build has it, `web/src/pages/SkyscrapersReplay.tsx` imports it by its path inside `node_modules`                                                                                                                                                                                     | Phase 4               |
+| Repository         | Change                                                                                                                                                                           | Needed by             |
+| ------------------ | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | --------------------- |
+| sugyan/skyscrapers | Export the player's board, `PuzzleGrid`, to show what a replay reaches (#96). Until a build has it, `web/src/pages/SkyscrapersReplay.tsx` imports it by its path inside `node_modules` | Phase 4               |
 | sugyan/skyscrapers | A `locale` prop for `<Player>`, `<PuzzleApp>` and `<HowToPlayModal>`, with the player's English text in a typed dictionary and a Japanese one beside it, hints included (3.5). Sent with the other changes for Phase 4, it moves the pin in `web/package.json` only once. The Japanese text follows `docs/glossary-ja.md` and can come in a later build, before the launch | Phase 4               |
-| sugyan/skyscrapers | A `<Player>` prop that leaves out its heading, the genre's name and the difficulty, which a daily puzzle's page shows in its own navigation                                                                                                                                                                                                                                | Phase 4               |
-| sugyan/skyscrapers | Optional: hints in steps. A first press shows where to look, a second the technique and why it holds, and a third the step itself, so a player can take less help (6.5), as tryhardpuzzles.com does. The sentences come in both languages (3.5)                                                                                                                            | Any time              |
-| sugyan/skyscrapers | Optional: mark a full row or column whose buildings don't match its clues, as duplicates are marked now. That tells only what the rules tell, so it isn't help (6.5), and players would need Check less                                                                                                                                                                    | Any time              |
-| sugyan/skyscrapers | A `celebrate` prop that turns the player's own celebration off, since the site has one for every genre (6.3), and `onComplete` for `<PuzzleApp>`, so that free play can have it too (#97). Until then, `web/src/index.css` stops the player's                                                                                                                              | Any time              |
-| sugyan/guchopa     | The same: a prop that keeps the hands of a solved board from hopping, and `onSolved` for `<PuzzleApp>` (6.3)                                                                                                                                                                                                                                                               | Any time              |
-| sugyan/zebra-loop  | `onComplete` for `<PuzzleApp>` (6.3)                                                                                                                                                                                                                                                                                                                                       | Any time              |
-| sugyan/skyscrapers | `decodePuzzle` accepts only n = 5–9. Needed only if share URLs or storage use the compact encoding for 4×4 (3.4)                                                                                                                                                                                                                                                           | Phase 5               |
-| sugyan/skyscrapers | Optional: publish the generator WebAssembly the way `player-dist` publishes the player. Until then, CI builds it with `wasm-pack` from the pinned commit                                                                                                                                                                                                                   | Any time              |
-| sugyan/skyscrapers | Keep every `player-dist` build reachable, for example by committing on top of the previous build or tagging each one. Each build is a new root commit that replaces the branch, so the commit `web/package.json` pins leaves every branch at the next build, and GitHub may eventually delete it                                                                           | Before the pin breaks |
-| sugyan/skyscrapers | Optional: ship skyscrapers-web's `WasmEngine` with the generator WebAssembly or the player, so `web/src/engine/skyscrapers.ts` needn't copy it                                                                                                                                                                                                                             | Any time              |
-| sugyan/skyscrapers | Optional: export the player's source stylesheet (`src/styles/app.css`) for hosts that run their own Tailwind build. The pre-built `styles.css` can't share a page with a second Tailwind build, so `web/src/index.css` imports the source file by its path inside `node_modules`                                                                                           | Any time              |
-| atrium-rs/atrium   | Keep the app state in the error from `OAuthClient::callback`, as `@atproto/oauth-client` does, so a failed login can go back to the page it started on                                                                                                                                                                                                                     | Any time              |
-| atrium-rs/atrium   | Let the client metadata set `client_name` (and `logo_uri`, `tos_uri`, `policy_uri`), which authorization servers show to the player. The Worker adds `client_name` itself                                                                                                                                                                                                  | Any time              |
-| atrium-rs/atrium   | On wasm32, drop the `Send + Sync` bounds on `OAuthClient`'s type parameters, so `SendWrapper` is unnecessary                                                                                                                                                                                                                                                               | Any time              |
-| atrium-rs/atrium   | Document that `getrandom`'s `js` feature is needed when `default-client` is off                                                                                                                                                                                                                                                                                            | Any time              |
-| atrium-rs/atrium   | Consider a crate with a Workers `HttpClient` and D1 stores, extracted from this repository                                                                                                                                                                                                                                                                                 | Any time              |
-| atrium-rs/atrium   | atrium-oauth: take a DPoP proof's `jwk` header from the stored JWK's public coordinates, instead of deriving the public key, a P-256 scalar multiplication of 1–2 ms in wasm, for every proof (4.3)                                                                                                                                                                        | Any time              |
-| atrium-rs/atrium   | atrium-api: validate `Did`, `Handle`, `Nsid`, `Datetime`, `Tid` and `RecordKey` without the `regex` crate. It is about 490 KiB of the Worker's 1,713 KiB of wasm code, and each new isolate compiles the expressions again (4.3)                                                                                                                                           | Any time              |
-| atrium-rs/atrium   | Optional: let atrium-oauth sign with WebCrypto on wasm32, which would take almost all of the P-256 work out of a login (4.3)                                                                                                                                                                                                                                               | Any time              |
+| sugyan/skyscrapers | A `<Player>` prop that leaves out its heading, the genre's name and the difficulty, which a daily puzzle's page shows in its own navigation                                      | Phase 4               |
+| sugyan/skyscrapers | Optional: hints in steps. A first press shows where to look, a second the technique and why it holds, and a third the step itself, so a player can take less help (6.5), as tryhardpuzzles.com does. The sentences come in both languages (3.5) | Any time              |
+| sugyan/skyscrapers | Optional: mark a full row or column whose buildings don't match its clues, as duplicates are marked now. That tells only what the rules tell, so it isn't help (6.5), and players would need Check less | Any time              |
+| sugyan/skyscrapers | A `celebrate` prop that turns the player's own celebration off, since the site has one for every genre (6.3), and `onComplete` for `<PuzzleApp>`, so that free play can have it too (#97). Until then, `web/src/index.css` stops the player's | Any time              |
+| sugyan/guchopa     | The same: a prop that keeps the hands of a solved board from hopping, and `onSolved` for `<PuzzleApp>` (6.3)                                                                      | Any time              |
+| sugyan/zebra-loop  | `onComplete` for `<PuzzleApp>` (6.3)                                                                                                                                             | Any time              |
+| sugyan/skyscrapers | `decodePuzzle` accepts only n = 5–9. Needed only if share URLs or storage use the compact encoding for 4×4 (3.4)                                                                  | Phase 5               |
+| sugyan/skyscrapers | Optional: publish the generator WebAssembly the way `player-dist` publishes the player. Until then, CI builds it with `wasm-pack` from the pinned commit                         | Any time              |
+| sugyan/skyscrapers | Keep every `player-dist` build reachable, for example by committing on top of the previous build or tagging each one. Each build is a new root commit that replaces the branch, so the commit `web/package.json` pins leaves every branch at the next build, and GitHub may eventually delete it | Before the pin breaks |
+| sugyan/skyscrapers | Optional: ship skyscrapers-web's `WasmEngine` with the generator WebAssembly or the player, so `web/src/engine/skyscrapers.ts` needn't copy it                                   | Any time              |
+| sugyan/skyscrapers | Optional: export the player's source stylesheet (`src/styles/app.css`) for hosts that run their own Tailwind build. The pre-built `styles.css` can't share a page with a second Tailwind build, so `web/src/index.css` imports the source file by its path inside `node_modules` | Any time              |
+| atrium-rs/atrium   | Keep the app state in the error from `OAuthClient::callback`, as `@atproto/oauth-client` does, so a failed login can go back to the page it started on                           | Any time              |
+| atrium-rs/atrium   | Let the client metadata set `client_name` (and `logo_uri`, `tos_uri`, `policy_uri`), which authorization servers show to the player. The Worker adds `client_name` itself         | Any time              |
+| atrium-rs/atrium   | On wasm32, drop the `Send + Sync` bounds on `OAuthClient`'s type parameters, so `SendWrapper` is unnecessary                                                                     | Any time              |
+| atrium-rs/atrium   | Document that `getrandom`'s `js` feature is needed when `default-client` is off                                                                                                  | Any time              |
+| atrium-rs/atrium   | Consider a crate with a Workers `HttpClient` and D1 stores, extracted from this repository                                                                                       | Any time              |
+| atrium-rs/atrium   | atrium-oauth: take a DPoP proof's `jwk` header from the stored JWK's public coordinates, instead of deriving the public key, a P-256 scalar multiplication of 1–2 ms in wasm, for every proof (4.3) | Any time              |
+| atrium-rs/atrium   | atrium-api: validate `Did`, `Handle`, `Nsid`, `Datetime`, `Tid` and `RecordKey` without the `regex` crate. It is about 490 KiB of the Worker's 1,713 KiB of wasm code, and each new isolate compiles the expressions again (4.3) | Any time              |
+| atrium-rs/atrium   | Optional: let atrium-oauth sign with WebCrypto on wasm32, which would take almost all of the P-256 work out of a login (4.3)                                                      | Any time              |
 
 ## 11. Platform limits and budget
 
@@ -1262,13 +1262,13 @@ three puzzles of one genre. A player who solves both genres' takes about twice
 as much of each. Rows read grow faster, since each streak then reads twice the
 plays: about 6,800 rows a day for such a player, so 700 of them reach the limit.
 
-| Resource        | Free limit                             | Estimate                                                                                                                                                                                                                                                                                             |
-| --------------- | -------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Worker requests | 100,000 per day                        | About 27,000 (around 27 API calls per player; static assets are free)                                                                                                                                                                                                                                |
-| Worker CPU      | 10 ms per request                      | Typical calls: 1–2 ms locally on a warm isolate, more on a new one. Login: 53 ms on the live site (4.3)                                                                                                                                                                                              |
-| D1 rows written | 100,000 per day                        | About 20,000 (each play writes about six rows: the play, its index entries and its log)                                                                                                                                                                                                              |
+| Resource        | Free limit                             | Estimate                                                                                                        |
+| --------------- | -------------------------------------- | --------------------------------------------------------------------------------------------------------------- |
+| Worker requests | 100,000 per day                        | About 27,000 (around 27 API calls per player; static assets are free)                                           |
+| Worker CPU      | 10 ms per request                      | Typical calls: 1–2 ms locally on a warm isolate, more on a new one. Login: 53 ms on the live site (4.3)         |
+| D1 rows written | 100,000 per day                        | About 20,000 (each play writes about six rows: the play, its index entries and its log)                         |
 | D1 rows read    | 5,000,000 per day                      | About 3,200,000 at most once each player has a month of plays: the leaderboards read up to 1,800,000 of them, if every player shows their name. Opening a player's page reads about 200 more, and a replay about 20. It grows with their history, since a streak reads up to 400 days of plays (6.4) |
-| D1 storage      | 500 MB per database (5 GB per account) | About 7 KB a player: a log of 1–3 KB for each of three plays (6.2), and the plays' rows. About 7 MB a day, which fills the database in about 10 weeks; see below                                                                                                                                     |
+| D1 storage      | 500 MB per database (5 GB per account) | About 7 KB a player: a log of 1–3 KB for each of three plays (6.2), and the plays' rows. About 7 MB a day, which fills the database in about 10 weeks; see below |
 
 Workers Paid ($5 a month) raises all of these. It is the first fallback if the
 free plan stops being enough.
@@ -1298,36 +1298,36 @@ Phases 0–3 are built and deployed. Phase 4 is under way: the leaderboard, with
 the names and icons of players who show them, those players' pages (6.7),
 replays (6.3) and the archive of past days (3.3) are built.
 
-| Phase                      | Done when                                                                                                                                                 | Decide first                        |
-| -------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------- | ----------------------------------- |
-| 0. Foundation (built)      | The current web app (free play) is served by the Worker, `/api/health` responds, and a push to `main` deploys                                             | —                                   |
-| 1. Login (built)           | The owner logs in with Bluesky on the deployed site. Login takes more CPU than 10 ms, which the owner accepted (4.3)                                      | —                                   |
-| 2. Daily puzzles (built)   | Every device gets the same three Skyscrapers puzzles on the same day, and tomorrow's can't be fetched                                                     | —                                   |
-| 3. Records (built)         | Plays and move logs are saved; history and streak show correctly over several days                                                                        | —                                   |
-| 4. Leaderboard and replays | Another account's play appears in the leaderboard, under the name its player chose (6.7), and its replay plays back                                       | Numbered puzzles (3.4)              |
-| 5. Launch prep             | Share text and link cards, solution walkthrough, privacy and terms pages, the Japanese text and the custom domain are in place, so the site can be shared | Domain, Japanese terms (section 13) |
+| Phase                      | Done when                                                                                                     | Decide first                           |
+| -------------------------- | ------------------------------------------------------------------------------------------------------------- | -------------------------------------- |
+| 0. Foundation (built)      | The current web app (free play) is served by the Worker, `/api/health` responds, and a push to `main` deploys | —                                      |
+| 1. Login (built)           | The owner logs in with Bluesky on the deployed site. Login takes more CPU than 10 ms, which the owner accepted (4.3) | —                                |
+| 2. Daily puzzles (built)   | Every device gets the same three Skyscrapers puzzles on the same day, and tomorrow's can't be fetched         | —                                      |
+| 3. Records (built)         | Plays and move logs are saved; history and streak show correctly over several days                            | —                                      |
+| 4. Leaderboard and replays | Another account's play appears in the leaderboard, under the name its player chose (6.7), and its replay plays back | Numbered puzzles (3.4) |
+| 5. Launch prep             | Share text and link cards, solution walkthrough, privacy and terms pages, the Japanese text and the custom domain are in place, so the site can be shared | Domain, Japanese terms (section 13)    |
 
 Work that runs alongside the phases: the upstream changes in section 10, and
 the genres after Skyscrapers (section 2).
 
 ## 13. Open questions
 
-| Question                                                                                                                                                           | Decide in                           |
-| ------------------------------------------------------------------------------------------------------------------------------------------------------------------ | ----------------------------------- |
-| Whether free play gets numbered puzzles, with times and replays (3.4)                                                                                              | Early in Phase 4                    |
-| Anti-cheat beyond keeping the solution out of the API, such as confirming on the server that a puzzle was solved step by step by replaying its move log (5.4, 6.1) | Separate work                       |
-| Whether the advanced tier may include Master (5.1). Until then, Expert only                                                                                        | Before the launch (Phase 5)         |
-| Tier filters for extreme puzzles (5.1). Until then, only Zebra Loop's                                                                                              | Before the launch (Phase 5)         |
-| Free play links: seed links, the engine version or the puzzle in the link (3.4)                                                                                    | Phase 5, before free play sharing   |
-| Link cards of their own for shared pages (3.3)                                                                                                                     | Phase 5, with the share text        |
-| Domain (one origin for all genres, 3.2)                                                                                                                            | Phase 5                             |
-| The Japanese terms in `docs/glossary-ja.md` (3.5)                                                                                                                  | Before the Japanese text is written |
-| Whether some pages get Japanese URLs for search engines (3.5)                                                                                                      | When searches in Japanese matter    |
-| When to offer keeping records in the player's PDS, and its lexicon (4.2)                                                                                           | After Phase 3                       |
-| How a second login provider is linked to a user (4.4)                                                                                                              | When a second provider is added     |
-| A name for players who log in only with Google (6.7). Proposed: none; linking Bluesky or GitHub gives one                                                          | When Google is added                |
-| Whether a genre needs a generator and a logic solver to join the daily puzzles                                                                                     | When a genre without them is chosen |
-| Which `daily_puzzles` columns a later genre fills or adds (section 7)                                                                                              | When such a genre is chosen         |
+| Question                                                                       | Decide in                           |
+| ------------------------------------------------------------------------------ | ----------------------------------- |
+| Whether free play gets numbered puzzles, with times and replays (3.4)          | Early in Phase 4                    |
+| Anti-cheat beyond keeping the solution out of the API, such as confirming on the server that a puzzle was solved step by step by replaying its move log (5.4, 6.1) | Separate work |
+| Whether the advanced tier may include Master (5.1). Until then, Expert only    | Before the launch (Phase 5)         |
+| Tier filters for extreme puzzles (5.1). Until then, only Zebra Loop's          | Before the launch (Phase 5)         |
+| Free play links: seed links, the engine version or the puzzle in the link (3.4) | Phase 5, before free play sharing   |
+| Link cards of their own for shared pages (3.3)                                 | Phase 5, with the share text        |
+| Domain (one origin for all genres, 3.2)                                        | Phase 5                             |
+| The Japanese terms in `docs/glossary-ja.md` (3.5)                              | Before the Japanese text is written |
+| Whether some pages get Japanese URLs for search engines (3.5)                  | When searches in Japanese matter    |
+| When to offer keeping records in the player's PDS, and its lexicon (4.2)       | After Phase 3                       |
+| How a second login provider is linked to a user (4.4)                          | When a second provider is added     |
+| A name for players who log in only with Google (6.7). Proposed: none; linking Bluesky or GitHub gives one | When Google is added |
+| Whether a genre needs a generator and a logic solver to join the daily puzzles | When a genre without them is chosen |
+| Which `daily_puzzles` columns a later genre fills or adds (section 7)          | When such a genre is chosen         |
 
 ## 14. Alternatives considered
 
