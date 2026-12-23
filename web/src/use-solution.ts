@@ -1,6 +1,6 @@
 import { useEffect, useState } from "react";
 import type { PuzzleResult } from "skyscrapers-player";
-import { solvePuzzle } from "./engine/wasm-engine";
+import { solvePuzzle } from "./engine/skyscrapers";
 
 export type SolutionState =
   | { status: "solving" }

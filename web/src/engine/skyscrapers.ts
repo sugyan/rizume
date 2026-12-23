@@ -24,23 +24,9 @@ import {
   type PuzzleResult,
   type SkyscrapersEngine,
 } from "skyscrapers-player";
+import { loadOnce } from "./load";
 
-let initPromise: Promise<void> | null = null;
-
-async function ensureInit(): Promise<void> {
-  if (!initPromise) {
-    initPromise = init().then(
-      () => {},
-      (error: unknown) => {
-        // Let the next call load the WebAssembly again, for example after a
-        // network error, instead of failing until the page is reloaded.
-        initPromise = null;
-        throw error;
-      },
-    );
-  }
-  await initPromise;
-}
+const ensureInit = loadOnce(() => init());
 
 /** Build the JSON shape Rust's `Board` expects from the user's grid. */
 function boardToWasm(board: BoardCell[][]): {

@@ -1,9 +1,14 @@
 import { describe, expect, it } from "vitest";
-import { freePlaySearch, parseFreePlaySearch } from "./free-play-url";
+import {
+  guchopaSearch,
+  parseGuchopaSearch,
+  parseSkyscrapersSearch,
+  skyscrapersSearch,
+} from "./free-play-url";
 
-describe("parseFreePlaySearch", () => {
+describe("parseSkyscrapersSearch", () => {
   it("reads size, seed and difficulty", () => {
-    expect(parseFreePlaySearch("?n=7&seed=123&difficulty=hard")).toEqual({
+    expect(parseSkyscrapersSearch("?n=7&seed=123&difficulty=hard")).toEqual({
       n: 7,
       seed: 123n,
       difficulty: "hard",
@@ -11,16 +16,16 @@ describe("parseFreePlaySearch", () => {
   });
 
   it("leaves the difficulty out when it is missing or unknown", () => {
-    expect(parseFreePlaySearch("?n=8&seed=1")).toEqual({ n: 8, seed: 1n });
-    expect(parseFreePlaySearch("?n=8&seed=1&difficulty=insane")).toEqual({
+    expect(parseSkyscrapersSearch("?n=8&seed=1")).toEqual({ n: 8, seed: 1n });
+    expect(parseSkyscrapersSearch("?n=8&seed=1&difficulty=insane")).toEqual({
       n: 8,
       seed: 1n,
     });
   });
 
   it("accepts the full u64 seed range", () => {
-    expect(parseFreePlaySearch("?n=4&seed=0")?.seed).toBe(0n);
-    expect(parseFreePlaySearch("?n=4&seed=18446744073709551615")?.seed).toBe(
+    expect(parseSkyscrapersSearch("?n=4&seed=0")?.seed).toBe(0n);
+    expect(parseSkyscrapersSearch("?n=4&seed=18446744073709551615")?.seed).toBe(
       2n ** 64n - 1n,
     );
   });
@@ -38,15 +43,15 @@ describe("parseFreePlaySearch", () => {
     "?n=7&seed=1e3",
     "?n=7&seed=18446744073709551616",
   ])("rejects %j", (search) => {
-    expect(parseFreePlaySearch(search)).toBeNull();
+    expect(parseSkyscrapersSearch(search)).toBeNull();
   });
 });
 
-describe("freePlaySearch", () => {
-  it("round-trips through parseFreePlaySearch", () => {
-    const search = freePlaySearch(6, "42", "expert");
+describe("skyscrapersSearch", () => {
+  it("round-trips through parseSkyscrapersSearch", () => {
+    const search = skyscrapersSearch(6, "42", "expert");
     expect(search).toBe("?n=6&seed=42&difficulty=expert");
-    expect(parseFreePlaySearch(search)).toEqual({
+    expect(parseSkyscrapersSearch(search)).toEqual({
       n: 6,
       seed: 42n,
       difficulty: "expert",
@@ -54,6 +59,53 @@ describe("freePlaySearch", () => {
   });
 
   it("omits a missing difficulty", () => {
-    expect(freePlaySearch(5, "7", null)).toBe("?n=5&seed=7");
+    expect(skyscrapersSearch(5, "7", null)).toBe("?n=5&seed=7");
+  });
+});
+
+describe("parseGuchopaSearch", () => {
+  it("reads size, difficulty, style and seed", () => {
+    expect(
+      parseGuchopaSearch("?size=6&difficulty=hard&style=sign-heavy&seed=0123"),
+    ).toEqual({
+      rules: { hands: 2 },
+      size: 6,
+      difficulty: "hard",
+      style: "sign-heavy",
+      seed: "123",
+    });
+  });
+
+  it("leaves the difficulty and the style out when missing or unknown", () => {
+    const plain = { rules: { hands: 2 }, size: 8, seed: "1" };
+    expect(parseGuchopaSearch("?size=8&seed=1")).toEqual(plain);
+    expect(
+      parseGuchopaSearch("?size=8&seed=1&difficulty=insane&style=toString"),
+    ).toEqual(plain);
+  });
+
+  it.each([
+    "",
+    "?seed=1",
+    "?size=6",
+    "?size=0&seed=1",
+    "?size=6.5&seed=1",
+    "?size=100&seed=1",
+    "?size=6&seed=-1",
+    "?size=6&seed=18446744073709551616",
+    "?n=6&seed=1",
+  ])("rejects %j", (search) => {
+    expect(parseGuchopaSearch(search)).toBeNull();
+  });
+});
+
+describe("guchopaSearch", () => {
+  it.each([
+    "?size=6&difficulty=hard&style=mixed&seed=18446744073709551615",
+    "?size=4&seed=0",
+    "?hands=3&size=9&seed=7",
+  ])("writes %s as parseGuchopaSearch reads it", (search) => {
+    const request = parseGuchopaSearch(search);
+    expect(request && guchopaSearch(request)).toBe(search);
   });
 });

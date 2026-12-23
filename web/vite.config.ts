@@ -10,11 +10,11 @@ const WORKER_ORIGIN = "http://127.0.0.1:8787";
 export default defineConfig({
   plugins: [react(), tailwindcss()],
   optimizeDeps: {
-    // skyscrapers-generator: pre-bundling the wasm-pack output trips Vite's
-    // dependency analyzer.
+    // skyscrapers-generator, guchopa-wasm: pre-bundling the wasm-pack output
+    // trips Vite's dependency analyzer.
     // skyscrapers-player: ships TypeScript source, which Vite compiles like
     // our own.
-    exclude: ["skyscrapers-generator", "skyscrapers-player"],
+    exclude: ["skyscrapers-generator", "guchopa-wasm", "skyscrapers-player"],
   },
   server: {
     // The paths `run_worker_first` in wrangler.toml sends to the Worker.

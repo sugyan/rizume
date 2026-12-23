@@ -1,8 +1,12 @@
+import { HowToPlay } from "guchopa-player";
 import { useState, type ReactNode } from "react";
 import { HowToPlayModal } from "skyscrapers-player";
+import { useGuchopaTheme } from "../appearance";
 import { formatDayStart } from "../daily";
+import type { Dictionary } from "../i18n/en";
 import { useLanguage, useText } from "../i18n/language";
 import ExampleBoard from "../home/ExampleBoard";
+import GuchopaRow from "../home/GuchopaRow";
 import SightLine from "../home/SightLine";
 import TodayPuzzles from "../home/TodayPuzzles";
 import {
@@ -21,23 +25,62 @@ const LINK =
   "font-medium text-brand-700 underline decoration-brand-300 underline-offset-2 hover:decoration-brand-700 dark:text-brand-300 dark:decoration-brand-600 dark:hover:decoration-brand-300";
 const NOTE = "text-gray-600 dark:text-slate-400";
 
+type Genre = keyof Dictionary["genres"];
+
 /**
  * The top page, at /: what the site is, today's puzzles, and what each genre
  * is about.
  */
 export default function Home() {
-  const [showHowToPlay, setShowHowToPlay] = useState(false);
-  const howToPlay = () => setShowHowToPlay(true);
+  const t = useText();
+  const guchopaTheme = useGuchopaTheme();
+  /** The genre whose rules are open. */
+  const [rules, setRules] = useState<Genre | null>(null);
   return (
     <main>
-      <Hero onShowHowToPlay={howToPlay} />
+      <Hero onShowHowToPlay={() => setRules("skyscrapers")} />
       <div className="mx-auto max-w-5xl space-y-16 px-5 pb-16 sm:space-y-20">
         <TodayPuzzles />
-        <Skyscrapers onShowHowToPlay={howToPlay} />
+        <div className="space-y-6">
+          <GenreCard
+            id="skyscrapers"
+            label={t.home.everyDay}
+            rules={t.home.skyscrapers}
+            picture={<SightLine className="w-full" />}
+            caption={t.home.sightLineCaption}
+            onShowHowToPlay={() => setRules("skyscrapers")}
+          >
+            <a href="/skyscrapers" className={LINK}>
+              {t.common.todaysPuzzles}
+            </a>
+            <a href="/skyscrapers/free" className={LINK}>
+              {t.home.freePlay}
+            </a>
+          </GenreCard>
+          <GenreCard
+            id="guchopa"
+            label={t.common.freePlay}
+            rules={t.home.guchopa}
+            picture={<GuchopaRow />}
+            caption={t.home.guchopaRowCaption}
+            onShowHowToPlay={() => setRules("guchopa")}
+          >
+            <a href="/guchopa/free" className={LINK}>
+              {t.home.freePlay}
+            </a>
+          </GenreCard>
+        </div>
         <Features />
       </div>
-      {showHowToPlay && (
-        <HowToPlayModal onClose={() => setShowHowToPlay(false)} />
+      {rules === "skyscrapers" && (
+        <HowToPlayModal onClose={() => setRules(null)} />
+      )}
+      {rules === "guchopa" && (
+        <HowToPlay
+          rules={{ hands: 2 }}
+          theme={guchopaTheme}
+          onClose={() => setRules(null)}
+        />
       )}
     </main>
   );
@@ -80,22 +123,40 @@ function Hero({ onShowHowToPlay }: { onShowHowToPlay: () => void }) {
   );
 }
 
-/** The one genre so far: its rules, drawn, and where to play it. */
-function Skyscrapers({ onShowHowToPlay }: { onShowHowToPlay: () => void }) {
+/** A genre: its rules, with a picture that explains one, and where to play it. */
+function GenreCard({
+  id,
+  label,
+  rules,
+  picture,
+  caption,
+  onShowHowToPlay,
+  children,
+}: {
+  id: Genre;
+  /** How the site has the genre: every day, or only as free play. */
+  label: string;
+  rules: ReactNode;
+  picture: ReactNode;
+  caption: string;
+  onShowHowToPlay: () => void;
+  /** Links to the genre's pages. */
+  children: ReactNode;
+}) {
   const t = useText();
   return (
     <section
-      aria-labelledby="skyscrapers"
+      aria-labelledby={id}
       className="grid items-center gap-8 rounded-2xl border border-gray-200 p-6 sm:p-8 md:grid-cols-2 dark:border-slate-700"
     >
       <div>
         <p className="text-sm font-semibold text-seal-600 dark:text-seal-400">
-          {t.home.firstGenre}
+          {label}
         </p>
-        <h2 id="skyscrapers" className="mt-1 text-2xl font-bold tracking-tight">
-          {t.genres.skyscrapers}
+        <h2 id={id} className="mt-1 text-2xl font-bold tracking-tight">
+          {t.genres[id]}
         </h2>
-        <p className={`mt-3 text-pretty ${NOTE}`}>{t.home.skyscrapers}</p>
+        <p className={`mt-3 text-pretty ${NOTE}`}>{rules}</p>
         <p className="mt-5 flex flex-wrap gap-x-5 gap-y-2">
           <button
             type="button"
@@ -104,18 +165,13 @@ function Skyscrapers({ onShowHowToPlay }: { onShowHowToPlay: () => void }) {
           >
             {t.common.howToPlay}
           </button>
-          <a href="/skyscrapers" className={LINK}>
-            {t.common.todaysPuzzles}
-          </a>
-          <a href="/skyscrapers/free" className={LINK}>
-            {t.home.freePlay}
-          </a>
+          {children}
         </p>
       </div>
       <figure>
-        <SightLine className="mx-auto w-full max-w-xs" />
+        <div className="mx-auto w-full max-w-xs">{picture}</div>
         <figcaption className={`mt-3 text-center text-sm ${NOTE}`}>
-          {t.home.sightLineCaption}
+          {caption}
         </figcaption>
       </figure>
     </section>

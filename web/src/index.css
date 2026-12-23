@@ -12,6 +12,11 @@
    pre-built file (docs/design.md, section 10). */
 @import "../node_modules/skyscrapers-player/src/styles/app.css";
 
+/* guchopa's player has a finished stylesheet, without Tailwind, in a cascade
+   layer of its own. Imported here, that layer comes after Tailwind's, so
+   Tailwind's reset doesn't reach into the player. */
+@import "guchopa-player/styles.css";
+
 /* `dark:` utilities, the player's too, apply when <html> has the class
    `dark`, not when the system is dark, since the visitor may have picked the
    other (src/appearance.ts). Paper is always light. */
@@ -62,4 +67,34 @@
   --color-seal-800: #7f2918;
   --color-seal-900: #672416;
   --color-seal-950: #3a0f08;
+}
+
+/* guchopa's player takes its colors from properties. These are the grays that
+   have to match the page around it; the others are its own. It is light or
+   dark by its `theme` (useGuchopaTheme in src/appearance.ts). */
+.guchopa-player {
+  /* The board and the buttons under it fit in the window, as in guchopa's own
+     web app. */
+  --guchopa-board-max: min(35rem, max(18rem, 100dvh - 17rem));
+  --guchopa-color-bg: var(--color-white);
+
+  @variant dark {
+    --guchopa-color-bg: var(--color-slate-900);
+    --guchopa-color-surface: var(--color-slate-800);
+    --guchopa-color-cell: var(--color-slate-800);
+    --guchopa-color-given: var(--color-slate-700);
+    --guchopa-color-line: var(--color-slate-500);
+  }
+}
+
+/* Browser defaults that guchopa's player counts on and Tailwind's reset takes
+   away: a dialog in the middle of the window, and the marks of lists. */
+.guchopa-dialog {
+  margin: auto;
+}
+.guchopa-help-rules {
+  list-style: decimal;
+}
+.guchopa-hint-list {
+  list-style: disc;
 }

@@ -12,7 +12,7 @@ import {
   type Daily,
   type DailyPuzzle,
 } from "../daily";
-import { WasmEngine } from "../engine/wasm-engine";
+import { WasmEngine } from "../engine/skyscrapers";
 import { useText } from "../i18n/language";
 import LeaderboardPanel, { SolvedBy } from "../LeaderboardPanel";
 import {

@@ -12,8 +12,9 @@ Claude Code stop reading this file. For personal instructions in
 Rizume is a daily logic puzzle site where players compare times and watch
 each other's solves. The name is the Japanese 理詰め, "by pure logic".
 [Skyscrapers](https://www.nikoli.co.jp/en/puzzles/skyscrapers/) is the first
-genre; other genres may be added later (docs/design.md, section 2). The
-Worker is `rizume`, so until the custom domain arrives the site lives at
+genre and [guchopa](https://github.com/sugyan/guchopa) the second, with free
+play only so far; more may follow (docs/design.md, section 2). The Worker is
+`rizume`, so until the custom domain arrives the site lives at
 `https://rizume.sugyan.workers.dev`. Names that players never see are
 brand-neutral and don't follow the site's name: the D1 database and the root
 npm package are `daily-puzzles`, and the session cookie is `session`. Don't
@@ -23,15 +24,16 @@ rename any of these; renaming the Worker changes the site's origin (see
 - Three Skyscrapers puzzles every day: beginner 4×4 (Easy–Medium), intermediate
   5×5 (Hard), advanced 6×6 (Expert). Everyone gets the same puzzle for a given
   date, genre and tier.
-- Free play for 7×7 and 8×8 Skyscrapers.
+- Free play for 7×7 and 8×8 Skyscrapers, and for guchopa.
 - Players can see other people's times and replay how they solved a puzzle.
 - Anti-cheat is deliberately minimal. Getting more people to play every day
   matters more than a perfectly fair leaderboard.
 - The site is in English and Japanese, and a URL never names a language
   (docs/design.md, 3.5). Japanese text uses the terms in
   `docs/glossary-ja.md`.
-- The Skyscrapers engine (generator, logic solver, React player) comes from
-  [sugyan/skyscrapers](https://github.com/sugyan/skyscrapers).
+- A genre's engine (generator, logic solver) and React player come from its
+  own repository: [sugyan/skyscrapers](https://github.com/sugyan/skyscrapers)
+  and [sugyan/guchopa](https://github.com/sugyan/guchopa).
 - Players log in with Bluesky through
   [atrium-oauth](https://github.com/atrium-rs/atrium). Using atrium here is
   intentional dogfooding.
@@ -85,11 +87,11 @@ If the tree and this section disagree, fix this section in the same PR.
 │   └── gen/             daily-gen: native CLI that generates daily puzzles
 │                        and emits SQL for D1. tiers.toml lists the tiers
 ├── web/                 Frontend (Vite + React). web/vendor/ holds the
-│                        generator wasm that scripts/ builds (gitignored)
+│                        engines' wasm that scripts/ builds (gitignored)
 ├── migrations/          D1 migrations (`wrangler d1 migrations`)
-├── scripts/             build-engine-wasm.sh: builds the generator wasm from
-│                        the pinned skyscrapers commit. sample-data.sql: past
-│                        days and made-up players, to try the site with
+├── scripts/             build-engine-wasm.sh: builds each genre's engine wasm
+│                        from its pinned commit. sample-data.sql: past days
+│                        and made-up players, to try the site with
 ├── package.json         Pins wrangler for the repo root
 ├── wrangler.toml        Worker config: assets, D1 binding, vars, previews
 └── .github/workflows/   ci, preview, deploy, daily-gen
@@ -121,8 +123,8 @@ rustup target add wasm32-unknown-unknown   # once
 cargo clippy -p daily-server --target wasm32-unknown-unknown -- -D warnings
 ```
 
-Frontend, in `web/`. `web/package.json` installs the generator WebAssembly
-from `web/vendor/`, so run `scripts/build-engine-wasm.sh` (needs `wasm-pack`)
+Frontend, in `web/`. `web/package.json` installs the engines' WebAssembly from
+`web/vendor/`, so run `scripts/build-engine-wasm.sh` (needs `wasm-pack`)
 before `npm ci`:
 
 ```bash
@@ -248,6 +250,12 @@ shows only counts.
   a change (recording hooks, replay mode, 4×4 encoding), make it upstream
   instead of copying code into this repository. The design doc's "Upstream
   changes" section tracks pending work.
+- **sugyan/guchopa** provides the same for guchopa, under the same rules: the
+  `rev` of `guchopa-generator` in the workspace `Cargo.toml`, from which the
+  script builds `guchopa-wasm`, and `guchopa-player` in `web/package.json`, by
+  the `player-dist-…` tag that names the first 8 digits of that `rev`. The
+  player comes with its own stylesheet, without Tailwind; `web/src/index.css`
+  fits it to the site.
 - **atrium-rs/atrium** provides the OAuth client. When atrium gets in the way,
   prefer an upstream issue or PR over a silent workaround, and link it from the
   workaround.
@@ -265,13 +273,13 @@ shows only counts.
   native Rust checks, the wasm32 clippy run and the frontend checks above.
 - A phase is done only when its result works on the deployed site. The design
   doc's Phases section has the done criteria.
-- Write plain code for the current phase. Variant rules, play-data analysis and
-  genres other than Skyscrapers are out of scope for v1, so don't add
-  abstractions for them. The one exception is the genre itself: daily puzzles,
-  plays, the API and page URLs carry a plain `genre` value (`skyscrapers` in
-  v1), so a later genre needs no change to table keys or URLs. Don't build
-  plugin systems, genre traits or registries until a second genre is actually
-  being added.
+- Write plain code for the current phase. Variant rules and play-data analysis
+  are out of scope for v1, so don't add abstractions for them. Daily puzzles,
+  plays, the API and page URLs carry a plain `genre` value, so another genre
+  needs no change to table keys or URLs. A genre has pages of its own, around
+  its own player and engine; where two genres need the same, share a plain
+  function or component. Don't build plugin systems, genre traits or
+  registries.
 
 ## Conventions
 

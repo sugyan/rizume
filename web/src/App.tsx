@@ -5,6 +5,7 @@ import { tierName } from "./daily";
 import type { Dictionary } from "./i18n/en";
 import { useText } from "./i18n/language";
 import type { Route } from "./routes";
+import GuchopaFreePlay from "./pages/GuchopaFreePlay";
 import Home from "./pages/Home";
 import Login from "./pages/Login";
 import MyRecords from "./pages/MyRecords";
@@ -36,6 +37,8 @@ function pageName(route: TitledRoute, t: Dictionary): string | null {
       return t.titles.archive(genre);
     case "skyscrapers-free-play":
       return t.titles.freePlay(genre);
+    case "guchopa-free-play":
+      return t.titles.freePlay(t.genres.guchopa);
     case "login":
       return t.common.logIn;
     case "me":
@@ -83,7 +86,10 @@ function SiteFooter() {
             {t.genres.skyscrapers}
           </a>
           <a href="/skyscrapers/free" className={link}>
-            {t.common.freePlay}
+            {t.titles.freePlay(t.genres.skyscrapers)}
+          </a>
+          <a href="/guchopa/free" className={link}>
+            {t.titles.freePlay(t.genres.guchopa)}
           </a>
           <a href="/me" className={link}>
             {t.common.records}
@@ -109,6 +115,8 @@ function Page({ route }: { route: Route }) {
       return <SkyscrapersArchive />;
     case "skyscrapers-free-play":
       return <SkyscrapersFreePlay />;
+    case "guchopa-free-play":
+      return <GuchopaFreePlay />;
     case "login":
       return <Login />;
     case "me":

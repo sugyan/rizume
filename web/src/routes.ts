@@ -13,6 +13,7 @@ export type Route =
   /** Past days' Skyscrapers puzzles. The query string says from which day. */
   | { page: "skyscrapers-archive" }
   | { page: "skyscrapers-free-play" }
+  | { page: "guchopa-free-play" }
   /** Logging in with Bluesky. The Worker's paths are under /oauth. */
   | { page: "login" }
   /** The visitor's records: their streak and latest plays. */
@@ -43,12 +44,13 @@ function isSlug(text: string): boolean {
   return /^[a-z0-9-]+$/.test(text);
 }
 
-/** The route of a path without trailing slashes, or null if none. */
+/** The route of a path that `canonical` returned, or null if none. */
 function match(path: string): Route | null {
   if (path === "/") return { page: "home" };
   if (path === "/login") return { page: "login" };
   if (path === "/me") return { page: "me" };
   if (path === "/settings") return { page: "settings" };
+  if (path === "/guchopa/free") return { page: "guchopa-free-play" };
   const [top, ...rest] = path.slice(1).split("/");
   if (top === "players") {
     return rest.length === 1 && isSlug(rest[0])
@@ -69,14 +71,17 @@ function match(path: string): Route | null {
   return isSlug(tier) ? { page: "skyscrapers-daily", date, tier } : null;
 }
 
-/** `pathname` without trailing slashes; "/" stays "/". */
-function trim(pathname: string): string {
-  return pathname.replace(/\/+$/, "") || "/";
+/** `pathname` without trailing slashes, as links to its page have it. */
+function canonical(pathname: string): string {
+  const path = pathname.replace(/\/+$/, "") || "/";
+  // Guchopa's own path is kept for its daily puzzles. Until there are any, it
+  // leads to free play.
+  return path === "/guchopa" ? "/guchopa/free" : path;
 }
 
 /** The page to show for `pathname`. */
 export function routeFor(pathname: string): Route {
-  return match(trim(pathname)) ?? { page: "not-found" };
+  return match(canonical(pathname)) ?? { page: "not-found" };
 }
 
 /**
@@ -85,7 +90,7 @@ export function routeFor(pathname: string): Route {
  * as it is.
  */
 export function redirectFor(pathname: string): string | null {
-  const path = trim(pathname);
+  const path = canonical(pathname);
   return path !== pathname && match(path) !== null ? path : null;
 }
 

@@ -4,7 +4,8 @@ A daily logic puzzle site. Every day brings new puzzles that can be solved by
 pure logic, 理詰め (*rizume*) in Japanese, which gives the site its name.
 Everyone gets the same puzzles, so after solving you can compare your time with
 other players and watch replays of how they solved them. Skyscrapers comes
-first, with three puzzles a day; other genres may follow.
+first, with three puzzles a day. guchopa is the second genre, with free play so
+far, and more may follow.
 
 > **Status:** not launched yet. The site is being built in phases, following
 > [`docs/design.md`](docs/design.md), which also marks what is decided and what
@@ -16,6 +17,13 @@ Fill an N×N grid with skyscrapers of height 1 to N, so that each row and each
 column contains every height exactly once. A clue outside the grid tells how
 many skyscrapers are visible from that side, looking along the row or column:
 a taller skyscraper hides every shorter one behind it.
+
+## guchopa
+
+Fill the grid with rock and paper, so that each row and each column holds as
+many of one as of the other, and never more than two of a kind next to each
+other. A sign between two cells tells whether their hands are the same (`=`)
+or different (`×`).
 
 ## What the site offers
 
@@ -33,7 +41,8 @@ a taller skyscraper hides every shorter one behind it.
   player who shows their name.
 - **Replays:** moves on the daily puzzles are recorded, so a solve can be
   played back later.
-- **Free play** on 7×7 and 8×8 Skyscrapers boards.
+- **Free play** on 7×7 and 8×8 Skyscrapers boards, and on guchopa boards from
+  4×4 to 8×8.
 - **Bluesky login** to keep your records across devices. Playing doesn't
   require an account.
 
@@ -42,12 +51,13 @@ matters more than a perfectly fair leaderboard.
 
 ## Built on
 
-The Skyscrapers engine comes from
-[sugyan/skyscrapers](https://github.com/sugyan/skyscrapers): a generator that
-turns any seed into a puzzle, a logic solver that rates each puzzle by the
-techniques it needs, and the React player. Fresh seeds mean Skyscrapers puzzles
-never run out, and the solver means every daily Skyscrapers puzzle has a
-solution path that can be explained step by step.
+Each genre has an engine of its own,
+[sugyan/skyscrapers](https://github.com/sugyan/skyscrapers) and
+[sugyan/guchopa](https://github.com/sugyan/guchopa): a generator that turns any
+seed into a puzzle, a logic solver that rates each puzzle by the techniques it
+needs, and a React player. Fresh seeds mean the puzzles never run out, and the
+solver means every daily puzzle has a solution path that can be explained step
+by step.
 
 The site runs on Cloudflare's free plan: one Rust Worker
 ([workers-rs](https://github.com/cloudflare/workers-rs)) for the API and
