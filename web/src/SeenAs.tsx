@@ -82,7 +82,7 @@ export function SeenAs({
 const CARD =
   "flex max-w-full cursor-pointer items-center gap-2 rounded-lg border px-3 py-1.5 text-sm font-medium disabled:cursor-default disabled:opacity-60";
 const PLAIN =
-  "border-gray-300 hover:border-gray-400 hover:bg-gray-50 dark:border-slate-600 dark:hover:border-slate-500 dark:hover:bg-slate-800";
+  "border-gray-300 hover:border-gray-400 hover:bg-gray-50 dark:border-slate-600 dark:hover:border-slate-500 dark:hover:bg-slate-700/50";
 const PICKED =
   "border-brand-500 bg-brand-50 dark:border-brand-400 dark:bg-brand-950";
 

@@ -19,7 +19,8 @@ import { useLooks, useMyLook } from "./use-profiles";
 const LINK =
   "text-blue-600 underline hover:text-blue-800 dark:text-blue-400 dark:hover:text-blue-300";
 const NOTE = "text-sm text-gray-600 dark:text-slate-400";
-const BOX = "mt-4 w-full max-w-md rounded-lg border";
+/** The panel's own frame, when it stands on the page. */
+const FRAME = "mt-4 w-full max-w-md rounded-lg border";
 
 /**
  * Everyone who solved a puzzle, for a player who solved it too: `mine` is
@@ -31,9 +32,12 @@ const BOX = "mt-4 w-full max-w-md rounded-lg border";
 export default function LeaderboardPanel({
   state,
   mine,
+  framed = true,
 }: {
   state: LeaderboardState;
   mine: Play;
+  /** False in a dialog, which has a frame already. */
+  framed?: boolean;
 }) {
   const t = useText();
   const myPlays = useMyPlays();
@@ -54,13 +58,13 @@ export default function LeaderboardPanel({
     return (
       <div
         aria-hidden="true"
-        className={`h-40 animate-pulse border-transparent bg-gray-100 dark:bg-slate-800 ${BOX}`}
+        className={`h-40 animate-pulse bg-gray-100 ${framed ? `border-transparent dark:bg-slate-800 ${FRAME}` : "my-2 rounded-lg dark:bg-slate-700"}`}
       />
     );
   }
   if (state.status === "error") {
     return (
-      <p className={`mt-4 w-full max-w-md ${NOTE}`}>
+      <p className={`w-full max-w-md ${framed ? "mt-4" : "p-3"} ${NOTE}`}>
         {t.leaderboard.error(state.message)}
       </p>
     );
@@ -82,7 +86,7 @@ export default function LeaderboardPanel({
   return (
     <section
       aria-labelledby="leaderboard"
-      className={`border-gray-300 pt-3 pb-1 dark:border-slate-600 ${BOX}`}
+      className={`border-gray-300 pt-3 pb-1 dark:border-slate-600 ${framed ? FRAME : ""}`}
     >
       <h2 id="leaderboard" className="px-3 font-semibold">
         {t.leaderboard.heading}
@@ -175,7 +179,7 @@ function PlayRow({
   const notes = playNotes(entry, t);
   return (
     <li
-      className={`relative has-[a]:hover:bg-gray-50 dark:has-[a]:hover:bg-slate-800 ${ROW} ${mine ? "bg-brand-50 font-semibold dark:bg-brand-950" : ""}`}
+      className={`relative has-[a]:hover:bg-gray-50 dark:has-[a]:hover:bg-slate-700/50 ${ROW} ${mine ? "bg-brand-50 font-semibold dark:bg-brand-950" : ""}`}
     >
       <span className={RANK}>{entry.rank}</span>
       <PlayerIcon

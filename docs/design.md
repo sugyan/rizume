@@ -712,6 +712,11 @@ and daily-gen. `Date::at(now)` gives the date at a moment. `Date::at` and
 - Ranks stay in the background, as the owner suggested (2026-12-18). A play's
   result leads with its time, its help level (6.5) and the streak it keeps,
   and names no rank. Neither do the day page and `/me`.
+- **Decided (owner, 2026-12-23):** the result opens in a dialog over the page
+  (`web/src/ResultDialog.tsx`), with everyone's times and the day's next
+  puzzle. It waits a moment, so that the player sees the finished board first,
+  and closing it leads back to the board. A note above the board opens it
+  again.
 
 The page of each daily puzzle, whatever its tier, shows everyone who solved
 it, once the visitor has solved it too. At first that is a handful of
@@ -1299,6 +1304,8 @@ the genres after Skyscrapers (section 2).
   the owner didn't like it. A modal dialog over the whole page would block its
   links, and would keep a player who solved the puzzle before from everyone's
   times.
+- **The result above the board** (2026-12-23; 6.3), as the page showed it at
+  first: with everyone's times, it pushed the finished board out of sight.
 - **Bringing a play back after a reload** (2026-12-21; 6.6): the browser
   would have to keep its time, counts, log and board until it is sent, and
   the player would need a prop to start from them. The owner doesn't think

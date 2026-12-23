@@ -1,4 +1,5 @@
-import { useEffect, type ReactNode } from "react";
+import type { ReactNode } from "react";
+import { useKeysOff } from "./use-keys-off";
 
 /**
  * A puzzle's player, with a dialog in front of it before Start and while
@@ -16,14 +17,8 @@ export default function CoveredBoard({
 }) {
   const covered = dialog !== null;
 
-  // `inert` keeps out taps and focus, but not the keys of a player that
-  // listens for them on the window, as Skyscrapers' does.
-  useEffect(() => {
-    if (!covered) return;
-    const stop = (event: KeyboardEvent) => event.stopPropagation();
-    window.addEventListener("keydown", stop, { capture: true });
-    return () => window.removeEventListener("keydown", stop, { capture: true });
-  }, [covered]);
+  // `inert` keeps out taps and focus, but not every key.
+  useKeysOff(covered);
 
   return (
     <div className="relative">

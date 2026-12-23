@@ -7,6 +7,7 @@ import {
   type Daily,
   type DailyPuzzle,
 } from "./daily";
+import type { Dictionary } from "./i18n/en";
 import { useText } from "./i18n/language";
 import LeaderboardPanel, { SolvedBy } from "./LeaderboardPanel";
 import {
@@ -19,6 +20,7 @@ import {
 } from "./plays";
 import { encodeLog, type ActionCodes } from "./replay/log";
 import { PlayRecorder, type PlayerAction } from "./replay/recorder";
+import ResultDialog from "./ResultDialog";
 import { dailyPath, dayPath, type Genre } from "./routes";
 import { useDaily } from "./use-daily";
 import { useLeaderboard, type LeaderboardState } from "./use-leaderboard";
@@ -30,6 +32,9 @@ const LINK =
   "text-blue-600 underline hover:text-blue-800 dark:text-blue-400 dark:hover:text-blue-300";
 const NOTE = "text-sm text-gray-600 dark:text-slate-400";
 const SOLVED = "text-green-700 dark:text-green-400";
+
+/** How long the finished board shows before the result covers it. */
+const RESULT_DELAY_MS = 1000;
 
 /** What a genre's player gets from `DailyPlay`, and what it reports. */
 export interface DailyBoardProps<Puzzle, Solution, Action> {
@@ -124,7 +129,7 @@ export default function DailyPlay<
 type Save = { status: "saving" } | SubmitResult;
 
 /** A play completed on this visit. */
-interface Finish {
+export interface Finish {
   timeMs: number;
   /** Completed before the puzzle's date ended. */
   onDate: boolean;
@@ -202,12 +207,11 @@ function DailyPlayer<Puzzle, Solution, Action extends PlayerAction>({
     );
   }, []);
 
-  // The visitor's stored play of the puzzle, and everyone's, with it.
+  // The play once it is stored, and everyone's, with it.
   const saved =
     finish?.save.status === "stored" || finish?.save.status === "earlier"
       ? finish.save.play
       : undefined;
-  const mine = saved ?? earlier;
   const leaderboard = useLeaderboard(
     puzzle.genre,
     daily.date,
@@ -240,14 +244,22 @@ function DailyPlayer<Puzzle, Solution, Action extends PlayerAction>({
     save(submission);
   }, [recorder, daily, puzzle, solution, codes, save]);
 
-  // The result and everyone's times come above the board, where a player who
-  // scrolled down to the number pad wouldn't see them.
+  // The result opens over the page, and leaves a note above the board. Behind
+  // the dialog, the page goes to its top, where the board and the note are.
   const finished = finish !== null;
+  const [result, setResult] = useState<"later" | "open" | "closed">("later");
   useEffect(() => {
     if (!finished) return;
-    const calm = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
-    window.scrollTo({ top: 0, behavior: calm ? "auto" : "smooth" });
+    const timeout = setTimeout(() => {
+      setResult("open");
+      window.scrollTo(0, 0);
+    }, RESULT_DELAY_MS);
+    return () => clearTimeout(timeout);
   }, [finished]);
+  const next =
+    finish && saved
+      ? nextUp(daily, puzzle, [...earlierPlays, saved], finish.onDate, t)
+      : null;
 
   // In front of the board before Start and while paused.
   const dialog =
@@ -293,17 +305,16 @@ function DailyPlayer<Puzzle, Solution, Action extends PlayerAction>({
             />
           )}
         </nav>
-        {finish && (
+        {finish && result !== "later" && (
           <ResultNote
-            daily={daily}
-            puzzle={puzzle}
             finish={finish}
-            earlierPlays={earlierPlays}
+            next={next}
             onRetry={() => save(finish.submission)}
+            onShowResult={() => setResult("open")}
           />
         )}
-        {mine && (recorder === null || saved) && (
-          <LeaderboardPanel state={leaderboard} mine={mine} />
+        {earlier && recorder === null && (
+          <LeaderboardPanel state={leaderboard} mine={earlier} />
         )}
       </div>
       <CoveredBoard dialog={dialog}>
@@ -317,6 +328,23 @@ function DailyPlayer<Puzzle, Solution, Action extends PlayerAction>({
           onHintRequest={handleHintRequest}
         />
       </CoveredBoard>
+      {finish && result === "open" && (
+        <ResultDialog
+          finish={finish}
+          leaderboard={
+            saved && (
+              <LeaderboardPanel
+                state={leaderboard}
+                mine={saved}
+                framed={false}
+              />
+            )
+          }
+          next={next}
+          onRetry={() => save(finish.submission)}
+          onClose={() => setResult("closed")}
+        />
+      )}
       {showHowToPlay && <HowToPlay onClose={() => setShowHowToPlay(false)} />}
     </>
   );
@@ -414,27 +442,53 @@ function Clock({
   );
 }
 
+/** What comes after a saved play. */
+export interface NextUp {
+  /** Such as "Next: Advanced", or that the day has no more puzzles. */
+  text: string;
+  /** The next puzzle's page. Null when there is none. */
+  href: string | null;
+}
+
+/** The day's next unsolved puzzle, whose genre it names when that changes. */
+function nextUp(
+  daily: Daily,
+  puzzle: DailyPuzzle,
+  solved: readonly Play[],
+  onDate: boolean,
+  t: Dictionary,
+): NextUp {
+  const next = nextPuzzle(puzzle.genre, daily, solved);
+  if (next === undefined) {
+    return { text: onDate ? t.daily.allToday : t.daily.allThisDay, href: null };
+  }
+  return {
+    text: t.daily.next(
+      tierName(next.tier, t),
+      next.genre === puzzle.genre ? null : genreName(next.genre, t),
+    ),
+    href: dailyPath(next.genre, daily.date, next.tier),
+  };
+}
+
 /**
- * What a play completed on this visit did: its time, whether it was saved,
- * the streak it keeps, and the day's next unsolved puzzle, whose genre it
- * names when that is another one.
+ * What stays of the result above the board once its dialog is closed: the
+ * play's time, whether it was saved, the streak it keeps and what is next.
  */
 function ResultNote({
-  daily,
-  puzzle,
   finish,
-  earlierPlays,
+  next,
   onRetry,
+  onShowResult,
 }: {
-  daily: Daily;
-  puzzle: DailyPuzzle;
   finish: Finish;
-  /** The visitor's plays of the day from before this visit. */
-  earlierPlays: readonly Play[];
+  /** Null until the play is saved. */
+  next: NextUp | null;
   onRetry: () => void;
+  onShowResult: () => void;
 }) {
   const t = useText();
-  const { timeMs, onDate, save } = finish;
+  const { timeMs, save } = finish;
   const time = formatTime(timeMs);
   const box =
     "mt-3 w-full max-w-md rounded-lg border p-3 text-sm " +
@@ -470,8 +524,6 @@ function ResultNote({
     );
   }
 
-  const { play, streak } = save;
-  const next = nextPuzzle(puzzle.genre, daily, [...earlierPlays, play]);
   return (
     <p role="status" className={box}>
       {save.status === "stored" ? (
@@ -479,27 +531,31 @@ function ResultNote({
           <span className={`font-semibold ${SOLVED}`}>
             {t.daily.solvedStored(time)}
           </span>{" "}
-          {play.official ? t.daily.streak(streak) : t.daily.late}
+          {save.play.official ? t.daily.streak(save.streak) : t.daily.late}
         </>
       ) : (
         <>
           <span className={`font-semibold ${SOLVED}`}>
             {t.daily.solved(time)}
           </span>{" "}
-          {t.daily.earlier(formatTime(play.timeMs))}
+          {t.daily.earlier(formatTime(save.play.timeMs))}
         </>
       )}{" "}
-      {next ? (
-        <a href={dailyPath(next.genre, daily.date, next.tier)} className={LINK}>
-          {t.daily.next(
-            tierName(next.tier, t),
-            next.genre === puzzle.genre ? null : genreName(next.genre, t),
-          )}
-        </a>
-      ) : onDate ? (
-        t.daily.allToday
-      ) : (
-        t.daily.allThisDay
+      {next && next.href === null && <>{next.text} </>}
+      <button
+        type="button"
+        onClick={onShowResult}
+        className={`cursor-pointer ${LINK}`}
+      >
+        {t.leaderboard.heading}
+      </button>
+      {next && next.href !== null && (
+        <>
+          {" · "}
+          <a href={next.href} className={LINK}>
+            {next.text}
+          </a>
+        </>
       )}
     </p>
   );
