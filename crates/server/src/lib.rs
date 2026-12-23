@@ -9,6 +9,7 @@ mod leaderboard;
 mod oauth;
 mod players;
 mod plays;
+mod replay;
 mod session;
 mod state_store;
 mod users;
@@ -17,8 +18,8 @@ use std::future::Future;
 use std::pin::Pin;
 
 use daily_core::Date;
-use serde::Deserialize;
 use serde::de::DeserializeOwned;
+use serde::{Deserialize, Serialize};
 use serde_json::{Value, json};
 use session::{Keys, Visitor};
 use worker::{Context, D1Result, Env, Request, Response, Result, Url, console_error, event};
@@ -43,6 +44,8 @@ enum Route {
     Me,
     /// `/api/plays`
     Plays,
+    /// `/api/plays/{id}/replay`
+    Replay(String),
     /// `/api/me/plays`
     MyPlays,
     /// `/api/me/daily/{date}`
@@ -83,6 +86,9 @@ impl Route {
                     Date::parse(date).map(Self::MyDay)
                 } else if let Some(id) = path.strip_prefix("/api/players/") {
                     Some(Self::Player(id.into()))
+                } else if let Some(play) = path.strip_prefix("/api/plays/") {
+                    play.strip_suffix("/replay")
+                        .map(|id| Self::Replay(id.into()))
                 } else if let Some(puzzle) = path.strip_prefix("/api/leaderboard/") {
                     let mut parts = puzzle.split('/');
                     match (parts.next(), parts.next(), parts.next(), parts.next()) {
@@ -120,6 +126,7 @@ impl Route {
                 | Self::Callback
                 | Self::Logout
                 | Self::Plays
+                | Self::Replay(_)
                 | Self::MyPlays
                 | Self::MyDay(_)
                 | Self::Settings
@@ -178,6 +185,7 @@ async fn with_visitor(req: &mut Request, env: &Env, route: Route) -> Result<Resp
         Route::Callback => boxed(oauth::callback(req, env, &mut visitor, now_ms)).await?,
         Route::Logout => oauth::logout(&mut visitor, now_ms)?,
         Route::Plays => boxed(plays::submit(req, env, &visitor, now_ms)).await?,
+        Route::Replay(id) => boxed(replay::replay(env, &visitor, &id, now_ms)).await?,
         Route::MyPlays => boxed(plays::history(req, env, &visitor, now_ms)).await?,
         Route::MyDay(date) => boxed(plays::day(env, &visitor, date, now_ms)).await?,
         Route::Settings => boxed(settings(req, env, &visitor, now_ms)).await?,
@@ -220,23 +228,29 @@ async fn me(env: &Env, visitor: &Visitor) -> Result<Response> {
             "identities": identities,
             "showName": shown.name(),
             "publicId": shown.public_id,
+            "showReplays": shown.replays(),
         }),
         200,
     )
 }
 
-/// The settings kept with the account, as `POST /api/me/settings` takes them.
+/// A setting kept with the account, as `POST /api/me/settings` takes it: an
+/// object with one of these keys.
 #[derive(Deserialize)]
 #[serde(rename_all = "camelCase")]
-struct Settings {
-    show_name: bool,
+enum Setting {
+    /// Whether others see the visitor's name and icon.
+    ShowName(bool),
+    /// Whether others can watch the visitor's replays.
+    ShowReplays(bool),
 }
 
-/// The longest body that settings take.
-const MAX_SETTINGS_BYTES: usize = 1024;
+/// The longest body that a setting takes.
+const MAX_SETTING_BYTES: usize = 1024;
 
-/// `POST /api/me/settings` (6.7): whether others see the visitor's name and
-/// icon. Only a visitor who logged in has any.
+/// `POST /api/me/settings` (6.7): changes one thing that the visitor shows
+/// others. Only a visitor who logged in has a name to show; anyone has
+/// replays.
 async fn settings(
     req: &mut Request,
     env: &Env,
@@ -246,23 +260,30 @@ async fn settings(
     // Browsers send the length of a string body, so a longer one is refused
     // before it is read into memory.
     let length = req.headers().get("Content-Length")?;
-    let settings = match length.and_then(|length| length.parse().ok()) {
-        Some(..=MAX_SETTINGS_BYTES) => req.json().await.ok(),
+    let setting = match length.and_then(|length| length.parse().ok()) {
+        Some(..=MAX_SETTING_BYTES) => req.json().await.ok(),
         _ => None,
     };
-    let Some(Settings { show_name }) = settings else {
-        return error(400, "bad_request", "Malformed settings");
+    let Some(setting) = setting else {
+        return error(400, "bad_request", "Malformed setting");
     };
     let db = env.d1("DB")?;
-    let new_id = session::new_id()?;
-    let public_id = users::show_name(&db, visitor.uid(), show_name, &new_id, now_ms).await?;
-    let Some(public_id) = public_id else {
-        return error(403, "login_required", "Log in to show a name");
-    };
-    private_json(
-        &json!({ "showName": show_name, "publicId": public_id }),
-        200,
-    )
+    let user = visitor.uid();
+    match setting {
+        Setting::ShowName(show) => {
+            let new_id = session::new_id()?;
+            match users::show_name(&db, user, show, &new_id, now_ms).await? {
+                Some(public_id) => {
+                    private_json(&json!({ "showName": show, "publicId": public_id }), 200)
+                }
+                None => error(403, "login_required", "Log in to show a name"),
+            }
+        }
+        Setting::ShowReplays(show) => {
+            users::show_replays(&db, user, show, now_ms).await?;
+            private_json(&json!({ "showReplays": show }), 200)
+        }
+    }
 }
 
 /// A row of `daily_puzzles`, without the columns the API doesn't serve. The
@@ -340,7 +361,7 @@ async fn daily(env: &Env, date: Option<Date>) -> Result<Response> {
 }
 
 /// A JSON response about one player, which no cache may store.
-fn private_json(body: &Value, status: u16) -> Result<Response> {
+fn private_json(body: &impl Serialize, status: u16) -> Result<Response> {
     let mut response = Response::from_json(body)?.with_status(status);
     response.headers_mut().set("Cache-Control", "no-store")?;
     Ok(response)

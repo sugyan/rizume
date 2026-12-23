@@ -166,6 +166,12 @@ assuming a value is 仮定, as in Zebra Loop's hints.
 | You're the first!           | 一番乗り！                         | 1位！            | For the first player who solved the puzzle, whatever their rank. |
 | rank                        | 順位                               |                  | |
 | replay                      | リプレイ                           |                  | |
+| Who can watch your replays  | リプレイの公開範囲                 | リプレイの公開, リプレイを見られる人 | The setting in docs/design.md, 6.7. |
+| Who can watch your replays? | リプレイを誰に見せますか？         | リプレイを公開しますか？ | The same choice, as a play's result asks it once. |
+| Everyone, Only me           | みんな, 自分だけ                   | 全員, 自分のみ   | Its two answers. みんな as in みんなのタイム. |
+| Play, Pause, Play again (a replay) | 再生, 一時停止, もう一度再生 |                 | もう一度解く (above) is to play the puzzle again. |
+| Previous move, Next move    | 1手戻る, 1手進む                   | 前の手, 次の手   | |
+| Speed (of a replay)         | 再生速度                           | 速さ             | |
 | help levels 0, 1 and 2      | 自力, チェックあり, ヒントあり     | なし, チェックのみ, ヒントあり | docs/design.md, 6.5. 自力 says the player solved it on their own. |
 | on its day, after its day   | 当日, 後日                         |                  | Whether a play is official. |
 

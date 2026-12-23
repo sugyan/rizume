@@ -9,6 +9,7 @@ import {
   useLanguage,
   useText,
 } from "../i18n/language";
+import { ReplayChoice } from "../ReplayChoice";
 import { NameChoice } from "../SeenAs";
 import { useMe } from "../use-account";
 import { useProfiles } from "../use-profiles";
@@ -18,8 +19,8 @@ const BUTTON =
   "shrink-0 cursor-pointer rounded-lg border border-gray-300 px-3 py-1.5 text-sm font-medium text-gray-800 hover:border-gray-400 hover:bg-gray-50 dark:border-slate-600 dark:text-slate-100 dark:hover:border-slate-500 dark:hover:bg-slate-800";
 
 /**
- * The visitor's settings, at /settings: the ones this browser keeps, then
- * their account.
+ * The visitor's settings, at /settings: the ones this browser keeps, then what
+ * others see of them, then their account.
  */
 export default function Settings() {
   const t = useText();
@@ -29,6 +30,7 @@ export default function Settings() {
       <LanguageSetting />
       <AppearanceSetting />
       <NameSetting />
+      <ReplaySetting />
       <Account />
     </main>
   );
@@ -134,6 +136,29 @@ function NameSetting() {
         {handle === null ? t.settings.noHandle : t.settings.seenAsNote}
         {profiles.get(account.subject)?.loggedInOnly &&
           t.common.sentenceGap + t.settings.loggedInOnly}
+      </p>
+    </section>
+  );
+}
+
+/**
+ * Who can watch the visitor's replays, whether or not they logged in
+ * (docs/design.md, 6.7).
+ */
+function ReplaySetting() {
+  const t = useText();
+  const state = useMe();
+  if (state.status !== "ok") return null;
+  return (
+    <section aria-labelledby="replays">
+      <h2 id="replays" className="mb-3 font-semibold">
+        {t.settings.replays}
+      </h2>
+      <ReplayChoice picked={state.me.showReplays === true} />
+      <p className={`mt-2 ${NOTE}`}>
+        {t.replays.about}
+        {t.common.sentenceGap}
+        {t.settings.replaysNote}
       </p>
     </section>
   );

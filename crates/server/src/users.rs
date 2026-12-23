@@ -44,8 +44,11 @@ pub struct Shown {
     /// 1 for their name and icon, 0 for Anonymous, and `None` until they
     /// choose, when others see Anonymous too.
     show_name: Option<u8>,
-    /// The id others know them by, once they have chosen.
+    /// The id others know them by, once they have chosen about their name.
     pub public_id: Option<String>,
+    /// 1 if others can watch their replays, 0 if only they can, and `None`
+    /// until they choose, when only they can too.
+    show_replays: Option<u8>,
 }
 
 impl Shown {
@@ -53,6 +56,12 @@ impl Shown {
     /// choose.
     pub fn name(&self) -> Option<bool> {
         self.show_name.map(|show| show == 1)
+    }
+
+    /// Whether others can watch the user's replays, or `None` until they
+    /// choose.
+    pub fn replays(&self) -> Option<bool> {
+        self.show_replays.map(|show| show == 1)
     }
 }
 
@@ -62,7 +71,7 @@ pub async fn account(db: &D1Database, user: &str) -> Result<(Vec<Identity>, Show
     let results = db
         .batch(vec![
             identities_of(db, user)?,
-            db.prepare("SELECT show_name, public_id FROM users WHERE id = ?1")
+            db.prepare("SELECT show_name, public_id, show_replays FROM users WHERE id = ?1")
                 .bind(&[user.into()])?,
         ])
         .await?;
@@ -97,6 +106,26 @@ pub async fn show_name(
     ])?
     .first(Some("public_id"))
     .await
+}
+
+/// Lets others watch `user`'s replays, or keeps them to the user, who may not
+/// have logged in. Like a first play, the choice creates the user's row if it
+/// doesn't exist yet.
+pub async fn show_replays(db: &D1Database, user: &str, show: bool, now_ms: i64) -> Result<()> {
+    db.prepare(
+        "INSERT INTO users (id, created_at, updated_at, show_replays) \
+         VALUES (?1, ?2, ?2, ?3) \
+         ON CONFLICT (id) DO UPDATE \
+         SET show_replays = excluded.show_replays, updated_at = excluded.updated_at",
+    )
+    .bind(&[
+        user.into(),
+        (now_ms as f64).into(),
+        f64::from(u8::from(show)).into(),
+    ])?
+    .run()
+    .await?;
+    Ok(())
 }
 
 /// The user that an identity belongs to, if any. Reads one row from the

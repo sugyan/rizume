@@ -14,6 +14,8 @@ export type Route =
   | { page: "day"; genre: Genre; date: string | null }
   /** One daily puzzle. */
   | { page: "daily"; genre: Genre; date: string; tier: string }
+  /** The replay of a play of a daily puzzle. `id` is the play's. */
+  | { page: "replay"; genre: Genre; date: string; tier: string; id: string }
   /** Past days' puzzles of a genre. The query string says from which day. */
   | { page: "archive"; genre: Genre }
   | { page: "free-play"; genre: Genre }
@@ -42,7 +44,7 @@ export function isDate(text: string): boolean {
   );
 }
 
-/** Whether `text` can be a tier's id or a player's: a lowercase slug. */
+/** Whether `text` can be the id of a tier, a player or a play. */
 function isSlug(text: string): boolean {
   return /^[a-z0-9-]+$/.test(text);
 }
@@ -69,9 +71,14 @@ function match(path: string): Route | null {
     return { page: "archive", genre };
   }
   const [date, tier, ...more] = rest;
-  if (!isDate(date) || more.length > 0) return null;
+  if (!isDate(date)) return null;
   if (tier === undefined) return { page: "day", genre, date };
-  return isSlug(tier) ? { page: "daily", genre, date, tier } : null;
+  if (!isSlug(tier)) return null;
+  if (more.length === 0) return { page: "daily", genre, date, tier };
+  const [replays, id] = more;
+  return more.length === 2 && replays === "replays" && isSlug(id)
+    ? { page: "replay", genre, date, tier, id }
+    : null;
 }
 
 /** `pathname` without trailing slashes, as links to its page have it. */
@@ -102,6 +109,21 @@ export function dayPath(genre: string, date: string): string {
 /** The path of one daily puzzle. */
 export function dailyPath(genre: string, date: string, tier: string): string {
   return `/${genre}/${date}/${tier}`;
+}
+
+/** The path of the replay of a play. */
+export function replayPath({
+  genre,
+  date,
+  tier,
+  id,
+}: {
+  genre: string;
+  date: string;
+  tier: string;
+  id: string;
+}): string {
+  return `${dailyPath(genre, date, tier)}/replays/${id}`;
 }
 
 /**

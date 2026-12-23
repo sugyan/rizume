@@ -6,8 +6,9 @@ import {
 } from "guchopa-player";
 import { fixtures } from "guchopa-player/testing";
 import { describe, expect, it } from "vitest";
-import { guchopaCodes } from "./guchopa";
+import { guchopaCodes, playBackGuchopa } from "./guchopa";
 import { decodeLog, encodeLog, type TimedEvent } from "./log";
+import { viewAt } from "./playback";
 
 /** Actions a second apart. */
 function events(actions: GameAction[]): TimedEvent<GameAction>[] {
@@ -115,5 +116,66 @@ describe("a decoded guchopa log", () => {
     expect(states[5].cells[row][col]).toBe(0);
     expect(states.at(-1)?.status).toBe("solved");
     expect(states.at(-1)?.cells).toEqual(solution);
+  });
+});
+
+describe("playBackGuchopa", () => {
+  const { puzzle, solution } = fixtures.easy4;
+  /** The playback of actions a second apart, the first at 0. */
+  const play = (actions: GameAction[]) =>
+    playBackGuchopa(puzzle, solution, {
+      log: encodeLog(events(actions), guchopaCodes),
+      timeMs: (actions.length - 1) * 1000,
+    });
+  const fill = solution.flatMap((hands, row) =>
+    hands.map((hand, col): GameAction => ({
+      type: "place",
+      cell: { row, col },
+      hand,
+    })),
+  );
+
+  it("shows what the player saw", () => {
+    const cell = { row: 2, col: 0 };
+    const wrong = solution[2][0] === 0 ? 1 : 0;
+    const playback = play([
+      { type: "select", cell },
+      { type: "place", hand: wrong },
+      { type: "check" },
+      { type: "undo" },
+      ...fill,
+    ]);
+    const at = (second: number) => viewAt(playback!, second * 1000);
+    expect(at(0)).toMatchObject({ selected: cell, solved: false });
+    expect(at(0).board[2][0]).toBeNull();
+    expect(at(1).board[2][0]).toBe(wrong);
+    expect(at(2).flagged).toEqual([cell]);
+    expect(at(3).board[2][0]).toBeNull();
+    expect(at(3 + fill.length)).toMatchObject({
+      board: solution,
+      solved: true,
+    });
+    expect(playback!.moments.slice(0, 3)).toEqual([
+      { at: 1000, kind: "move" },
+      { at: 2000, kind: "check" },
+      { at: 3000, kind: "move" },
+    ]);
+  });
+
+  it("leaves out hands and cells that the board doesn't have", () => {
+    const strange = [
+      { type: "place", cell: { row: 9, col: 9 }, hand: 0 },
+      { type: "place", cell: { row: 2, col: 0 }, hand: 7 },
+      { type: "select", cell: { row: 9, col: 9 } },
+    ] as GameAction[];
+    const playback = play([...strange, ...fill]);
+    const view = viewAt(playback!, 2000);
+    expect(view.board).toEqual(puzzle.givens);
+    expect(view.selected).not.toEqual({ row: 9, col: 9 });
+  });
+
+  it("refuses an action that the game doesn't have", () => {
+    const strange = { type: "dance" } as unknown as GameAction;
+    expect(play([strange, ...fill])).toBeNull();
   });
 });

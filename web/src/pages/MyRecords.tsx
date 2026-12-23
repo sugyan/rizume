@@ -107,7 +107,7 @@ function Records({ myPlays }: { myPlays: MyPlays }) {
         )}
       </p>
       {missed}
-      <PlayDays plays={myPlays.plays} mine />
+      <PlayDays plays={myPlays.plays} mine replays />
       {myPlays.plays.length >= HISTORY_LIMIT && (
         <p className={`mt-6 ${NOTE}`}>{t.records.latest(HISTORY_LIMIT)}</p>
       )}

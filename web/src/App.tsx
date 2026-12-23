@@ -10,6 +10,7 @@ import Archive from "./pages/Archive";
 import Day from "./pages/Day";
 import GuchopaDaily from "./pages/GuchopaDaily";
 import GuchopaFreePlay from "./pages/GuchopaFreePlay";
+import GuchopaReplay from "./pages/GuchopaReplay";
 import Home from "./pages/Home";
 import Login from "./pages/Login";
 import MyRecords from "./pages/MyRecords";
@@ -18,8 +19,10 @@ import PlayerRecords from "./pages/PlayerRecords";
 import Settings from "./pages/Settings";
 import SkyscrapersDaily from "./pages/SkyscrapersDaily";
 import SkyscrapersFreePlay from "./pages/SkyscrapersFreePlay";
+import SkyscrapersReplay from "./pages/SkyscrapersReplay";
 import ZebraLoopDaily from "./pages/ZebraLoopDaily";
 import ZebraLoopFreePlay from "./pages/ZebraLoopFreePlay";
+import ZebraLoopReplay from "./pages/ZebraLoopReplay";
 import { pageTitle } from "./title";
 
 /** A player's page puts the player's name in its title itself. */
@@ -37,11 +40,14 @@ function pageName(route: TitledRoute, t: Dictionary): string | null {
         : t.titles.day(genre, route.date);
     }
     case "daily":
-      return t.titles.daily(
+    case "replay": {
+      const puzzle = t.titles.daily(
         t.genres[route.genre],
         route.date,
         tierName(route.tier, t),
       );
+      return route.page === "daily" ? puzzle : t.titles.replay(puzzle);
+    }
     case "archive":
       return t.titles.archive(t.genres[route.genre]);
     case "free-play":
@@ -132,6 +138,17 @@ function Page({ route }: { route: Route }) {
         <GuchopaDaily date={date} tier={tier} />
       ) : (
         <SkyscrapersDaily date={date} tier={tier} />
+      );
+    }
+    case "replay": {
+      const { genre, date, tier, id } = route;
+      if (genre === "zebra-loop") {
+        return <ZebraLoopReplay date={date} tier={tier} id={id} />;
+      }
+      return genre === "guchopa" ? (
+        <GuchopaReplay date={date} tier={tier} id={id} />
+      ) : (
+        <SkyscrapersReplay date={date} tier={tier} id={id} />
       );
     }
     case "archive":

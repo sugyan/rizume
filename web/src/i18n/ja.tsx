@@ -51,6 +51,7 @@ export const ja: Dictionary = {
     archive: (genre) => `${genre}の過去の問題`,
     freePlay: (genre) => `${genre}のフリープレイ`,
     player: (name) => `${name}の記録`,
+    replay: (puzzle) => `${puzzle}のリプレイ`,
   },
 
   countdown: {
@@ -113,7 +114,7 @@ export const ja: Dictionary = {
       "アカウントがなくても遊べます。Blueskyでログインすると、どの端末でも同じ記録が見られます。",
     compare: "みんなのタイム",
     compareText:
-      "問題を解くと、ほかの人のタイムが見られます。解き方のリプレイも、いずれ見られるようになります。",
+      "問題を解くと、ほかの人のタイムが見られます。公開されているリプレイで、解き方も見比べられます。",
   },
 
   today: {
@@ -218,6 +219,56 @@ export const ja: Dictionary = {
     saveFailed: "選択を保存できませんでした。もう一度試してください。",
   },
 
+  replays: {
+    heading: "リプレイ",
+    watch: (name) => `${name}のリプレイを見る`,
+    watchYours: "あなたのリプレイを見る",
+    loading: "リプレイを読み込んでいます…",
+    error: (message) =>
+      `リプレイを読み込めませんでした（${message}）。ページを読み込み直してください。`,
+    broken: "このリプレイは再生できません。",
+    locked:
+      "このリプレイは、あなたも問題を解いたあとか、この問題の日が終わったあとに見られます。",
+    toPuzzle: "問題を開く",
+    notFound: "このアドレスにリプレイはありません。",
+    notFoundNote:
+      "プレイヤーがリプレイを公開していないか、アドレスが間違っているのかもしれません。",
+    unsolved: (solveItFirst) => (
+      <>
+        この問題はまだ解いていません。リプレイを見ると、答えがわかってしまいます。
+        {solveItFirst}
+      </>
+    ),
+    solveItFirst: "先に解く",
+
+    board: "盤面",
+    play: "再生",
+    pause: "一時停止",
+    playAgain: "もう一度再生",
+    previous: "1手戻る",
+    next: "1手進む",
+    position: "再生位置",
+    time: (at, end) => `${end}中の${at}`,
+    speed: "再生速度",
+    hint: "ヒント",
+    check: "チェック",
+    waits: "手が止まっていた時間は、早送りで再生します。",
+    truncated:
+      "操作が多く、最後まで記録しきれなかったため、リプレイは途中で終わります。",
+
+    ask: "リプレイを誰に見せますか？",
+    everyone: "みんな",
+    onlyMe: "自分だけ",
+    about:
+      "リプレイでは、あなたの解き方がそのまま再生されます。ほかの人が見られるのは、その人も問題を解いたあとか、その問題の日が終わったあとです。",
+    askNote:
+      "これまでに解いた問題のリプレイも同じです。あとから設定で変えられます。",
+    whoCan: (everyone) =>
+      everyone
+        ? "あなたのリプレイは、みんなが見られます。"
+        : "あなたのリプレイは、あなただけが見られます。",
+  },
+
   records: {
     heading: "あなたの記録",
     kept: "このブラウザの記録です。ログインすると、Blueskyのアカウントの記録になります。",
@@ -269,6 +320,8 @@ export const ja: Dictionary = {
       "Blueskyの設定で、ログインしていない人にはプロフィールを見せないようにしているため、ここにはアイコンが出ません。",
     noHandle:
       "いまはBlueskyでハンドルを確認できないため、出せる名前がありません。",
+    replays: "リプレイの公開範囲",
+    replaysNote: "これまでに解いた問題のリプレイも、同じ範囲になります。",
     account: "アカウント",
     loggedIn: (name) => `Blueskyの「${name}」でログインしています。`,
     loggedOut:

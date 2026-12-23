@@ -17,9 +17,9 @@ use crate::users::ATPROTO;
 /// How many plays a leaderboard lists.
 const LIST_LIMIT: usize = 100;
 
-/// A row of `plays`, as a leaderboard lists it, with the login that names its
-/// player. That login's columns are NULL for a player who doesn't show their
-/// name.
+/// A row of `plays`, as a leaderboard lists it, with what its player shows
+/// others. The columns of the login that names them are NULL for a player who
+/// doesn't show their name.
 #[derive(Deserialize)]
 struct EntryRow {
     id: String,
@@ -28,6 +28,7 @@ struct EntryRow {
     checks_used: u32,
     official: u8,
     help: u8,
+    show_replays: Option<u8>,
     public_id: Option<String>,
     provider: Option<String>,
     subject: Option<String>,
@@ -43,12 +44,12 @@ impl EntryRow {
 
     /// Who played, as others see them, or `None` for Anonymous.
     fn player(&self) -> Option<Player<'_>> {
-        Some(Player {
-            id: self.public_id.as_deref()?,
-            provider: self.provider.as_deref()?,
-            subject: self.subject.as_deref()?,
-            handle: self.handle.as_deref(),
-        })
+        Player::shown(
+            self.public_id.as_deref(),
+            self.provider.as_deref(),
+            self.subject.as_deref(),
+            self.handle.as_deref(),
+        )
     }
 }
 
@@ -67,16 +68,17 @@ pub async fn leaderboard(
         return error(404, "not_published", "This date's puzzles are not out yet");
     }
     // Reads the index plays_ranking in its own order, and stops at the limit.
-    // The row past the list only tells that there are more. The joins match
-    // only for a player who shows their name.
+    // The row past the list only tells that there are more. The last join
+    // matches only for a player who shows their name.
     let mut rows: Vec<EntryRow> = env
         .d1("DB")?
         .prepare(format!(
             "SELECT plays.id, time_ms, hints_used, checks_used, official, help, \
-             public_id, provider, subject, handle \
+             show_replays, public_id, provider, subject, handle \
              FROM plays \
-             LEFT JOIN users ON users.id = plays.user_id AND show_name = 1 \
-             LEFT JOIN identities ON identities.user_id = users.id AND provider = ?4 \
+             LEFT JOIN users ON users.id = plays.user_id \
+             LEFT JOIN identities ON identities.user_id = users.id \
+             AND provider = ?4 AND show_name = 1 \
              WHERE date = ?1 AND genre = ?2 AND tier = ?3 \
              ORDER BY official DESC, help, time_ms LIMIT {}",
             LIST_LIMIT + 1
@@ -111,6 +113,8 @@ pub async fn leaderboard(
                 "checksUsed": row.checks_used,
                 "official": row.official == 1,
                 "player": row.player(),
+                // Whether others can watch its replay.
+                "replay": row.show_replays == Some(1),
             })
         })
         .collect();

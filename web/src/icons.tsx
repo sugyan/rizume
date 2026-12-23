@@ -108,3 +108,43 @@ export function GlobeIcon({ className }: { className?: string }) {
     </svg>
   );
 }
+
+/** A triangle: play, or a replay to watch. */
+export function PlayIcon({ className }: { className?: string }) {
+  return (
+    <svg viewBox="0 0 24 24" aria-hidden="true" className={className}>
+      <path
+        d="M8.5 5.6v12.8a.8.8 0 0 0 1.2.7l10-6.4a.8.8 0 0 0 0-1.4l-10-6.4a.8.8 0 0 0-1.2.7Z"
+        fill="currentColor"
+      />
+    </svg>
+  );
+}
+
+/** Two bars: pause. */
+export function PauseIcon({ className }: { className?: string }) {
+  return (
+    <svg viewBox="0 0 24 24" aria-hidden="true" className={className}>
+      <path d="M7 5h3.5v14H7zM13.5 5H17v14h-3.5z" fill="currentColor" />
+    </svg>
+  );
+}
+
+/** A triangle against a bar: one step on. Turned around, one step back. */
+export function StepIcon({ className }: { className?: string }) {
+  return (
+    <svg viewBox="0 0 24 24" aria-hidden="true" className={className}>
+      <path d="M6 5.5v13l9-6.5ZM16 5.5h2v13h-2z" fill="currentColor" />
+    </svg>
+  );
+}
+
+/** A padlock: for nobody else. */
+export function LockIcon({ className }: { className?: string }) {
+  return (
+    <svg viewBox="0 0 24 24" aria-hidden="true" className={className}>
+      <rect x="5" y="10.5" width="14" height="10" rx="2" {...STROKE} />
+      <path d="M8 10.5V8a4 4 0 0 1 8 0v2.5" {...STROKE} />
+    </svg>
+  );
+}
