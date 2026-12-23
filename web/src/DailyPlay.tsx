@@ -1,10 +1,5 @@
-import {
-  Activity,
-  useCallback,
-  useEffect,
-  useState,
-  type ComponentType,
-} from "react";
+import { useCallback, useEffect, useState, type ComponentType } from "react";
+import CoveredBoard from "./CoveredBoard";
 import {
   genreName,
   nextPuzzle,
@@ -26,7 +21,7 @@ import { encodeLog, type ActionCodes } from "./replay/log";
 import { PlayRecorder, type PlayerAction } from "./replay/recorder";
 import { dailyPath, dayPath, type Genre } from "./routes";
 import { useDaily } from "./use-daily";
-import { useLeaderboard } from "./use-leaderboard";
+import { useLeaderboard, type LeaderboardState } from "./use-leaderboard";
 import { usePageActive } from "./use-page-active";
 import { useMyDay } from "./use-plays";
 import { useSolution } from "./use-solution";
@@ -35,9 +30,6 @@ const LINK =
   "text-blue-600 underline hover:text-blue-800 dark:text-blue-400 dark:hover:text-blue-300";
 const NOTE = "text-sm text-gray-600 dark:text-slate-400";
 const SOLVED = "text-green-700 dark:text-green-400";
-/** A panel in the board's place, before Start and while paused. */
-const PANEL =
-  "w-full max-w-md rounded-lg border border-gray-300 p-6 text-center dark:border-slate-600";
 
 /** What a genre's player gets from `DailyPlay`, and what it reports. */
 export interface DailyBoardProps<Puzzle, Solution, Action> {
@@ -142,7 +134,7 @@ interface Finish {
 
 /**
  * The player for a loaded daily puzzle, under a link back to its day. The
- * board stays hidden until Start, which starts the timer, and while the page
+ * board is covered until Start, which starts the timer, and while the page
  * is hidden or has lost focus, which pauses it (docs/design.md, 6.1).
  */
 function DailyPlayer<Puzzle, Solution, Action extends PlayerAction>({
@@ -175,6 +167,12 @@ function DailyPlayer<Puzzle, Solution, Action extends PlayerAction>({
     if (active) recorder.resume();
     else recorder.pause();
   }, [recorder, active]);
+
+  const start = () => {
+    setRecorder(new PlayRecorder(() => performance.now()));
+    // "Play again" is below everyone's times, which leave the page now.
+    window.scrollTo(0, 0);
+  };
 
   const handleAction = useCallback(
     (action: Action) => recorder?.record({ kind: "action", action }),
@@ -251,6 +249,23 @@ function DailyPlayer<Puzzle, Solution, Action extends PlayerAction>({
     window.scrollTo({ top: 0, behavior: calm ? "auto" : "smooth" });
   }, [finished]);
 
+  // In front of the board before Start and while paused.
+  const dialog =
+    recorder === null ? (
+      <StartDialog
+        earlier={earlier}
+        // Empty until it is known that the visitor didn't solve it.
+        solvedBy={myDay.status === "loading" ? myDay : leaderboard}
+        onStart={start}
+        onShowHowToPlay={() => setShowHowToPlay(true)}
+      />
+    ) : paused ? (
+      <>
+        <p className="text-lg font-semibold">{t.daily.paused}</p>
+        <p className={`mt-2 ${NOTE}`}>{t.daily.pausedText}</p>
+      </>
+    ) : null;
+
   return (
     <>
       {/* Lined up with the header of Skyscrapers' player, which has the same
@@ -291,66 +306,65 @@ function DailyPlayer<Puzzle, Solution, Action extends PlayerAction>({
           <LeaderboardPanel state={leaderboard} mine={mine} />
         )}
       </div>
-      {recorder === null ? (
-        <div className="flex flex-col items-center p-5 sm:p-8">
-          <div className={PANEL}>
-            {earlier ? (
-              <p className="mb-3">
-                {t.daily.solvedBefore(formatTime(earlier.timeMs))}
-              </p>
-            ) : (
-              // Empty until it is known that the visitor didn't solve it.
-              <SolvedBy
-                state={myDay.status === "loading" ? myDay : leaderboard}
-              />
-            )}
-            <p className={NOTE}>{t.daily.timer}</p>
-            <button
-              type="button"
-              onClick={() =>
-                setRecorder(new PlayRecorder(() => performance.now()))
-              }
-              className="mt-5 cursor-pointer rounded-lg bg-blue-600 px-8 py-2 text-lg font-semibold text-white hover:bg-blue-700 dark:bg-blue-500 dark:hover:bg-blue-600"
-            >
-              {earlier ? t.daily.playAgain : t.daily.start}
-            </button>
-            <p className="mt-4 text-sm">
-              <button
-                type="button"
-                onClick={() => setShowHowToPlay(true)}
-                className={`cursor-pointer ${LINK}`}
-              >
-                {t.common.howToPlay}
-              </button>
-            </p>
-          </div>
-        </div>
-      ) : (
-        <>
-          {/* Hidden, the player keeps its board but drops its keyboard
-              shortcuts, so no key reaches the board while paused. */}
-          <Activity mode={paused ? "hidden" : "visible"}>
-            <Board
-              puzzle={puzzle.puzzle as Puzzle}
-              solution={solution}
-              difficulty={puzzle.difficulty}
-              onShowHowToPlay={() => setShowHowToPlay(true)}
-              onComplete={handleComplete}
-              onAction={handleAction}
-              onHintRequest={handleHintRequest}
-            />
-          </Activity>
-          {paused && (
-            <div className="flex flex-col items-center p-5 sm:p-8">
-              <div className={PANEL}>
-                <p className="text-lg font-semibold">{t.daily.paused}</p>
-                <p className={`mt-2 ${NOTE}`}>{t.daily.pausedText}</p>
-              </div>
-            </div>
-          )}
-        </>
-      )}
+      <CoveredBoard dialog={dialog}>
+        <Board
+          puzzle={puzzle.puzzle as Puzzle}
+          solution={solution}
+          difficulty={puzzle.difficulty}
+          onShowHowToPlay={() => setShowHowToPlay(true)}
+          onComplete={handleComplete}
+          onAction={handleAction}
+          onHintRequest={handleHintRequest}
+        />
+      </CoveredBoard>
       {showHowToPlay && <HowToPlay onClose={() => setShowHowToPlay(false)} />}
+    </>
+  );
+}
+
+/**
+ * What the dialog says before Start: how many solved the puzzle, or the
+ * visitor's own earlier time, and what the timer does.
+ */
+function StartDialog({
+  earlier,
+  solvedBy,
+  onStart,
+  onShowHowToPlay,
+}: {
+  /** The visitor's play from before this visit. */
+  earlier: Play | undefined;
+  solvedBy: LeaderboardState;
+  onStart: () => void;
+  onShowHowToPlay: () => void;
+}) {
+  const t = useText();
+  return (
+    <>
+      {earlier ? (
+        <p className="mb-3">
+          {t.daily.solvedBefore(formatTime(earlier.timeMs))}
+        </p>
+      ) : (
+        <SolvedBy state={solvedBy} />
+      )}
+      <p className={NOTE}>{t.daily.timer}</p>
+      <button
+        type="button"
+        onClick={onStart}
+        className="mt-5 cursor-pointer rounded-lg bg-blue-600 px-8 py-2 text-lg font-semibold text-white hover:bg-blue-700 dark:bg-blue-500 dark:hover:bg-blue-600"
+      >
+        {earlier ? t.daily.playAgain : t.daily.start}
+      </button>
+      <p className="mt-4 text-sm">
+        <button
+          type="button"
+          onClick={onShowHowToPlay}
+          className={`cursor-pointer ${LINK}`}
+        >
+          {t.common.howToPlay}
+        </button>
+      </p>
     </>
   );
 }
@@ -383,8 +397,7 @@ function Clock({
     schedule();
     return () => clearTimeout(timeout);
   }, [recorder, running]);
-  // The paused panel says why the time stands still, so the clock only
-  // dims.
+  // The dialog says why the time stands still, so the clock only dims.
   const color = recorder.finished
     ? SOLVED
     : paused
