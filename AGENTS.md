@@ -21,10 +21,11 @@ database and the root npm package are `daily-puzzles`, and the session cookie
 is `session`. Don't rename any of these; renaming the Worker changes the site's
 origin (see "Origin and OAuth client id" below).
 
-- Three puzzles of each genre every day: beginner (Easy–Medium), intermediate
-  (Hard) and advanced (Expert), on 4×4, 5×5 and 6×6 boards for Skyscrapers and
-  4×4, 6×6 and 8×8 boards for guchopa. Everyone gets the same puzzle for a
-  given date, genre and tier. Zebra Loop has none yet.
+- Three puzzles of each genre every day: beginner (Easy–Medium, or only Easy
+  for Zebra Loop), intermediate (Hard) and advanced (Expert), on 4×4, 5×5 and
+  6×6 boards for Skyscrapers, 4×4, 6×6 and 8×8 for guchopa, and 6×6, 8×8 and
+  10×10 for Zebra Loop. Everyone gets the same puzzle for a given date, genre
+  and tier.
 - Free play for 7×7 and 8×8 Skyscrapers, for guchopa and for Zebra Loop.
 - Players can see other people's times and replay how they solved a puzzle.
 - Anti-cheat is deliberately minimal. Getting more people to play every day

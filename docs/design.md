@@ -21,9 +21,8 @@ document keeps the rules and the reasons for them.
 
 Rizume is a daily logic puzzle site. Its name is the Japanese 理詰め, "by pure
 logic". Every player gets the same puzzles each day, then compares times and
-watches replays. Skyscrapers is the first genre and guchopa the second, each
-with three puzzles a day, one per tier. Zebra Loop, the third, has free play so
-far.
+watches replays. Skyscrapers is the first genre, guchopa the second and Zebra
+Loop the third, each with three puzzles a day, one per tier.
 
 Everything runs on Cloudflare's free plan. One Rust Worker handles the API and
 Bluesky login (through atrium-oauth), D1 stores all data, and the React
@@ -42,17 +41,16 @@ solves puzzles. In the browser, each genre's own player and engine
 - Two more puzzles that the owner is making come next,
   [guchopa](https://github.com/sugyan/guchopa) and
   [Zebra Loop](https://github.com/sugyan/zebra-loop), each as far as its
-  engine and player are ready (2026-12-22). guchopa is built, and so is Zebra
-  Loop's free play. The tiers of its daily puzzles are Open (section 13).
+  engine and player are ready (2026-12-22). Both are built.
 - Three daily puzzles of each genre, one per tier. For a given date, genre
   and tier, every player gets the same puzzle. Difficulty comes mainly from
   the techniques a puzzle needs, as the genre's solver rates it:
 
-  | Tier         | Skyscrapers      | guchopa (2026-12-22) |
-  | ------------ | ---------------- | -------------------- |
-  | beginner     | 4×4, Easy–Medium | 4×4, Easy–Medium     |
-  | intermediate | 5×5, Hard        | 6×6, Hard            |
-  | advanced     | 6×6, Expert      | 8×8, Expert          |
+  | Tier         | Skyscrapers      | guchopa (2026-12-22) | Zebra Loop (2026-12-23) |
+  | ------------ | ---------------- | -------------------- | ----------------------- |
+  | beginner     | 4×4, Easy–Medium | 4×4, Easy–Medium     | 6×6, Easy               |
+  | intermediate | 5×5, Hard        | 6×6, Hard            | 8×8, Hard               |
+  | advanced     | 6×6, Expert      | 8×8, Expert          | 10×10, Expert           |
 
 - Skyscrapers free play for 7×7 and 8×8.
 - Players can see other players' times.
@@ -183,7 +181,7 @@ Rules for page URLs (Proposed):
 | `/{genre}/archive`                            | Past days, played or not, 14 a page, newest first; `?to={date}` starts back     | 4     |
 | `/skyscrapers/free`                           | Free play, with the puzzle in the query string: `?n=7&seed=123&difficulty=hard` | 0     |
 | `/guchopa/free`                               | The same: `?size=6&difficulty=hard&style=mixed&seed=123`                        | –     |
-| `/zebra-loop/free`                            | The same: `?n=8&seed=123&difficulty=hard`. `/zebra-loop` leads here             | –     |
+| `/zebra-loop/free`                            | The same: `?n=8&seed=123&difficulty=hard`                                       | –     |
 | `/login`                                      | Log in with Bluesky. A login that doesn't finish comes back here (4.3)          | 1     |
 | `/me`                                         | The visitor's records: their streak and latest plays, from `GET /api/me/plays`  | 3     |
 | `/players/{id}`                               | A player's records, as others see them, if the player shows their name (6.7)    | 4     |
@@ -529,8 +527,9 @@ tier is Easy on some days and Medium on others.
   allows Expert only, as the table in section 2 says.
 - Filters that drop extreme puzzles within a tier, for example on the texture
   and bottleneck metrics in skyscrapers' `docs/logic-solver-analysis.md`.
-  Within 5×5 Hard, the number of stalls varies from 1 to 8. There are no
-  filters yet.
+  Within 5×5 Hard, the number of stalls varies from 1 to 8. Only Zebra Loop
+  has a filter yet: how many steps of a puzzle need its hardest techniques
+  stays in the band that its generator proposes for the size and difficulty.
 
 ### 5.2 Generation (Proposed, built in Phase 2)
 
@@ -562,8 +561,8 @@ tier is Easy on some days and Medium on others.
 - The stored puzzle is canonical. Generator changes never alter past or
   scheduled puzzles. `generator_rev` records the commit of the genre's engine
   that made each one; daily-gen reads it from the workspace `Cargo.toml`.
-- Native generation is quick: the whole week, 48 puzzles, takes about a
-  second, so daily-gen makes it again on every run and lets
+- Native generation is quick: the whole week, 72 puzzles, takes about two
+  seconds, so daily-gen makes it again on every run and lets
   `INSERT OR IGNORE` keep the puzzles already stored.
 - GitHub disables scheduled workflows in a public repository after 60 days
   without activity in it, and warns the owner by email first. The stored week
@@ -614,7 +613,7 @@ and daily-gen. `Date::at(now)` gives the date at a moment. `Date::at` and
   whatever `to` says.
 - Every query reads the primary key of `daily_puzzles`. A date's response
   reads that date's rows, as many as it has puzzles, and one row each for
-  `previous` and `next`. A page of the archive reads about 84 rows, for six
+  `previous` and `next`. A page of the archive reads about 126 rows, for nine
   puzzles a day over 14 days, and one for `older`.
 - **Decided (owner, 2026-12-11):** the response leaves out the solution, so
   reading it from the network response no longer gives the answer away.
@@ -643,7 +642,7 @@ and daily-gen. `Date::at(now)` gives the date at a moment. `Date::at` and
   dialog that holds the Start button, too blurred to read. A player sees what
   is coming, and the timer still covers all of the solving. A glimpse of the
   puzzle before the blur would be fine. The colors of guchopa's given hands
-  still show through it, but not its signs.
+  and Zebra Loop's black cells still show through it.
 - **Decided (owner, 2026-12-17):** the timer pauses while the page is hidden
   or has lost focus, as tryhardpuzzles.com does, and the board can't be read
   while the timer is paused: it is blurred behind a dialog, as before Start.
@@ -656,7 +655,7 @@ and daily-gen. `Date::at(now)` gives the date at a moment. `Date::at` and
 - The frontend records every action that reaches the player's reducer, with its
   time, plus events outside the reducer: hint requests, pauses and resumes.
   Each genre's `<Player>` reports them through `onAction` and `onHintRequest`
-  (sugyan/skyscrapers#89, sugyan/guchopa#1).
+  (sugyan/skyscrapers#89, sugyan/guchopa#1; Zebra Loop's from the start).
 - `hintsUsed` counts presses of Hint, whether or not a hint came back.
   `checksUsed` counts the player's check actions: presses of Check, and the
   checks Hint runs when an entry is wrong. Reset doesn't lower either count.
@@ -696,10 +695,11 @@ and daily-gen. `Date::at(now)` gives the date at a moment. `Date::at` and
   genre, list them all. Rare actions, such as a reset or a check, stay JSON,
   and so will actions that a player adds later.
 - A frequent action takes 10–15 bytes, and a tap in guchopa about 30, since it
-  keeps its time for undo. A script that solves Skyscrapers the way a person
-  does, with candidates on most cells and a few mistakes, wrote about 0.9, 1.7
-  and 3.2 KB for 4×4, 5×5 and 6×6. The Daily puzzles workflow shows the real
-  sizes (section 11). A log over 64 KiB keeps its first events and says
+  keeps its time for undo. A long stroke in Zebra Loop takes about 3 more for
+  each cell. A script that solves Skyscrapers the way a person does, with
+  candidates on most cells and a few mistakes, wrote about 0.9, 1.7 and 3.2 KB
+  for 4×4, 5×5 and 6×6. The Daily puzzles workflow shows the real sizes
+  (section 11). A log over 64 KiB keeps its first events and says
   `"truncated": true`, so that a very long play still counts.
 - Playback feeds the actions, in order, through the `gameReducer` of the
   genre's player, starting from a new game of the puzzle. Both player packages
@@ -830,7 +830,8 @@ stay ranked can hide them:
 - It isn't a promise. A player who gets stuck can turn it off during a play,
   and help counts as usual from then on.
 - Each genre's `<Player>` leaves both buttons out, and guchopa's their keys
-  too, with `assist="none"` (sugyan/skyscrapers#92, sugyan/guchopa#1).
+  too, with `assist="none"` (sugyan/skyscrapers#92, sugyan/guchopa#1; Zebra
+  Loop's from the start).
 
 Help never breaks a streak (6.4). The NYT Crossword resets its streak when a
 player uses Check or Reveal, but Rizume puts daily players first (section 2),
@@ -1253,9 +1254,8 @@ the genres after Skyscrapers (section 2).
 | Whether free play gets numbered puzzles, with times and replays (3.4)          | Early in Phase 4                    |
 | Anti-cheat beyond keeping the solution out of the API, such as confirming on the server that a puzzle was solved step by step by replaying its move log (5.4, 6.1) | Separate work |
 | When other players' replays become visible (6.3)                               | Phase 4                             |
-| The tiers of Zebra Loop's daily puzzles. Proposed: 6×6 Easy, 8×8 Hard and 10×10 Expert, as its repository suggests | After playing its free play         |
 | Whether the advanced tier may include Master (5.1). Until then, Expert only    | Before the launch (Phase 5)         |
-| Tier filters for extreme puzzles (5.1). Until then, none                       | Before the launch (Phase 5)         |
+| Tier filters for extreme puzzles (5.1). Until then, only Zebra Loop's          | Before the launch (Phase 5)         |
 | Free play links: seed links, the engine version or the puzzle in the link (3.4) | Phase 5, before free play sharing   |
 | Link cards of their own for shared pages (3.3)                                 | Phase 5, with the share text        |
 | Domain (one origin for all genres, 3.2)                                        | Phase 5                             |

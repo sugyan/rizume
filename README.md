@@ -36,14 +36,14 @@ line.
 - **Three daily puzzles of each genre,** the same for every player on a given
   day:
 
-  | Tier         | Skyscrapers | guchopa | Difficulty  |
-  | ------------ | ----------- | ------- | ----------- |
-  | Beginner     | 4×4         | 4×4     | Easy–Medium |
-  | Intermediate | 5×5         | 6×6     | Hard        |
-  | Advanced     | 6×6         | 8×8     | Expert      |
+  | Tier         | Skyscrapers | guchopa | Zebra Loop | Difficulty   |
+  | ------------ | ----------- | ------- | ---------- | ------------ |
+  | Beginner     | 4×4         | 4×4     | 6×6        | Easy–Medium¹ |
+  | Intermediate | 5×5         | 6×6     | 8×8        | Hard         |
+  | Advanced     | 6×6         | 8×8     | 10×10      | Expert       |
 
-  Difficulty is set mainly by the solving techniques a puzzle needs. Zebra Loop
-  has only free play so far.
+  ¹ Only Easy for Zebra Loop. Difficulty is set mainly by the solving
+  techniques a puzzle needs.
 - **Leaderboards** for each day's puzzles, and a page of records for each
   player who shows their name.
 - **Replays:** moves on the daily puzzles are recorded, so a solve can be
