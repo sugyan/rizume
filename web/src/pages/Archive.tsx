@@ -1,13 +1,13 @@
 import {
   parseArchiveSearch,
-  skyscrapersTiers,
+  tiersOf,
   type PastDay,
   type PuzzleSummary,
 } from "../archive";
-import { difficultyName, skyscrapersPuzzles, tierName } from "../daily";
+import { difficultyName, puzzlesOf, tierName } from "../daily";
 import { useText } from "../i18n/language";
 import { formatTime, playOf, type Play } from "../plays";
-import { archivePath, dailyPath, dayPath } from "../routes";
+import { archivePath, dailyPath, dayPath, type Genre } from "../routes";
 import { usePastDays } from "../use-archive";
 import { useMyPlays } from "../use-plays";
 
@@ -24,17 +24,22 @@ const TILE_SOLVED =
   "border-green-600/40 bg-green-50 hover:bg-green-100 dark:border-green-400/40 dark:bg-green-950 dark:hover:bg-green-900";
 
 /**
- * Past days' Skyscrapers puzzles, solved or not, at /skyscrapers/archive: 14
- * days a page, newest first, starting at today or at the date in `?to=`.
+ * Past days' puzzles of a genre, solved or not, at /{genre}/archive: 14 days a
+ * page, newest first, starting at today or at the date in `?to=`.
  */
-export default function SkyscrapersArchive() {
+export default function Archive({ genre }: { genre: Genre }) {
   const t = useText();
   // Links between the archive's pages load a new page, so this stays the same.
   const to = parseArchiveSearch(window.location.search);
   const state = usePastDays(to);
+  // The API lists every genre's days, and this genre may have come later than
+  // others: a page that goes back past its first day is its last one.
+  const all = state.status === "ok" ? state.pastDays.days : [];
+  const days = all.filter((day) => puzzlesOf(genre, day).length > 0);
+  const hasOlder = days.at(-1) === all.at(-1);
   return (
     <main className="mx-auto max-w-md px-5 pt-10 pb-10">
-      <h1 className="text-3xl font-bold">{t.genres.skyscrapers}</h1>
+      <h1 className="text-3xl font-bold">{t.genres[genre]}</h1>
       <p className="mt-1 text-gray-600 dark:text-slate-400">
         {t.common.pastPuzzles}
       </p>
@@ -42,16 +47,17 @@ export default function SkyscrapersArchive() {
         <p className="mt-6">{t.common.loadingPuzzles}</p>
       )}
       {state.status === "ok" &&
-        (state.pastDays.days.length === 0 ? (
+        (days.length === 0 ? (
           <p className="mt-6">{t.archive.none}</p>
         ) : (
-          <Days days={state.pastDays.days} />
+          <Days genre={genre} days={days} />
         ))}
       {state.status === "error" && (
         <p className="mt-6">{t.common.puzzlesError(state.message)}</p>
       )}
       <Pages
-        older={state.status === "ok" ? state.pastDays.older : null}
+        genre={genre}
+        older={state.status === "ok" && hasOlder ? state.pastDays.older : null}
         isNewest={to === null}
       />
     </main>
@@ -62,9 +68,9 @@ export default function SkyscrapersArchive() {
  * The days, newest first, with a column for each tier. A day's date is above
  * its puzzles on a phone, and beside them on a wider screen.
  */
-function Days({ days }: { days: PastDay[] }) {
+function Days({ genre, days }: { genre: Genre; days: PastDay[] }) {
   const t = useText();
-  const tiers = skyscrapersTiers(days);
+  const tiers = tiersOf(genre, days);
   const columns = {
     gridTemplateColumns: `repeat(${tiers.length}, minmax(0, 1fr))`,
   };
@@ -96,12 +102,12 @@ function Days({ days }: { days: PastDay[] }) {
           return (
             <li key={day.date} className="sm:flex sm:items-center">
               <h2 className="mb-1 text-sm font-semibold sm:mb-0 sm:w-28">
-                <a href={dayPath(day.date)} className={LINK}>
+                <a href={dayPath(genre, day.date)} className={LINK}>
                   {day.date}
                 </a>
               </h2>
               <ul className="grid flex-1 gap-1.5" style={columns}>
-                {skyscrapersPuzzles(day).map((puzzle) => (
+                {puzzlesOf(genre, day).map((puzzle) => (
                   <li
                     key={puzzle.tier}
                     style={{ gridColumn: tiers.indexOf(puzzle.tier) + 1 }}
@@ -135,7 +141,7 @@ function Puzzle({
   const t = useText();
   return (
     <a
-      href={dailyPath(date, puzzle.tier)}
+      href={dailyPath(puzzle.genre, date, puzzle.tier)}
       className={`${TILE} ${play ? TILE_SOLVED : TILE_OPEN}`}
     >
       <span className="sr-only">{tierName(puzzle.tier, t)}</span>
@@ -156,9 +162,11 @@ function Puzzle({
  * page from any other. Older days are on the left, as on a day's page.
  */
 function Pages({
+  genre,
   older,
   isNewest,
 }: {
+  genre: Genre;
   older: string | null;
   isNewest: boolean;
 }) {
@@ -166,12 +174,12 @@ function Pages({
   return (
     <p className="mt-6 flex justify-between gap-4 text-sm">
       {older !== null && (
-        <a href={archivePath(older)} className={LINK}>
+        <a href={archivePath(genre, older)} className={LINK}>
           ← {t.archive.older}
         </a>
       )}
       {!isNewest && (
-        <a href={archivePath()} className={`ml-auto ${LINK}`}>
+        <a href={archivePath(genre)} className={`ml-auto ${LINK}`}>
           {t.archive.latest} →
         </a>
       )}

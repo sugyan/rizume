@@ -10,25 +10,17 @@
  *
  * | Code | Event                    | Arguments            |
  * | ---- | ------------------------ | -------------------- |
- * | `s`  | `SELECT_CELL`            | row, column          |
- * | `d`  | `DESELECT`               |                      |
- * | `v`  | `SET_VALUE`              | value                |
- * | `x`  | `CLEAR_CELL`             |                      |
- * | `c`  | `TOGGLE_CANDIDATE`       | value                |
- * | `e`  | `CLEAR_CANDIDATES`       |                      |
- * | `m`  | `SET_INPUT_MODE`         | mode                 |
- * | `u`  | `UNDO`                   |                      |
- * | `a`  | Any other action         | the action's JSON    |
+ * | `a`  | An action                | the action's JSON    |
  * | `h`  | The player asked a hint  |                      |
  * | `p`  | The timer paused         |                      |
  * | `r`  | The timer resumed        | the pause's length   |
  *
- * Frequent actions have short codes. Rare ones, such as `RESET`, `CHECK`,
- * `FILL_ALL_CANDIDATES` and `APPLY_HINT`, keep their `GameAction` JSON, and
- * so will actions the player adds later. A log too long for the Worker keeps
- * its first events and says `"truncated": true`.
+ * A genre's frequent actions have short codes of its own, in the file here
+ * that is named after it. Its rare ones, such as a reset, a check or a hint
+ * that is applied, keep their JSON, and so will actions that its player adds
+ * later. A log too long for the Worker keeps its first events and says
+ * `"truncated": true`.
  */
-import type { GameAction } from "skyscrapers-player";
 
 /** The version of the stored form that this module writes. */
 export const LOG_VERSION = 1;
@@ -39,10 +31,18 @@ export const LOG_VERSION = 1;
  */
 export const MAX_LOG_BYTES = 64 * 1024;
 
+/** The short codes of a genre's frequent actions. */
+export interface ActionCodes<Action> {
+  /** The action's code and arguments, or null if it has no short code. */
+  encode: (action: Action) => unknown[] | null;
+  /** The action of a code and its arguments, or null if they make none. */
+  decode: (code: string, args: unknown[]) => Action | null;
+}
+
 /** Something that happened during a play. */
-export type PlayEvent =
+export type PlayEvent<Action> =
   /** An action that reached the player's reducer. */
-  | { kind: "action"; action: GameAction }
+  | { kind: "action"; action: Action }
   /** The player asked for a hint. What came of it follows as actions. */
   | { kind: "hint" }
   /** The timer paused, since the page was hidden or lost focus. */
@@ -51,9 +51,9 @@ export type PlayEvent =
   | { kind: "resume"; pausedMs: number };
 
 /** An event, and when it happened: milliseconds on the play's timer. */
-export interface TimedEvent {
+export interface TimedEvent<Action> {
   at: number;
-  event: PlayEvent;
+  event: PlayEvent<Action>;
 }
 
 /** A log in its stored form. */
@@ -65,7 +65,10 @@ export interface StoredLog {
 }
 
 /** An event's code and arguments. */
-function encodeEvent(event: PlayEvent): unknown[] {
+function encodeEvent<Action>(
+  event: PlayEvent<Action>,
+  codes: ActionCodes<Action>,
+): unknown[] {
   switch (event.kind) {
     case "hint":
       return ["h"];
@@ -74,47 +77,25 @@ function encodeEvent(event: PlayEvent): unknown[] {
     case "resume":
       return ["r", event.pausedMs];
     case "action":
-      return encodeAction(event.action);
-  }
-}
-
-function encodeAction(action: GameAction): unknown[] {
-  switch (action.type) {
-    case "SELECT_CELL":
-      return ["s", action.row, action.col];
-    case "DESELECT":
-      return ["d"];
-    case "SET_VALUE":
-      return ["v", action.value];
-    case "CLEAR_CELL":
-      return ["x"];
-    case "TOGGLE_CANDIDATE":
-      return ["c", action.value];
-    case "CLEAR_CANDIDATES":
-      return ["e"];
-    case "SET_INPUT_MODE":
-      return ["m", action.mode];
-    case "UNDO":
-      return ["u"];
-    default:
-      return ["a", action];
+      return codes.encode(event.action) ?? ["a", event.action];
   }
 }
 
 /**
- * The stored form of `events`, which are in the order they happened. If the
- * whole log is longer than `maxBytes` of JSON, it keeps the first events
- * that fit.
+ * The stored form of `events`, which are in the order they happened, with the
+ * genre's `codes`. If the whole log is longer than `maxBytes` of JSON, it
+ * keeps the first events that fit.
  */
-export function encodeLog(
-  events: readonly TimedEvent[],
+export function encodeLog<Action>(
+  events: readonly TimedEvent<Action>[],
+  codes: ActionCodes<Action>,
   maxBytes: number = MAX_LOG_BYTES,
 ): StoredLog {
   let previous = 0;
   const encoded = events.map(({ at, event }) => {
     const dt = at - previous;
     previous = at;
-    return [dt, ...encodeEvent(event)];
+    return [dt, ...encodeEvent(event, codes)];
   });
   const log: StoredLog = { v: LOG_VERSION, events: encoded };
   if (JSON.stringify(log).length <= maxBytes) return log;
@@ -132,26 +113,30 @@ export function encodeLog(
 }
 
 /** A log read back: its events, and whether it was cut short. */
-export interface DecodedLog {
-  events: TimedEvent[];
+export interface DecodedLog<Action> {
+  events: TimedEvent<Action>[];
   truncated: boolean;
 }
 
 /**
- * Reads a log that `encodeLog` wrote, or returns null if `value` isn't one.
- * The log comes from the API, so it is checked rather than trusted.
+ * Reads a log that `encodeLog` wrote with the same `codes`, or returns null
+ * if `value` isn't one. The log comes from the API, so it is checked rather
+ * than trusted.
  */
-export function decodeLog(value: unknown): DecodedLog | null {
+export function decodeLog<Action>(
+  value: unknown,
+  codes: ActionCodes<Action>,
+): DecodedLog<Action> | null {
   if (!isObject(value) || value.v !== LOG_VERSION) return null;
   if (!Array.isArray(value.events)) return null;
   if (value.truncated !== undefined && value.truncated !== true) return null;
-  const events: TimedEvent[] = [];
+  const events: TimedEvent<Action>[] = [];
   let at = 0;
   for (const entry of value.events) {
     if (!Array.isArray(entry)) return null;
     const [dt, code, ...args] = entry as unknown[];
     if (!isCount(dt) || typeof code !== "string") return null;
-    const event = decodeEvent(code, args);
+    const event = decodeEvent(code, args, codes);
     if (event === null) return null;
     at += dt;
     events.push({ at, event });
@@ -159,12 +144,12 @@ export function decodeLog(value: unknown): DecodedLog | null {
   return { events, truncated: value.truncated === true };
 }
 
-function decodeEvent(code: string, args: unknown[]): PlayEvent | null {
-  const action = (action: GameAction): PlayEvent => ({
-    kind: "action",
-    action,
-  });
-  const [first, second] = args;
+function decodeEvent<Action>(
+  code: string,
+  args: unknown[],
+  codes: ActionCodes<Action>,
+): PlayEvent<Action> | null {
+  const [first] = args;
   switch (`${code}/${args.length}`) {
     case "h/0":
       return { kind: "hint" };
@@ -172,43 +157,21 @@ function decodeEvent(code: string, args: unknown[]): PlayEvent | null {
       return { kind: "pause" };
     case "r/1":
       return isCount(first) ? { kind: "resume", pausedMs: first } : null;
-    case "s/2":
-      return isCount(first) && isCount(second)
-        ? action({ type: "SELECT_CELL", row: first, col: second })
-        : null;
-    case "d/0":
-      return action({ type: "DESELECT" });
-    case "v/1":
-      return isCount(first)
-        ? action({ type: "SET_VALUE", value: first })
-        : null;
-    case "x/0":
-      return action({ type: "CLEAR_CELL" });
-    case "c/1":
-      return isCount(first)
-        ? action({ type: "TOGGLE_CANDIDATE", value: first })
-        : null;
-    case "e/0":
-      return action({ type: "CLEAR_CANDIDATES" });
-    case "m/1":
-      return first === "answer" || first === "candidate"
-        ? action({ type: "SET_INPUT_MODE", mode: first })
-        : null;
-    case "u/0":
-      return action({ type: "UNDO" });
     case "a/1":
       // The player's reducer checks the action's type, and the replay checks
       // what the reducer makes of it.
       return isObject(first) && typeof first.type === "string"
-        ? action(first as unknown as GameAction)
+        ? { kind: "action", action: first as Action }
         : null;
-    default:
-      return null;
+    default: {
+      const action = codes.decode(code, args);
+      return action === null ? null : { kind: "action", action };
+    }
   }
 }
 
 /** Whether `value` is a whole number, 0 or more. */
-function isCount(value: unknown): value is number {
+export function isCount(value: unknown): value is number {
   return typeof value === "number" && Number.isSafeInteger(value) && value >= 0;
 }
 

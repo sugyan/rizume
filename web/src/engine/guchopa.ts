@@ -1,6 +1,6 @@
-// The browser's guchopa engine: generation and hints run in-process in the
-// WebAssembly that scripts/build-engine-wasm.sh builds. guchopa-player ships
-// the engine interface but no implementation, as skyscrapers-player does.
+// The browser's guchopa engine: generation, solving and hints run in-process
+// in the WebAssembly that scripts/build-engine-wasm.sh builds. guchopa-player
+// ships the engine interface but no implementation, as skyscrapers-player does.
 
 import {
   randomSeed,
@@ -8,9 +8,11 @@ import {
   type Engine,
   type EngineInfo,
   type GenerateResult,
+  type Hand,
   type Hint,
+  type Puzzle,
 } from "guchopa-player";
-import init, { generate, hint, info } from "guchopa-wasm";
+import init, { generate, hint, info, solve } from "guchopa-wasm";
 import { loadOnce } from "./load";
 
 const ensureInit = loadOnce(() => init());
@@ -23,6 +25,15 @@ async function call<T>(run: () => unknown): Promise<T> {
   } catch (error) {
     throw toEngineError(error);
   }
+}
+
+/**
+ * The solution of a puzzle that came without one, such as a daily puzzle from
+ * the API, in the shape the generator returns it. Rejects when the puzzle
+ * doesn't have exactly one solution.
+ */
+export function solveGuchopa(puzzle: Puzzle): Promise<Hand[][]> {
+  return call<Hand[][]>(() => solve({ puzzle }));
 }
 
 /** In-process guchopa engine backed by the bundled WebAssembly module. */

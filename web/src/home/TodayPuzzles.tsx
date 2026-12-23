@@ -1,14 +1,14 @@
 import {
   difficultyName,
   formatCountdown,
-  skyscrapersPuzzles,
+  puzzlesOf,
   tierName,
   type Daily,
 } from "../daily";
 import { useText } from "../i18n/language";
 import { FlameIcon, GridIcon } from "../icons";
-import { formatTime, playOf, type MyDay } from "../plays";
-import { archivePath, dailyPath } from "../routes";
+import { formatTime, playOf, type MyDay, type Play } from "../plays";
+import { archivePath, dailyPath, GENRES, type Genre } from "../routes";
 import { useDaily, useNow } from "../use-daily";
 import { useMyDay } from "../use-plays";
 
@@ -20,8 +20,8 @@ const CARD =
   "group flex h-full items-center gap-4 rounded-xl border border-gray-200 bg-white p-4 shadow-xs transition-colors hover:border-brand-400 sm:flex-col sm:items-stretch sm:gap-3 dark:border-slate-700 dark:bg-slate-800/60 dark:hover:border-brand-400";
 
 /**
- * Today's puzzles on the top page, with the visitor's times and streak, and
- * when the next ones come out. A later genre adds its puzzles here.
+ * Today's puzzles of every genre on the top page, with the visitor's times
+ * and streak, and when the next ones come out.
  */
 export default function TodayPuzzles() {
   const t = useText();
@@ -60,13 +60,13 @@ function NextPuzzles({ daily }: { daily: Daily }) {
   );
 }
 
-/** The visitor's streak, then a card for each puzzle. */
+/** The visitor's streak, then each genre's puzzles. */
 function Puzzles({ daily }: { daily: Daily }) {
   const t = useText();
-  const puzzles = skyscrapersPuzzles(daily);
+  const genres = GENRES.filter((genre) => puzzlesOf(genre, daily).length > 0);
   const myDay = useMyDay(daily.date);
   const plays = myDay.status === "ok" ? myDay.myDay.plays : [];
-  if (puzzles.length === 0) {
+  if (genres.length === 0) {
     return <p className="mt-4">{t.common.notReady}</p>;
   }
   return (
@@ -75,21 +75,44 @@ function Puzzles({ daily }: { daily: Daily }) {
       {myDay.status === "error" && (
         <p className={`mt-2 ${NOTE}`}>{t.common.resultsError(myDay.message)}</p>
       )}
-      {/* A later genre adds a heading and cards of its own. */}
+      {genres.map((genre) => (
+        <GenrePuzzles key={genre} genre={genre} daily={daily} plays={plays} />
+      ))}
+    </>
+  );
+}
+
+/** A genre's puzzles of the day, a card for each. */
+function GenrePuzzles({
+  genre,
+  daily,
+  plays,
+}: {
+  genre: Genre;
+  daily: Daily;
+  /** The visitor's plays of the day. */
+  plays: readonly Play[];
+}) {
+  const t = useText();
+  return (
+    <>
       <div className="mt-5 flex items-baseline justify-between gap-4 text-sm">
         <h3 className="font-semibold text-gray-500 dark:text-slate-400">
-          {t.genres.skyscrapers}
+          {t.genres[genre]}
         </h3>
-        <a href={archivePath()} className={LINK}>
+        <a href={archivePath(genre)} className={LINK}>
           {t.common.pastPuzzles}
         </a>
       </div>
       <ul className="mt-2 grid gap-3 sm:grid-cols-3">
-        {puzzles.map((puzzle) => {
+        {puzzlesOf(genre, daily).map((puzzle) => {
           const play = playOf(plays, puzzle.genre, puzzle.tier);
           return (
             <li key={puzzle.tier}>
-              <a href={dailyPath(daily.date, puzzle.tier)} className={CARD}>
+              <a
+                href={dailyPath(genre, daily.date, puzzle.tier)}
+                className={CARD}
+              >
                 <GridIcon
                   n={puzzle.n}
                   className="size-11 shrink-0 text-brand-600 dark:text-brand-300"
@@ -144,16 +167,20 @@ function Streak({ myDay }: { myDay: MyDay }) {
   );
 }
 
-/** Empty cards in the puzzles' place while they load. */
+/** Empty cards in the puzzles' place while they load, below the streak's. */
 function Placeholder() {
   return (
-    <ul className="mt-12 grid gap-3 sm:grid-cols-3" aria-hidden="true">
-      {[0, 1, 2].map((i) => (
-        <li
-          key={i}
-          className="h-[4.75rem] animate-pulse rounded-xl bg-gray-100 sm:h-[9.5rem] dark:bg-slate-800"
-        />
+    <div aria-hidden="true" className="pt-8">
+      {GENRES.map((genre) => (
+        <ul key={genre} className="mt-12 grid gap-3 sm:grid-cols-3">
+          {[0, 1, 2].map((i) => (
+            <li
+              key={i}
+              className="h-[4.875rem] animate-pulse rounded-xl bg-gray-100 sm:h-[11.125rem] dark:bg-slate-800"
+            />
+          ))}
+        </ul>
       ))}
-    </ul>
+    </div>
   );
 }

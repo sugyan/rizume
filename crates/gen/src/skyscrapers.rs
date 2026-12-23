@@ -5,31 +5,19 @@ use rand_chacha::ChaCha20Rng;
 use skyscrapers_generator::{GenerateError, GeneratorParams, generate};
 use skyscrapers_solver::Difficulty;
 
-use crate::tiers::SkyscrapersTier;
+use crate::Generated;
+use crate::tiers::Tier;
 
 /// How many seeds to try before giving up. Each seed already makes the
 /// generator try up to 100 Latin squares, so running out means the tier asks
 /// for a size and difficulty that hardly ever occur together.
 const MAX_SEEDS: usize = 20;
 
-/// A generated puzzle, in the form `daily_puzzles` stores it.
-pub struct Generated {
-    /// The solver's rating, one of the tier's difficulties.
-    pub difficulty: Difficulty,
-    /// With the size and the difficulty, reproduces the puzzle in the
-    /// browser's `generate_puzzle` of the same engine version.
-    pub seed: u64,
-    /// JSON of the engine's `Puzzle`: `generate_puzzle`'s `puzzle`.
-    pub puzzle: String,
-    /// JSON of the engine's `Solution`: `generate_puzzle`'s `solution`.
-    pub solution: String,
-}
-
 /// Generates a puzzle for `tier`. `rng` picks the difficulty and the seeds;
 /// daily-gen passes the operating system's random number generator.
-pub fn generate_puzzle(tier: &SkyscrapersTier, rng: &mut impl Rng) -> Result<Generated, String> {
+pub fn generate_puzzle(tier: &Tier<Difficulty>, rng: &mut impl Rng) -> Result<Generated, String> {
     let difficulty = tier.difficulties[rng.random_range(0..tier.difficulties.len())];
-    let params = GeneratorParams::new(tier.n).with_target_difficulty(difficulty);
+    let params = GeneratorParams::new(tier.n.into()).with_target_difficulty(difficulty);
     for _ in 0..MAX_SEEDS {
         let seed = rng.next_u64();
         // The browser's generate_puzzle(n, seed, difficulty) makes this same
@@ -44,7 +32,7 @@ pub fn generate_puzzle(tier: &SkyscrapersTier, rng: &mut impl Rng) -> Result<Gen
                     ));
                 }
                 return Ok(Generated {
-                    difficulty,
+                    difficulty: difficulty.to_string(),
                     seed,
                     puzzle: serde_json::to_string(&puzzle).expect("a puzzle serializes"),
                     solution: serde_json::to_string(&solution).expect("a solution serializes"),
@@ -78,8 +66,12 @@ mod tests {
         for (id, tier) in &tiers.skyscrapers {
             for _ in 0..5 {
                 let generated = generate_puzzle(tier, &mut rng).unwrap();
-                assert!(tier.difficulties.contains(&generated.difficulty), "{id}");
-                check_puzzle(tier.n, generated.difficulty, &generated);
+                let difficulty = tier
+                    .difficulties
+                    .iter()
+                    .find(|difficulty| difficulty.to_string() == generated.difficulty)
+                    .unwrap_or_else(|| panic!("{id}: {}", generated.difficulty));
+                check_puzzle(tier.n.into(), *difficulty, &generated);
             }
         }
     }
@@ -117,7 +109,7 @@ mod tests {
         let tier = &tiers.skyscrapers["advanced"];
         let generated = generate_puzzle(tier, &mut rng()).unwrap();
         // What the browser computes for ?n=6&seed=…&difficulty=expert.
-        let params = GeneratorParams::new(tier.n).with_target_difficulty(generated.difficulty);
+        let params = GeneratorParams::new(tier.n.into()).with_target_difficulty(Difficulty::Expert);
         let (puzzle, solution, _) =
             generate(&mut ChaCha20Rng::seed_from_u64(generated.seed), &params).unwrap();
         assert_eq!(serde_json::to_string(&puzzle).unwrap(), generated.puzzle);
@@ -129,7 +121,7 @@ mod tests {
 
     #[test]
     fn picks_each_allowed_difficulty() {
-        let tier = SkyscrapersTier {
+        let tier = Tier {
             n: 4,
             difficulties: vec![Difficulty::Easy, Difficulty::Medium],
         };
@@ -137,14 +129,14 @@ mod tests {
         let picked: Vec<_> = (0..20)
             .map(|_| generate_puzzle(&tier, &mut rng).unwrap().difficulty)
             .collect();
-        assert!(picked.contains(&Difficulty::Easy));
-        assert!(picked.contains(&Difficulty::Medium));
+        assert!(picked.contains(&"easy".to_string()));
+        assert!(picked.contains(&"medium".to_string()));
     }
 
     #[test]
     fn gives_up_on_impossible_tiers() {
         // A 2×2 puzzle never needs forcing chains.
-        let tier = SkyscrapersTier {
+        let tier = Tier {
             n: 2,
             difficulties: vec![Difficulty::Master],
         };

@@ -12,6 +12,7 @@
 //! This runs in GitHub Actions on a public repository: never print puzzles,
 //! seeds or solutions. They go only to OUTPUT, which nothing may print.
 
+mod guchopa;
 mod skyscrapers;
 mod tiers;
 
@@ -29,7 +30,7 @@ use crate::tiers::Tiers;
 /// daily-gen keeps puzzles ready for today and this many days after it.
 const DAYS_AHEAD: i64 = 7;
 
-/// The workspace manifest, which pins the Skyscrapers engine by commit.
+/// The workspace manifest, which pins each genre's engine by commit.
 const WORKSPACE_MANIFEST: &str = include_str!("../../../Cargo.toml");
 
 const USAGE: &str = "\
@@ -65,7 +66,8 @@ fn main() -> ExitCode {
 /// that names no puzzle, seed or solution.
 fn run(output: &str) -> Result<String, String> {
     let tiers = Tiers::load()?;
-    let generator_rev = skyscrapers_rev(WORKSPACE_MANIFEST)?;
+    let skyscrapers_rev = engine_rev(WORKSPACE_MANIFEST, "skyscrapers-generator")?;
+    let guchopa_rev = engine_rev(WORKSPACE_MANIFEST, "guchopa-generator")?;
     let now = SystemTime::now()
         .duration_since(UNIX_EPOCH)
         .map_err(|e| format!("the clock is before 1970: {e}"))?;
@@ -75,34 +77,55 @@ fn run(output: &str) -> Result<String, String> {
 
     // Seeds and difficulties come from the operating system.
     let mut rng = OsRng.unwrap_err();
-    let mut sql = String::new();
-    let mut count = 0;
+    let mut rows = Vec::new();
     for days in 0..=DAYS_AHEAD {
         let date = today.add_days(days);
         for (tier, settings) in &tiers.skyscrapers {
-            let generated = skyscrapers::generate_puzzle(settings, &mut rng)
-                .map_err(|e| format!("{date} skyscrapers.{tier}: {e}"))?;
-            sql.push_str(&insert_statement(&Row {
+            rows.push(Row {
                 date,
                 genre: "skyscrapers",
                 tier,
                 n: settings.n,
-                difficulty: &generated.difficulty.to_string(),
-                seed: generated.seed,
-                puzzle: &generated.puzzle,
-                solution: &generated.solution,
-                generator_rev: &generator_rev,
+                generated: skyscrapers::generate_puzzle(settings, &mut rng)
+                    .map_err(|e| format!("{date} skyscrapers.{tier}: {e}"))?,
+                generator_rev: &skyscrapers_rev,
                 created_at: now,
-            }));
-            count += 1;
+            });
+        }
+        for (tier, settings) in &tiers.guchopa {
+            rows.push(Row {
+                date,
+                genre: "guchopa",
+                tier,
+                n: settings.n,
+                generated: guchopa::generate_puzzle(settings, &mut rng)
+                    .map_err(|e| format!("{date} guchopa.{tier}: {e}"))?,
+                generator_rev: &guchopa_rev,
+                created_at: now,
+            });
         }
     }
 
+    let sql: String = rows.iter().map(insert_statement).collect();
     write_private(output, &sql).map_err(|e| format!("{output}: {e}"))?;
     Ok(format!(
-        "wrote {count} puzzles ({} tiers, {today} to {last}) to {output}",
+        "wrote {} puzzles ({} tiers, {today} to {last}) to {output}",
+        rows.len(),
         tiers.len()
     ))
+}
+
+/// A generated puzzle, in the form `daily_puzzles` stores it.
+struct Generated {
+    /// The solver's rating, one of the tier's difficulties.
+    difficulty: String,
+    /// With the size and the difficulty, reproduces the puzzle in the
+    /// browser's generator of the same engine version.
+    seed: u64,
+    /// JSON of the engine's puzzle and of its solution, as the browser's
+    /// generator returns them.
+    puzzle: String,
+    solution: String,
 }
 
 /// One row of `daily_puzzles` (migrations/0002_daily_puzzles.sql).
@@ -110,11 +133,8 @@ struct Row<'a> {
     date: Date,
     genre: &'a str,
     tier: &'a str,
-    n: usize,
-    difficulty: &'a str,
-    seed: u64,
-    puzzle: &'a str,
-    solution: &'a str,
+    n: u8,
+    generated: Generated,
     generator_rev: &'a str,
     created_at: i64,
 }
@@ -122,6 +142,7 @@ struct Row<'a> {
 /// The statement that inserts `row` unless its date, genre and tier already
 /// have a puzzle. One line, ending with a newline.
 fn insert_statement(row: &Row) -> String {
+    let generated = &row.generated;
     format!(
         "INSERT OR IGNORE INTO daily_puzzles \
          (date, genre, tier, n, difficulty, seed, puzzle, solution, generator_rev, created_at) \
@@ -130,11 +151,11 @@ fn insert_statement(row: &Row) -> String {
         sql_text(row.genre),
         sql_text(row.tier),
         row.n,
-        sql_text(row.difficulty),
+        sql_text(&generated.difficulty),
         // A u64 seed doesn't fit SQLite's INTEGER, so it is stored as text.
-        sql_text(&row.seed.to_string()),
-        sql_text(row.puzzle),
-        sql_text(row.solution),
+        sql_text(&generated.seed.to_string()),
+        sql_text(&generated.puzzle),
+        sql_text(&generated.solution),
         sql_text(row.generator_rev),
         row.created_at,
     )
@@ -157,23 +178,24 @@ fn write_private(path: &str, contents: &str) -> std::io::Result<()> {
     file.sync_all()
 }
 
-/// The sugyan/skyscrapers commit that the workspace manifest pins.
-fn skyscrapers_rev(manifest: &str) -> Result<String, String> {
+/// The commit of an engine's repository that the workspace manifest pins for
+/// `generator`, the engine's generator crate.
+fn engine_rev(manifest: &str, generator: &str) -> Result<String, String> {
     let manifest: toml::Table = toml::from_str(manifest).map_err(|e| format!("Cargo.toml: {e}"))?;
     let rev = manifest
         .get("workspace")
         .and_then(|workspace| workspace.get("dependencies"))
-        .and_then(|dependencies| dependencies.get("skyscrapers-generator"))
-        .and_then(|generator| generator.get("rev"))
+        .and_then(|dependencies| dependencies.get(generator))
+        .and_then(|dependency| dependency.get("rev"))
         .and_then(|rev| rev.as_str())
-        .ok_or("Cargo.toml: no rev for skyscrapers-generator")?;
+        .ok_or_else(|| format!("Cargo.toml: no rev for {generator}"))?;
     let is_commit = rev.len() == 40
         && rev
             .bytes()
             .all(|b| b.is_ascii_digit() || (b'a'..=b'f').contains(&b));
     if !is_commit {
         return Err(format!(
-            "Cargo.toml: skyscrapers-generator's rev {rev:?} is not a full commit hash"
+            "Cargo.toml: {generator}'s rev {rev:?} is not a full commit hash"
         ));
     }
     Ok(rev.to_owned())
@@ -190,10 +212,12 @@ mod tests {
             genre: "skyscrapers",
             tier: "beginner",
             n: 4,
-            difficulty: "easy",
-            seed: u64::MAX,
-            puzzle: r#"{"a":"it's"}"#,
-            solution: "{}",
+            generated: Generated {
+                difficulty: "easy".into(),
+                seed: u64::MAX,
+                puzzle: r#"{"a":"it's"}"#.into(),
+                solution: "{}".into(),
+            },
             generator_rev: "0123456789abcdef0123456789abcdef01234567",
             created_at: 1_796_828_400_000,
         });
@@ -215,35 +239,34 @@ mod tests {
     }
 
     #[test]
-    fn reads_the_pinned_engine_commit() {
-        let rev = skyscrapers_rev(WORKSPACE_MANIFEST).unwrap();
-        assert_eq!(rev.len(), 40);
-        // The engine's crates all come from the same commit.
+    fn reads_the_pinned_engine_commits() {
         let manifest: toml::Table = toml::from_str(WORKSPACE_MANIFEST).unwrap();
-        for name in [
-            "skyscrapers-core",
-            "skyscrapers-generator",
-            "skyscrapers-solver",
-        ] {
-            assert_eq!(
-                manifest["workspace"]["dependencies"][name]["rev"].as_str(),
-                Some(rev.as_str()),
-                "{name}"
-            );
+        for genre in ["skyscrapers", "guchopa"] {
+            let rev = engine_rev(WORKSPACE_MANIFEST, &format!("{genre}-generator")).unwrap();
+            assert_eq!(rev.len(), 40);
+            // The engine's crates all come from the same commit.
+            for name in ["core", "generator", "solver"].map(|part| format!("{genre}-{part}")) {
+                assert_eq!(
+                    manifest["workspace"]["dependencies"][&name]["rev"].as_str(),
+                    Some(rev.as_str()),
+                    "{name}"
+                );
+            }
         }
     }
 
     #[test]
     fn rejects_a_rev_that_is_not_a_commit() {
-        let manifest = |rev: &str| {
-            format!(
-                "[workspace.dependencies]\nskyscrapers-generator = {{ git = \"x\", rev = \"{rev}\" }}\n"
-            )
+        let read = |rev: &str| {
+            let manifest = format!(
+                "[workspace.dependencies]\nx-generator = {{ git = \"x\", rev = \"{rev}\" }}\n"
+            );
+            engine_rev(&manifest, "x-generator")
         };
-        assert!(skyscrapers_rev(&manifest("0123456789abcdef0123456789abcdef01234567")).is_ok());
-        assert!(skyscrapers_rev(&manifest("main")).is_err());
-        assert!(skyscrapers_rev(&manifest("0123456")).is_err());
-        assert!(skyscrapers_rev(&manifest("0123456789ABCDEF0123456789ABCDEF01234567")).is_err());
-        assert!(skyscrapers_rev("[workspace]\n").is_err());
+        assert!(read("0123456789abcdef0123456789abcdef01234567").is_ok());
+        assert!(read("main").is_err());
+        assert!(read("0123456").is_err());
+        assert!(read("0123456789ABCDEF0123456789ABCDEF01234567").is_err());
+        assert!(engine_rev("[workspace]\n", "x-generator").is_err());
     }
 }
