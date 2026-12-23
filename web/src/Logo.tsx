@@ -1,38 +1,36 @@
 /**
- * The site's mark: 理, the first character of 理詰め, drawn from straight bars
- * on a vermilion seal (朱印). The right half of 理 starts with 田, a 2×2
- * grid. public/favicon.svg is the same drawing.
- *
- * A first version, while the logo is still being chosen.
+ * 理, the first character of 理詰め, in a square of 40: 王 on the left and 里 on
+ * the right, as in a seal's script (篆書). It is made of lines alone, with round
+ * ends. The mark and the stamp (Stamp.tsx) are drawn with it.
+ */
+export const RI =
+  "M0 0h11.6M0 20h11.6M0 40h11.6M5.8 0v40" +
+  "M22.6 0h13A4.4 4.4 0 0 1 40 4.4v11.2a4.4 4.4 0 0 1-4.4 4.4h-13" +
+  "a4.4 4.4 0 0 1-4.4-4.4V4.4A4.4 4.4 0 0 1 22.6 0z" +
+  "M18.2 10H40M29.1 0v40M19 30h20.2M18.2 40H40";
+
+/**
+ * The site's mark: 理 in white on a round vermilion seal (朱印), which is the
+ * stamp without its date. public/favicon.svg is the same drawing, and
+ * public/apple-touch-icon.png the same character on a square of the color.
  */
 export function SealMark({ className }: { className?: string }) {
   return (
-    <svg viewBox="0 0 32 32" aria-hidden="true" className={className}>
-      <rect
-        x="1"
-        y="1"
-        width="30"
-        height="30"
-        rx="6"
-        className="fill-seal-500"
+    <svg
+      viewBox="0 0 60 60"
+      fill="none"
+      strokeLinecap="round"
+      strokeLinejoin="round"
+      aria-hidden="true"
+      className={className}
+    >
+      <circle cx="30" cy="30" r="30" className="fill-seal-500" />
+      <path
+        d={RI}
+        transform="translate(13.2 13.2) scale(.84)"
+        strokeWidth="5.2"
+        className="stroke-white"
       />
-      <g className="fill-white">
-        {/* 王, the left half */}
-        <rect x="5.4" y="6.6" width="7.2" height="2.5" />
-        <rect x="5.9" y="14.3" width="6.2" height="2.5" />
-        <rect x="5" y="22.9" width="8" height="2.5" />
-        <rect x="7.75" y="6.6" width="2.5" height="17.6" />
-        {/* 里, the right half: 田 above 土 */}
-        <rect x="14.6" y="5.8" width="12.4" height="2.5" />
-        <rect x="14.6" y="10.25" width="12.4" height="2.5" />
-        <rect x="14.6" y="14.7" width="12.4" height="2.5" />
-        <rect x="14.6" y="5.8" width="2.5" height="11.4" />
-        <rect x="19.55" y="5.8" width="2.5" height="11.4" />
-        <rect x="24.5" y="5.8" width="2.5" height="11.4" />
-        <rect x="19.55" y="17" width="2.5" height="8" />
-        <rect x="15.6" y="19.9" width="10.4" height="2.5" />
-        <rect x="14.2" y="24.6" width="13.2" height="2.5" />
-      </g>
     </svg>
   );
 }
