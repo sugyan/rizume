@@ -21,10 +21,29 @@ pub struct Player<'a> {
     pub handle: Option<&'a str>,
 }
 
+impl<'a> Player<'a> {
+    /// The player that the columns of a joined login name, or `None` for
+    /// Anonymous: the login is joined only for a player who shows their name.
+    pub fn shown(
+        id: Option<&'a str>,
+        provider: Option<&'a str>,
+        subject: Option<&'a str>,
+        handle: Option<&'a str>,
+    ) -> Option<Self> {
+        Some(Self {
+            id: id?,
+            provider: provider?,
+            subject: subject?,
+            handle,
+        })
+    }
+}
+
 /// A row of `users` with the login that names its player.
 #[derive(Deserialize)]
 struct PlayerRow {
     user_id: String,
+    show_replays: Option<u8>,
     provider: String,
     subject: String,
     handle: Option<String>,
@@ -39,7 +58,7 @@ pub async fn player(env: &Env, id: &str, now_ms: i64) -> Result<Response> {
     // identities_user.
     let row: Option<PlayerRow> = db
         .prepare(
-            "SELECT users.id AS user_id, provider, subject, handle FROM users \
+            "SELECT users.id AS user_id, show_replays, provider, subject, handle FROM users \
              JOIN identities ON identities.user_id = users.id AND provider = ?2 \
              WHERE public_id = ?1 AND show_name = 1",
         )
@@ -58,6 +77,8 @@ pub async fn player(env: &Env, id: &str, now_ms: i64) -> Result<Response> {
             subject: &row.subject,
             handle: row.handle.as_deref(),
         },
+        // Whether others can watch the plays' replays.
+        "showReplays": row.show_replays == Some(1),
         "streak": streak,
         "plays": plays,
     }))
