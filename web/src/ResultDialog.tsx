@@ -2,6 +2,7 @@ import { useEffect, useRef, type ReactNode } from "react";
 import type { Finish, NextUp } from "./DailyPlay";
 import { useText } from "./i18n/language";
 import { formatTime } from "./plays";
+import Stamp from "./Stamp";
 import { useKeysOff } from "./use-keys-off";
 
 const LINK =
@@ -14,12 +15,15 @@ const NOTE = "text-sm text-gray-600 dark:text-slate-400";
  * shows the finished board (docs/design.md, 6.3).
  */
 export default function ResultDialog({
+  date,
   finish: { timeMs, save },
   leaderboard,
   next,
   onRetry,
   onClose,
 }: {
+  /** The puzzle's date, for the stamp. */
+  date: string;
   finish: Finish;
   /** Everyone's times, once the play is saved. */
   leaderboard: ReactNode;
@@ -78,6 +82,10 @@ export default function ResultDialog({
       className="m-auto max-h-[calc(100dvh-2rem)] w-[calc(100%-2.5rem)] max-w-sm overflow-y-auto overscroll-contain rounded-xl border border-gray-200 bg-white text-inherit shadow-xl outline-none backdrop:bg-white/40 backdrop:backdrop-blur-[6px] dark:border-slate-600 dark:bg-slate-800 dark:backdrop:bg-slate-900/40"
     >
       <div className="relative px-5 pt-6 pb-4 text-center">
+        <Stamp
+          date={date}
+          className="absolute top-3 left-3 w-15 -rotate-8 animate-[stamp_380ms_160ms_both] text-seal-500 motion-reduce:animate-none min-[360px]:w-19 dark:text-seal-400"
+        />
         <button
           type="button"
           onClick={close}
@@ -86,7 +94,8 @@ export default function ResultDialog({
         >
           ×
         </button>
-        <h2 id="result">
+        {/* Over the stamp, which a long time reaches. */}
+        <h2 id="result" className="relative">
           <span className="block text-lg font-semibold text-green-700 dark:text-green-400">
             {t.daily.solvedTitle}
           </span>{" "}

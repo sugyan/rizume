@@ -55,8 +55,8 @@
    - `brand`: the site's buttons, links and drawings. A deep indigo (藍, 紺),
      close to the blue of the player's numbers.
    - `seal`: vermilion (朱), the ink of the seal mark (src/Logo.tsx,
-     public/favicon.svg and public/apple-touch-icon.png), kept for the mark
-     and a few small accents.
+     public/favicon.svg and public/apple-touch-icon.png) and of the stamp
+     (src/Stamp.tsx), kept for them and a few small accents.
 
    Neither marks a state: errors stay red and solved puzzles green, as in the
    player. Tailwind's utilities read these variables (`bg-brand-700` is
@@ -115,5 +115,60 @@
 .zebra-app {
   @media (min-width: 40rem) and (min-height: 600px) {
     --zebra-player-max-height: max(38rem, 100svh - 9rem);
+  }
+}
+
+/* The stamp (src/Stamp.tsx) comes down on the page. Only its size and its
+   opacity change, which a phone does smoothly. */
+@theme {
+  --animate-stamp: stamp 380ms both;
+
+  @keyframes stamp {
+    0% {
+      opacity: 0;
+      transform: scale(1.7);
+      animation-timing-function: cubic-bezier(0.6, 0, 0.9, 0.6);
+    }
+    45% {
+      opacity: 1;
+      transform: scale(0.95);
+      animation-timing-function: ease-out;
+    }
+    70% {
+      transform: scale(1.015);
+    }
+    100% {
+      transform: none;
+    }
+  }
+}
+
+/* The site stamps a solved puzzle, so the players don't celebrate it on their
+   own, nor the end of a replay. These rules stand in for a prop of the players
+   of Skyscrapers and guchopa (docs/design.md, section 10), until the builds
+   that have it are here. For a visitor who asks for less motion, both players
+   keep still by themselves. */
+@media (prefers-reduced-motion: no-preference) {
+  .solved-quietly {
+    .cell-rainbow {
+      animation: none;
+      background-color: #dcf7dc;
+
+      @variant dark {
+        background-color: #123d27;
+      }
+    }
+
+    /* "Completed!", in the gap above the board, which then stays in place. */
+    .animate-bounce {
+      margin: -1.25rem 0 0;
+      font-size: 1rem;
+      line-height: 1.25rem;
+      animation: none;
+    }
+
+    .guchopa-board[data-solved] .guchopa-glyph {
+      animation: none;
+    }
   }
 }
