@@ -337,7 +337,7 @@ function DailyPlayer<Puzzle, Solution, Action extends PlayerAction>({
       {finished && result === "later" && (
         <Stamp
           date={daily.date}
-          className="pointer-events-none fixed top-2/5 left-1/2 z-20 w-[clamp(9.5rem,40vmin,13rem)] -translate-1/2 -rotate-8 animate-stamp rounded-full bg-white/70 text-seal-500 motion-reduce:animate-none dark:bg-slate-900/70 dark:text-seal-400"
+          className="pointer-events-none fixed top-2/5 left-1/2 z-20 w-[clamp(9rem,37vmin,12rem)] -translate-1/2 -rotate-8 animate-stamp rounded-[22%] bg-white/70 text-seal-500 motion-reduce:animate-none dark:bg-slate-900/70 dark:text-seal-400"
         />
       )}
       {finish && result === "open" && (

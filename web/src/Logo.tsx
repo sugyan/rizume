@@ -1,18 +1,19 @@
 /**
- * 理, the first character of 理詰め, in a square of 40: 王 on the left and 里 on
- * the right, as in a seal's script (篆書). It is made of lines alone, with round
- * ends. The mark and the stamp (Stamp.tsx) are drawn with it.
+ * 理, the first character of 理詰め, in a square of 40. It is made of lines
+ * with round ends, in the proportions of a rounded typeface: 王 is lower than
+ * 里 and ends in a stroke that rises, and the foot of 里 reaches under it.
  */
-export const RI =
-  "M0 0h11.6M0 20h11.6M0 40h11.6M5.8 0v40" +
-  "M22.6 0h13A4.4 4.4 0 0 1 40 4.4v11.2a4.4 4.4 0 0 1-4.4 4.4h-13" +
-  "a4.4 4.4 0 0 1-4.4-4.4V4.4A4.4 4.4 0 0 1 22.6 0z" +
-  "M18.2 10H40M29.1 0v40M19 30h20.2M18.2 40H40";
+const RI =
+  "M0 1.4h13M.4 15h12.2M0 32.6l13-3.4M6.5 1.4v29.5" +
+  "M23.2 0h12.2A3.6 3.6 0 0 1 39 3.6V16a3.6 3.6 0 0 1-3.6 3.6H23.2" +
+  "a3.6 3.6 0 0 1-3.6-3.6V3.6A3.6 3.6 0 0 1 23.2 0z" +
+  "M19.6 9.8H39M29.3 0v40M19.6 29.8H39M15 40h25";
 
 /**
- * The site's mark: 理 in white on a round vermilion seal (朱印), which is the
- * stamp without its date. public/favicon.svg is the same drawing, and
- * public/apple-touch-icon.png the same character on a square of the color.
+ * The site's mark: 理 in white on a vermilion square with round corners, like a
+ * seal (朱印). The stamp (Stamp.tsx) has the same outline and the same kind of
+ * lines. public/favicon.svg is the same drawing, and
+ * public/apple-touch-icon.png is it without the corners.
  */
 export function SealMark({ className }: { className?: string }) {
   return (
@@ -24,11 +25,11 @@ export function SealMark({ className }: { className?: string }) {
       aria-hidden="true"
       className={className}
     >
-      <circle cx="30" cy="30" r="30" className="fill-seal-500" />
+      <rect width="60" height="60" rx="13" className="fill-seal-500" />
       <path
         d={RI}
-        transform="translate(13.2 13.2) scale(.84)"
-        strokeWidth="5.2"
+        transform="translate(10.4 10.4) scale(.98)"
+        strokeWidth="4.7"
         className="stroke-white"
       />
     </svg>
