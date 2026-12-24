@@ -68,7 +68,10 @@ export function SeenAs({
       <>
         {(name !== null || replays !== null) && (
           <p className={NOTE}>
-            {name} {replays}{" "}
+            {name}
+            {t.common.sentenceGap}
+            {replays}
+            {t.common.sentenceGap}
             {(loggedIn || replays !== null) && (
               <a href="/settings" className={LINK}>
                 {t.names.change}

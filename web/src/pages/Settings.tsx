@@ -2,7 +2,13 @@ import { useState } from "react";
 import { accountName, blueskyAccount, logOut, loginPath } from "../account";
 import { APPEARANCES, pickAppearance, useAppearance } from "../appearance";
 import { look } from "../bluesky";
-import { useText } from "../i18n/language";
+import {
+  LANGUAGE_NAMES,
+  LANGUAGES,
+  pickLanguage,
+  useLanguage,
+  useText,
+} from "../i18n/language";
 import { ReplayChoice } from "../ReplayChoice";
 import { NameChoice } from "../SeenAs";
 import { useMe } from "../use-account";
@@ -21,6 +27,7 @@ export default function Settings() {
   return (
     <main className="mx-auto max-w-md space-y-10 px-5 pt-10 pb-10">
       <h1 className="text-3xl font-bold">{t.common.settings}</h1>
+      <LanguageSetting />
       <AppearanceSetting />
       <NameSetting />
       <ReplaySetting />
@@ -29,32 +36,79 @@ export default function Settings() {
   );
 }
 
+/** The language of the pages, which every page's header switches too. */
+function LanguageSetting() {
+  const t = useText();
+  return (
+    <Choice
+      name="language"
+      legend={t.common.language}
+      options={LANGUAGES}
+      labels={LANGUAGE_NAMES}
+      picked={useLanguage()}
+      onPick={pickLanguage}
+      note={t.settings.languageNote}
+    />
+  );
+}
+
 /** Light pages, dark ones, or whichever the visitor's system is. */
 function AppearanceSetting() {
   const t = useText();
-  const picked = useAppearance();
+  return (
+    <Choice
+      name="appearance"
+      legend={t.settings.appearance}
+      options={APPEARANCES}
+      labels={t.settings.appearances}
+      picked={useAppearance()}
+      onPick={pickAppearance}
+      note={t.settings.appearanceNote}
+    />
+  );
+}
+
+/** A setting that is one of a few `options`, side by side. */
+function Choice<T extends string>({
+  name,
+  legend,
+  options,
+  labels,
+  picked,
+  onPick,
+  note,
+}: {
+  name: string;
+  legend: string;
+  options: readonly T[];
+  labels: Record<T, string>;
+  picked: T;
+  onPick: (option: T) => void;
+  note: string;
+}) {
   return (
     <fieldset>
-      <legend className="font-semibold">{t.settings.appearance}</legend>
-      <div className="mt-3 grid grid-cols-3 gap-1 rounded-lg bg-gray-100 p-1 text-sm font-medium dark:bg-slate-800">
-        {APPEARANCES.map((appearance) => (
+      <legend className="font-semibold">{legend}</legend>
+      {/* Columns of the same width, but for a label that needs more. */}
+      <div className="mt-3 grid auto-cols-[minmax(max-content,1fr)] grid-flow-col gap-1 rounded-lg bg-gray-100 p-1 text-sm font-medium dark:bg-slate-800">
+        {options.map((option) => (
           <label
-            key={appearance}
+            key={option}
             className="cursor-pointer rounded-md px-3 py-1.5 text-center text-gray-600 hover:text-gray-900 has-checked:bg-white has-checked:text-gray-900 has-checked:shadow-sm has-focus-visible:outline-2 has-focus-visible:outline-brand-500 dark:text-slate-400 dark:hover:text-white dark:has-checked:bg-slate-600 dark:has-checked:text-white"
           >
             <input
               type="radio"
-              name="appearance"
-              value={appearance}
-              checked={appearance === picked}
-              onChange={() => pickAppearance(appearance)}
+              name={name}
+              value={option}
+              checked={option === picked}
+              onChange={() => onPick(option)}
               className="sr-only"
             />
-            {t.settings.appearances[appearance]}
+            {labels[option]}
           </label>
         ))}
       </div>
-      <p className={`mt-2 ${NOTE}`}>{t.settings.appearanceNote}</p>
+      <p className={`mt-2 ${NOTE}`}>{note}</p>
     </fieldset>
   );
 }
@@ -81,7 +135,7 @@ function NameSetting() {
       <p className={`mt-2 ${NOTE}`}>
         {handle === null ? t.settings.noHandle : t.settings.seenAsNote}
         {profiles.get(account.subject)?.loggedInOnly &&
-          ` ${t.settings.loggedInOnly}`}
+          t.common.sentenceGap + t.settings.loggedInOnly}
       </p>
     </section>
   );
@@ -102,7 +156,9 @@ function ReplaySetting() {
       </h2>
       <ReplayChoice picked={state.me.showReplays === true} />
       <p className={`mt-2 ${NOTE}`}>
-        {t.replays.about} {t.settings.replaysNote}
+        {t.replays.about}
+        {t.common.sentenceGap}
+        {t.settings.replaysNote}
       </p>
     </section>
   );

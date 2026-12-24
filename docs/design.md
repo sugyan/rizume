@@ -219,15 +219,15 @@ away, whether or not the player played them.
 Settings (Proposed): one page, `/settings`, holds every setting a player has,
 so there is one place to look. Every page's header links to it, beside
 Records, with a gear on a phone, and Log out is there, which leaves the header
-room. The page is built, with Appearance, How others see you, Who can watch
-your replays and Log out; each other setting comes with what it changes.
+room. The page is built, with Language, Appearance, How others see you, Who can
+watch your replays and Log out; each other setting comes with what it changes.
 
 | Setting                                            | Kept                       | Also changed on                                   |
 | -------------------------------------------------- | -------------------------- | ------------------------------------------------- |
 | How others see you, after logging in (6.7; built)  | With the account (`users`) | The result of a ranked play, until chosen (6.7)   |
 | Who can watch your replays (6.7; built)            | With the account (`users`) | The result of a play, until chosen (6.7)          |
 | Hide Check and Hint on daily puzzles (6.5)         | In the browser             | Each daily puzzle's page                          |
-| Language (3.5)                                     | In the browser             | Every page's header                               |
+| Language (3.5; built)                              | In the browser             | Every page's header                               |
 | Appearance: light, dark or the system's (built)    | In the browser             | –                                                 |
 
 - A setting that changes what others see is kept with the account, so it
@@ -281,26 +281,29 @@ keyed by date, genre and tier; knowing first, it can leave room for puzzles
 keyed by id, instead of a second set of tables and endpoints later. The other
 choices can wait for the share button.
 
-### 3.5 Languages (English built; Japanese by Phase 5)
+### 3.5 Languages (pages built; players by Phase 5)
 
-The site is in English and Japanese (Decided, section 2).
+The site is in English and Japanese (Decided, section 2), and more languages
+may follow. **Decided (owner, 2026-12-24):** a language is added in this
+repository alone, the players' texts included, and it need not be complete: a
+text that it lacks shows in English.
 
-- The URL never names a language (Proposed). A visitor sees the language they
-  last picked, which the browser keeps (localStorage), or else the first of
-  the browser's languages (`navigator.languages`) that the site offers, or
-  else English (`web/src/i18n/language.ts`). A switch in every page's
-  header, which comes with the second language, changes it. A shared link
-  therefore opens in its reader's language, whoever shared it.
-- Ids stay the same in every language (Proposed). Genre, tier and difficulty
-  ids in URLs and data, and the solver's technique ids, are English slugs.
-  What a page shows for them comes from the dictionaries below (3.2).
-- Every text a page shows comes from a dictionary, one for each language
-  (Proposed). The English one, `web/src/i18n/en.tsx`, defines the type, so a
-  Japanese dictionary that lacks a text fails the type check. A text with
-  values in it is a function that builds the whole sentence, since Japanese
-  puts a sentence's parts in another order. Pages get the visitor's
-  dictionary from `useText()`. Two languages and a few hundred texts need no
-  i18n library (section 14).
+- The URL never names a language. A visitor sees the language they last
+  picked, which the browser keeps (localStorage), or else the first of the
+  browser's languages (`navigator.languages`) that the site offers, or else
+  English (`web/src/i18n/language.ts`). The switch in every page's header
+  changes it, and so does `/settings`. A shared link therefore opens in its
+  reader's language, whoever shared it.
+- Ids stay the same in every language. Genre, tier and difficulty ids in URLs
+  and data, and the solver's technique ids, are English slugs. What a page
+  shows for them comes from the dictionaries below (3.2).
+- Every text a page shows comes from a dictionary, one for each language,
+  `en.tsx` and `ja.tsx` in `web/src/i18n/`. The English one has every text,
+  and its type is the shape of the others, which may lack any of them
+  (`translation.ts`). A text with values in it is a function that builds the
+  whole sentence, since another language may put a sentence's parts in
+  another order. Pages get the visitor's dictionary from `useText()`. A few
+  hundred texts need no i18n library (section 14).
 - **Decided (owner, 2026-12-21):** a puzzle's date shows as `YYYY-MM-DD`, as
   in its URL, in every language and without the weekday. A list such as
   `/me` reads more easily, every reader reads the date the same way, and it
@@ -312,27 +315,26 @@ The site is in English and Japanese (Decided, section 2).
   the API's message only as a detail, in parentheses.
 - Share texts (Phase 5) are in the sharer's language. The link in them names
   no language.
-- The player's text, hints included, is upstream (section 10). The solver
-  returns each hint as data: its technique, its actions and a typed reason
-  that names cells, lines and values. The player builds the English sentences
-  from it, in `utils/hint.ts` and `HintPanel.tsx`, so Japanese hints need no
-  engine change, only about 60 more texts beside the English ones. guchopa's
-  player already takes all its texts, hints included, as a prop, and Zebra
-  Loop's speaks both languages.
-- `docs/glossary-ja.md` lists the Japanese terms, from the genre's name to
-  the solver's techniques. The owner picks them before the Japanese text is
-  written (section 13). Clues, for one, aren't called ヒント, which would
+- A player has its texts, hints included, in English, and a page can hand it
+  others in their place, as `messages` (section 10). Those translations
+  belong in `web/src/i18n/` as well, never in a player's repository. A solver
+  returns a hint as data, never as text, and the player builds the sentences
+  from it, so a language needs no change in an engine either. So far, no page
+  passes `messages`: two of the players are in English only, and Zebra Loop's
+  shows Japanese texts of its own.
+- `docs/glossary-ja.md` lists the Japanese terms. **Decided (owner,
+  2026-12-23 and 24):** the genres' names stay in Latin letters, and the
+  difficulties are 簡単, 普通, 難しい, 激ムズ and 極限, from Easy to Master.
+  None of them ends in 級, as the tiers 初級, 中級 and 上級 do, which a page
+  shows right beside them. Clues, for one, aren't called ヒント, which would
   read as the Hint button.
 - Search engines see the site in English only: Google indexes one language
   for each URL, and its crawler sends no `Accept-Language`. If searches in
   Japanese come to matter, a few pages, such as the top page and a genre's
   page, can get Japanese URLs under `/ja` with `hreflang` alternates, without
   changing a link that has been shared (section 13).
-- When (Proposed): new pages, such as Phase 4's leaderboard and replays,
-  write their text into the dictionaries from the start. The Japanese
-  dictionary, which follows the glossary, and the switch are in place by the
-  launch (Phase 5). If the player gets hints in steps (section 10), their
-  sentences are written in both languages in the same change.
+- A new text goes into the English dictionary, and into the Japanese one with
+  it where its author has the words. Nothing waits for a translation.
 
 ## 4. Identity and sessions
 
@@ -1236,9 +1238,11 @@ token from them. Neither do those that change only documentation.
 | Repository         | Change                                                                                                                                                                           | Needed by             |
 | ------------------ | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | --------------------- |
 | sugyan/skyscrapers | Export the player's board, `PuzzleGrid`, to show what a replay reaches (#96). Until a build has it, `web/src/pages/SkyscrapersReplay.tsx` imports it by its path inside `node_modules` | Phase 4               |
-| sugyan/skyscrapers | A `locale` prop for `<Player>`, `<PuzzleApp>` and `<HowToPlayModal>`, with the player's English text in a typed dictionary and a Japanese one beside it, hints included (3.5). Sent with the other changes for Phase 4, it moves the pin in `web/package.json` only once. The Japanese text follows `docs/glossary-ja.md` and can come in a later build, before the launch | Phase 4               |
+| sugyan/skyscrapers | A `messages` prop for `<Player>`, `<PuzzleApp>` and `<HowToPlayModal>`, with which a host replaces the player's texts, hints included (3.5; #98)                                  | Phase 5               |
+| sugyan/zebra-loop  | The same `messages` prop (3.5; #3). Until a build has it, a page can only choose between the two languages that the player has itself                                            | Phase 5               |
+| sugyan/guchopa     | `<Player>` takes `messages` already. When they change, it tells an open hint anew in the new ones (3.5; #3)                                                                      | Phase 5               |
 | sugyan/skyscrapers | A `<Player>` prop that leaves out its heading, the genre's name and the difficulty, which a daily puzzle's page shows in its own navigation                                      | Phase 4               |
-| sugyan/skyscrapers | Optional: hints in steps. A first press shows where to look, a second the technique and why it holds, and a third the step itself, so a player can take less help (6.5), as tryhardpuzzles.com does. The sentences come in both languages (3.5) | Any time              |
+| sugyan/skyscrapers | Optional: hints in steps. A first press shows where to look, a second the technique and why it holds, and a third the step itself, so a player can take less help (6.5), as tryhardpuzzles.com does. The sentences are among the `messages` that a host replaces (3.5) | Any time              |
 | sugyan/skyscrapers | Optional: mark a full row or column whose buildings don't match its clues, as duplicates are marked now. That tells only what the rules tell, so it isn't help (6.5), and players would need Check less | Any time              |
 | sugyan/skyscrapers | A `celebrate` prop that turns the player's own celebration off, since the site has one for every genre (6.3), and `onComplete` for `<PuzzleApp>`, so that free play can have it too (#97). Until then, `web/src/index.css` stops the player's | Any time              |
 | sugyan/guchopa     | The same: a prop that keeps the hands of a solved board from hopping, and `onSolved` for `<PuzzleApp>` (6.3)                                                                      | Any time              |
@@ -1307,7 +1311,7 @@ replays (6.3) and the archive of past days (3.3) are built.
 | 2. Daily puzzles (built)   | Every device gets the same three Skyscrapers puzzles on the same day, and tomorrow's can't be fetched         | —                                      |
 | 3. Records (built)         | Plays and move logs are saved; history and streak show correctly over several days                            | —                                      |
 | 4. Leaderboard and replays | Another account's play appears in the leaderboard, under the name its player chose (6.7), and its replay plays back | Numbered puzzles (3.4) |
-| 5. Launch prep             | Share text and link cards, solution walkthrough, privacy and terms pages, the Japanese text and the custom domain are in place, so the site can be shared | Domain, Japanese terms (section 13)    |
+| 5. Launch prep             | Share text and link cards, solution walkthrough, privacy and terms pages, the players' Japanese text and the custom domain are in place, so the site can be shared | Domain (section 13)                    |
 
 Work that runs alongside the phases: the upstream changes in section 10, and
 the genres after Skyscrapers (section 2).
@@ -1323,7 +1327,6 @@ the genres after Skyscrapers (section 2).
 | Free play links: seed links, the engine version or the puzzle in the link (3.4) | Phase 5, before free play sharing   |
 | Link cards of their own for shared pages (3.3)                                 | Phase 5, with the share text        |
 | Domain (one origin for all genres, 3.2)                                        | Phase 5                             |
-| The Japanese terms in `docs/glossary-ja.md` (3.5)                              | Before the Japanese text is written |
 | Whether some pages get Japanese URLs for search engines (3.5)                  | When searches in Japanese matter    |
 | When to offer keeping records in the player's PDS, and its lexicon (4.2)       | After Phase 3                       |
 | How a second login provider is linked to a user (4.4)                          | When a second provider is added     |
@@ -1390,10 +1393,13 @@ the genres after Skyscrapers (section 2).
   3.5): a shared link would carry the sharer's language to every reader, and
   every page would need a path for each language. Japanese URLs can still
   come later, for the few pages that searches matter for.
-- **An i18n library, such as i18next or FormatJS** (2026-12-21; 3.5): two
-  languages and a few hundred texts don't need its plural rules, message
-  formats or translator tools, the dictionaries' types already catch a
-  missing text, and every host of the player would have to set it up.
+- **An i18n library, such as i18next or FormatJS** (2026-12-21; 3.5): a few
+  hundred texts don't need its plural rules, message formats or translator
+  tools, the dictionaries' types already catch a wrong key or value, and
+  every host of a player would have to set it up.
+- **A player's translations in its own repository** (2026-12-24; 3.5): a new
+  language would need a change, a merge and a build in each of them before
+  the site could show it. The owner wants to add one here alone.
 - **Other ways to show or hide players** (2026-12-21; 6.7):
   - Names shown from the start, with a line on the login page and a switch in
     `/settings` to hide them: more names on leaderboards, but some players
