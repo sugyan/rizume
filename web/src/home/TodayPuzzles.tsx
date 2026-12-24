@@ -32,10 +32,7 @@ export default function TodayPuzzles() {
   return (
     <section aria-labelledby="today">
       <div className="flex flex-wrap items-baseline justify-between gap-x-4 gap-y-1">
-        <h2
-          id="today"
-          className="scroll-mt-6 text-xl font-bold tracking-tight"
-        >
+        <h2 id="today" className="scroll-mt-6 text-xl font-bold tracking-tight">
           {t.common.todaysPuzzles}
         </h2>
         {state.status === "ok" && <NextPuzzles daily={state.daily} />}
