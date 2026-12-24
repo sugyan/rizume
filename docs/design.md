@@ -733,14 +733,13 @@ and daily-gen. `Date::at(now)` gives the date at a moment. `Date::at` and
   keep still (section 10), and so do the boards of replays.
 - The celebration is a stamp, which the owner liked best (2026-12-23), like the
   one that good work gets at school. It comes down on the finished board, and
-  the result has it too. It is a date stamp (日付印) with the site's name, the
-  puzzle's date and SOLVED (`web/src/Stamp.tsx`), in the outline of the site's
-  mark, a square with round corners and 理 (`web/src/Logo.tsx`). Both are
-  Proposed. Only East Asia knows the seal that signs a paper (判子), so the stamp
-  needs no Japanese and looks like those of an office or a passport, which are
-  known everywhere. For visitors whose system asks for less motion, it is there
-  without coming down. Free play gets it once the players' apps report a solved
-  puzzle.
+  the result has it too. It is a round date stamp (日付印) with the site's mark
+  理, the puzzle's date and SOLVED (`web/src/Stamp.tsx`, `web/src/Logo.tsx`).
+  The drawing is Proposed. Few people outside East Asia know the seal that signs
+  a paper (判子) or can read 理, but the date and SOLVED say what the stamp means,
+  and 理 is a picture to them. For visitors whose system asks for less motion, it
+  is there without coming down. Free play gets it once the players' apps report
+  a solved puzzle.
 
 The page of each daily puzzle, whatever its tier, shows everyone who solved
 it, once the visitor has solved it too. At first that is a handful of

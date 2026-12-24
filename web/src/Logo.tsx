@@ -1,19 +1,21 @@
 /**
  * 理, the first character of 理詰め, in a square of 40. It is made of lines
- * with round ends, in the proportions of a rounded typeface: 王 is lower than
- * 里 and ends in a stroke that rises, and the foot of 里 reaches under it.
+ * with round ends, as a pen writes it: the strokes rise, 王 ends in a flick
+ * towards 里, and the foot of 里 reaches under it. The mark and the stamp
+ * (Stamp.tsx) are drawn with it.
  */
-const RI =
-  "M0 1.4h13M.4 15h12.2M0 32.6l13-3.4M6.5 1.4v29.5" +
-  "M23.2 0h12.2A3.6 3.6 0 0 1 39 3.6V16a3.6 3.6 0 0 1-3.6 3.6H23.2" +
-  "a3.6 3.6 0 0 1-3.6-3.6V3.6A3.6 3.6 0 0 1 23.2 0z" +
-  "M19.6 9.8H39M29.3 0v40M19.6 29.8H39M15 40h25";
+export const RI =
+  "M.4 4.7 12.8 2.7M1.4 16.6 12 14.8M6.9 3.7C6.9 12 6.7 21 6.4 30" +
+  "M0 33.2C5 31.6 9.4 29.2 13.4 26M20 3.6C26 2.6 31.2 1.8 36.4 1.3" +
+  "C39.2 1 40.2 2.2 39.9 4.8 39.3 9.8 38.3 14.5 36.8 19.4" +
+  "C31.6 19.7 26.6 20.2 21.6 20.9 20.4 15.4 19.8 9.6 20 3.6z" +
+  "M20.6 12.3C26.6 11.3 32.4 10.6 38.8 10.2M29.8 2.2C29.9 14 29.7 26 29.5 37.6" +
+  "M20.4 30.2C26 29.3 31.6 28.7 37.4 28.4M13.6 39.2C22 37.8 31.6 37.2 40.6 37.7";
 
 /**
- * The site's mark: 理 in white on a vermilion square with round corners, like a
- * seal (朱印). The stamp (Stamp.tsx) has the same outline and the same kind of
- * lines. public/favicon.svg is the same drawing, and
- * public/apple-touch-icon.png is it without the corners.
+ * The site's mark: 理 in white on a round vermilion seal (朱印), like the stamp.
+ * public/favicon.svg is the same drawing, and public/apple-touch-icon.png the
+ * same character on a square of the color.
  */
 export function SealMark({ className }: { className?: string }) {
   return (
@@ -25,11 +27,11 @@ export function SealMark({ className }: { className?: string }) {
       aria-hidden="true"
       className={className}
     >
-      <rect width="60" height="60" rx="13" className="fill-seal-500" />
+      <circle cx="30" cy="30" r="30" className="fill-seal-500" />
       <path
         d={RI}
-        transform="translate(10.4 10.4) scale(.98)"
-        strokeWidth="4.7"
+        transform="translate(13.2 13.2) scale(.84)"
+        strokeWidth="4.6"
         className="stroke-white"
       />
     </svg>
