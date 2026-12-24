@@ -737,12 +737,12 @@ and daily-gen. `Date::at(now)` gives the date at a moment. `Date::at` and
   one that good work gets at school. It comes down on the finished board, and
   the result has it too. It is a round date stamp (日付印) with the site's mark
   理, the puzzle's date and SOLVED (`web/src/Stamp.tsx`, `web/src/Logo.tsx`). 理
-  is written with a brush in 楷書, like the names on ready-made date stamps. The
-  drawing is Proposed. Few people outside East Asia know the seal that signs
-  a paper (判子) or can read 理, but the date and SOLVED say what the stamp means,
-  and 理 is a picture to them. For visitors whose system asks for less motion, it
-  is there without coming down. Free play gets it once the players' apps report
-  a solved puzzle.
+  is written with a brush in 楷書, like the names on ready-made date stamps, which
+  the owner chose (2026-12-24). Few people outside East Asia know the seal that
+  signs a paper (判子) or can read 理, but the date and SOLVED say what the stamp
+  means, and 理 is a picture to them. For visitors whose system asks for less
+  motion, it is there without coming down. Free play gets it once the players'
+  apps report a solved puzzle.
 
 The page of each daily puzzle, whatever its tier, shows everyone who solved
 it, once the visitor has solved it too. At first that is a handful of
@@ -1459,6 +1459,9 @@ the genres after Skyscrapers (section 2).
   - Confetti: too much like tryhardpuzzles.com.
   - A rainbow of light that crosses the window once: it says nothing about the
     site, as its own stamp does.
+  - Another stamp (2026-12-24): RIZUME and SOLVED on a square, which needs no
+    Japanese, or 理 in seal script (篆書), in 古印体 or as a pen writes it. The
+    owner chose the round one with 理 in 楷書.
 
 ## 15. References
 
