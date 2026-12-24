@@ -108,21 +108,33 @@ export function tierOrder(tier: string): number {
 }
 
 /**
- * A day's puzzles of a genre, easiest tier first. Tiers this page doesn't
- * know yet come last, smallest board first.
+ * Sorts puzzles by tier, easiest first. Tiers this page doesn't know yet come
+ * last, smallest board first.
  */
+function byTier(
+  a: Pick<DailyPuzzle, "tier" | "n">,
+  b: Pick<DailyPuzzle, "tier" | "n">,
+): number {
+  return (
+    tierOrder(a.tier) - tierOrder(b.tier) ||
+    a.n - b.n ||
+    a.tier.localeCompare(b.tier)
+  );
+}
+
+/** A day's puzzles of a genre, in the order of `byTier`. */
 export function puzzlesOf<P extends Pick<DailyPuzzle, "genre" | "tier" | "n">>(
   genre: string,
   day: { puzzles: readonly P[] },
 ): P[] {
-  return day.puzzles
-    .filter((p) => p.genre === genre)
-    .sort(
-      (a, b) =>
-        tierOrder(a.tier) - tierOrder(b.tier) ||
-        a.n - b.n ||
-        a.tier.localeCompare(b.tier),
-    );
+  return day.puzzles.filter((p) => p.genre === genre).sort(byTier);
+}
+
+/** The tiers of these puzzles, each once, in the order of `byTier`. */
+export function tiersOf(
+  puzzles: readonly Pick<DailyPuzzle, "tier" | "n">[],
+): string[] {
+  return [...new Set([...puzzles].sort(byTier).map((p) => p.tier))];
 }
 
 /**

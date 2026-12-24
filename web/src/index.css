@@ -58,12 +58,13 @@
      public/favicon.svg and public/apple-touch-icon.png) and of the stamp
      (src/Stamp.tsx), kept for them and a few small accents.
 
-   Neither marks a state: errors stay red and solved puzzles green, as in the
-   player. Tailwind's utilities read these variables (`bg-brand-700` is
-   `var(--color-brand-700)`), so a theme only has to set them again, for
-   example `:root[data-theme="sumi"] { --color-brand-700: #2b2824; ... }`. A
-   theme that also changes the page's background, such as a paper one, will
-   need the grays as variables too. */
+   Neither marks a state, but for the stamp on a solved puzzle: errors stay red
+   and solved puzzles green, as in the player. Tailwind's utilities read these
+   variables (`bg-brand-700` is `var(--color-brand-700)`), so a theme only has
+   to set them again, for example
+   `:root[data-theme="sumi"] { --color-brand-700: #2b2824; ... }`. A theme that
+   also changes the page's background, such as a paper one, will need the grays
+   as variables too. */
 @theme {
   --color-brand-50: #f1f5fc;
   --color-brand-100: #e2e9f7;

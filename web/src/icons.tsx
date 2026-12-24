@@ -10,27 +10,6 @@ const STROKE = {
   strokeLinejoin: "round",
 } as const;
 
-/** An n×n grid: a puzzle's board, at a size a tier can be told by. */
-export function GridIcon({ n, className }: { n: number; className?: string }) {
-  const step = 18 / n;
-  return (
-    <svg viewBox="0 0 24 24" aria-hidden="true" className={className}>
-      <rect x="3" y="3" width="18" height="18" rx="1.5" {...STROKE} />
-      {Array.from({ length: n - 1 }, (_, i) => {
-        const at = 3 + (i + 1) * step;
-        return (
-          <path
-            key={i}
-            d={`M${at} 3v18M3 ${at}h18`}
-            {...STROKE}
-            strokeWidth={0.9}
-          />
-        );
-      })}
-    </svg>
-  );
-}
-
 /** A flame, for a streak. */
 export function FlameIcon({ className }: { className?: string }) {
   return (

@@ -8,6 +8,7 @@ import {
   nextPuzzle,
   puzzlesOf,
   tierName,
+  tiersOf,
   type Daily,
   type DailyPuzzle,
 } from "./daily";
@@ -98,6 +99,20 @@ describe("puzzlesOf", () => {
       "aa-tiny",
       "zz-huge",
     ]);
+  });
+});
+
+describe("tiersOf", () => {
+  it("lists each tier once, easiest first and unknown ones last", () => {
+    expect(
+      tiersOf([
+        puzzle("advanced", 6),
+        puzzle("weekly", 9),
+        puzzle("beginner", 4),
+        puzzle("intermediate", 6, "guchopa"),
+        puzzle("beginner", 6, "zebra-loop"),
+      ]),
+    ).toEqual(["beginner", "intermediate", "advanced", "weekly"]);
   });
 });
 
