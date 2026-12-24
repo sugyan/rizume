@@ -149,6 +149,15 @@ introduces the site and links to each genre. It also lists today's puzzles of
 every genre with the visitor's results and streak (Proposed, built), so that
 however many genres there are, a player finds the day's puzzles in one place.
 
+**Decided (owner, 2026-12-24):** that list is a stamp card
+(`web/src/home/TodayPuzzles.tsx`), with a row for each genre and a column for
+each tier. Each puzzle has a round place on it, with Play inside. Once the
+visitor has solved the puzzle, the site's stamp (6.3) is there instead, with
+their time below. A tier's name shows once, above its column, and the whole day
+fits on a phone's screen. The card leaves out the puzzles' difficulties, since
+a tier nearly settles them (section 2), and two scales side by side are hard to
+read. The pages of a day and of each puzzle show them.
+
 Rules for page URLs (Proposed):
 
 - Pages that belong to a genre live under its id, so links that have been
@@ -326,8 +335,9 @@ text that it lacks shows in English.
   2026-12-23 and 24):** the genres' names stay in Latin letters, and the
   difficulties are 簡単, 普通, 難しい, 激ムズ and 極限, from Easy to Master.
   None of them ends in 級, as the tiers 初級, 中級 and 上級 do, which a page
-  shows right beside them. Clues, for one, aren't called ヒント, which would
-  read as the Hint button.
+  shows right beside them. The tiers keep these names, and Beginner,
+  Intermediate and Advanced in English (section 14). Clues, for one, aren't
+  called ヒント, which would read as the Hint button.
 - Search engines see the site in English only: Google indexes one language
   for each URL, and its crawler sends no `Accept-Language`. If searches in
   Japanese come to matter, a few pages, such as the top page and a genre's
@@ -735,14 +745,14 @@ and daily-gen. `Date::at(now)` gives the date at a moment. `Date::at` and
   keep still (section 10), and so do the boards of replays.
 - The celebration is a stamp, which the owner liked best (2026-12-23), like the
   one that good work gets at school. It comes down on the finished board, and
-  the result has it too. It is a round date stamp (日付印) with the site's mark
-  理, the puzzle's date and SOLVED (`web/src/Stamp.tsx`, `web/src/Logo.tsx`). 理
-  is written with a brush in 楷書, like the names on ready-made date stamps, which
-  the owner chose (2026-12-24). Few people outside East Asia know the seal that
-  signs a paper (判子) or can read 理, but the date and SOLVED say what the stamp
-  means, and 理 is a picture to them. For visitors whose system asks for less
-  motion, it is there without coming down. Free play gets it once the players'
-  apps report a solved puzzle.
+  the result and the top page's card (3.3) have it too. It is a round date stamp
+  (日付印) with the site's mark 理, the puzzle's date and SOLVED
+  (`web/src/Stamp.tsx`, `web/src/Logo.tsx`). 理 is written with a brush in 楷書,
+  like the names on ready-made date stamps, which the owner chose (2026-12-24).
+  Few people outside East Asia know the seal that signs a paper (判子) or can
+  read 理, but the date and SOLVED say what the stamp means, and 理 is a picture
+  to them. For visitors whose system asks for less motion, it is there without
+  coming down. Free play gets it once the players' apps report a solved puzzle.
 
 The page of each daily puzzle, whatever its tier, shows everyone who solved
 it, once the visitor has solved it too. At first that is a handful of
@@ -1462,6 +1472,18 @@ the genres after Skyscrapers (section 2).
   - Another stamp (2026-12-24): RIZUME and SOLVED on a square, which needs no
     Japanese, or 理 in seal script (篆書), in 古印体 or as a pen writes it. The
     owner chose the round one with 理 in 楷書.
+- **Other forms of the top page's list** (2026-12-24; 3.3):
+  - A card for each puzzle, with an icon of a grid as large as its board, as
+    the page had it at first: the icon said no more than the size beside it,
+    nine filled buttons competed, and the list was longer than a phone's screen.
+  - Tiles with a green check and the time, like the archive's: the shortest
+    list, but a plain one.
+  - A card for each genre, with a picture of a solved board: the top page shows
+    the same boards right above, and on a phone the list would be long again.
+- **Other names for the tiers** (2026-12-24; 3.5): Starter, Standard and
+  Challenge (入門, 標準, 難問), which are about the puzzle and not about the
+  person, or Small, Medium and Large (小, 中, 大). The owner kept the names,
+  which are much like Minesweeper's Beginner, Intermediate and Expert.
 
 ## 15. References
 

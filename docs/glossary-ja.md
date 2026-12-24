@@ -74,7 +74,7 @@ there, too.
 
 | English      | Japanese | Other candidates | Notes |
 | ------------ | -------- | ---------------- | ----- |
-| beginner     | 初級     |                  | From the project brief, as are the two below. |
+| beginner     | 初級     |                  | From the project brief, as are the two below. The owner kept them on 2026-12-24 (design.md, section 14). |
 | intermediate | 中級     |                  | |
 | advanced     | 上級     |                  | |
 | Easy         | 簡単     | やさしい, Easy   | The solver's difficulty, as a day's page shows it beside the board's size (4×4 · 簡単). The words for the five difficulties are the owner's (Decided, 2026-12-24). |
