@@ -1,7 +1,7 @@
 import { useId } from "react";
-import { RI } from "./Logo";
+import { RI } from "./ri";
 
-/** SOLVED, 10 high and 54.9 wide, in lines like those of 理. */
+/** SOLVED, 10 high and 54.9 wide, in lines with round ends. */
 const SOLVED =
   "M5 1.5A2.55 2.4 0 1 0 2.7 4.8 2.7 2.6 0 1 1 .2 8.4" +
   "M10 3.2a3.2 3.2 0 0 1 6.4 0v3.6a3.2 3.2 0 0 1-6.4 0zM21 0v10h4.6" +
@@ -87,8 +87,9 @@ export default function Stamp({
         <path d="M2 23h56M2 37h56" strokeWidth="1.6" />
         <path
           d={RI}
-          transform="translate(22.7 5.3) scale(.365)"
-          strokeWidth="4.4"
+          transform="translate(21.3 4.2) scale(.435)"
+          fill="currentColor"
+          stroke="none"
         />
         <g transform="translate(30 26.8) scale(.64)" strokeWidth="2.4">
           {layOut(date).map(({ x, lines }, i) => (
