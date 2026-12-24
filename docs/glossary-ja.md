@@ -1,9 +1,10 @@
 # Japanese glossary
 
-A draft of 2026-12-21, for the owner to review. Every term here is Proposed
-until the owner picks it (docs/design.md, section 3, "Languages"). The
-Japanese dictionaries follow this list, in this repository and in the
-sugyan/skyscrapers player, and a term that changes here changes in both.
+The terms of the site's Japanese texts (docs/design.md, 3.5). The owner picked
+the genres' names and the difficulties' (2026-12-23 and 24); the other terms
+are Proposed. The Japanese texts in `web/src/i18n/` follow this list, and a
+term that changes here changes there. How the terms read in a sentence is
+there, too.
 
 ## How to use these terms
 
@@ -22,16 +23,18 @@ sugyan/skyscrapers player, and a term that changes here changes in both.
   text: 「3日連続」, 「2行3列」. Times look as they do on the clock: 0:14.
 - Where Japanese has no one word for something English names in one word,
   say what it is. The hints and checks of docs/design.md, 6.5 are
-  「ヒントや答え合わせ」, not a word such as ヘルプ.
+  「ヒントやチェック」, not a word such as ヘルプ.
 
 ## Names
 
-| English     | Japanese           | Other candidates   | Notes |
-| ----------- | ------------------ | ------------------ | ----- |
-| Rizume      | Rizume             | 理詰め             | The site's name stays in Latin letters in both languages. The Japanese top page can say what it means. |
-| Skyscrapers | ビルディングパズル | スカイスクレイパー | The title of the puzzle's Japanese Wikipedia article, which says it first appeared in 世界文化社's magazine パズラー. スカイスクレイパー matches the English name and the genre id, but few Japanese players know the puzzle by it. The genre id stays `skyscrapers` either way. |
+| English     | Japanese    | Other candidates                       | Notes |
+| ----------- | ----------- | -------------------------------------- | ----- |
+| Rizume      | Rizume      | 理詰め                                 | The site's name stays in Latin letters in both languages. The Japanese top page says what it means. |
+| Skyscrapers | Skyscrapers | ビルディングパズル, スカイスクレイパー | A genre's name stays in Latin letters, too (Decided, owner, 2026-12-23). ビルディングパズル is the title of the puzzle's Japanese Wikipedia article. |
+| Guchopa     | Guchopa     |                                        | From グー, チョキ and パー. |
+| Zebra Loop  | Zebra Loop  |                                        | |
 
-## The puzzle
+## Skyscrapers
 
 | English                               | Japanese                                   | Other candidates   | Notes |
 | ------------------------------------- | ------------------------------------------ | ------------------ | ----- |
@@ -47,6 +50,26 @@ sugyan/skyscrapers player, and a term that changes here changes in both.
 | memo mark                             | メモ                                       |                    | The marks a player writes. Buttons use it, as the English player says memo. |
 | visible, hidden                       | 見える, 隠れる                             |                    | 「2は4に隠れて見えません」 |
 
+## Guchopa
+
+| English                | Japanese         | Other candidates | Notes |
+| ---------------------- | ---------------- | ---------------- | ----- |
+| hand                   | 手               |                  | |
+| rock, scissors, paper  | グー, チョキ, パー |                | |
+| sign                   | 記号             | マーク           | What stands between two cells. |
+| = sign, × sign         | =の記号, ×の記号 |                  | Two cells with the same hand (同じ手) or different ones (違う手). |
+
+## Zebra Loop
+
+| English         | Japanese | Other candidates | Notes |
+| --------------- | -------- | ---------------- | ----- |
+| loop            | 輪       | ループ           | |
+| line            | 線       |                  | A piece of the loop, as the player draws it. |
+| cross           | ×        |                  | Marks an edge the loop doesn't cross. |
+| wall            | 壁       |                  | |
+| black cell      | 黒マス   |                  | |
+| grid line       | 格子線   |                  | A number outside the grid (外の数字) belongs to one. |
+
 ## Tiers and difficulty
 
 | English      | Japanese | Other candidates | Notes |
@@ -54,20 +77,20 @@ sugyan/skyscrapers player, and a term that changes here changes in both.
 | beginner     | 初級     |                  | From the project brief, as are the two below. |
 | intermediate | 中級     |                  | |
 | advanced     | 上級     |                  | |
-| Easy         | Easy     | イージー         | The solver's difficulty, as a day's page shows it (4×4 · Easy). Japanese games often keep difficulty names in English letters (EASY, HARD, EXPERT, MASTER), and English keeps them apart from 初級, 中級 and 上級. Plain Japanese (やさしい, ふつう, むずかしい) runs out before Master. |
-| Medium       | Medium   | ミディアム       | |
-| Hard         | Hard     | ハード           | |
-| Expert       | Expert   | エキスパート     | |
-| Master       | Master   | マスター         | |
+| Easy         | 簡単     | やさしい, Easy   | The solver's difficulty, as a day's page shows it beside the board's size (4×4 · 簡単). The words for the five difficulties are the owner's (Decided, 2026-12-24). |
+| Medium       | 普通     | ふつう, Medium   | |
+| Hard         | 難しい   | むずかしい, Hard | |
+| Expert       | 激ムズ   | 至難, 超難, エキスパート | Not 超級: beside the tier, 上級 6×6 · 超級 has 級 twice. |
+| Master       | 極限     | 規格外, 人外, マスター | Only free play has puzzles this hard, and few people get through one without a computer. Not 達人級, which says that an expert can. |
 
-## Techniques
+## Skyscrapers' techniques
 
 The solver's 14 techniques, as the hint panel names them, by tier. Easy and
 Medium ones get plain Japanese that says what happens, since beginners meet
 them most. Harder ones keep the names Japanese sudoku players already use,
-where there is one: 予約, X-Wing, XYチェーン, ALS-XZ and 背理法. Techniques
-that only Skyscrapers has get plain names about a line's order of
-buildings, 並び.
+where there is one: 予約, X-Wing, XYチェーン and ALS-XZ. Techniques that only
+Skyscrapers has get plain names about a line's order of buildings, 並び, and
+assuming a value is 仮定, as in Zebra Loop's hints.
 
 | Tier   | English                 | Japanese               | Other candidates                | Notes |
 | ------ | ----------------------- | ---------------------- | ------------------------------- | ----- |
@@ -79,29 +102,33 @@ buildings, 並び.
 | Hard   | X-Wing                  | X-Wing                 | 井桁                            | Some Japanese sources call it 井桁理論. |
 | Hard   | XY-Chain                | XYチェーン             |                                 | |
 | Hard   | Prefix Permutation      | 手前までの並び         |                                 | |
-| Hard   | Simple Permutation      | 並びが1通り            |                                 | |
+| Hard   | Simple Permutation      | 並びが数通り           |                                 | The clue allows a few orders at most, not always just one. |
 | Expert | ALS-XZ                  | ALS-XZ                 |                                 | |
 | Expert | Permutation Enumeration | 並びの書き出し         | 並びの総当たり                  | Writing out every order a clue allows on its line, as a player would on paper. |
 | Expert | Dual-Clue Permutation   | 両側からの書き出し     | 両側の数字の並び                | The same, with the clues at both ends of the line. |
-| Master | Simple Forcing Chain    | 背理法                 | 仮定                            | Assuming a value quickly leads to a contradiction. |
-| Master | Full Forcing Chain      | 背理法（深読み）       | 長い背理法, フォーシングチェーン | The same, followed many steps ahead. |
+| Master | Simple Forcing Chain    | 仮定                   | 背理法                          | Assuming a value quickly leads to a contradiction. |
+| Master | Full Forcing Chain      | 仮定（深読み）         | 背理法（深読み）, フォーシングチェーン | The same, followed many steps ahead. |
 
 ## Controls
 
 | English             | Japanese                 | Other candidates | Notes |
 | ------------------- | ------------------------ | ---------------- | ----- |
-| Undo                | 元に戻す                 | 戻す             | |
-| Check               | 答え合わせ               | チェック         | Says what it does: it compares the board with the answer, which is why it counts as help (docs/design.md, 6.5). |
+| Undo, Redo          | 元に戻す, やり直す       | 戻す             | |
+| Check               | チェック                 | 答え合わせ       | It compares the board with the answer, which is why it counts as help (docs/design.md, 6.5). |
 | Hint                | ヒント                   |                  | |
 | Fill memo           | メモを埋める             | 全部メモ         | |
 | Reset               | リセット                 | 最初から         | Its dialog: 「リセットしますか？」 「入力した数字とメモがすべて消えます。元に戻せません。」 |
 | Highlight           | ハイライト               |                  | |
-| Apply (a hint)      | 反映                     | 適用             | |
+| Apply (a hint)      | 反映                     | 適用             | Zebra Loop says 書き込む, since a step there draws lines and crosses, or 消す where it takes some off. |
 | How to Play         | 遊び方                   | ルール           | |
+| Got it              | わかりました             |                  | Closes How to Play. |
 | New puzzle          | 新しい問題               |                  | |
 | Generate            | 問題を作る               | 生成             | Free play's form. |
+| Size, Difficulty    | サイズ, 難易度           |                  | |
+| Seed                | シード                   |                  | |
 | Completed!          | クリア！                 | 完成！           | |
-| Hide Check and Hint | 答え合わせとヒントを隠す |                  | The switch in docs/design.md, 6.5. |
+| Close, Cancel       | 閉じる, キャンセル       |                  | |
+| Hide Check and Hint | チェックとヒントを隠す   |                  | The switch in docs/design.md, 6.5. |
 
 ## Pages and results
 
@@ -120,6 +147,7 @@ buildings, 並び.
 | Records (`/me`)             | 記録                               |                  | |
 | Log in, Log out             | ログイン, ログアウト               |                  | |
 | Settings                    | 設定                               |                  | `/settings` (docs/design.md, section 3) |
+| Language                    | 言語                               |                  | Each language is listed by its own name: English, 日本語. |
 | Appearance                  | 外観モード                         | 表示モード, テーマ | Light or dark pages, by the name the iPhone's settings use. テーマ is kept for sets of colors, which may come later (docs/design.md, 3.3). |
 | System, Light, Dark         | 端末に合わせる, ライト, ダーク     | システム, 自動   | What Appearance offers. |
 | Account                     | アカウント                         |                  | |
@@ -128,9 +156,9 @@ buildings, 並び.
 | Others see you as …         | ほかの人には「…」と表示されます    |                  | Below a leaderboard, from then on. |
 | icon                        | アイコン                           | プロフィール画像 | A player's picture on Bluesky, by the word people use there. |
 | Anonymous                   | 匿名                               | 名無し, ゲスト   | What others see in place of a hidden name, and for players who haven't logged in. ゲスト would say the player hasn't logged in, which isn't always so. |
-| a player's page             | 〜の記録                           | 成績ページ, プレイヤーページ | `/players/{id}` is `/me` as others see it, so it keeps 記録: 「@alice.bsky.social の記録」. |
+| a player's page             | 〜の記録                           | 成績ページ, プレイヤーページ | `/players/{id}` is `/me` as others see it, so it keeps 記録: 「@alice.bsky.socialの記録」. |
 | your page, as others see it | ほかの人に見えるあなたの記録       | あなたのページ   | From `/me`, and on the page itself. |
-| Bluesky profile             | Bluesky のプロフィール             |                  | |
+| Bluesky profile             | Blueskyのプロフィール              |                  | |
 | You (one's own entry)       | あなた                             | 自分             | A leaderboard marks the player's own entry. |
 | leaderboard                 | ランキング                         |                  | |
 | Everyone's times            | みんなのタイム                     | ランキング       | The heading of a puzzle's leaderboard (docs/design.md, 6.3). It lists everyone, so with a few players it shouldn't sound like a contest. |
@@ -138,22 +166,14 @@ buildings, 並び.
 | You're the first!           | 一番乗り！                         | 1位！            | For the first player who solved the puzzle, whatever their rank. |
 | rank                        | 順位                               |                  | |
 | replay                      | リプレイ                           |                  | |
-| help levels 0, 1 and 2      | 自力, 答え合わせあり, ヒントあり   | なし, 答え合わせのみ, ヒントあり | docs/design.md, 6.5. 自力 says the player solved it on their own. |
+| Who can watch your replays  | リプレイの公開範囲                 | リプレイの公開, リプレイを見られる人 | The setting in docs/design.md, 6.7. |
+| Who can watch your replays? | リプレイを誰に見せますか？         | リプレイを公開しますか？ | The same choice, as a play's result asks it once. |
+| Everyone, Only me           | みんな, 自分だけ                   | 全員, 自分のみ   | Its two answers. みんな as in みんなのタイム. |
+| Play, Pause, Play again (a replay) | 再生, 一時停止, もう一度再生 |                 | もう一度解く (above) is to play the puzzle again. |
+| Previous move, Next move    | 1手戻る, 1手進む                   | 前の手, 次の手   | |
+| Speed (of a replay)         | 再生速度                           | 速さ             | |
+| help levels 0, 1 and 2      | 自力, チェックあり, ヒントあり     | なし, チェックのみ, ヒントあり | docs/design.md, 6.5. 自力 says the player solved it on their own. |
 | on its day, after its day   | 当日, 後日                         |                  | Whether a play is official. |
-
-## In a hint
-
-How the terms read together, in the sentences the player builds
-(`utils/hint.ts` and `HintPanel.tsx` in sugyan/skyscrapers):
-
-| Sentence                    | English, as built                                                    | Japanese |
-| --------------------------- | -------------------------------------------------------------------- | -------- |
-| Placing a value             | Place 3 at R2C3                                                      | 2行3列に3を入れる |
-| Eliminating a candidate     | Eliminate 4 from R2C3                                                | 2行3列の候補から4を消す |
-| `single-candidate`          | R2C3 has only one remaining candidate.                               | 2行3列は、候補が1つしか残っていません。 |
-| `unique-in-line`            | 3 can only go in one cell of row 2.                                  | 2行目で3が入るマスは1つだけです。 |
-| `initial-clue-constraint`   | The top clue of column 3 forces this elimination from the start.     | 3列目の上の数字から、この候補は最初から消せます。 |
-| `forcing-chain-elimination` | Assuming 4 at R2C3 leads to a contradiction, so it can be eliminated. | 2行3列を4と仮定すると矛盾するので、4は入りません。 |
 
 ## References
 

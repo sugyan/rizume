@@ -182,7 +182,8 @@ function LoadedReplay<Puzzle, Solution, View>({
             <AskReplays />
           ) : (
             <p className={NOTE}>
-              {t.replays.whoCan(me.me.showReplays)}{" "}
+              {t.replays.whoCan(me.me.showReplays)}
+              {t.common.sentenceGap}
               <a href="/settings" className={LINK}>
                 {t.names.change}
               </a>

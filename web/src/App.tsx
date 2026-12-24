@@ -4,6 +4,7 @@ import { SealMark, SiteLogo } from "./Logo";
 import { tierName } from "./daily";
 import type { Dictionary } from "./i18n/en";
 import { useText } from "./i18n/language";
+import LanguageSwitch from "./LanguageSwitch";
 import { GENRES, type Route } from "./routes";
 import Archive from "./pages/Archive";
 import Day from "./pages/Day";
@@ -64,14 +65,20 @@ function pageName(route: TitledRoute, t: Dictionary): string | null {
 
 /**
  * The site's mark and name, linking to the top page, above every page, with
- * the visitor's account on the right. The login page leaves the account out.
+ * the visitor's account and the page's language on the right. The login page
+ * leaves the account out.
  */
 function SiteHeader({ account }: { account: boolean }) {
   return (
     <header className="border-b border-gray-200 dark:border-slate-800">
       <div className="mx-auto flex h-14 max-w-5xl items-center justify-between gap-3 px-5 sm:gap-4">
         <SiteLogo />
-        {account && <AccountStatus />}
+        {/* The account comes in a moment later, so it is on the inside: the
+            language stays where it is. */}
+        <div className="flex min-w-0 items-center gap-3 sm:gap-4">
+          {account && <AccountStatus />}
+          <LanguageSwitch />
+        </div>
       </div>
     </header>
   );

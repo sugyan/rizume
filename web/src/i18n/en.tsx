@@ -11,8 +11,8 @@ function count(n: number, noun: string): string {
 
 /**
  * Every text the site's pages show, in English (docs/design.md, 3.5). Its
- * type is the shape of every language's dictionary, so one that lacks a text
- * fails the type check. Pages get the visitor's dictionary from `useText()`.
+ * type is the shape of every language's dictionary; a text that another one
+ * lacks shows in English. Pages get the visitor's dictionary from `useText()`.
  *
  * A text with values in it is a function that builds the whole sentence,
  * since another language may put them in another order. A sentence with a
@@ -24,11 +24,14 @@ export const en = {
   /** Texts that more than one page shows. */
   common: {
     tagline: "Daily puzzles, solved by pure logic.",
+    /** What stands between two sentences, or a sentence and a link. */
+    sentenceGap: " ",
     todaysPuzzles: "Today's puzzles",
     pastPuzzles: "Past puzzles",
     freePlay: "Free play",
     records: "Records",
     settings: "Settings",
+    language: "Language",
     logIn: "Log in",
     howToPlay: "How to play",
     notReady: "Today's puzzles aren't ready yet. Check back soon.",
@@ -354,6 +357,8 @@ export const en = {
 
   /** The visitor's settings, at /settings. */
   settings: {
+    languageNote:
+      "Starts as your browser's language. Your choice is kept in this browser.",
     appearance: "Appearance",
     appearances: {
       system: "System",

@@ -48,7 +48,9 @@ export function AskReplays() {
       <legend className="mb-2 text-sm font-semibold">{t.replays.ask}</legend>
       <ReplayChoice />
       <p className={`mt-2 ${NOTE}`}>
-        {t.replays.about} {t.replays.askNote}
+        {t.replays.about}
+        {t.common.sentenceGap}
+        {t.replays.askNote}
       </p>
     </fieldset>
   );
