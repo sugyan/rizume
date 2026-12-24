@@ -7,10 +7,12 @@ import { useSyncExternalStore } from "react";
 import { createStore } from "../store";
 import { en, type Dictionary } from "./en";
 import { ja } from "./ja";
+import { translated } from "./translation";
 
 /**
  * The languages the site offers. The first is the one a visitor gets when
- * nothing else picks one.
+ * nothing else picks one. To add one, write its texts in a file like `ja.tsx`
+ * and list it here, with its name and its dictionary below.
  */
 export const LANGUAGES = ["en", "ja"] as const;
 export type Language = (typeof LANGUAGES)[number];
@@ -21,7 +23,11 @@ export const LANGUAGE_NAMES: Record<Language, string> = {
   ja: "日本語",
 };
 
-const DICTIONARIES: Record<Language, Dictionary> = { en, ja };
+/** A text that a language lacks shows in English. */
+const DICTIONARIES: Record<Language, Dictionary> = {
+  en,
+  ja: translated(en, ja),
+};
 
 /** Where the browser keeps the language the visitor picked last. */
 const STORAGE_KEY = "language";

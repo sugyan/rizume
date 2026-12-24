@@ -281,9 +281,12 @@ keyed by date, genre and tier; knowing first, it can leave room for puzzles
 keyed by id, instead of a second set of tables and endpoints later. The other
 choices can wait for the share button.
 
-### 3.5 Languages (pages built; two players by Phase 5)
+### 3.5 Languages (pages built; players by Phase 5)
 
-The site is in English and Japanese (Decided, section 2).
+The site is in English and Japanese (Decided, section 2), and more languages
+may follow. **Decided (owner, 2026-12-24):** a language is added in this
+repository alone, the players' texts included, and it need not be complete: a
+text that it lacks shows in English.
 
 - The URL never names a language. A visitor sees the language they last
   picked, which the browser keeps (localStorage), or else the first of the
@@ -295,12 +298,12 @@ The site is in English and Japanese (Decided, section 2).
   and data, and the solver's technique ids, are English slugs. What a page
   shows for them comes from the dictionaries below (3.2).
 - Every text a page shows comes from a dictionary, one for each language,
-  `en.tsx` and `ja.tsx` in `web/src/i18n/`. The English one defines the type,
-  so a text that the Japanese one lacks fails the type check. A text with
-  values in it is a function that builds the whole sentence, since Japanese
-  puts a sentence's parts in another order. Pages get the visitor's
-  dictionary from `useText()`. Two languages and a few hundred texts need no
-  i18n library (section 14).
+  `en.tsx` and `ja.tsx` in `web/src/i18n/`. The English one has every text,
+  and its type is the shape of the others, which may lack any of them
+  (`translation.ts`). A text with values in it is a function that builds the
+  whole sentence, since another language may put a sentence's parts in
+  another order. Pages get the visitor's dictionary from `useText()`. A few
+  hundred texts need no i18n library (section 14).
 - **Decided (owner, 2026-12-21):** a puzzle's date shows as `YYYY-MM-DD`, as
   in its URL, in every language and without the weekday. A list such as
   `/me` reads more easily, every reader reads the date the same way, and it
@@ -312,11 +315,13 @@ The site is in English and Japanese (Decided, section 2).
   the API's message only as a detail, in parentheses.
 - Share texts (Phase 5) are in the sharer's language. The link in them names
   no language.
-- The player's text, hints included, is upstream, in both languages (section
-  10). A solver returns a hint as data, never as text, and the player builds
-  the sentences from it, so a language needs no change in an engine. A page
-  tells its player which language to show. So far, only Zebra Loop's player
-  has Japanese.
+- A player has its texts, hints included, in English, and a page can hand it
+  others in their place, as `messages` (section 10). Those translations
+  belong in `web/src/i18n/` as well, never in a player's repository. A solver
+  returns a hint as data, never as text, and the player builds the sentences
+  from it, so a language needs no change in an engine either. So far, no page
+  passes `messages`: two of the players are in English only, and Zebra Loop's
+  shows Japanese texts of its own.
 - `docs/glossary-ja.md` lists the Japanese terms. **Decided (owner,
   2026-12-23 and 24):** the genres' names stay in Latin letters, and the
   difficulties are 簡単, 普通, 難しい, 激ムズ and 極限, from Easy to Master.
@@ -328,8 +333,8 @@ The site is in English and Japanese (Decided, section 2).
   Japanese come to matter, a few pages, such as the top page and a genre's
   page, can get Japanese URLs under `/ja` with `hreflang` alternates, without
   changing a link that has been shared (section 13).
-- A new page, such as Phase 4's replays, writes its text into both
-  dictionaries from the start, and so does a player its new hints.
+- A new text goes into the English dictionary, and into the Japanese one with
+  it where its author has the words. Nothing waits for a translation.
 
 ## 4. Identity and sessions
 
@@ -1220,10 +1225,11 @@ token from them. Neither do those that change only documentation.
 | Repository         | Change                                                                                                                                                                           | Needed by             |
 | ------------------ | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | --------------------- |
 | sugyan/skyscrapers | Export the player's board, `PuzzleGrid`, to show what a replay reaches (#96). Until a build has it, `web/src/pages/SkyscrapersReplay.tsx` imports it by its path inside `node_modules` | Phase 4               |
-| sugyan/skyscrapers | A `locale` prop for `<Player>`, `<PuzzleApp>` and `<HowToPlayModal>`, with the player's texts in two typed dictionaries, English and Japanese, hints included (3.5). The Japanese follows `docs/glossary-ja.md` | Phase 5               |
-| sugyan/guchopa     | The player's texts in Japanese, hints included, beside the English `defaultMessages`, and the Japanese names of the hands (3.5)                                                   | Phase 5               |
+| sugyan/skyscrapers | A `messages` prop for `<Player>`, `<PuzzleApp>` and `<HowToPlayModal>`, with which a host replaces the player's texts, hints included (3.5; #98)                                  | Phase 5               |
+| sugyan/zebra-loop  | The same `messages` prop (3.5; #3). Until a build has it, a page can only choose between the two languages that the player has itself                                            | Phase 5               |
+| sugyan/guchopa     | `<Player>` takes `messages` already. When they change, it tells an open hint anew in the new ones (3.5; #3)                                                                      | Phase 5               |
 | sugyan/skyscrapers | A `<Player>` prop that leaves out its heading, the genre's name and the difficulty, which a daily puzzle's page shows in its own navigation                                      | Phase 4               |
-| sugyan/skyscrapers | Optional: hints in steps. A first press shows where to look, a second the technique and why it holds, and a third the step itself, so a player can take less help (6.5), as tryhardpuzzles.com does. The sentences come in both languages (3.5) | Any time              |
+| sugyan/skyscrapers | Optional: hints in steps. A first press shows where to look, a second the technique and why it holds, and a third the step itself, so a player can take less help (6.5), as tryhardpuzzles.com does. The sentences are among the `messages` that a host replaces (3.5) | Any time              |
 | sugyan/skyscrapers | Optional: mark a full row or column whose buildings don't match its clues, as duplicates are marked now. That tells only what the rules tell, so it isn't help (6.5), and players would need Check less | Any time              |
 | sugyan/skyscrapers | `decodePuzzle` accepts only n = 5–9. Needed only if share URLs or storage use the compact encoding for 4×4 (3.4)                                                                  | Phase 5               |
 | sugyan/skyscrapers | Optional: publish the generator WebAssembly the way `player-dist` publishes the player. Until then, CI builds it with `wasm-pack` from the pinned commit                         | Any time              |
@@ -1371,10 +1377,13 @@ the genres after Skyscrapers (section 2).
   3.5): a shared link would carry the sharer's language to every reader, and
   every page would need a path for each language. Japanese URLs can still
   come later, for the few pages that searches matter for.
-- **An i18n library, such as i18next or FormatJS** (2026-12-21; 3.5): two
-  languages and a few hundred texts don't need its plural rules, message
-  formats or translator tools, the dictionaries' types already catch a
-  missing text, and every host of the player would have to set it up.
+- **An i18n library, such as i18next or FormatJS** (2026-12-21; 3.5): a few
+  hundred texts don't need its plural rules, message formats or translator
+  tools, the dictionaries' types already catch a wrong key or value, and
+  every host of a player would have to set it up.
+- **A player's translations in its own repository** (2026-12-24; 3.5): a new
+  language would need a change, a merge and a build in each of them before
+  the site could show it. The owner wants to add one here alone.
 - **Other ways to show or hide players** (2026-12-21; 6.7):
   - Names shown from the start, with a line on the login page and a switch in
     `/settings` to hide them: more names on leaderboards, but some players

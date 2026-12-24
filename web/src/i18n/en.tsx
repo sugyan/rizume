@@ -11,8 +11,8 @@ function count(n: number, noun: string): string {
 
 /**
  * Every text the site's pages show, in English (docs/design.md, 3.5). Its
- * type is the shape of every language's dictionary, so one that lacks a text
- * fails the type check. Pages get the visitor's dictionary from `useText()`.
+ * type is the shape of every language's dictionary; a text that another one
+ * lacks shows in English. Pages get the visitor's dictionary from `useText()`.
  *
  * A text with values in it is a function that builds the whole sentence,
  * since another language may put them in another order. A sentence with a

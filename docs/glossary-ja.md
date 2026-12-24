@@ -1,10 +1,10 @@
 # Japanese glossary
 
 The terms of the site's Japanese texts (docs/design.md, 3.5). The owner picked
-the genres' names and the difficulties' (2026-12-23); the other terms are
-Proposed. The Japanese dictionaries follow this list, `web/src/i18n/ja.tsx`
-here and the ones in the players' repositories, and a term that changes here
-changes in all of them. How the terms read in a sentence is there, too.
+the genres' names and the difficulties' (2026-12-23 and 24); the other terms
+are Proposed. The Japanese texts in `web/src/i18n/` follow this list, and a
+term that changes here changes there. How the terms read in a sentence is
+there, too.
 
 ## How to use these terms
 

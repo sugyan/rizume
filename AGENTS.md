@@ -31,8 +31,9 @@ origin (see "Origin and OAuth client id" below).
 - Anti-cheat is deliberately minimal. Getting more people to play every day
   matters more than a perfectly fair leaderboard.
 - The site is in English and Japanese, and a URL never names a language
-  (docs/design.md, 3.5). Japanese text uses the terms in
-  `docs/glossary-ja.md`.
+  (docs/design.md, 3.5). Every translation is in this repository, the
+  players' texts included, never in a player's own. Japanese text uses the
+  terms in `docs/glossary-ja.md`.
 - A genre's engine (generator, logic solver) and React player come from its
   own repository: [sugyan/skyscrapers](https://github.com/sugyan/skyscrapers),
   [sugyan/guchopa](https://github.com/sugyan/guchopa) and
@@ -294,7 +295,8 @@ shows only counts.
 - Code, comments and documentation are in English.
 - A page takes every text it shows from the dictionaries in `web/src/i18n/`,
   through `useText()`, never from a literal in the page (docs/design.md,
-  3.5). A new text goes into every language's dictionary.
+  3.5). A new text goes into `en.tsx`, and into the other languages where you
+  have the words: a text that a language lacks shows in English.
 - Rust edition 2024, formatted with rustfmt, no clippy warnings.
 - Store times as UTC epoch milliseconds (`INTEGER`). A puzzle date is a
   `YYYY-MM-DD` string in the site's day; only `daily-core` computes it.

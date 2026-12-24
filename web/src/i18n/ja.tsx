@@ -1,11 +1,12 @@
 import type { Dictionary } from "./en";
+import type { Translation } from "./translation";
 
 /**
- * Every text the site's pages show, in Japanese. The terms are those of
+ * The texts of the site's pages in Japanese. The terms are those of
  * docs/glossary-ja.md, and so is the style: です・ます, half-width digits and
  * letters, and no space beside them.
  */
-export const ja: Dictionary = {
+export const ja: Translation<Dictionary> = {
   common: {
     tagline: "理詰めで解く、毎日のパズル",
     sentenceGap: "",
