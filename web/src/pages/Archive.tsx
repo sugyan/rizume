@@ -1,10 +1,9 @@
 import {
   parseArchiveSearch,
-  tiersOf,
   type PastDay,
   type PuzzleSummary,
 } from "../archive";
-import { difficultyName, puzzlesOf, tierName } from "../daily";
+import { difficultyName, puzzlesOf, tierName, tiersOf } from "../daily";
 import { useText } from "../i18n/language";
 import { formatTime, playOf, type Play } from "../plays";
 import { archivePath, dailyPath, dayPath, type Genre } from "../routes";
@@ -70,7 +69,7 @@ export default function Archive({ genre }: { genre: Genre }) {
  */
 function Days({ genre, days }: { genre: Genre; days: PastDay[] }) {
   const t = useText();
-  const tiers = tiersOf(genre, days);
+  const tiers = tiersOf(days.flatMap((day) => puzzlesOf(genre, day)));
   const columns = {
     gridTemplateColumns: `repeat(${tiers.length}, minmax(0, 1fr))`,
   };

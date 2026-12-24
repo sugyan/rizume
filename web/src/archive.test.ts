@@ -2,7 +2,6 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 import {
   fetchPastDays,
   parseArchiveSearch,
-  tiersOf,
   type PastDay,
   type PastDays,
 } from "./archive";
@@ -67,17 +66,5 @@ describe("fetchPastDays", () => {
       error: { code: "internal", message: "Something went wrong" },
     });
     await expect(fetchPastDays(null)).rejects.toThrow("Something went wrong");
-  });
-});
-
-describe("tiersOf", () => {
-  it("lists each tier of a genre's puzzles once, easiest first", () => {
-    expect(
-      tiersOf("skyscrapers", [
-        day("2026-12-09", ["advanced", "beginner"]),
-        day("2026-12-08", ["other"], "guchopa"),
-        day("2026-12-07", ["weekly", "advanced", "intermediate", "beginner"]),
-      ]),
-    ).toEqual(["beginner", "intermediate", "advanced", "weekly"]);
   });
 });
