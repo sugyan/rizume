@@ -733,9 +733,11 @@ and daily-gen. `Date::at(now)` gives the date at a moment. `Date::at` and
   keep still (section 10), and so do the boards of replays.
 - The celebration is a stamp, which the owner liked best (2026-12-23), like the
   one that good work gets at school. It comes down on the finished board, and
-  the result has it too. It is a date stamp (日付印) with the puzzle's date
-  (`web/src/Stamp.tsx`), and the site's mark is the same stamp without the date
-  (`web/src/Logo.tsx`), both Proposed. For visitors whose system asks for less
+  the result has it too. It is a date stamp (日付印) with the mark's 理, the
+  puzzle's date and SOLVED (`web/src/Stamp.tsx`), and the site's mark is the same
+  stamp with 理 alone (`web/src/Logo.tsx`), both Proposed. Only East Asia knows
+  the seal that signs a paper (判子), but everyone knows a postmark or a stamp in
+  a passport, which look like this one. For visitors whose system asks for less
   motion, it is there without coming down. Free play gets it once the players'
   apps report a solved puzzle.
 

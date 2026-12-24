@@ -1,11 +1,12 @@
 import { useId } from "react";
 import { RI } from "./Logo";
 
-/** RIZUME, 10 high and 52.8 wide, in lines like those of 理. */
-const RIZUME =
-  "M0 10V0h3a2.6 2.6 0 0 1 0 5.2H0M3 5.2 5.8 10M10.4 0v10M15 0h5.6L15 10h5.6" +
-  "M25.2 0v7a3 3 0 0 0 6 0V0M35.8 10V0l3.7 6.2L43.2 0v10" +
-  "M52.8 0h-5v10h5M47.8 4.9h4.3";
+/** SOLVED, 10 high and 54.9 wide, in lines like those of 理. */
+const SOLVED =
+  "M5 1.5A2.55 2.4 0 1 0 2.7 4.8 2.7 2.6 0 1 1 .2 8.4" +
+  "M10 3.2a3.2 3.2 0 0 1 6.4 0v3.6a3.2 3.2 0 0 1-6.4 0zM21 0v10h4.6" +
+  "M28.6 0l3.3 10L35.2 0M44.3 0h-5v10h5M39.3 4.9h4.3" +
+  "M48.9 0h2.2a3.8 3.8 0 0 1 3.8 3.8v2.4a3.8 3.8 0 0 1-3.8 3.8h-2.2z";
 
 /** The width and the lines of each character of a date, 10 high. */
 const CHARACTERS: Record<string, [width: number, lines: string]> = {
@@ -54,8 +55,8 @@ const WORN = [
 
 /**
  * The site's stamp: a round date stamp (日付印) with the mark's 理, a puzzle's
- * date and the site's name. The site presses it on a solved puzzle, whatever
- * its genre (docs/design.md, 6.3). Its ink is the text color.
+ * date and SOLVED, for those who can't read 理. The site presses it on a solved
+ * puzzle, whatever its genre (docs/design.md, 6.3). Its ink is the text color.
  */
 export default function Stamp({
   date,
@@ -95,8 +96,8 @@ export default function Stamp({
           ))}
         </g>
         <path
-          d={RIZUME}
-          transform="translate(13.6 41.9) scale(.62)"
+          d={SOLVED}
+          transform="translate(13 41.9) scale(.62)"
           strokeWidth="2.8"
         />
       </g>
