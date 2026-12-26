@@ -20,7 +20,7 @@
     "react-dom": "^19.2.4",
     "skyscrapers-generator": "file:vendor/skyscrapers-generator",
     "skyscrapers-player": "github:sugyan/skyscrapers#6afaeea875c732cbd7af4f47a8e40a4b40d267a1",
-    "zebra-loop-player": "github:sugyan/zebra-loop#player-dist-715e90db",
+    "zebra-loop-player": "github:sugyan/zebra-loop#player-dist-8f27663d",
     "zebra-loop-wasm": "file:vendor/zebra-loop-wasm"
   },
   "devDependencies": {

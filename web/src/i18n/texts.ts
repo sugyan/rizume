@@ -3,6 +3,7 @@ import {
   handSymbols,
 } from "guchopa-player";
 import { defaultMessages as skyscrapersMessages } from "skyscrapers-player";
+import { MESSAGES as zebraLoopMessages } from "zebra-loop-player";
 import { en } from "./en";
 
 /**
@@ -13,6 +14,7 @@ export const english = {
   pages: en,
   skyscrapers: { messages: skyscrapersMessages },
   guchopa: { messages: guchopaMessages, symbols: handSymbols },
+  "zebra-loop": { messages: zebraLoopMessages.en },
 };
 
 /** The shape of every language's texts. */

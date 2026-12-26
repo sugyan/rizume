@@ -9,7 +9,7 @@ import {
 } from "zebra-loop-player";
 import DailyPlay, { type DailyBoardProps } from "../DailyPlay";
 import { solveZebraLoop, zebraLoopEngine } from "../engine/zebra-loop";
-import { useLanguage } from "../i18n/language";
+import { usePlayerText } from "../i18n/language";
 import { zebraLoopCodes } from "../replay/zebra-loop";
 import ZebraLoopHowToPlay from "../ZebraLoopHowToPlay";
 
@@ -32,19 +32,19 @@ export default function ZebraLoopDaily(props: { date: string; tier: string }) {
  * at the hint's technique.
  */
 function Board(props: DailyBoardProps<Puzzle, Solution, GameAction>) {
-  const lang = useLanguage();
+  const text = usePlayerText("zebra-loop");
   const [rules, setRules] = useState<{ technique?: Technique } | null>(null);
   return (
     <div className="zebra-app mx-auto max-w-2xl px-5 pt-5 pb-10">
       <Player
         engine={zebraLoopEngine}
-        lang={lang}
+        {...text}
         {...props}
         onShowHowToPlay={(technique) => setRules({ technique })}
       />
       {rules && (
         <HowToPlayModal
-          lang={lang}
+          {...text}
           technique={rules.technique}
           onClose={() => setRules(null)}
         />
