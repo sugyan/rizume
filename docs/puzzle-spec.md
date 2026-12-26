@@ -6,9 +6,9 @@ each new one. This document says what Rizume needs from all of them. A need is
 then worded once, here, instead of in a request to each repository, and a new
 genre fits the site from its start.
 
-It is for whoever works on one of those repositories, or starts one, and can
-be read on its own. How the site uses it all is in [design.md](design.md).
-(Proposed, after the owner's idea of 2026-12-26.)
+It is for whoever starts one of those repositories, or changes what one of them
+offers to the site, and can be read on its own. How the site uses it all is in
+[design.md](design.md). (Proposed, after the owner's idea of 2026-12-26.)
 
 Everything here is needed, unless it says *should*: the site can do without
 that, but its players or its own code pay for it. The rest is up to the genre:
@@ -17,20 +17,13 @@ laid out.
 
 ## 1. Using this document, and changing it
 
-- A genre's repository links here from its `AGENTS.md` or `CLAUDE.md`, and
-  copies nothing, so that there is only one version of a rule:
-
-  > This puzzle is on Rizume. What Rizume needs from the generator, the
-  > solver, the WebAssembly module and the player is in
-  > https://github.com/sugyan/rizume/blob/main/docs/puzzle-spec.md. Read it
-  > before you change what one of them offers to a host.
-
+- Rizume depends on the genres, and no genre depends on Rizume (owner,
+  2026-12-27). So their repositories don't link here, and what the site needs of
+  one is a prop, an export or a function that any other host could use as well.
 - A new need starts with a pull request to this document. After that, each
-  repository that lacks it gets one issue, which links here.
-- A rule that doesn't suit a genre is changed here first. Open an issue in
-  this repository.
-- A genre doesn't know Rizume. What the site needs is a prop, an export or a
-  function that any other host could use as well.
+  repository that lacks it gets one issue, which says all of it in its own
+  words.
+- A rule that doesn't suit a genre is changed here first.
 - The names here are for new genres. A genre that has the same thing under
   another name keeps it (section 11): a new name would cost both sides a
   change, and no player would notice.
@@ -273,8 +266,8 @@ accessible name.
 
 ## 10. Adding a genre
 
-1. The owner settles the id. The new repository links to this document from the
-   start. Zebra Loop comes closest to all of it, and makes a good example.
+1. The owner settles the id. Zebra Loop comes closest to all of this, and makes
+   a good example.
 2. Free play comes first. It stores nothing, so everything can still change. It
    can start without `solve_puzzle`, `BoardView` and the reports (8.3).
 3. Daily puzzles and replays need those too. From the first stored puzzle and
