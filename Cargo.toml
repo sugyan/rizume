@@ -52,9 +52,9 @@ skyscrapers-solver = { git = "https://github.com/sugyan/skyscrapers", rev = "635
 # The guchopa engine, pinned in the same way: one rev for the three crates here
 # and the browser's WebAssembly, the player-dist build of the same commit in
 # web/package.json, and its rand_chacha 0.10 in Cargo.lock.
-guchopa-generator = { git = "https://github.com/sugyan/guchopa", rev = "89f904194d47722dcc105af60b5ad47fbebf7f27" }
-guchopa-core = { git = "https://github.com/sugyan/guchopa", rev = "89f904194d47722dcc105af60b5ad47fbebf7f27" }
-guchopa-solver = { git = "https://github.com/sugyan/guchopa", rev = "89f904194d47722dcc105af60b5ad47fbebf7f27" }
+guchopa-generator = { git = "https://github.com/sugyan/guchopa", rev = "7d8b02d55e31a7c63c71b1f2fa93a18ccaec4497" }
+guchopa-core = { git = "https://github.com/sugyan/guchopa", rev = "7d8b02d55e31a7c63c71b1f2fa93a18ccaec4497" }
+guchopa-solver = { git = "https://github.com/sugyan/guchopa", rev = "7d8b02d55e31a7c63c71b1f2fa93a18ccaec4497" }
 # The Zebra Loop engine, pinned in the same way. It has a random number
 # generator of its own.
 zebra-loop-generator = { git = "https://github.com/sugyan/zebra-loop", rev = "715e90dbf2046e524985f58fe3c4a6027d0a02c6" }

@@ -679,7 +679,7 @@ dependencies = [
 [[package]]
 name = "guchopa-core"
 version = "0.1.0"
-source = "git+https://github.com/sugyan/guchopa?rev=89f904194d47722dcc105af60b5ad47fbebf7f27#89f904194d47722dcc105af60b5ad47fbebf7f27"
+source = "git+https://github.com/sugyan/guchopa?rev=7d8b02d55e31a7c63c71b1f2fa93a18ccaec4497#7d8b02d55e31a7c63c71b1f2fa93a18ccaec4497"
 dependencies = [
  "serde",
 ]
@@ -687,7 +687,7 @@ dependencies = [
 [[package]]
 name = "guchopa-generator"
 version = "0.1.0"
-source = "git+https://github.com/sugyan/guchopa?rev=89f904194d47722dcc105af60b5ad47fbebf7f27#89f904194d47722dcc105af60b5ad47fbebf7f27"
+source = "git+https://github.com/sugyan/guchopa?rev=7d8b02d55e31a7c63c71b1f2fa93a18ccaec4497#7d8b02d55e31a7c63c71b1f2fa93a18ccaec4497"
 dependencies = [
  "guchopa-core",
  "guchopa-solver",
@@ -699,7 +699,7 @@ dependencies = [
 [[package]]
 name = "guchopa-solver"
 version = "0.1.0"
-source = "git+https://github.com/sugyan/guchopa?rev=89f904194d47722dcc105af60b5ad47fbebf7f27#89f904194d47722dcc105af60b5ad47fbebf7f27"
+source = "git+https://github.com/sugyan/guchopa?rev=7d8b02d55e31a7c63c71b1f2fa93a18ccaec4497#7d8b02d55e31a7c63c71b1f2fa93a18ccaec4497"
 dependencies = [
  "guchopa-core",
  "serde",

@@ -14,7 +14,7 @@
     "preview": "vite preview"
   },
   "dependencies": {
-    "guchopa-player": "github:sugyan/guchopa#player-dist-89f90419",
+    "guchopa-player": "github:sugyan/guchopa#player-dist-7d8b02d5",
     "guchopa-wasm": "file:vendor/guchopa-wasm",
     "react": "^19.2.4",
     "react-dom": "^19.2.4",
