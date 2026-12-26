@@ -7,6 +7,7 @@ const REPLAY: Replay = {
     date: "2026-12-22",
     genre: "skyscrapers",
     tier: "beginner",
+    n: 4,
     timeMs: 41_000,
     hintsUsed: 0,
     checksUsed: 0,

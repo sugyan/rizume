@@ -59,14 +59,14 @@ WITH
     ('sample-8', 100, 0, 0, 1)
   ),
   solved AS (
-    SELECT *, unixepoch(date) / 86400 + n * 5 + length(genre) + pace AS mix
+    SELECT *, unixepoch(date) / 86400 + n * 5 + length(genre || tier) + pace AS mix
     FROM players, daily_puzzles
     WHERE date <= date('now', -late || ' days')
   )
 INSERT OR IGNORE INTO plays
-  (id, user_id, date, genre, tier, time_ms, hints_used, checks_used, official, created_at)
+  (id, user_id, date, genre, tier, n, time_ms, hints_used, checks_used, official, created_at)
 SELECT
-  lower(hex(randomblob(16))), user_id, date, genre, tier,
+  lower(hex(randomblob(16))), user_id, date, genre, tier, n,
   (n - 3) * (n - 3) * 4 * pace * (75 + mix * 37 % 51),
   hints, checks, late = 0, (unixepoch(date) + late * 86400) * 1000
 FROM solved
@@ -116,13 +116,13 @@ WITH
     UNION ALL
     SELECT
       id, time_ms, n * n * nth / (hints_used + 1), n * n, nth, '"h"', 5
-    FROM plays JOIN daily_puzzles USING (date, genre, tier), (SELECT 1 AS nth UNION ALL SELECT 2 UNION ALL SELECT 3)
+    FROM plays, (SELECT 1 AS nth UNION ALL SELECT 2 UNION ALL SELECT 3)
     WHERE user_id LIKE 'sample-%' AND nth <= hints_used
     UNION ALL
     SELECT
       id, time_ms, n * n * nth / (checks_used + 1), n * n, nth,
       format('"a",{"type":"%s"}', iif(genre = 'guchopa', 'check', 'CHECK')), 5
-    FROM plays JOIN daily_puzzles USING (date, genre, tier), (SELECT 1 AS nth UNION ALL SELECT 2)
+    FROM plays, (SELECT 1 AS nth UNION ALL SELECT 2)
     WHERE user_id LIKE 'sample-%' AND nth <= checks_used
   ),
   timed AS (

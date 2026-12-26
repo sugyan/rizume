@@ -781,8 +781,9 @@ list has to read well even with one player on it:
   the puzzle's date follow without a number, and say what they were.
 - The player's usual time has a row among the ranked plays, so that even a
   player who is alone has a time to compare with: the median of their latest
-  10 plays of the tier without help, once there are 3. It shows only when
-  their play is ranked too.
+  10 plays of the tier without help, once there are 3. Only plays on a board
+  of the same size count, since a tier's size can change (5.1). It shows only
+  when their play is ranked too.
 - The texts never say how few there are. The first player reads "You're the
   first! Others will show up here."
 - A player who shows their name has their Bluesky icon and handle (6.7).
@@ -1096,7 +1097,7 @@ new one. Built so far:
 | `users`         | `id`, the session's `uid`; `public_id` too     | Player who logged in or submitted a play (4.1), and whether they show their name and their replays (6.7) | 0003, 0006, 0007 |
 | `identities`    | `provider, subject`; `user_id, provider` too   | Login: for Bluesky, a DID, and the handle verified at its last login | 0003      |
 | `oauth_states`  | `key`                                          | Login in progress, for at most 10 minutes (atrium's `StateStore`)  | 0003      |
-| `plays`         | `id`; `user_id, date, genre, tier` too         | A player's first completion of a daily puzzle (6.1)                | 0004–0005 |
+| `plays`         | `id`; `user_id, date, genre, tier` too         | A player's first completion of a daily puzzle (6.1)                | 0004, 0005, 0008 |
 | `play_logs`     | `play_id`                                      | Replay log of a play (6.2), apart so ranking queries never read it | 0004      |
 
 Why it looks this way:
@@ -1122,6 +1123,9 @@ Why it looks this way:
   hints and checks, so it can't disagree with them. The index
   `plays_ranking` holds a puzzle's plays in the order its leaderboard lists
   them (6.3).
+- `plays.n` repeats the board size of the play's puzzle, which the usual time
+  needs (6.3). Joining `daily_puzzles` for it would double the rows that a
+  player's list of plays reads (section 11).
 - `n`, `difficulty`, `seed` and `generator_rev` describe a generated,
   solver-rated puzzle on a square board, as both genres have. Whether a later
   genre fills them or needs other columns is settled when that genre is chosen
@@ -1164,7 +1168,7 @@ is from then on, `showName` with the `publicId`. A visitor without a login has
 no name to show, and gets 403 (`login_required`) for that one.
 
 A play in these responses is
-`{ id, date, genre, tier, timeMs, hintsUsed, checksUsed, official, createdAt }`,
+`{ id, date, genre, tier, n, timeMs, hintsUsed, checksUsed, official, createdAt }`,
 and `streak` is a number of days (6.4). `POST /api/plays` answers 201 with
 the new play, or 200 with the visitor's earlier play of the same puzzle,
 which stands. It refuses a play with 400 (`bad_request`), 404 (`not_found`,
