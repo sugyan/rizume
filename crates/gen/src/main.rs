@@ -83,36 +83,39 @@ fn run(output: &str) -> Result<String, String> {
     for days in 0..=DAYS_AHEAD {
         let date = today.add_days(days);
         for (tier, settings) in &tiers.skyscrapers {
+            let settings = settings.on(date);
             rows.push(Row {
                 date,
                 genre: "skyscrapers",
                 tier,
                 n: settings.n,
-                generated: skyscrapers::generate_puzzle(settings, &mut rng)
+                generated: skyscrapers::generate_puzzle(&settings, &mut rng)
                     .map_err(|e| format!("{date} skyscrapers.{tier}: {e}"))?,
                 generator_rev: &skyscrapers_rev,
                 created_at: now,
             });
         }
         for (tier, settings) in &tiers.guchopa {
+            let settings = settings.on(date);
             rows.push(Row {
                 date,
                 genre: "guchopa",
                 tier,
                 n: settings.n,
-                generated: guchopa::generate_puzzle(settings, &mut rng)
+                generated: guchopa::generate_puzzle(&settings, &mut rng)
                     .map_err(|e| format!("{date} guchopa.{tier}: {e}"))?,
                 generator_rev: &guchopa_rev,
                 created_at: now,
             });
         }
         for (tier, settings) in &tiers.zebra_loop {
+            let settings = settings.on(date);
             rows.push(Row {
                 date,
                 genre: "zebra-loop",
                 tier,
                 n: settings.n,
-                generated: zebra_loop::generate_puzzle(settings, &mut rng)
+                generated: zebra_loop::generate_puzzle(&settings, &mut rng)
                     .map_err(|e| format!("{date} zebra-loop.{tier}: {e}"))?,
                 generator_rev: &zebra_loop_rev,
                 created_at: now,

@@ -38,12 +38,12 @@ line.
 
   | Tier         | Skyscrapers | guchopa | Zebra Loop | Difficulty   |
   | ------------ | ----------- | ------- | ---------- | ------------ |
-  | Beginner     | 4×4         | 4×4     | 6×6        | Easy–Medium¹ |
+  | Beginner     | 4×4         | 6×6     | 6×6        | Easy–Medium¹ |
   | Intermediate | 5×5         | 6×6     | 8×8        | Hard         |
-  | Advanced     | 6×6         | 8×8     | 10×10      | Expert       |
+  | Advanced     | 6×6         | 8×8     | 8×8²       | Expert       |
 
-  ¹ Only Easy for Zebra Loop. Difficulty is set mainly by the solving
-  techniques a puzzle needs.
+  ¹ Only Easy for guchopa and Zebra Loop. ² 9×9 every fourth day. Difficulty
+  is set mainly by the solving techniques a puzzle needs.
 - **Leaderboards** for each day's puzzles, and a page of records for each
   player who shows their name.
 - **Replays:** moves on the daily puzzles are recorded, so a solve can be

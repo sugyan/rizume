@@ -13,6 +13,8 @@ export interface PublicPlay {
   date: string;
   genre: string;
   tier: string;
+  /** The size of its board. */
+  n: number;
   /** The time on the timer, in milliseconds. */
   timeMs: number;
   hintsUsed: number;

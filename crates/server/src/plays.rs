@@ -23,7 +23,7 @@ const RECORDS_DAYS: u32 = 30;
 
 /// The columns of `plays` that the API serves, in `PlayRow`'s order.
 pub const PLAY_COLUMNS: &str =
-    "id, date, genre, tier, time_ms, hints_used, checks_used, official, created_at";
+    "id, date, genre, tier, n, time_ms, hints_used, checks_used, official, created_at";
 
 /// A row of `plays`, as the API serves it.
 #[derive(Deserialize)]
@@ -32,6 +32,7 @@ pub struct PlayRow {
     date: String,
     genre: String,
     tier: String,
+    n: u32,
     time_ms: u32,
     hints_used: u32,
     checks_used: u32,
@@ -54,6 +55,7 @@ impl PlayRow {
             "date": self.date,
             "genre": self.genre,
             "tier": self.tier,
+            "n": self.n,
             "timeMs": self.time_ms,
             "hintsUsed": self.hints_used,
             "checksUsed": self.checks_used,
@@ -229,9 +231,9 @@ pub async fn submit(
             )
             .bind(&[user.into(), (now_ms as f64).into()])?,
             db.prepare(
-                "INSERT INTO plays (id, user_id, date, genre, tier, time_ms, \
+                "INSERT INTO plays (id, user_id, date, genre, tier, n, time_ms, \
                  hints_used, checks_used, official, created_at) \
-                 VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8, ?9, ?10) \
+                 VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8, ?9, ?10, ?11) \
                  ON CONFLICT (user_id, date, genre, tier) DO NOTHING",
             )
             .bind(&[
@@ -240,6 +242,7 @@ pub async fn submit(
                 date_text.as_str().into(),
                 submission.genre.as_str().into(),
                 submission.tier.as_str().into(),
+                f64::from(puzzle.n).into(),
                 f64::from(submission.time_ms).into(),
                 f64::from(submission.hints_used).into(),
                 f64::from(submission.checks_used).into(),

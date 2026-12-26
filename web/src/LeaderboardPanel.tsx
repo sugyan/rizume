@@ -75,9 +75,7 @@ export default function LeaderboardPanel({
     (entry) => entry.id !== mine.id,
   ).length;
   const usual =
-    myPlays.status === "ok"
-      ? usualTime(myPlays.myPlays.plays, mine.genre, mine.date, mine.tier)
-      : null;
+    myPlays.status === "ok" ? usualTime(myPlays.myPlays.plays, mine) : null;
   const { ranked, others, folded } = leaderboardRows(
     leaderboard,
     mine,
