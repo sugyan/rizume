@@ -1284,9 +1284,10 @@ in open beta (since September 2026).
   count toward the account's daily limits (section 11), and so do the rows
   their databases read and write. On 2026-12-26, eleven pushes read 8.3 million
   rows to fill them, and D1 refused the real site's queries for the rest of the
-  day. So `scripts/sample-data.sql` has to read little: it takes about 55,000
-  rows to fill a new database, and 2,000 at a later push. A new database also
-  writes about 4,600 rows, so the limit on those allows about 20 a day.
+  day. So `scripts/sample-data.sql` has to read and write little. Filling a new
+  database reads about 40,000 rows and writes 2,800, so the limit on writes
+  allows about 35 new ones a day. A later push on the same day reads about
+  1,400 rows and writes none.
 
 Pull requests from forks have no preview, since GitHub keeps the Cloudflare
 token from them. Neither do those that change only documentation.
@@ -1518,6 +1519,11 @@ the genres after Skyscrapers (section 2).
     migrations would collide.
   - A Worker for each pull request: Worker Previews do the same with less to
     set up and to delete.
+- **Sample data made once and kept in the repository** (2026-12-26; 9.1): a
+  preview would read almost nothing to fill its database, but write as many
+  rows, and that limit comes first. The data would have to be made anew for
+  each change to a tier's boards and for each new genre, while now a preview's
+  past days have the boards of its pull request.
 - **Other celebrations of a solved puzzle** (2026-12-23; 6.3):
   - One in each player: no two were alike, one had none, and every new genre
     would need its own.

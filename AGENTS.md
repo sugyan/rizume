@@ -226,7 +226,7 @@ shows only counts.
   midnight UTC. `scripts/sample-data.sql` counts too, and every push to a pull
   request runs it, so keep it cheap: rows in the tables that a query makes for
   itself count as well, as for a window function, a sort or a CTE. The
-  preview's log shows how many rows a run read.
+  preview's log shows how many rows a run read and wrote.
 - **No KV for writes:** the free plan allows 1,000 KV writes a day. Use D1.
 - **Migrations:** never edit a migration that has been applied. Add a new one.
 - **Puzzle secrecy:** never serve a puzzle before its date. Never log puzzles,

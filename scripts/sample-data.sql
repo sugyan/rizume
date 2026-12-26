@@ -41,27 +41,32 @@ FROM users WHERE id LIKE 'sample-%' AND show_name = 1;
 -- Their plays of the puzzles up to today, but for one in six, and dave never
 -- plays on a Wednesday. `pace` is a player's usual time, in percent of 40
 -- seconds on a 4×4 board, 160 on a 5×5, 360 on a 6×6 and 1,000 on an 8×8.
--- `late` players solve a puzzle that many days after its date. `mix` is there
--- to scatter the times and the puzzles left out, also between genres.
+-- `late` players solve a puzzle that many days after its date. `since` is how
+-- many days ago a player began. Those who show their names have pages with
+-- their records, so they play from the first day. The others began the day
+-- before yesterday, which saves nearly half of all plays: previews share the
+-- daily limit on rows written with the real site (docs/design.md, section
+-- 9.1). `mix` is there to scatter the times and the puzzles left out, also
+-- between genres.
 WITH
-  players (user_id, pace, hints, checks, late) AS (VALUES
-    ('sample-alice', 55, 0, 0, 0),
-    ('sample-bob', 95, 0, 0, 0),
-    ('sample-carol', 130, 0, 2, 0),
-    ('sample-dave', 160, 0, 0, 0),
-    ('sample-1', 70, 0, 0, 0),
-    ('sample-2', 80, 0, 0, 0),
-    ('sample-3', 103, 0, 0, 0),
-    ('sample-4', 112, 0, 0, 0),
-    ('sample-5', 141, 0, 0, 0),
-    ('sample-6', 200, 0, 0, 0),
-    ('sample-7', 90, 3, 1, 0),
-    ('sample-8', 100, 0, 0, 1)
+  players (user_id, pace, hints, checks, late, since) AS (VALUES
+    ('sample-alice', 55, 0, 0, 0, 8),
+    ('sample-bob', 95, 0, 0, 0, 8),
+    ('sample-carol', 130, 0, 2, 0, 8),
+    ('sample-dave', 160, 0, 0, 0, 8),
+    ('sample-1', 70, 0, 0, 0, 2),
+    ('sample-2', 80, 0, 0, 0, 2),
+    ('sample-3', 103, 0, 0, 0, 2),
+    ('sample-4', 112, 0, 0, 0, 2),
+    ('sample-5', 141, 0, 0, 0, 2),
+    ('sample-6', 200, 0, 0, 0, 2),
+    ('sample-7', 90, 3, 1, 0, 2),
+    ('sample-8', 100, 0, 0, 1, 2)
   ),
   solved AS (
     SELECT *, unixepoch(date) / 86400 + n * 5 + length(genre || tier) + pace AS mix
     FROM players, daily_puzzles
-    WHERE date <= date('now', -late || ' days')
+    WHERE date BETWEEN date('now', -since || ' days') AND date('now', -late || ' days')
   )
 INSERT OR IGNORE INTO plays
   (id, user_id, date, genre, tier, n, time_ms, hints_used, checks_used, official, created_at)
