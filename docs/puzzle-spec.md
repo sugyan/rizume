@@ -61,9 +61,10 @@ laid out.
 
 ## 4. Puzzles as data
 
-- `Puzzle` and `Solution` have one JSON form each, the one that serde writes
-  with the crates' feature `serde`. The generator, the solver, the WebAssembly
-  module and the player all take and return it, and the site stores it as text.
+- `Puzzle`, `Solution` and `Board`, what somebody has put on the board so far,
+  have one JSON form each, the one that serde writes with the crates' feature
+  `serde`. The generator, the solver, the WebAssembly module and the player all
+  take and return it, and the site stores puzzles and solutions in it.
 - A puzzle holds neither its seed nor anything about its solution: the site
   sends it to everyone before they solve it.
 - A solution has exactly one form, so two solutions are the same when their
@@ -183,9 +184,12 @@ accessible name.
 - `onAction` gets every action that reaches the reducer, in order. That
   includes those that change nothing, and those that the player sends by
   itself.
-- An action is plain JSON and holds all that the reducer needs, which reads no
-  clock and draws no random number. Played back from `createInitialState`, the
-  actions give the same game.
+- An action is plain JSON with a `type`, and holds all that the reducer needs,
+  which reads no clock and draws no random number. Played back from
+  `createInitialState`, the actions give the same game.
+- The actions that every player has are `UNDO`, `REDO`, `RESET` and `CHECK`. A
+  Hint that finds wrong entries sends a `CHECK` as well. The site counts hints
+  and checks, and a play with either has no rank.
 - One thing that somebody does is one action: a stroke, and not each cell of
   it. The site keeps the first 64 KiB of a play.
 - What an action does never changes, since plays are replayed for years. There
@@ -196,8 +200,6 @@ accessible name.
 - `onHintRequest` is called each time somebody asks for a hint, before the
   engine answers and whatever it answers. Showing more of an open hint is not
   asking again.
-- A check is an action of the type `CHECK`, also when Hint finds wrong entries.
-  The site counts hints and checks, and a play with either has no rank.
 - `onComplete` is called when the board is the solution. One that is only full
   doesn't count.
 - The player does nothing else to the page. It keeps nothing in the browser's
@@ -336,6 +338,7 @@ What the first two do in another way can stay:
   JavaScript values, and the sizes come from `info`. `createInitialState` is
   `createGame`, `BoardView` is `Board` with `interactive={false}`,
   `HowToPlayModal` is `HowToPlay`, which the player's own button opens,
-  `onComplete` is `onSolved`, and `CHECK` is `check`. `onGenerated` gets the
-  request, for the first puzzle too. There is never a title, and a solved board
-  keeps still only with `completionBanner="show"` as well.
+  `onComplete` is `onSolved`, and the types of the actions are in lower case.
+  `onGenerated` gets the request, for the first puzzle too. There is never a
+  title, and a solved board keeps still only with `completionBanner="show"` as
+  well.
