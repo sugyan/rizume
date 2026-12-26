@@ -1,5 +1,4 @@
 import { useState, type ReactNode } from "react";
-import { HowToPlayModal } from "skyscrapers-player";
 import { formatDayStart } from "../daily";
 import GuchopaHowToPlay from "../GuchopaHowToPlay";
 import { useLanguage, useText } from "../i18n/language";
@@ -15,6 +14,7 @@ import {
   StopwatchIcon,
 } from "../icons";
 import type { Genre } from "../routes";
+import SkyscrapersHowToPlay from "../SkyscrapersHowToPlay";
 import { useDaily, useNow } from "../use-daily";
 import ZebraLoopHowToPlay from "../ZebraLoopHowToPlay";
 
@@ -69,7 +69,7 @@ export default function Home() {
         <Features />
       </div>
       {rules === "skyscrapers" && (
-        <HowToPlayModal onClose={() => setRules(null)} />
+        <SkyscrapersHowToPlay onClose={() => setRules(null)} />
       )}
       {rules === "guchopa" && (
         <GuchopaHowToPlay onClose={() => setRules(null)} />

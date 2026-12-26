@@ -304,7 +304,7 @@ keyed by date, genre and tier; knowing first, it can leave room for puzzles
 keyed by id, instead of a second set of tables and endpoints later. The other
 choices can wait for the share button.
 
-### 3.5 Languages (pages built; players by Phase 5)
+### 3.5 Languages (built)
 
 The site is in English and Japanese (Decided, section 2), and more languages
 may follow. **Decided (owner, 2026-12-24):** a language is added in this
@@ -320,13 +320,14 @@ text that it lacks shows in English.
 - Ids stay the same in every language. Genre, tier and difficulty ids in URLs
   and data, and the solver's technique ids, are English slugs. What a page
   shows for them comes from the dictionaries below (3.2).
-- Every text a page shows comes from a dictionary, one for each language,
-  `en.tsx` and `ja.tsx` in `web/src/i18n/`. The English one has every text,
-  and its type is the shape of the others, which may lack any of them
-  (`translation.ts`). A text with values in it is a function that builds the
-  whole sentence, since another language may put a sentence's parts in
-  another order. Pages get the visitor's dictionary from `useText()`. A few
-  hundred texts need no i18n library (section 14).
+- The texts are in `web/src/i18n/`. `texts.ts` gathers the English ones: the
+  pages' own (`en.tsx`) and those that come with a genre's player. Their type
+  is the shape of every other language, which has a folder, such as `ja/`,
+  and may lack any of them (`translation.ts`). So a new language takes a
+  folder and its entry in `language.ts`. A text with values in it is a
+  function that builds the whole sentence, since another language may put a
+  sentence's parts in another order. Pages get their own texts from
+  `useText()`. A few hundred texts need no i18n library (section 14).
 - **Decided (owner, 2026-12-21):** a puzzle's date shows as `YYYY-MM-DD`, as
   in its URL, in every language and without the weekday. A list such as
   `/me` reads more easily, every reader reads the date the same way, and it
@@ -338,13 +339,13 @@ text that it lacks shows in English.
   the API's message only as a detail, in parentheses.
 - Share texts (Phase 5) are in the sharer's language. The link in them names
   no language.
-- A player has its texts, hints included, in English, and a page can hand it
-  others in their place, as `messages` (section 10). Those translations
-  belong in `web/src/i18n/` as well, never in a player's repository. A solver
-  returns a hint as data, never as text, and the player builds the sentences
-  from it, so a language needs no change in an engine either. So far, no page
-  passes `messages`: two of the players are in English only, and Zebra Loop's
-  shows Japanese texts of its own.
+- A page hands its player the texts to show, hints included, as its
+  `messages` (`usePlayerText()`). The translations of a player's texts are
+  here, never in its own repository. A solver returns a hint as data, never
+  as text, and the player builds the sentences from it, so a language needs
+  no change in an engine either. Only Zebra Loop's player takes no
+  `messages` yet and has Japanese texts of its own. They move here as well
+  (Decided, owner, 2026-12-26; section 10).
 - `docs/glossary-ja.md` lists the Japanese terms. **Decided (owner,
   2026-12-23 and 24):** the genres' names stay in Latin letters, and the
   difficulties are 簡単, 普通, 難しい, 激ムズ and 極限, from Easy to Master.
@@ -1290,9 +1291,8 @@ token from them. Neither do those that change only documentation.
 
 | Repository         | Change                                                                                                                                                                           | Needed by             |
 | ------------------ | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | --------------------- |
-| sugyan/skyscrapers | A `messages` prop for `<Player>`, `<PuzzleApp>` and `<HowToPlayModal>`, with which a host replaces the player's texts, hints included (3.5; #98)                                  | Phase 5               |
-| sugyan/zebra-loop  | The same `messages` prop (3.5; #3). Until a build has it, a page can only choose between the two languages that the player has itself                                            | Phase 5               |
-| sugyan/guchopa     | `<Player>` takes `messages` already. When they change, it tells an open hint anew in the new ones (3.5; #3)                                                                      | Phase 5               |
+| sugyan/zebra-loop  | A `messages` prop for `<Player>`, `<PuzzleApp>` and `<HowToPlayModal>`, with which a host replaces the player's texts, hints included, as the other players have, and no Japanese of its own, which moves here (3.5; #3). Until a build has it, a page can only choose between the two languages that the player has itself | Phase 5               |
+| sugyan/guchopa     | When a host changes the `messages`, tell an open hint anew in the new ones, and let them say what stands between two sentences: Japanese has no space there (3.5; #3)             | Phase 5               |
 | sugyan/skyscrapers | A `<Player>` prop that leaves out its heading, the genre's name and the difficulty, which a daily puzzle's page shows in its own navigation                                      | Phase 4               |
 | sugyan/skyscrapers | Optional: hints in steps. A first press shows where to look, a second the technique and why it holds, and a third the step itself, so a player can take less help (6.5), as tryhardpuzzles.com does. The sentences are among the `messages` that a host replaces (3.5) | Any time              |
 | sugyan/skyscrapers | Optional: mark a full row or column whose buildings don't match its clues, as duplicates are marked now. That tells only what the rules tell, so it isn't help (6.5), and players would need Check less | Any time              |
@@ -1360,7 +1360,7 @@ replays (6.3) and the archive of past days (3.3) are built.
 | 2. Daily puzzles (built)   | Every device gets the same three Skyscrapers puzzles on the same day, and tomorrow's can't be fetched         | —                                      |
 | 3. Records (built)         | Plays and move logs are saved; history and streak show correctly over several days                            | —                                      |
 | 4. Leaderboard and replays | Another account's play appears in the leaderboard, under the name its player chose (6.7), and its replay plays back | Numbered puzzles (3.4) |
-| 5. Launch prep             | Share text and link cards, solution walkthrough, privacy and terms pages, the players' Japanese text and the custom domain are in place, so the site can be shared | Domain (section 13)                    |
+| 5. Launch prep             | Share text and link cards, solution walkthrough, privacy and terms pages and the custom domain are in place, so the site can be shared | Domain (section 13)                    |
 
 Work that runs alongside the phases: the upstream changes in section 10, and
 the genres after Skyscrapers (section 2).

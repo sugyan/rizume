@@ -8,6 +8,7 @@ import { useGuchopaTheme } from "../appearance";
 import DailyPlay, { type DailyBoardProps } from "../DailyPlay";
 import { guchopaEngine, solveGuchopa } from "../engine/guchopa";
 import GuchopaHowToPlay from "../GuchopaHowToPlay";
+import { usePlayerText } from "../i18n/language";
 import { guchopaCodes } from "../replay/guchopa";
 
 /** One daily guchopa puzzle, at /guchopa/{date}/{tier}. */
@@ -40,6 +41,7 @@ function Board({
         solution={solution}
         difficulty={difficulty}
         engine={guchopaEngine}
+        {...usePlayerText("guchopa")}
         theme={useGuchopaTheme()}
         hintPlacement="beside"
         celebrate={false}

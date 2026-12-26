@@ -3,7 +3,7 @@ import { useState } from "react";
 import { useGuchopaTheme } from "../appearance";
 import { guchopaEngine } from "../engine/guchopa";
 import { guchopaSearch, parseGuchopaSearch } from "../free-play-url";
-import { useText } from "../i18n/language";
+import { usePlayerText, useText } from "../i18n/language";
 import SolvedStamp from "../SolvedStamp";
 import { pushSearch, replaceSearch, useFreePlayEntry } from "../use-free-play";
 
@@ -35,6 +35,7 @@ export default function GuchopaFreePlay() {
       <PuzzleApp
         key={entry.key}
         engine={guchopaEngine}
+        {...usePlayerText("guchopa")}
         theme={theme}
         hintPlacement="beside"
         initialRequest={entry.request}

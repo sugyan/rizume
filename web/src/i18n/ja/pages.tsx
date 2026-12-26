@@ -1,12 +1,9 @@
-import type { Dictionary } from "./en";
-import type { Translation } from "./translation";
+import type { Dictionary } from "../en";
+import type { Translation } from "../translation";
+import { difficulties } from "./difficulties";
 
-/**
- * The texts of the site's pages in Japanese. The terms are those of
- * docs/glossary-ja.md, and so is the style: です・ます, half-width digits and
- * letters, and no space beside them.
- */
-export const ja: Translation<Dictionary> = {
+/** The texts of the site's own pages in Japanese. */
+export const pages: Translation<Dictionary> = {
   common: {
     tagline: "理詰めで解く、毎日のパズル",
     sentenceGap: "",
@@ -37,13 +34,7 @@ export const ja: Translation<Dictionary> = {
     intermediate: "中級",
     advanced: "上級",
   },
-  difficulties: {
-    easy: "簡単",
-    medium: "普通",
-    hard: "難しい",
-    expert: "激ムズ",
-    master: "極限",
-  },
+  difficulties,
 
   titles: {
     today: (genre) => `今日の${genre}`,
