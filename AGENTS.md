@@ -222,7 +222,11 @@ shows only counts.
 - **D1 billing:** D1 bills the rows a query *reads* (scans), not the rows it
   returns. Every query on a hot path must use an index; check with
   `EXPLAIN QUERY PLAN`. The free plan allows 5M rows read and 100k rows written
-  per day.
+  per day for the whole account. Past that, the live site's queries fail until
+  midnight UTC. `scripts/sample-data.sql` counts too, and every push to a pull
+  request runs it, so keep it cheap: rows in the tables that a query makes for
+  itself count as well, as for a window function, a sort or a CTE. The
+  preview's log shows how many rows a run read.
 - **No KV for writes:** the free plan allows 1,000 KV writes a day. Use D1.
 - **Migrations:** never edit a migration that has been applied. Add a new one.
 - **Puzzle secrecy:** never serve a puzzle before its date. Never log puzzles,

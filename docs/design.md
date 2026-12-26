@@ -1281,7 +1281,12 @@ in open beta (since September 2026).
   search engines not to list previews.
 - **Limits:** the free plan allows 10 databases, the real site's among them,
   so up to 9 pull requests can have a preview at a time. Requests to previews
-  count toward the account's daily limit (section 11).
+  count toward the account's daily limits (section 11), and so do the rows
+  their databases read and write. On 2026-12-26, eleven pushes read 8.3 million
+  rows to fill them, and D1 refused the real site's queries for the rest of the
+  day. So `scripts/sample-data.sql` has to read little: it takes about 55,000
+  rows to fill a new database, and 2,000 at a later push. A new database also
+  writes about 4,600 rows, so the limit on those allows about 20 a day.
 
 Pull requests from forks have no preview, since GitHub keeps the Cloudflare
 token from them. Neither do those that change only documentation.
@@ -1324,6 +1329,10 @@ plays: about 6,800 rows a day for such a player, so 700 of them reach the limit.
 | D1 rows written | 100,000 per day                        | About 20,000 (each play writes about six rows: the play, its index entries and its log)                         |
 | D1 rows read    | 5,000,000 per day                      | About 3,200,000 at most once each player has a month of plays: the leaderboards read up to 1,800,000 of them, if every player shows their name. Opening a player's page reads about 270 more, and a replay about 20. It grows with their history, since a streak reads up to 400 days of plays (6.4), and a page of records reads them all |
 | D1 storage      | 500 MB per database (5 GB per account) | About 7 KB a player: a log of 1–3 KB for each of three plays (6.2), and the plays' rows. About 7 MB a day, which fills the database in about 10 weeks; see below |
+
+The limits are for the whole account, so previews use them up too (9.1). Once
+an account has read or written a day's rows, D1 refuses its queries until
+midnight UTC.
 
 Workers Paid ($5 a month) raises all of these. It is the first fallback if the
 free plan stops being enough.
@@ -1552,6 +1561,7 @@ the genres after Skyscrapers (section 2).
 - Worker Previews: https://developers.cloudflare.com/workers/previews/
 - D1 pricing: https://developers.cloudflare.com/d1/platform/pricing/
 - D1 limits: https://developers.cloudflare.com/d1/platform/limits/
+- D1 past the free plan's daily limits: https://developers.cloudflare.com/changelog/post/2026-09-01-d1-free-tier-limit-enforcement/
 - D1 indexes and rows read: https://developers.cloudflare.com/d1/best-practices/use-indexes/
 - KV pricing: https://developers.cloudflare.com/kv/platform/pricing/
 - atrium: https://github.com/atrium-rs/atrium
