@@ -4,6 +4,7 @@ import App from "./App.tsx";
 import { followAppearance } from "./appearance.ts";
 import { followLanguage } from "./i18n/language.ts";
 import { redirectFor, routeFor } from "./routes.ts";
+import { recordVisit } from "./visits.ts";
 import "./index.css";
 
 followLanguage();
@@ -22,3 +23,5 @@ createRoot(document.getElementById("root")!).render(
     <App route={routeFor(window.location.pathname)} />
   </StrictMode>,
 );
+
+recordVisit();

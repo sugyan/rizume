@@ -14,6 +14,7 @@ mod replay;
 mod session;
 mod state_store;
 mod users;
+mod visits;
 
 use std::future::Future;
 use std::pin::Pin;
@@ -23,6 +24,7 @@ use serde::de::DeserializeOwned;
 use serde::{Deserialize, Serialize};
 use serde_json::{Value, json};
 use session::{Keys, Visitor};
+use worker::wasm_bindgen::JsValue;
 use worker::{Context, D1Result, Env, Request, Response, Result, Url, console_error, event};
 
 /// The endpoints, by path (docs/design.md, section 8).
@@ -55,6 +57,10 @@ enum Route {
     MyDay(Date),
     /// `/api/me/settings`
     Settings,
+    /// `/api/visits`
+    Visits,
+    /// `/api/starts`
+    Starts,
     /// `/api/admin/stats`
     Stats,
     /// `/oauth/client-metadata.json`
@@ -80,6 +86,8 @@ impl Route {
             "/api/me/plays" => Some(Self::MyPlays),
             "/api/me/records" => Some(Self::MyRecords),
             "/api/me/settings" => Some(Self::Settings),
+            "/api/visits" => Some(Self::Visits),
+            "/api/starts" => Some(Self::Starts),
             "/api/admin/stats" => Some(Self::Stats),
             "/oauth/client-metadata.json" => Some(Self::ClientMetadata),
             "/oauth/jwks.json" => Some(Self::Jwks),
@@ -117,7 +125,7 @@ impl Route {
     /// response to HEAD.
     fn methods(&self) -> &'static [&'static str] {
         match self {
-            Self::Logout | Self::Plays | Self::Settings => &["POST"],
+            Self::Logout | Self::Plays | Self::Settings | Self::Visits | Self::Starts => &["POST"],
             _ => &["GET", "HEAD"],
         }
     }
@@ -138,6 +146,8 @@ impl Route {
                 | Self::MyRecords
                 | Self::MyDay(_)
                 | Self::Settings
+                | Self::Visits
+                | Self::Starts
                 | Self::Stats
         )
     }
@@ -199,6 +209,8 @@ async fn with_visitor(req: &mut Request, env: &Env, route: Route) -> Result<Resp
         Route::MyRecords => boxed(plays::my_records(env, &visitor, now_ms)).await?,
         Route::MyDay(date) => boxed(plays::day(env, &visitor, date, now_ms)).await?,
         Route::Settings => boxed(settings(req, env, &visitor, now_ms)).await?,
+        Route::Visits => boxed(visits::visit(req, env, &visitor, now_ms)).await?,
+        Route::Starts => boxed(visits::start(req, env, &visitor, now_ms)).await?,
         Route::Stats => boxed(admin::stats(env, &visitor, now_ms)).await?,
         _ => unreachable!("only routes with a visitor come here"),
     };
@@ -256,9 +268,6 @@ enum Setting {
     ShowReplays(bool),
 }
 
-/// The longest body that a setting takes.
-const MAX_SETTING_BYTES: usize = 1024;
-
 /// `POST /api/me/settings` (6.7): changes one thing that the visitor shows
 /// others. Only a visitor who logged in has a name to show; anyone has
 /// replays.
@@ -268,14 +277,7 @@ async fn settings(
     visitor: &Visitor,
     now_ms: i64,
 ) -> Result<Response> {
-    // Browsers send the length of a string body, so a longer one is refused
-    // before it is read into memory.
-    let length = req.headers().get("Content-Length")?;
-    let setting = match length.and_then(|length| length.parse().ok()) {
-        Some(..=MAX_SETTING_BYTES) => req.json().await.ok(),
-        _ => None,
-    };
-    let Some(setting) = setting else {
+    let Some(setting) = small_json(req).await? else {
         return error(400, "bad_request", "Malformed setting");
     };
     let db = env.d1("DB")?;
@@ -371,6 +373,20 @@ async fn daily(env: &Env, date: Option<Date>) -> Result<Response> {
     }))
 }
 
+/// The longest body that [`small_json`] reads.
+const MAX_SMALL_BODY_BYTES: usize = 1024;
+
+/// The short JSON body of a request, or `None` if it has another one.
+async fn small_json<T: DeserializeOwned>(req: &mut Request) -> Result<Option<T>> {
+    // Browsers send the length of a string body, so a longer one is refused
+    // before it is read into memory.
+    let length = req.headers().get("Content-Length")?;
+    Ok(match length.and_then(|length| length.parse().ok()) {
+        Some(..=MAX_SMALL_BODY_BYTES) => req.json().await.ok(),
+        _ => None,
+    })
+}
+
 /// A JSON response about one player, which no cache may store.
 fn private_json(body: &impl Serialize, status: u16) -> Result<Response> {
     let mut response = Response::from_json(body)?.with_status(status);
@@ -383,6 +399,12 @@ fn rows<T: DeserializeOwned>(results: &[D1Result], i: usize) -> Result<Vec<T>> {
     results
         .get(i)
         .map_or_else(|| Ok(Vec::new()), |result| result.results())
+}
+
+/// `value` as an SQL value: `None` is NULL. (wasm-bindgen turns `None` into
+/// `undefined`, which D1 refuses to bind.)
+fn nullable(value: Option<&str>) -> JsValue {
+    value.map_or(JsValue::NULL, JsValue::from)
 }
 
 /// The date in the query parameter `name`, or `None` without one. Fails when

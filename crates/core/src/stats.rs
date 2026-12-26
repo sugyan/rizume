@@ -124,6 +124,23 @@ impl Players {
     }
 }
 
+/// The longest name that a host can have.
+const MAX_HOST_LEN: usize = 253;
+
+/// The site that a visitor came from, by the name of its host. A leading `www.`
+/// is dropped, since the site is the same without it. `None` if `host` isn't
+/// a host's name, which a browser never sends.
+pub fn site(host: &str) -> Option<&str> {
+    let host = host.strip_prefix("www.").unwrap_or(host);
+    let named = !host.is_empty()
+        && host.len() <= MAX_HOST_LEN
+        // The names of Android apps, which come as hosts too, have more letters.
+        && host
+            .bytes()
+            .all(|byte| byte.is_ascii_alphanumeric() || b".-_".contains(&byte));
+    named.then_some(host)
+}
+
 /// The median of values that come as pairs of a value and how often it
 /// occurs, in ascending order: the smallest one that at least half of them
 /// don't exceed. `None` without any.
@@ -233,6 +250,25 @@ mod tests {
         assert_eq!(players.days_played[1], 2);
         assert_eq!(players.days_played[TODAY as usize], 1);
         assert_eq!(players.days_played.iter().sum::<u32>(), 12);
+    }
+
+    #[test]
+    fn a_site_is_the_name_of_its_host() {
+        for (host, expected) in [
+            ("go.bsky.app", Some("go.bsky.app")),
+            ("www.google.co.jp", Some("google.co.jp")),
+            ("xn--p8jvb.example", Some("xn--p8jvb.example")),
+            ("com.Slack_beta", Some("com.Slack_beta")),
+            ("www.", None),
+            ("", None),
+            ("example.com/path?q=1", None),
+            ("<b>example.com</b>", None),
+            ("例え.example", None),
+        ] {
+            assert_eq!(site(host), expected, "{host}");
+        }
+        assert!(site(&"a".repeat(MAX_HOST_LEN)).is_some());
+        assert!(site(&"a".repeat(MAX_HOST_LEN + 1)).is_none());
     }
 
     #[test]
