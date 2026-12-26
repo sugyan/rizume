@@ -1249,7 +1249,6 @@ token from them. Neither do those that change only documentation.
 
 | Repository         | Change                                                                                                                                                                           | Needed by             |
 | ------------------ | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | --------------------- |
-| sugyan/skyscrapers | Export the player's board, `PuzzleGrid`, to show what a replay reaches (#96). Until a build has it, `web/src/pages/SkyscrapersReplay.tsx` imports it by its path inside `node_modules` | Phase 4               |
 | sugyan/skyscrapers | A `messages` prop for `<Player>`, `<PuzzleApp>` and `<HowToPlayModal>`, with which a host replaces the player's texts, hints included (3.5; #98)                                  | Phase 5               |
 | sugyan/zebra-loop  | The same `messages` prop (3.5; #3). Until a build has it, a page can only choose between the two languages that the player has itself                                            | Phase 5               |
 | sugyan/guchopa     | `<Player>` takes `messages` already. When they change, it tells an open hint anew in the new ones (3.5; #3)                                                                      | Phase 5               |
