@@ -1,8 +1,9 @@
 import { useMemo } from "react";
-import { convertPuzzleResult, type PuzzleResult } from "skyscrapers-player";
-// The board on its own, which the player's pinned build doesn't export yet
-// (sugyan/skyscrapers#96).
-import { PuzzleGrid } from "../../node_modules/skyscrapers-player/src/components/PuzzleGrid";
+import {
+  convertPuzzleResult,
+  PuzzleGrid,
+  type PuzzleResult,
+} from "skyscrapers-player";
 import DailyReplay, {
   type ReplayBoardProps,
   type ReplayPageProps,
@@ -41,16 +42,13 @@ function Board({
     [puzzle, solution],
   );
   return (
-    <div role="img" aria-label={label} className="pointer-events-none">
+    <div role="img" aria-label={label}>
       <PuzzleGrid
         puzzle={game.puzzle}
         board={board}
         selectedCell={selectedCell}
-        highlightValue={null}
         errors={errors}
         completed={solved}
-        hint={null}
-        onCellClick={() => {}}
         celebrate={false}
       />
     </div>
