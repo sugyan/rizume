@@ -2,8 +2,9 @@ import { RI } from "./ri";
 
 /**
  * The site's mark: 理 in white on a round vermilion seal (朱印), like the stamp.
- * public/favicon.svg is the same drawing, and public/apple-touch-icon.png the
- * same character on a square of the color.
+ * public/favicon.svg is the same drawing with a larger 理, for the 16 pixels of a
+ * tab, and public/apple-touch-icon.png the same character on a square of the
+ * color.
  */
 export function SealMark({ className }: { className?: string }) {
   return (
