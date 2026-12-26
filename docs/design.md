@@ -123,6 +123,10 @@ All genres share one origin, one Worker, one D1 database, one session cookie
 and one OAuth client: a genre is a value in the data and a segment in URLs,
 never a subdomain or a separate deployment.
 
+What a genre's repository has to offer, from the generator to the player, is
+in [puzzle-spec.md](puzzle-spec.md), for today's genres and for new ones
+(Proposed, after the owner's idea of 2026-12-26).
+
 Variants (Proposed): a variant of a genre's rules, such as Skyscrapers with
 special cells (section 2), stays under the genre's id when the genre's own
 player can play it. A daily variant is then a tier of its own, and free play
@@ -767,7 +771,7 @@ and daily-gen. `Date::at(now)` gives the date at a moment. `Date::at` and
 - The site celebrates a solved puzzle itself, in the same way for every genre,
   as the owner suggested (2026-12-23): a puzzle need not have a grid, and a new
   genre needs no celebration of its own. The players show the finished board and
-  keep still (section 10), and so do the boards of replays.
+  keep still (puzzle-spec.md, 8.2), and so do the boards of replays.
 - The celebration is a stamp, which the owner liked best (2026-12-23), like the
   one that good work gets at school. It comes down on the finished board after a
   short pause, since right after the last move was too sudden (owner,
@@ -1289,18 +1293,13 @@ token from them. Neither do those that change only documentation.
 
 ## 10. Upstream changes
 
+What the site needs from every genre, and what today's genres still lack of
+it, is in [puzzle-spec.md](puzzle-spec.md). The table has the other changes.
+
 | Repository         | Change                                                                                                                                                                           | Needed by             |
 | ------------------ | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | --------------------- |
-| sugyan/zebra-loop  | A `messages` prop for `<Player>`, `<PuzzleApp>` and `<HowToPlayModal>`, with which a host replaces the player's texts, hints included, as the other players have, and no Japanese of its own, which moves here (3.5; #3). Until a build has it, a page can only choose between the two languages that the player has itself | Phase 5               |
-| sugyan/guchopa     | When a host changes the `messages`, tell an open hint anew in the new ones, and let them say what stands between two sentences: Japanese has no space there (3.5; #3)             | Phase 5               |
-| sugyan/skyscrapers | A `<Player>` prop that leaves out its heading, the genre's name and the difficulty, which a daily puzzle's page shows in its own navigation                                      | Phase 4               |
-| sugyan/skyscrapers | Optional: hints in steps. A first press shows where to look, a second the technique and why it holds, and a third the step itself, so a player can take less help (6.5), as tryhardpuzzles.com does. The sentences are among the `messages` that a host replaces (3.5) | Any time              |
-| sugyan/skyscrapers | Optional: mark a full row or column whose buildings don't match its clues, as duplicates are marked now. That tells only what the rules tell, so it isn't help (6.5), and players would need Check less | Any time              |
 | sugyan/skyscrapers | `decodePuzzle` accepts only n = 5–9. Needed only if share URLs or storage use the compact encoding for 4×4 (3.4)                                                                  | Phase 5               |
 | sugyan/skyscrapers | Optional: publish the generator WebAssembly the way `player-dist` publishes the player. Until then, CI builds it with `wasm-pack` from the pinned commit                         | Any time              |
-| sugyan/skyscrapers | Keep every `player-dist` build reachable, for example by committing on top of the previous build or tagging each one. Each build is a new root commit that replaces the branch, so the commit `web/package.json` pins leaves every branch at the next build, and GitHub may eventually delete it | Before the pin breaks |
-| sugyan/skyscrapers | Optional: ship skyscrapers-web's `WasmEngine` with the generator WebAssembly or the player, so `web/src/engine/skyscrapers.ts` needn't copy it                                   | Any time              |
-| sugyan/skyscrapers | Optional: export the player's source stylesheet (`src/styles/app.css`) for hosts that run their own Tailwind build. The pre-built `styles.css` can't share a page with a second Tailwind build, so `web/src/index.css` imports the source file by its path inside `node_modules` | Any time              |
 | atrium-rs/atrium   | Keep the app state in the error from `OAuthClient::callback`, as `@atproto/oauth-client` does, so a failed login can go back to the page it started on                           | Any time              |
 | atrium-rs/atrium   | Let the client metadata set `client_name` (and `logo_uri`, `tos_uri`, `policy_uri`), which authorization servers show to the player. The Worker adds `client_name` itself         | Any time              |
 | atrium-rs/atrium   | On wasm32, drop the `Send + Sync` bounds on `OAuthClient`'s type parameters, so `SendWrapper` is unnecessary                                                                     | Any time              |
@@ -1538,6 +1537,12 @@ the genres after Skyscrapers (section 2).
     on two sizes don't compare.
   - The streak in every page's header: each page would read up to 400 days of
     plays for it (section 11).
+- **Other ways to keep the genres alike** (2026-12-26; section 10):
+  - A package with the parts that all players share: it would keep them alike
+    by itself, but each player would have to be rebuilt on it, and it would
+    need releases of its own. It can still come later.
+  - A request to each repository whenever something comes up, as before: the
+    same need was worded three times, and a new genre would start without it.
 - **Other names for the tiers** (2026-12-24; 3.5): Starter, Standard and
   Challenge (入門, 標準, 難問), which are about the puzzle and not about the
   person, or Small, Medium and Large (小, 中, 大). The owner kept the names,

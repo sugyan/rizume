@@ -82,6 +82,7 @@ If the tree and this section disagree, fix this section in the same PR.
 ├── README.md            Project overview for visitors
 ├── LICENSE              MIT
 ├── docs/design.md       Design document
+├── docs/puzzle-spec.md  What every genre's own repository has to offer
 ├── docs/glossary-ja.md  Japanese terms for the UI
 ├── Cargo.toml           Workspace; default-members leaves out crates/server
 ├── crates/
@@ -245,6 +246,12 @@ shows only counts.
 
 ## Upstream projects
 
+What the site needs from the generator, the solver, the WebAssembly module and
+the player of every genre is in `docs/puzzle-spec.md`, with what each of
+today's still lacks. A new need goes there first, in a pull request, and then
+to the repositories that lack it, one issue each. When you move a genre's pins,
+bring its part of the last section up to date.
+
 - **sugyan/skyscrapers** provides the generator, the solver and
   `skyscrapers-player`. They are not on crates.io or npm. The Rust crates are
   git dependencies pinned by `rev` in the workspace `Cargo.toml`. The player
@@ -253,8 +260,8 @@ shows only counts.
   WebAssembly is built by `scripts/build-engine-wasm.sh` from the same `rev`,
   so daily-gen and the browser use the same generator and solver. When the player or the engine needs
   a change (recording hooks, replay mode, 4×4 encoding), make it upstream
-  instead of copying code into this repository. The design doc's "Upstream
-  changes" section tracks pending work.
+  instead of copying code into this repository. What is pending is in the last
+  section of `docs/puzzle-spec.md` and in the design doc's "Upstream changes".
 - **sugyan/guchopa** provides the same for guchopa, under the same rules: the
   `rev` of its crates in the workspace `Cargo.toml`, from which the script
   builds `guchopa-wasm`, and `guchopa-player` in `web/package.json`, by the
