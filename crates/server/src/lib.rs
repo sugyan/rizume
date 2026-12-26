@@ -48,6 +48,8 @@ enum Route {
     Replay(String),
     /// `/api/me/plays`
     MyPlays,
+    /// `/api/me/records`
+    MyRecords,
     /// `/api/me/daily/{date}`
     MyDay(Date),
     /// `/api/me/settings`
@@ -73,6 +75,7 @@ impl Route {
             "/api/me" => Some(Self::Me),
             "/api/plays" => Some(Self::Plays),
             "/api/me/plays" => Some(Self::MyPlays),
+            "/api/me/records" => Some(Self::MyRecords),
             "/api/me/settings" => Some(Self::Settings),
             "/oauth/client-metadata.json" => Some(Self::ClientMetadata),
             "/oauth/jwks.json" => Some(Self::Jwks),
@@ -128,6 +131,7 @@ impl Route {
                 | Self::Plays
                 | Self::Replay(_)
                 | Self::MyPlays
+                | Self::MyRecords
                 | Self::MyDay(_)
                 | Self::Settings
         )
@@ -187,6 +191,7 @@ async fn with_visitor(req: &mut Request, env: &Env, route: Route) -> Result<Resp
         Route::Plays => boxed(plays::submit(req, env, &visitor, now_ms)).await?,
         Route::Replay(id) => boxed(replay::replay(env, &visitor, &id, now_ms)).await?,
         Route::MyPlays => boxed(plays::history(req, env, &visitor, now_ms)).await?,
+        Route::MyRecords => boxed(plays::my_records(env, &visitor, now_ms)).await?,
         Route::MyDay(date) => boxed(plays::day(env, &visitor, date, now_ms)).await?,
         Route::Settings => boxed(settings(req, env, &visitor, now_ms)).await?,
         _ => unreachable!("only routes with a visitor come here"),

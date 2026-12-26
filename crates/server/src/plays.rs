@@ -1,8 +1,10 @@
 //! Plays (docs/design.md, sections 6.1 and 6.4): `POST /api/plays`,
-//! `GET /api/me/plays` and `GET /api/me/daily/{date}`, and moving an
-//! anonymous user's plays when the browser logs in to another user (4.4).
-//! daily-core checks the plays and counts the streak; this module reads and
-//! writes the `plays` and `play_logs` tables.
+//! `GET /api/me/plays`, `GET /api/me/records` and `GET /api/me/daily/{date}`,
+//! and moving an anonymous user's plays when the browser logs in to another
+//! user (4.4). daily-core checks the plays and counts the streaks; this module
+//! reads and writes the `plays` and `play_logs` tables.
+
+use std::collections::BTreeMap;
 
 use daily_core::Date;
 use daily_core::play::{self, MAX_BODY_BYTES, Refusal, STREAK_DAYS, Submission};
@@ -13,8 +15,11 @@ use worker::{D1Database, D1PreparedStatement, Env, Request, Response, Result};
 use crate::session::{self, Visitor};
 use crate::{date_param, error, private_json, rows};
 
-/// How many plays `GET /api/me/plays` and a player's page list.
+/// How many plays `GET /api/me/plays` lists.
 const HISTORY_LIMIT: u32 = 100;
+
+/// How many days with plays a player's records list, the latest ones.
+const RECORDS_DAYS: u32 = 30;
 
 /// The columns of `plays` that the API serves, in `PlayRow`'s order.
 pub const PLAY_COLUMNS: &str =
@@ -75,6 +80,86 @@ struct PuzzleRow {
 #[derive(Deserialize)]
 struct DateRow {
     date: String,
+}
+
+/// A date with plays of the user.
+#[derive(Deserialize)]
+struct SolvedRow {
+    date: String,
+    /// 1 if any of the plays is official.
+    official: u8,
+    /// The puzzles they solved, as `{genre}/{tier}`, with commas between them.
+    puzzles: String,
+}
+
+/// A player's records, as `/me` shows them to the player and `/players/{id}`
+/// to everyone (6.4 and 6.7).
+#[derive(Default)]
+pub struct Records {
+    /// The plays of the latest days, newest first.
+    plays: Vec<PlayRow>,
+    /// Every date with a play.
+    solved: Vec<SolvedRow>,
+}
+
+impl Records {
+    /// Reads the records of `user` from the `UNIQUE` index on (user_id, date,
+    /// genre, tier). The second statement goes over all of the user's plays,
+    /// for the streaks and the totals at once, so that each is read only once
+    /// (section 11).
+    pub async fn read(db: &D1Database, user: &str) -> Result<Self> {
+        let results = db
+            .batch(vec![
+                db.prepare(format!(
+                    "SELECT {PLAY_COLUMNS} FROM plays \
+                     WHERE user_id = ?1 AND date >= (SELECT min(date) FROM \
+                     (SELECT DISTINCT date FROM plays WHERE user_id = ?1 \
+                     ORDER BY date DESC LIMIT {RECORDS_DAYS})) \
+                     ORDER BY date DESC, genre DESC, tier DESC"
+                ))
+                .bind(&[user.into()])?,
+                db.prepare(
+                    "SELECT date, max(official) AS official, \
+                     group_concat(genre || '/' || tier) AS puzzles \
+                     FROM plays WHERE user_id = ?1 GROUP BY date",
+                )
+                .bind(&[user.into()])?,
+            ])
+            .await?;
+        Ok(Self {
+            plays: rows(&results, 0)?,
+            solved: rows(&results, 1)?,
+        })
+    }
+
+    /// The records in the API's shape. Its plays are as others see them.
+    pub fn to_json(&self, today: Date) -> Value {
+        let dates: Vec<Date> = self
+            .solved
+            .iter()
+            .filter(|row| row.official == 1)
+            .filter_map(|row| Date::parse(&row.date))
+            .collect();
+        let week = play::week(&dates, today)
+            .into_iter()
+            .map(|(date, solved)| json!({ "date": date.to_string(), "solved": solved }));
+        let mut totals = BTreeMap::<(&str, &str), u32>::new();
+        for puzzle in self.solved.iter().flat_map(|row| row.puzzles.split(',')) {
+            if let Some(puzzle) = puzzle.split_once('/') {
+                *totals.entry(puzzle).or_default() += 1;
+            }
+        }
+        let totals = totals.into_iter().map(
+            |((genre, tier), solved)| json!({ "genre": genre, "tier": tier, "solved": solved }),
+        );
+        json!({
+            "streak": play::streak(&dates, today),
+            "longestStreak": play::longest_streak(&dates),
+            "week": week.collect::<Vec<_>>(),
+            "totals": totals.collect::<Vec<_>>(),
+            "plays": self.plays.iter().map(PlayRow::to_public_json).collect::<Vec<_>>(),
+        })
+    }
 }
 
 /// `POST /api/plays` (6.1): stores a completed play, unless the visitor
@@ -211,22 +296,10 @@ pub async fn history(req: &Request, env: &Env, visitor: &Visitor, now_ms: i64) -
         return private_json(&json!({ "plays": [], "streak": 0 }), 200);
     }
     let db = env.d1("DB")?;
-    let (plays, streak) = records(&db, visitor.uid(), dates, Date::at(now_ms)).await?;
-    private_json(
-        &json!({ "plays": plays_json(&plays), "streak": streak }),
-        200,
-    )
-}
-
-/// The latest plays of `user`, newest first, or all their plays of the puzzles
-/// from one date to the other, and their streak (6.4). Either way, it reads
-/// the `UNIQUE` index on (user_id, date, genre, tier) backwards.
-pub async fn records(
-    db: &D1Database,
-    user: &str,
-    dates: Option<(Date, Date)>,
-    today: Date,
-) -> Result<(Vec<PlayRow>, u32)> {
+    let user = visitor.uid();
+    let today = Date::at(now_ms);
+    // Either way, it reads the `UNIQUE` index on (user_id, date, genre, tier)
+    // backwards.
     let plays_query = match dates {
         None => db
             .prepare(format!(
@@ -243,9 +316,21 @@ pub async fn records(
             .bind(&[user.into(), from.to_string().into(), to.to_string().into()])?,
     };
     let results = db
-        .batch(vec![plays_query, streak_dates(db, user, today)?])
+        .batch(vec![plays_query, streak_dates(&db, user, today)?])
         .await?;
-    Ok((rows(&results, 0)?, streak(&rows(&results, 1)?, today)))
+    let plays = plays_json(&rows(&results, 0)?);
+    let streak = streak(&rows(&results, 1)?, today);
+    private_json(&json!({ "plays": plays, "streak": streak }), 200)
+}
+
+/// `GET /api/me/records`: the visitor's records, for `/me`.
+pub async fn my_records(env: &Env, visitor: &Visitor, now_ms: i64) -> Result<Response> {
+    let records = if visitor.is_new() {
+        Records::default()
+    } else {
+        Records::read(&env.d1("DB")?, visitor.uid()).await?
+    };
+    private_json(&records.to_json(Date::at(now_ms)), 200)
 }
 
 /// `GET /api/me/daily/{date}`: the visitor's plays of a date's puzzles, and

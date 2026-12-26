@@ -1,6 +1,6 @@
 //! Plays (docs/design.md, section 6.1): what a submitted play must pass to be
-//! stored, how plays rank and who can watch their replays (6.3), and the streak
-//! a player's plays make (6.4).
+//! stored, how plays rank and who can watch their replays (6.3), and the
+//! streaks a player's plays make (6.4).
 //!
 //! The Worker reads the puzzle and the player's dates from D1 and passes them
 //! in, so the checks run natively in tests.
@@ -20,9 +20,13 @@ pub const MAX_LOG_BYTES: usize = 64 * 1024;
 /// room for the rest of the play.
 pub const MAX_BODY_BYTES: usize = MAX_LOG_BYTES + 16 * 1024;
 
-/// How many days before today the streak looks (6.4). It caps the streak the
-/// site can show, and bounds the rows the streak reads.
+/// How many days before today the streak looks (6.4) on the pages that show
+/// only the streak. It caps the streak they can show, and bounds the rows they
+/// read for it.
 pub const STREAK_DAYS: i64 = 400;
+
+/// How many days [`week`] goes over.
+pub const WEEK_DAYS: i64 = 7;
 
 /// A play as the browser submits it to `POST /api/plays`.
 #[derive(Debug, Deserialize)]
@@ -163,8 +167,8 @@ impl ReplayRequest {
 
 /// Days in a row, up to `today`, with an official play. Today joins the
 /// streak once it has one; until then, the streak ends yesterday and is
-/// still alive. `dates` are the dates of the player's official plays since
-/// [`STREAK_DAYS`] before today, in any order.
+/// still alive. `dates` are the dates of the player's official plays, or of
+/// those since [`STREAK_DAYS`] before today, in any order.
 pub fn streak(dates: &[Date], today: Date) -> u32 {
     let played: BTreeSet<Date> = dates.iter().copied().collect();
     let mut date = if played.contains(&today) {
@@ -178,6 +182,32 @@ pub fn streak(dates: &[Date], today: Date) -> u32 {
         date = date.add_days(-1);
     }
     days
+}
+
+/// The most days in a row that ever had an official play. `dates` are the
+/// dates of all of the player's official plays, in any order.
+pub fn longest_streak(dates: &[Date]) -> u32 {
+    let played: BTreeSet<Date> = dates.iter().copied().collect();
+    let mut longest = 0;
+    let mut days = 0;
+    let mut next = None;
+    for date in played {
+        days = if next == Some(date) { days + 1 } else { 1 };
+        longest = longest.max(days);
+        next = Some(date.add_days(1));
+    }
+    longest
+}
+
+/// The last seven days, up to `today`, and whether each has an official play.
+/// `dates` are the dates of the player's official plays, in any order.
+pub fn week(dates: &[Date], today: Date) -> Vec<(Date, bool)> {
+    (1 - WEEK_DAYS..=0)
+        .map(|days| {
+            let date = today.add_days(days);
+            (date, dates.contains(&date))
+        })
+        .collect()
 }
 
 #[cfg(test)]
@@ -427,6 +457,56 @@ mod tests {
         assert_eq!(
             streak(&days(&["2026-12-17", "2026-12-17", "2026-12-16"]), today),
             2
+        );
+    }
+
+    #[test]
+    fn the_longest_streak_can_be_over() {
+        let days = |texts: &[&str]| texts.iter().map(|text| date(text)).collect::<Vec<_>>();
+        assert_eq!(longest_streak(&[]), 0);
+        assert_eq!(longest_streak(&days(&["2026-12-17"])), 1);
+        // Three days in a row across two months, then two, in any order and
+        // with two plays on one of the days.
+        assert_eq!(
+            longest_streak(&days(&[
+                "2026-12-17",
+                "2026-11-30",
+                "2026-12-16",
+                "2026-12-02",
+                "2026-12-01",
+                "2026-12-02",
+            ])),
+            3
+        );
+        // The last days in a row count as much as the first ones.
+        assert_eq!(
+            longest_streak(&days(&["2026-12-10", "2026-12-16", "2026-12-17"])),
+            2
+        );
+    }
+
+    #[test]
+    fn a_week_ends_today() {
+        let today = date("2027-01-02");
+        let dates = [
+            date("2027-01-02"),
+            date("2026-12-31"),
+            date("2026-12-27"),
+            // The day before the week.
+            date("2026-12-26"),
+        ];
+        let expected = [
+            ("2026-12-27", true),
+            ("2026-12-28", false),
+            ("2026-12-29", false),
+            ("2026-12-30", false),
+            ("2026-12-31", true),
+            ("2027-01-01", false),
+            ("2027-01-02", true),
+        ];
+        assert_eq!(
+            week(&dates, today),
+            expected.map(|(text, solved)| (date(text), solved))
         );
     }
 }

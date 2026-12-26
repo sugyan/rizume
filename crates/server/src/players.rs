@@ -3,11 +3,11 @@
 
 use daily_core::Date;
 use serde::{Deserialize, Serialize};
-use serde_json::{Value, json};
+use serde_json::json;
 use worker::{Env, Response, Result};
 
 use crate::error;
-use crate::plays::{self, PlayRow};
+use crate::plays::Records;
 use crate::users::ATPROTO;
 
 /// A player who shows others who they are, as public responses name them.
@@ -49,9 +49,9 @@ struct PlayerRow {
     handle: Option<String>,
 }
 
-/// `GET /api/players/{id}`: the streak and the latest plays of the player
-/// that others know by `id`, while they show their name. The answer for a
-/// player who hides it is the same as for an id that was never issued.
+/// `GET /api/players/{id}`: the records of the player that others know by
+/// `id`, while they show their name. The answer for a player who hides it is
+/// the same as for an id that was never issued.
 pub async fn player(env: &Env, id: &str, now_ms: i64) -> Result<Response> {
     let db = env.d1("DB")?;
     // Reads one row of each table, from the indexes users_public_id and
@@ -68,18 +68,16 @@ pub async fn player(env: &Env, id: &str, now_ms: i64) -> Result<Response> {
     let Some(row) = row else {
         return error(404, "not_found", "No player shows their records here");
     };
-    let (plays, streak) = plays::records(&db, &row.user_id, None, Date::at(now_ms)).await?;
-    let plays: Vec<Value> = plays.iter().map(PlayRow::to_public_json).collect();
-    Response::from_json(&json!({
-        "player": Player {
-            id,
-            provider: &row.provider,
-            subject: &row.subject,
-            handle: row.handle.as_deref(),
-        },
-        // Whether others can watch the plays' replays.
-        "showReplays": row.show_replays == Some(1),
-        "streak": streak,
-        "plays": plays,
-    }))
+    let mut answer = Records::read(&db, &row.user_id)
+        .await?
+        .to_json(Date::at(now_ms));
+    answer["player"] = json!(Player {
+        id,
+        provider: &row.provider,
+        subject: &row.subject,
+        handle: row.handle.as_deref(),
+    });
+    // Whether others can watch the plays' replays.
+    answer["showReplays"] = json!(row.show_replays == Some(1));
+    Response::from_json(&answer)
 }
