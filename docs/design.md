@@ -344,7 +344,8 @@ text that it lacks shows in English.
   here, never in its own repository. A solver returns a hint as data, never
   as text, and the player builds the sentences from it, so a language needs
   no change in an engine either. Only Zebra Loop's player takes no
-  `messages` yet (section 10): it shows Japanese texts of its own.
+  `messages` yet and has Japanese texts of its own. They move here as well
+  (Decided, owner, 2026-12-26; section 10).
 - `docs/glossary-ja.md` lists the Japanese terms. **Decided (owner,
   2026-12-23 and 24):** the genres' names stay in Latin letters, and the
   difficulties are 簡単, 普通, 難しい, 激ムズ and 極限, from Easy to Master.
@@ -1290,7 +1291,7 @@ token from them. Neither do those that change only documentation.
 
 | Repository         | Change                                                                                                                                                                           | Needed by             |
 | ------------------ | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | --------------------- |
-| sugyan/zebra-loop  | A `messages` prop for `<Player>`, `<PuzzleApp>` and `<HowToPlayModal>`, with which a host replaces the player's texts, hints included, as the other players have (3.5; #3). Until a build has it, a page can only choose between the two languages that the player has itself | Phase 5               |
+| sugyan/zebra-loop  | A `messages` prop for `<Player>`, `<PuzzleApp>` and `<HowToPlayModal>`, with which a host replaces the player's texts, hints included, as the other players have, and no Japanese of its own, which moves here (3.5; #3). Until a build has it, a page can only choose between the two languages that the player has itself | Phase 5               |
 | sugyan/guchopa     | When a host changes the `messages`, tell an open hint anew in the new ones, and let them say what stands between two sentences: Japanese has no space there (3.5; #3)             | Phase 5               |
 | sugyan/skyscrapers | A `<Player>` prop that leaves out its heading, the genre's name and the difficulty, which a daily puzzle's page shows in its own navigation                                      | Phase 4               |
 | sugyan/skyscrapers | Optional: hints in steps. A first press shows where to look, a second the technique and why it holds, and a third the step itself, so a player can take less help (6.5), as tryhardpuzzles.com does. The sentences are among the `messages` that a host replaces (3.5) | Any time              |
