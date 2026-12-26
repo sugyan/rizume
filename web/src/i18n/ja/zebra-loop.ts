@@ -395,6 +395,8 @@ const hints: Translation<Messages["hints"]> = {
       "考え方は「仮定」と同じですが、決まるところを埋める作業を3〜4回くり返して、ようやくルールに反するところが出ます。ほかの手筋では進めないときの最後の手段で、必要になるのは、いちばん難しい問題だけです。",
     ],
   },
+  splitLesson:
+    "数字をクリック（タップ）すると、この数え上げを代わりにしてくれます。格子線の左側（横の線なら上側）のマスについて、濃いマスから何回、薄いマスから何回横切るか、そのうち何回がもう引いてあるかを表示し、それぞれの場所に印をつけます。",
 };
 
 /**
@@ -458,6 +460,10 @@ export const zebraLoop: Translation<Messages> = {
   loopBroken:
     "輪はできていますが、ルールに合わないところがあります（赤で表示）。",
 
+  splitLead: (line) => `${line}の色ごとの内訳：`,
+  splitKind: (vertical, dark) =>
+    `${vertical ? "左" : "上"}が${dark ? "濃い" : "薄い"}マス：`,
+
   ruleBroken: "赤はルール違反の印です。",
   ruleCrowded: () => "赤いマスの線が多すぎます（2本までです）。",
   ruleEarly: "すべてのマスを通る前に輪が閉じています。",
@@ -505,6 +511,9 @@ export const zebraLoop: Translation<Messages> = {
     tally: "数字のそばの2/4",
     tallyText:
       "4回のうち、いま2回分の線が引いてあるという意味です。回数がそろうと、数字が薄くなります。",
+    split: "盤面の外の数字",
+    splitText:
+      "数字をクリック（タップ）すると、横切る回数がマスの色でどう分かれるかを表示します。●は格子線の左（行の間の線なら上）が濃いマスの場所、○は薄いマスの場所です。もう一度クリックすると閉じます。",
     red: "赤い表示",
     redText:
       "ルールに合っていないところです。線が3本以上入ったマス（マスとその線が赤くなります）、すべてのマスを通る前に閉じた輪、もう回数を合わせられない数字が赤くなります。線の行く手をふさぐ壁や黒マスも、一瞬赤く光ります。",
@@ -527,6 +536,9 @@ export const zebraLoop: Translation<Messages> = {
     crossKeys: "Xのあとに矢印キー",
     crossKeysText:
       "その方向の辺に×をつけます。すでに×か線があるときは、それを消します。Xを押すとマスの中に矢印が出て、方向を待ちます。Escでやめられます。",
+    splitKeys: "Cのあとに矢印キー",
+    splitKeysText:
+      "そのマスのその方向にある格子線の数字を、数字をクリックしたときと同じように、色ごとの内訳に分けます。もう一度同じ操作をすると閉じます。Cを押すとマスの中に矢印が出て、方向を待ちます。Escでやめられます。",
     escapeKeys: "Escキー",
     escapeKeysText: "開いているヒントを閉じます。",
     undoKeys: "キーで元に戻す・やり直す",
@@ -535,6 +547,8 @@ export const zebraLoop: Translation<Messages> = {
   },
   speech: {
     help: "矢印キーでマスを移動します。Shiftを押しながら矢印キーを押すと、となりのマスへ線を引きます。線があれば消します。Xのあとに矢印キーを押すと、その方向の辺に×をつけます。×があれば消します。Ctrl+Zで元に戻します。",
+    helpSplit:
+      "Cのあとに矢印キーを押すと、その方向の格子線の数字を色ごとの内訳に分けます。もう一度で閉じます。",
     counts: "盤面の外の数字：",
     countBetweenColumns: (left, count) =>
       `${left}列と${left + 1}列の間は${count}。`,
@@ -558,12 +572,16 @@ export const zebraLoop: Translation<Messages> = {
     crossErased: (where) => `${where}の×を消しました。`,
     undone: "元に戻しました。",
     redone: "やり直しました。",
+    splitEnded: "内訳を閉じました。",
     crossWaits: "×をつける辺を矢印キーで選んでください。",
     crossCancelled: "×をつけるのをやめました。",
+    splitWaits: "内訳を見る格子線を矢印キーで選んでください。",
+    splitCancelled: "内訳を見るのをやめました。",
     noCell: (where) => `${where}にマスはありません。`,
     wallInTheWay: (where) => `できません。${where}は壁です。`,
     blackInTheWay: (where) => `できません。${where}は黒マスです。`,
     inBlackCell: "できません。ここは黒マスです。",
+    noSplit: "その方向の格子線には、内訳に分けられる数字がありません。",
   },
 
   hints,

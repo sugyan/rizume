@@ -838,8 +838,8 @@ A replay plays the moves of one play back on the genre's own board, at
 - To a visitor who hasn't solved the puzzle, the page says that the replay
   shows the answer, and it waits until they press Play.
 - What is no action of the game isn't in the log. So Skyscrapers' Highlight
-  doesn't show, and Zebra Loop's automatic crosses always do, though a player
-  can switch them off.
+  and a number that Zebra Loop splits by color don't show, and Zebra Loop's
+  automatic crosses always do, though a player can switch them off.
 
 ### 6.4 Streaks (Proposed, built in Phase 3)
 
@@ -892,6 +892,7 @@ the board and the rules alone tell is not help:
 | Hint, when an entry is wrong        | Which entries are wrong, with "Fix incorrect entries first"        | A hint and a check          |
 | Broken rules marked as one plays    | The cells that break a rule                                        | Nothing                     |
 | Fill memo                           | In each empty, unmarked cell, the values its row and column lack   | Nothing                     |
+| A tap on a number in Zebra Loop     | How many of its crossings are at dark cells and how many at light  | Nothing                     |
 
 The counts follow the buttons the player pressed, and `<Player>` shows each
 beside its button during a play, so a play's result can name them as the

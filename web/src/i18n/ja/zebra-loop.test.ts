@@ -235,6 +235,17 @@ describe("the board of Zebra Loop in Japanese", () => {
     );
   });
 
+  it("names the grid line and the shades of a number that is split", () => {
+    const { hints, splitLead, splitKind } = messages;
+    expect(splitLead(hints.lineWithCountAt(true, 4, 2))).toBe(
+      "数字4の格子線（2列目と3列目の間）の色ごとの内訳：",
+    );
+    expect([splitKind(true, true), splitKind(false, false)]).toEqual([
+      "左が濃いマス：",
+      "上が薄いマス：",
+    ]);
+  });
+
   it("takes the same seeds as in English", () => {
     expect(numbersIn(messages.seedInvalid)).toEqual(
       numbersIn(original.seedInvalid),
