@@ -1,5 +1,6 @@
 import type { Texts } from "../texts";
 import type { Translation } from "../translation";
+import { guchopa, guchopaSymbols } from "./guchopa";
 import { pages } from "./pages";
 import { skyscrapers } from "./skyscrapers";
 
@@ -11,4 +12,5 @@ import { skyscrapers } from "./skyscrapers";
 export const ja: Translation<Texts> = {
   pages,
   skyscrapers: { messages: skyscrapers },
+  guchopa: { messages: guchopa, symbols: guchopaSymbols },
 };

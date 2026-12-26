@@ -302,7 +302,7 @@ keyed by date, genre and tier; knowing first, it can leave room for puzzles
 keyed by id, instead of a second set of tables and endpoints later. The other
 choices can wait for the share button.
 
-### 3.5 Languages (pages and Skyscrapers built; the other players by Phase 5)
+### 3.5 Languages (built)
 
 The site is in English and Japanese (Decided, section 2), and more languages
 may follow. **Decided (owner, 2026-12-24):** a language is added in this
@@ -341,9 +341,8 @@ text that it lacks shows in English.
   `messages` (`usePlayerText()`). The translations of a player's texts are
   here, never in its own repository. A solver returns a hint as data, never
   as text, and the player builds the sentences from it, so a language needs
-  no change in an engine either. So far, only the pages of Skyscrapers do
-  this (section 10): guchopa's player is in English, and Zebra Loop's shows
-  Japanese texts of its own.
+  no change in an engine either. Only Zebra Loop's player takes no
+  `messages` yet (section 10): it shows Japanese texts of its own.
 - `docs/glossary-ja.md` lists the Japanese terms. **Decided (owner,
   2026-12-23 and 24):** the genres' names stay in Latin letters, and the
   difficulties are 簡単, 普通, 難しい, 激ムズ and 極限, from Easy to Master.
@@ -1275,8 +1274,8 @@ token from them. Neither do those that change only documentation.
 
 | Repository         | Change                                                                                                                                                                           | Needed by             |
 | ------------------ | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | --------------------- |
-| sugyan/zebra-loop  | A `messages` prop for `<Player>`, `<PuzzleApp>` and `<HowToPlayModal>`, with which a host replaces the player's texts, hints included, as Skyscrapers' player has (3.5; #3). Until a build has it, a page can only choose between the two languages that the player has itself | Phase 5               |
-| sugyan/guchopa     | `<Player>` takes `messages` already. When they change, it tells an open hint anew in the new ones (3.5; #3)                                                                      | Phase 5               |
+| sugyan/zebra-loop  | A `messages` prop for `<Player>`, `<PuzzleApp>` and `<HowToPlayModal>`, with which a host replaces the player's texts, hints included, as the other players have (3.5; #3). Until a build has it, a page can only choose between the two languages that the player has itself | Phase 5               |
+| sugyan/guchopa     | When a host changes the `messages`, tell an open hint anew in the new ones, and let them say what stands between two sentences: Japanese has no space there (3.5; #3)             | Phase 5               |
 | sugyan/skyscrapers | A `<Player>` prop that leaves out its heading, the genre's name and the difficulty, which a daily puzzle's page shows in its own navigation                                      | Phase 4               |
 | sugyan/skyscrapers | Optional: hints in steps. A first press shows where to look, a second the technique and why it holds, and a third the step itself, so a player can take less help (6.5), as tryhardpuzzles.com does. The sentences are among the `messages` that a host replaces (3.5) | Any time              |
 | sugyan/skyscrapers | Optional: mark a full row or column whose buildings don't match its clues, as duplicates are marked now. That tells only what the rules tell, so it isn't help (6.5), and players would need Check less | Any time              |
@@ -1344,7 +1343,7 @@ replays (6.3) and the archive of past days (3.3) are built.
 | 2. Daily puzzles (built)   | Every device gets the same three Skyscrapers puzzles on the same day, and tomorrow's can't be fetched         | —                                      |
 | 3. Records (built)         | Plays and move logs are saved; history and streak show correctly over several days                            | —                                      |
 | 4. Leaderboard and replays | Another account's play appears in the leaderboard, under the name its player chose (6.7), and its replay plays back | Numbered puzzles (3.4) |
-| 5. Launch prep             | Share text and link cards, solution walkthrough, privacy and terms pages, the Japanese text of guchopa's and Zebra Loop's players and the custom domain are in place, so the site can be shared | Domain (section 13)                    |
+| 5. Launch prep             | Share text and link cards, solution walkthrough, privacy and terms pages and the custom domain are in place, so the site can be shared | Domain (section 13)                    |
 
 Work that runs alongside the phases: the upstream changes in section 10, and
 the genres after Skyscrapers (section 2).

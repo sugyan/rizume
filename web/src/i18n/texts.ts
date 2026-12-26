@@ -1,3 +1,7 @@
+import {
+  defaultMessages as guchopaMessages,
+  handSymbols,
+} from "guchopa-player";
 import { defaultMessages as skyscrapersMessages } from "skyscrapers-player";
 import { en } from "./en";
 
@@ -8,6 +12,7 @@ import { en } from "./en";
 export const english = {
   pages: en,
   skyscrapers: { messages: skyscrapersMessages },
+  guchopa: { messages: guchopaMessages, symbols: handSymbols },
 };
 
 /** The shape of every language's texts. */
