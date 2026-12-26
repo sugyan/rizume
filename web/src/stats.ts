@@ -1,6 +1,6 @@
 /**
- * How many people play, for the site's owner (docs/design.md, sections 6.8
- * and 8).
+ * How many people come and play, for the site's owner (docs/design.md,
+ * sections 6.8 and 8).
  */
 import { siteDate } from "./daily";
 import { apiError } from "./plays";
@@ -31,6 +31,34 @@ export interface PuzzleStats {
   medianMs: number | null;
 }
 
+/** How many people did something in the days covered, each counted once. */
+export interface People {
+  /** On each of the days, the earliest first. */
+  days: number[];
+  /** In the last 7. */
+  week: number;
+  /** In all of them. */
+  month: number;
+}
+
+/** The visitors who came from one site. */
+export interface SiteVisitors {
+  /** Its host. Null for those who followed no link, or nobody knows. */
+  site: string | null;
+  visitors: number;
+  /** How many of them solved a puzzle of these days. */
+  players: number;
+}
+
+/** The starts of the puzzles of a genre and tier. */
+export interface PuzzleStarts {
+  genre: string;
+  tier: string;
+  starts: number;
+  /** How many of them led to a play. */
+  solved: number;
+}
+
 /** `GET /api/admin/stats`. */
 export interface Stats {
   /** The first of the days covered. */
@@ -49,9 +77,25 @@ export interface Stats {
     /** How many people played on one day only, on two days, and so on. */
     daysPlayed: number[];
   };
+  /** The people who opened the site. */
+  visitors: People;
+  /** The people who started a daily puzzle. */
+  starters: People;
+  /** The first day on which the site counted visitors, or null before it. */
+  visitsSince: string | null;
+  /**
+   * Where the visitors of the last 7 days came from, those with the most
+   * first, `SITES_LIMIT` sites at most. Someone can be in several.
+   */
+  sites: SiteVisitors[];
   /** The puzzles of the last 7 days. One that nobody solved isn't there. */
   puzzles: PuzzleStats[];
+  /** Likewise the starts, without the puzzles that nobody started. */
+  starts: PuzzleStarts[];
 }
+
+/** `SITES_LIMIT` in crates/server/src/admin.rs. */
+export const SITES_LIMIT = 20;
 
 /**
  * Fetches the numbers. Resolves to null for a visitor who may not see them,

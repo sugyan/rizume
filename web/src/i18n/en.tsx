@@ -411,7 +411,10 @@ export const en = {
   admin: {
     heading: "How the site is used",
     note: (time: string) =>
-      `Everyone who solved a daily puzzle. A day starts at ${time} your time.`,
+      `The large numbers are people who solved a daily puzzle. A day starts at ${time} your time.`,
+    /** `date` is in the reader's words, such as "December 27". */
+    since: (date: string) =>
+      `Visitors, and those who started a puzzle, are counted from ${date} on.`,
     loading: "Loading the numbers…",
     error: (message: string) =>
       `Couldn't load the numbers (${message}). Try reloading the page.`,
@@ -422,14 +425,19 @@ export const en = {
     /** What stands after a number in larger type. */
     peopleUnit: (n: number): string => (n === 1 ? "person" : "people"),
     // These stand beside numbers in narrow columns.
-    solved: "Solved",
+    visitors: "Visitors",
+    starters: "Started",
+    solved: "Puzzles",
     first: "New",
     yesterday: "Yesterday",
     weekBefore: "Before",
     loggedIn: "Logged in",
-    byDay: "People by day",
+    solversByDay: "People who solved a puzzle",
     newPlayers: "First time",
     returning: "Solved before",
+    visitorsByDay: "Visitors",
+    started: "Started a puzzle",
+    notStarted: "Didn't",
     table: "Show as a table",
     day: "Day",
     everyone: "Everyone",
@@ -439,8 +447,16 @@ export const en = {
       if (to === null) return `${from} days or more`;
       return from === to ? count(from, "day") : `${from}–${to} days`;
     },
+    sites: "Where visitors came from (7 days)",
+    /** Those who followed no link, or whose browser didn't say. */
+    noSite: "Direct or unknown",
+    solvers: "Solved",
+    noVisitors: "Nothing recorded yet.",
+    sitesLimit: (n: number) => `The ${n} sites with the most visitors.`,
     byPuzzle: "Puzzles solved in the last 7 days",
     solves: "Solved",
+    /** The share of the puzzles started that were solved. */
+    finished: "Finished",
     median: "Median time",
     helped: "Used help",
   },

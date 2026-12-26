@@ -1,32 +1,44 @@
 import { useState } from "react";
 import { useLanguage, useText } from "../i18n/language";
-import { daysAfter, ticks, type DayPlayers } from "../stats";
+import { daysAfter, ticks } from "../stats";
 
 const NOTE = "text-gray-600 dark:text-slate-400";
 const LINE = "border-gray-200 dark:border-slate-700";
-const RETURNING = "bg-brand-600 dark:bg-brand-400";
-const NEW = "bg-seal-400";
+
+/** One kind of people in a chart. */
+export interface Part {
+  name: string;
+  /** The class that colors its part of each bar. */
+  color: string;
+  /** How many of them there were on each day. */
+  days: readonly number[];
+}
 
 /**
- * How many people solved a puzzle on each day, as a bar for each day: those
- * who had solved one before, and on top of them those who hadn't. Pointing at
- * a day shows its numbers, which are in the table below as well.
+ * How many people came or played on each day, as a bar for each day with the
+ * `lower` kind of people and the `upper` one on top of it. Pointing at a day
+ * shows its numbers, which are in the table below as well.
  */
-export default function PlayersChart({
+export default function PeopleChart({
+  title,
   from,
-  days,
+  lower,
+  upper,
 }: {
+  title: string;
   /** The date of the first day. */
   from: string;
-  days: readonly DayPlayers[];
+  lower: Part;
+  upper: Part;
 }) {
   const t = useText();
   const language = useLanguage();
   const [pointed, setPointed] = useState<number | null>(null);
-  const lines = ticks(Math.max(...days.map((day) => day.players)));
+  const totals = lower.days.map((people, day) => people + upper.days[day]);
+  const lines = ticks(Math.max(...totals));
   const top = lines[lines.length - 1];
   /** Where the middle of a day's bar is, from the left. */
-  const middle = (day: number) => `${((day + 0.5) / days.length) * 100}%`;
+  const middle = (day: number) => `${((day + 0.5) / totals.length) * 100}%`;
   const short = new Intl.DateTimeFormat(language, {
     month: "numeric",
     day: "numeric",
@@ -43,10 +55,10 @@ export default function PlayersChart({
   return (
     <figure>
       <figcaption className="flex flex-wrap items-baseline justify-between gap-x-4 gap-y-1">
-        <span className="font-semibold">{t.admin.byDay}</span>
+        <span className="font-semibold">{title}</span>
         <span className={`flex gap-4 text-xs ${NOTE}`}>
-          <Key color={RETURNING}>{t.admin.returning}</Key>
-          <Key color={NEW}>{t.admin.newPlayers}</Key>
+          <Key color={lower.color}>{lower.name}</Key>
+          <Key color={upper.color}>{upper.name}</Key>
         </span>
       </figcaption>
       <div aria-hidden="true" className="relative mt-5 mb-6 ml-7 h-44">
@@ -67,36 +79,34 @@ export default function PlayersChart({
           className="absolute inset-0 flex"
           onPointerLeave={() => setPointed(null)}
         >
-          {days.map(({ players, newPlayers }, day) => (
+          {totals.map((total, day) => (
             <div
               key={day}
               className={`flex flex-1 items-end justify-center rounded-t px-px min-[380px]:px-0.5 ${pointed === day ? "bg-gray-100 dark:bg-slate-700/60" : ""}`}
               onPointerEnter={() => setPointed(day)}
             >
               <div
-                className="flex w-full max-w-5 flex-col gap-0.5"
-                style={{ height: `${(players / top) * 100}%` }}
+                className="flex w-full max-w-5 flex-col gap-0.5 *:first:rounded-t"
+                style={{ height: `${(total / top) * 100}%` }}
               >
-                {newPlayers > 0 && (
-                  <div
-                    className={`rounded-t ${NEW}`}
-                    style={{ flex: newPlayers }}
-                  />
-                )}
-                {players > newPlayers && (
-                  <div
-                    className={`${newPlayers === 0 ? "rounded-t" : ""} ${RETURNING}`}
-                    style={{ flex: players - newPlayers }}
-                  />
+                {[upper, lower].map(
+                  ({ name, color, days }) =>
+                    days[day] > 0 && (
+                      <div
+                        key={name}
+                        className={color}
+                        style={{ flex: days[day] }}
+                      />
+                    ),
                 )}
               </div>
             </div>
           ))}
         </div>
         {/* A week apart, up to today. */}
-        {days.map(
+        {totals.map(
           (_, day) =>
-            (days.length - 1 - day) % 7 === 0 && (
+            (totals.length - 1 - day) % 7 === 0 && (
               <span
                 key={day}
                 className={`absolute top-full mt-1.5 -translate-x-1/2 text-xs tabular-nums ${NOTE}`}
@@ -117,16 +127,14 @@ export default function PlayersChart({
           >
             <p className={NOTE}>{long.format(dateOf(pointed))}</p>
             <p className="mt-0.5 text-base font-semibold">
-              {t.admin.people(days[pointed].players)}
+              {t.admin.people(totals[pointed])}
             </p>
             <p className={`mt-0.5 flex gap-3 ${NOTE}`}>
-              <Key color={RETURNING}>
-                {t.admin.returning}{" "}
-                {days[pointed].players - days[pointed].newPlayers}
-              </Key>
-              <Key color={NEW}>
-                {t.admin.newPlayers} {days[pointed].newPlayers}
-              </Key>
+              {[lower, upper].map(({ name, color, days }) => (
+                <Key key={name} color={color}>
+                  {name} {days[pointed]}
+                </Key>
+              ))}
             </p>
           </div>
         )}
@@ -138,20 +146,20 @@ export default function PlayersChart({
             <tr className={`border-b ${LINE}`}>
               <th className="py-1 text-left font-normal">{t.admin.day}</th>
               <th className="font-normal">{t.admin.everyone}</th>
-              <th className="font-normal">{t.admin.returning}</th>
-              <th className="font-normal">{t.admin.newPlayers}</th>
+              <th className="font-normal">{lower.name}</th>
+              <th className="font-normal">{upper.name}</th>
             </tr>
           </thead>
           <tbody>
-            {days
-              .map(({ players, newPlayers }, day) => (
+            {totals
+              .map((total, day) => (
                 <tr key={day} className={`border-b ${LINE}`}>
                   <th className="py-1 text-left font-normal">
                     {long.format(dateOf(day))}
                   </th>
-                  <td>{players}</td>
-                  <td>{players - newPlayers}</td>
-                  <td>{newPlayers}</td>
+                  <td>{total}</td>
+                  <td>{lower.days[day]}</td>
+                  <td>{upper.days[day]}</td>
                 </tr>
               ))
               .reverse()}
@@ -162,7 +170,7 @@ export default function PlayersChart({
   );
 }
 
-/** A series' color and name. */
+/** A part's color and name. */
 function Key({
   color,
   children,

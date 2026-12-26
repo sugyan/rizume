@@ -1,8 +1,10 @@
-//! How many people play, for the site's owner (docs/design.md, section 6.8).
+//! How many people come and play, for the site's owner (docs/design.md,
+//! section 6.8).
 //!
 //! The database puts the players who solved puzzles on the same days in one
 //! [`Group`], with those days as the bits of one number. One pass over the
-//! plays then answers every question here.
+//! plays then answers every question here. The visitors, and those who started
+//! a puzzle, come in the same way, as [`SameDays`].
 
 use std::ops::Range;
 
@@ -37,13 +39,18 @@ pub struct Group {
 impl Group {
     /// Whether the group solved a puzzle on any of `days`.
     fn played(&self, days: Range<u32>) -> bool {
-        days.into_iter().any(|day| self.days & (1 << day) != 0)
+        on_any(self.days, days)
     }
 
     /// Whether the group's first puzzle ever was on one of `days`.
     fn started(&self, days: Range<u32>) -> bool {
         self.is_new == 1 && days.contains(&self.days.trailing_zeros())
     }
+}
+
+/// Whether `bits`, days as in [`Group::days`], has any of `days`.
+fn on_any(bits: u32, days: Range<u32>) -> bool {
+    days.into_iter().any(|day| bits & (1 << day) != 0)
 }
 
 /// How many people solved a puzzle on a day.
@@ -120,6 +127,44 @@ impl Players {
             days_played: (1..=DAYS)
                 .map(|days| count(&|group| group.days.count_ones() == days))
                 .collect(),
+        }
+    }
+}
+
+/// People who did something, such as opening the site, on the same days of the
+/// last [`DAYS`].
+#[derive(Clone, Debug, Deserialize)]
+pub struct SameDays {
+    /// The days on which they did, as in [`Group::days`].
+    pub days: u32,
+    /// How many people there are in the group.
+    pub people: u32,
+}
+
+/// How many people did something in the last [`DAYS`] days, each counted once
+/// in every number.
+#[derive(Clone, Debug, PartialEq, Eq, Serialize)]
+pub struct People {
+    /// On each of the days, the earliest first.
+    pub days: Vec<u32>,
+    pub week: u32,
+    pub month: u32,
+}
+
+impl People {
+    /// Counts the people of all `groups`.
+    pub fn of(groups: &[SameDays]) -> Self {
+        let count = |days: Range<u32>| -> u32 {
+            groups
+                .iter()
+                .filter(|group| on_any(group.days, days.clone()))
+                .map(|group| group.people)
+                .sum()
+        };
+        Self {
+            days: (0..DAYS).map(|day| count(day..day + 1)).collect(),
+            week: count(DAYS - WEEK..DAYS),
+            month: count(0..DAYS),
         }
     }
 }
@@ -250,6 +295,35 @@ mod tests {
         assert_eq!(players.days_played[1], 2);
         assert_eq!(players.days_played[TODAY as usize], 1);
         assert_eq!(players.days_played.iter().sum::<u32>(), 12);
+    }
+
+    #[test]
+    fn people_are_counted_once_in_every_number() {
+        let same_days = |people: u32, days_ago: &[u32]| SameDays {
+            days: days_ago.iter().map(|ago| 1 << (TODAY - ago)).sum(),
+            people,
+        };
+        let people = People::of(&[
+            same_days(2, &[0, 1, 29]),
+            same_days(3, &[6]),
+            same_days(5, &[6, 7]),
+            same_days(7, &[7]),
+        ]);
+        let mut days = vec![0; DAYS as usize];
+        days[0] = 2;
+        days[TODAY as usize - 7] = 12;
+        days[TODAY as usize - 6] = 8;
+        days[TODAY as usize - 1] = 2;
+        days[TODAY as usize] = 2;
+        assert_eq!(
+            people,
+            People {
+                days,
+                week: 10,
+                month: 17
+            }
+        );
+        assert_eq!(People::of(&[]).month, 0);
     }
 
     #[test]
