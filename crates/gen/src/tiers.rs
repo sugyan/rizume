@@ -165,14 +165,14 @@ mod tests {
             summary(&tiers.guchopa),
             [
                 "advanced: 8 expert",
-                "beginner: 4 easy–medium",
+                "beginner: 6 easy",
                 "intermediate: 6 hard",
             ]
         );
         assert_eq!(
             summary(&tiers.zebra_loop),
             [
-                "advanced: 10 expert",
+                "advanced: 8 (every 4 days 9) expert",
                 "beginner: 6 easy",
                 "intermediate: 8 hard",
             ]

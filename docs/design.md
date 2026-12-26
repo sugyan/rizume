@@ -48,10 +48,12 @@ solves puzzles. In the browser, each genre's own player and engine
 
   | Tier         | Skyscrapers      | guchopa (2026-12-22) | Zebra Loop (2026-12-23) |
   | ------------ | ---------------- | -------------------- | ----------------------- |
-  | beginner     | 4×4, Easy–Medium | 4×4, Easy–Medium     | 6×6, Easy               |
+  | beginner     | 4×4, Easy–Medium | 6×6, Easy            | 6×6, Easy               |
   | intermediate | 5×5, Hard        | 6×6, Hard            | 8×8, Hard               |
-  | advanced     | 6×6, Expert      | 8×8, Expert          | 10×10, Expert           |
+  | advanced     | 6×6, Expert      | 8×8, Expert          | 8×8 or 9×9, Expert      |
 
+  Zebra Loop's advanced board is 9×9 every fourth day. Until 2026-12-26, it
+  was 10×10, and guchopa's beginners had 4×4 (section 14).
 - Skyscrapers free play for 7×7 and 8×8.
 - Players can see other players' times.
 - Moves are recorded so a solve can be replayed later.
@@ -544,8 +546,13 @@ names one tier. `crates/gen/tiers.toml` holds one TOML table per genre and tier
 (`[skyscrapers.beginner]`), with its size and allowed difficulties. daily-gen
 generates puzzles only for the genre and tier pairs listed there; the
 database does not list them (section 7). When a tier allows several
-difficulties, each day's puzzle gets one of them at random, so the beginner
-tier is Easy on some days and Medium on others.
+difficulties, each day's puzzle gets one of them at random, so Skyscrapers'
+beginner tier is Easy on some days and Medium on others.
+
+A tier can have another size every few days, as Zebra Loop's advanced one has
+with `every = { days = 4, n = 9 }`. The date alone settles which days those
+are (`Tier::on` in `crates/gen/src/tiers.rs`), so every run of daily-gen
+agrees about them.
 
 **Open** (section 13):
 
@@ -588,6 +595,11 @@ tier is Easy on some days and Medium on others.
 - The stored puzzle is canonical. Generator changes never alter past or
   scheduled puzzles. `generator_rev` records the commit of the genre's engine
   that made each one; daily-gen reads it from the workspace `Cargo.toml`.
+- So a change to `tiers.toml` shows a week later. The owner wanted the one of
+  2026-12-26 (section 2) to show the next day. Migration 0009 therefore deletes
+  the stored puzzles of its two tiers that aren't out yet, and the run after
+  the deploy makes new ones. If that deploy fails after its migrations, the
+  workflow has to be run by hand.
 - Native generation is quick: the whole week, 72 puzzles, takes about two
   seconds, so daily-gen makes it again on every run and lets
   `INSERT OR IGNORE` keep the puzzles already stored.
@@ -1387,6 +1399,14 @@ the genres after Skyscrapers (section 2).
   other logins would have nowhere to keep records.
 - **Generating daily puzzles in the Worker, or in the browser from a
   server-derived seed:** see 5.2.
+- **Other boards for the tiers** (2026-12-26; section 2):
+  - 4×4, Easy–Medium for guchopa's beginners, as they had at first: so easy
+    that the owner found it dull.
+  - 10×10 for Zebra Loop's advanced tier, as it had at first: tight on a
+    phone's screen. On one 390 pixels wide, a cell is 30 pixels wide on 10×10,
+    34 on 9×9 and 38 on 8×8. The tier shares 8×8 with the intermediate one now,
+    but an Expert puzzle has about twice as many steps that need Hard techniques
+    or harder ones.
 - **Checking answers and giving hints on the server, so the browser never
   gets the solution** (as tryhardpuzzles.com does): hints would have to fit in
   the Worker's 10 ms of CPU, and the open-source solver lets a determined
