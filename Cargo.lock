@@ -679,7 +679,7 @@ dependencies = [
 [[package]]
 name = "guchopa-core"
 version = "0.1.0"
-source = "git+https://github.com/sugyan/guchopa?rev=57f991b6b98396087ae4e9d38168306142def96e#57f991b6b98396087ae4e9d38168306142def96e"
+source = "git+https://github.com/sugyan/guchopa?rev=89f904194d47722dcc105af60b5ad47fbebf7f27#89f904194d47722dcc105af60b5ad47fbebf7f27"
 dependencies = [
  "serde",
 ]
@@ -687,7 +687,7 @@ dependencies = [
 [[package]]
 name = "guchopa-generator"
 version = "0.1.0"
-source = "git+https://github.com/sugyan/guchopa?rev=57f991b6b98396087ae4e9d38168306142def96e#57f991b6b98396087ae4e9d38168306142def96e"
+source = "git+https://github.com/sugyan/guchopa?rev=89f904194d47722dcc105af60b5ad47fbebf7f27#89f904194d47722dcc105af60b5ad47fbebf7f27"
 dependencies = [
  "guchopa-core",
  "guchopa-solver",
@@ -699,7 +699,7 @@ dependencies = [
 [[package]]
 name = "guchopa-solver"
 version = "0.1.0"
-source = "git+https://github.com/sugyan/guchopa?rev=57f991b6b98396087ae4e9d38168306142def96e#57f991b6b98396087ae4e9d38168306142def96e"
+source = "git+https://github.com/sugyan/guchopa?rev=89f904194d47722dcc105af60b5ad47fbebf7f27#89f904194d47722dcc105af60b5ad47fbebf7f27"
 dependencies = [
  "guchopa-core",
  "serde",
@@ -1555,7 +1555,7 @@ dependencies = [
 [[package]]
 name = "skyscrapers-core"
 version = "0.1.0"
-source = "git+https://github.com/sugyan/skyscrapers?rev=c6f1bdb6d161c87d73da26cf567efe28e020988f#c6f1bdb6d161c87d73da26cf567efe28e020988f"
+source = "git+https://github.com/sugyan/skyscrapers?rev=7d36c2a285c0a2e248d0e9b94eadf702c5ba6052#7d36c2a285c0a2e248d0e9b94eadf702c5ba6052"
 dependencies = [
  "serde",
 ]
@@ -1563,7 +1563,7 @@ dependencies = [
 [[package]]
 name = "skyscrapers-generator"
 version = "0.1.0"
-source = "git+https://github.com/sugyan/skyscrapers?rev=c6f1bdb6d161c87d73da26cf567efe28e020988f#c6f1bdb6d161c87d73da26cf567efe28e020988f"
+source = "git+https://github.com/sugyan/skyscrapers?rev=7d36c2a285c0a2e248d0e9b94eadf702c5ba6052#7d36c2a285c0a2e248d0e9b94eadf702c5ba6052"
 dependencies = [
  "getrandom 0.3.4",
  "latin-sampler",
@@ -1579,7 +1579,7 @@ dependencies = [
 [[package]]
 name = "skyscrapers-solver"
 version = "0.1.0"
-source = "git+https://github.com/sugyan/skyscrapers?rev=c6f1bdb6d161c87d73da26cf567efe28e020988f#c6f1bdb6d161c87d73da26cf567efe28e020988f"
+source = "git+https://github.com/sugyan/skyscrapers?rev=7d36c2a285c0a2e248d0e9b94eadf702c5ba6052#7d36c2a285c0a2e248d0e9b94eadf702c5ba6052"
 dependencies = [
  "serde",
  "skyscrapers-core",
@@ -2119,7 +2119,7 @@ dependencies = [
 [[package]]
 name = "zebra-loop-core"
 version = "0.1.0"
-source = "git+https://github.com/sugyan/zebra-loop?rev=c467db2e12545d03b5858dd884525ca919156761#c467db2e12545d03b5858dd884525ca919156761"
+source = "git+https://github.com/sugyan/zebra-loop?rev=715e90dbf2046e524985f58fe3c4a6027d0a02c6#715e90dbf2046e524985f58fe3c4a6027d0a02c6"
 dependencies = [
  "serde",
 ]
@@ -2127,7 +2127,7 @@ dependencies = [
 [[package]]
 name = "zebra-loop-generator"
 version = "0.1.0"
-source = "git+https://github.com/sugyan/zebra-loop?rev=c467db2e12545d03b5858dd884525ca919156761#c467db2e12545d03b5858dd884525ca919156761"
+source = "git+https://github.com/sugyan/zebra-loop?rev=715e90dbf2046e524985f58fe3c4a6027d0a02c6#715e90dbf2046e524985f58fe3c4a6027d0a02c6"
 dependencies = [
  "serde",
  "zebra-loop-core",
@@ -2138,7 +2138,7 @@ dependencies = [
 [[package]]
 name = "zebra-loop-sampler"
 version = "0.1.0"
-source = "git+https://github.com/sugyan/zebra-loop?rev=c467db2e12545d03b5858dd884525ca919156761#c467db2e12545d03b5858dd884525ca919156761"
+source = "git+https://github.com/sugyan/zebra-loop?rev=715e90dbf2046e524985f58fe3c4a6027d0a02c6#715e90dbf2046e524985f58fe3c4a6027d0a02c6"
 dependencies = [
  "zebra-loop-core",
 ]
@@ -2146,7 +2146,7 @@ dependencies = [
 [[package]]
 name = "zebra-loop-solver"
 version = "0.1.0"
-source = "git+https://github.com/sugyan/zebra-loop?rev=c467db2e12545d03b5858dd884525ca919156761#c467db2e12545d03b5858dd884525ca919156761"
+source = "git+https://github.com/sugyan/zebra-loop?rev=715e90dbf2046e524985f58fe3c4a6027d0a02c6#715e90dbf2046e524985f58fe3c4a6027d0a02c6"
 dependencies = [
  "serde",
  "zebra-loop-core",

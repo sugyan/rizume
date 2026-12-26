@@ -203,7 +203,8 @@ Rules for page URLs (Proposed):
   it stays on that day.
 - The genres share these pages, and a daily puzzle's page takes its board from
   the genre's own player (`web/src/DailyPlay.tsx`). Free play is each player's
-  own app.
+  own app. guchopa's app also has a game of three hands, which the site leaves
+  out until the owner has decided about it (2026-12-26).
 - **Decided (owner, 2026-12-18):** the player's records live at `/me`, outside
   any genre, since a streak spans genres. Every page's header links to it,
   beside the account, and a visitor who hasn't logged in has records too.

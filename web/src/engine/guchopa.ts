@@ -36,9 +36,18 @@ export function solveGuchopa(puzzle: Puzzle): Promise<Hand[][]> {
   return call<Hand[][]>(() => solve({ puzzle }));
 }
 
+/**
+ * What the engine offers to free play, without its game of three hands, which
+ * the site leaves out for now (docs/design.md, 3.3).
+ */
+async function offered(): Promise<EngineInfo> {
+  const { games, ...rest } = await call<EngineInfo>(info);
+  return { ...rest, games: games.filter(({ rules }) => rules.hands === 2) };
+}
+
 /** In-process guchopa engine backed by the bundled WebAssembly module. */
 export const guchopaEngine: Engine = {
-  info: () => call<EngineInfo>(info),
+  info: offered,
   generate: (request) => call<GenerateResult>(() => generate(request)),
   hint: (puzzle, board) => call<Hint>(() => hint({ puzzle, board })),
   randomSeed,
