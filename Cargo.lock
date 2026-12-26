@@ -1555,7 +1555,7 @@ dependencies = [
 [[package]]
 name = "skyscrapers-core"
 version = "0.1.0"
-source = "git+https://github.com/sugyan/skyscrapers?rev=c6f1bdb6d161c87d73da26cf567efe28e020988f#c6f1bdb6d161c87d73da26cf567efe28e020988f"
+source = "git+https://github.com/sugyan/skyscrapers?rev=fdbd568376009aa14571e03305fd339d412456cb#fdbd568376009aa14571e03305fd339d412456cb"
 dependencies = [
  "serde",
 ]
@@ -1563,7 +1563,7 @@ dependencies = [
 [[package]]
 name = "skyscrapers-generator"
 version = "0.1.0"
-source = "git+https://github.com/sugyan/skyscrapers?rev=c6f1bdb6d161c87d73da26cf567efe28e020988f#c6f1bdb6d161c87d73da26cf567efe28e020988f"
+source = "git+https://github.com/sugyan/skyscrapers?rev=fdbd568376009aa14571e03305fd339d412456cb#fdbd568376009aa14571e03305fd339d412456cb"
 dependencies = [
  "getrandom 0.3.4",
  "latin-sampler",
@@ -1579,7 +1579,7 @@ dependencies = [
 [[package]]
 name = "skyscrapers-solver"
 version = "0.1.0"
-source = "git+https://github.com/sugyan/skyscrapers?rev=c6f1bdb6d161c87d73da26cf567efe28e020988f#c6f1bdb6d161c87d73da26cf567efe28e020988f"
+source = "git+https://github.com/sugyan/skyscrapers?rev=fdbd568376009aa14571e03305fd339d412456cb#fdbd568376009aa14571e03305fd339d412456cb"
 dependencies = [
  "serde",
  "skyscrapers-core",
