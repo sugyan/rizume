@@ -338,6 +338,39 @@ export const pages: Translation<Dictionary> = {
     back: "ログインせずに戻る",
   },
 
+  admin: {
+    heading: "利用状況",
+    note: (time) => `毎日の問題を解いた人の数です。1日は${time}に始まります。`,
+    loading: "数字を読み込んでいます…",
+    error: (message) =>
+      `数字を読み込めませんでした（${message}）。ページを読み込み直してください。`,
+    today: "今日",
+    week: "7日間",
+    month: "30日間",
+    people: (n) => `${n}人`,
+    peopleUnit: () => "人",
+    solved: "解いた数",
+    first: "はじめて",
+    yesterday: "昨日",
+    weekBefore: "前の7日",
+    loggedIn: "ログイン",
+    byDay: "日ごとの人数",
+    newPlayers: "はじめての人",
+    returning: "前にも解いた人",
+    table: "表で見る",
+    day: "日付",
+    everyone: "合計",
+    howOften: "30日間に解いた日数",
+    days: (from, to) => {
+      if (to === null) return `${from}日以上`;
+      return from === to ? `${from}日` : `${from}〜${to}日`;
+    },
+    byPuzzle: "7日間に解かれた問題",
+    solves: "回数",
+    median: "時間の中央値",
+    helped: "ヒントやチェック",
+  },
+
   notFound: {
     heading: "ページが見つかりません",
     home: "トップページへ",

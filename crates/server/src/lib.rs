@@ -3,6 +3,7 @@
 //! Worker first only for these two prefixes (docs/design.md, section 3), so
 //! no other path reaches it.
 
+mod admin;
 mod days;
 mod http;
 mod leaderboard;
@@ -54,6 +55,8 @@ enum Route {
     MyDay(Date),
     /// `/api/me/settings`
     Settings,
+    /// `/api/admin/stats`
+    Stats,
     /// `/oauth/client-metadata.json`
     ClientMetadata,
     /// `/oauth/jwks.json`
@@ -77,6 +80,7 @@ impl Route {
             "/api/me/plays" => Some(Self::MyPlays),
             "/api/me/records" => Some(Self::MyRecords),
             "/api/me/settings" => Some(Self::Settings),
+            "/api/admin/stats" => Some(Self::Stats),
             "/oauth/client-metadata.json" => Some(Self::ClientMetadata),
             "/oauth/jwks.json" => Some(Self::Jwks),
             "/oauth/login" => Some(Self::Login),
@@ -134,6 +138,7 @@ impl Route {
                 | Self::MyRecords
                 | Self::MyDay(_)
                 | Self::Settings
+                | Self::Stats
         )
     }
 }
@@ -194,6 +199,7 @@ async fn with_visitor(req: &mut Request, env: &Env, route: Route) -> Result<Resp
         Route::MyRecords => boxed(plays::my_records(env, &visitor, now_ms)).await?,
         Route::MyDay(date) => boxed(plays::day(env, &visitor, date, now_ms)).await?,
         Route::Settings => boxed(settings(req, env, &visitor, now_ms)).await?,
+        Route::Stats => boxed(admin::stats(env, &visitor, now_ms)).await?,
         _ => unreachable!("only routes with a visitor come here"),
     };
     visitor.set_cookie(&mut response, &keys)?;

@@ -407,6 +407,44 @@ export const en = {
     back: "Go back without logging in",
   },
 
+  /** How the site is used, at /admin, for its owner (6.8). */
+  admin: {
+    heading: "How the site is used",
+    note: (time: string) =>
+      `Everyone who solved a daily puzzle. A day starts at ${time} your time.`,
+    loading: "Loading the numbers…",
+    error: (message: string) =>
+      `Couldn't load the numbers (${message}). Try reloading the page.`,
+    today: "Today",
+    week: "7 days",
+    month: "30 days",
+    people: (n: number) => `${n} ${n === 1 ? "person" : "people"}`,
+    /** What stands after a number in larger type. */
+    peopleUnit: (n: number): string => (n === 1 ? "person" : "people"),
+    // These stand beside numbers in narrow columns.
+    solved: "Solved",
+    first: "New",
+    yesterday: "Yesterday",
+    weekBefore: "Before",
+    loggedIn: "Logged in",
+    byDay: "People by day",
+    newPlayers: "First time",
+    returning: "Solved before",
+    table: "Show as a table",
+    day: "Day",
+    everyone: "Everyone",
+    howOften: "Days they played, out of 30",
+    /** `to` is null in the last row, which has no end. */
+    days: (from: number, to: number | null) => {
+      if (to === null) return `${from} days or more`;
+      return from === to ? count(from, "day") : `${from}–${to} days`;
+    },
+    byPuzzle: "Puzzles solved in the last 7 days",
+    solves: "Solved",
+    median: "Median time",
+    helped: "Used help",
+  },
+
   /** Any path the site has no page for. */
   notFound: {
     heading: "Page not found",
