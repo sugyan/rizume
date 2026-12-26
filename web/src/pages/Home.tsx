@@ -15,7 +15,7 @@ import {
   StopwatchIcon,
 } from "../icons";
 import type { Genre } from "../routes";
-import { useNow } from "../use-daily";
+import { useDaily, useNow } from "../use-daily";
 import ZebraLoopHowToPlay from "../ZebraLoopHowToPlay";
 
 const PRIMARY =
@@ -32,13 +32,14 @@ const NOTE = "text-gray-600 dark:text-slate-400";
  */
 export default function Home() {
   const t = useText();
+  const today = useDaily(null);
   /** The genre whose rules are open. */
   const [rules, setRules] = useState<Genre | null>(null);
   return (
     <main>
-      <Hero />
+      <Hero date={today.status === "ok" ? today.daily.date : null} />
       <div className="mx-auto max-w-5xl space-y-16 px-5 pb-16 sm:space-y-20">
-        <TodayPuzzles />
+        <TodayPuzzles state={today} />
         <div id="genres" className="scroll-mt-6 space-y-6">
           <GenreCard
             id="skyscrapers"
@@ -80,8 +81,8 @@ export default function Home() {
   );
 }
 
-/** What the site is, beside solved boards. */
-function Hero() {
+/** What the site is, beside solved boards. `date` is today's, once it's known. */
+function Hero({ date }: { date: string | null }) {
   const t = useText();
   return (
     // Graph paper behind the boards, fading out toward the edges.
@@ -107,7 +108,10 @@ function Hero() {
             </a>
           </div>
         </div>
-        <SolvedBoards className="mx-auto w-70 sm:w-80 md:w-72 lg:w-96" />
+        <SolvedBoards
+          date={date}
+          className="mx-auto w-70 sm:w-80 md:w-72 lg:w-96"
+        />
       </div>
     </div>
   );

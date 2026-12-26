@@ -2,17 +2,24 @@ import { Board } from "guchopa-player";
 import type { ReactNode } from "react";
 import { useGuchopaTheme } from "../appearance";
 import { useText } from "../i18n/language";
-import { SealMark } from "../Logo";
+import Stamp from "../Stamp";
 import { PUZZLE, SOLUTION } from "./guchopa-example";
 import SkyscrapersBoard from "./SkyscrapersBoard";
 import ZebraLoopExample from "./ZebraLoopExample";
 
 /**
  * The top page's picture of what the site is: a solved board of each genre,
- * each on a sheet of paper, stamped with the site's seal. The boards aren't
- * any day's puzzles, so they give nothing away.
+ * each on a sheet of paper, with the stamp that a puzzle solved today gets. The
+ * boards aren't any day's puzzles, so they give nothing away.
  */
-export default function SolvedBoards({ className }: { className: string }) {
+export default function SolvedBoards({
+  date,
+  className,
+}: {
+  /** Today's date, `YYYY-MM-DD`, or null until the page knows it. */
+  date: string | null;
+  className: string;
+}) {
   const t = useText();
   const theme = useGuchopaTheme();
   return (
@@ -42,9 +49,14 @@ export default function SolvedBoards({ className }: { className: string }) {
       <Sheet className="top-[40%] left-[24%] -rotate-2">
         <SkyscrapersBoard />
       </Sheet>
-      {/* The seal, in the corner of the sheet on top, as a painter's seal is
-          (落款). */}
-      <SealMark className="absolute top-[87%] left-[64.5%] w-[10%] -rotate-8 opacity-90 mix-blend-multiply dark:mix-blend-normal" />
+      {/* On the corner of the sheet on top, where it hides little of the board.
+          It comes down once the date is there. */}
+      {date !== null && (
+        <Stamp
+          date={date}
+          className="absolute top-[71%] left-[59%] w-[24%] -rotate-10 animate-stamp rounded-full bg-white/70 text-seal-500 motion-reduce:[animation-duration:0s] dark:bg-slate-800/70 dark:text-seal-400"
+        />
+      )}
     </div>
   );
 }
