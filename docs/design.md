@@ -744,9 +744,10 @@ and daily-gen. `Date::at(now)` gives the date at a moment. `Date::at` and
   genre needs no celebration of its own. The players show the finished board and
   keep still (section 10), and so do the boards of replays.
 - The celebration is a stamp, which the owner liked best (2026-12-23), like the
-  one that good work gets at school. It comes down on the finished board, and
-  the result and the top page's card (3.3) have it too. It is a round date stamp
-  (日付印) with the site's mark 理, the puzzle's date and SOLVED
+  one that good work gets at school. It comes down on the finished board after a
+  short pause, since right after the last move was too sudden (owner,
+  2026-12-26). The result and the top page's card (3.3) have it too. It is a
+  round date stamp (日付印) with the site's mark 理, the puzzle's date and SOLVED
   (`web/src/Stamp.tsx`, `web/src/Logo.tsx`). 理 is written with a brush in 楷書,
   like the names on ready-made date stamps, which the owner chose (2026-12-24).
   Few people outside East Asia know the seal that signs a paper (判子) or can
