@@ -22,6 +22,7 @@ function play(tier: string, overrides: Partial<Play> = {}): Play {
     date: "2026-12-17",
     genre: "skyscrapers",
     tier,
+    n: 4,
     timeMs: 83_000,
     hintsUsed: 0,
     checksUsed: 1,

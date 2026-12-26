@@ -53,23 +53,20 @@ const USUAL_MIN = 3;
 const USUAL_MAX = 10;
 
 /**
- * The time a player usually takes on a tier: the median of their latest
- * `USUAL_MAX` plays of it without help, or null when there are fewer than
- * `USUAL_MIN`. `plays` are theirs, newest first. The puzzle of `date`, whose
- * play the usual time is there to compare with, doesn't count.
+ * The time a player usually takes on puzzles like the one of `mine`, which is
+ * their play: the median of their latest `USUAL_MAX` plays without help on the
+ * same tier and size of board, or null when there are fewer than `USUAL_MIN`.
+ * `plays` are theirs, newest first. `mine`, which the usual time is there to
+ * compare with, doesn't count.
  */
-export function usualTime(
-  plays: readonly Play[],
-  genre: string,
-  date: string,
-  tier: string,
-): number | null {
+export function usualTime(plays: readonly Play[], mine: Play): number | null {
   const times = plays
     .filter(
       (play) =>
-        play.genre === genre &&
-        play.tier === tier &&
-        play.date !== date &&
+        play.genre === mine.genre &&
+        play.tier === mine.tier &&
+        play.n === mine.n &&
+        play.date !== mine.date &&
         !usedHelp(play),
     )
     .slice(0, USUAL_MAX)

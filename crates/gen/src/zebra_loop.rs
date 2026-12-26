@@ -51,6 +51,7 @@ pub fn generate_puzzle(tier: &Tier<Difficulty>, rng: &mut impl Rng) -> Result<Ge
 mod tests {
     use super::*;
     use crate::tiers::Tiers;
+    use daily_core::Date;
     use rand::SeedableRng;
     use rand_chacha::ChaCha20Rng;
     use zebra_loop_core::Puzzle;
@@ -68,7 +69,9 @@ mod tests {
         let tiers = Tiers::load().unwrap();
         let mut rng = rng();
         for (id, tier) in &tiers.zebra_loop {
-            for _ in 0..5 {
+            // Five days in a row have both of the advanced tier's sizes.
+            for days in 0..5 {
+                let tier = &tier.on(Date::at(0).add_days(days));
                 let generated = generate_puzzle(tier, &mut rng).unwrap();
                 let puzzle: Puzzle = serde_json::from_str(&generated.puzzle).unwrap();
                 assert_eq!(puzzle.grid().n(), usize::from(tier.n), "{id}");
@@ -87,9 +90,9 @@ mod tests {
     fn the_seed_reproduces_the_puzzle() {
         let tier = &Tiers::load().unwrap().zebra_loop["advanced"];
         let generated = generate_puzzle(tier, &mut rng()).unwrap();
-        // What the browser computes for ?n=10&seed=…&difficulty=expert.
+        // What the browser computes for ?n=8&seed=…&difficulty=expert.
         let again = generate(
-            10,
+            8,
             generated.seed,
             Some(Difficulty::Expert),
             &Params::default(),
@@ -105,6 +108,7 @@ mod tests {
     fn refuses_what_the_engine_does_not_make() {
         let tier = Tier {
             n: 3,
+            every: None,
             difficulties: vec![Difficulty::Easy],
         };
         assert!(generate_puzzle(&tier, &mut rng()).is_err());

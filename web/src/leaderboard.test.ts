@@ -17,6 +17,7 @@ function play(seconds: number, overrides: Partial<Play> = {}): Play {
     date: DATE,
     genre: "skyscrapers",
     tier: "beginner",
+    n: 4,
     timeMs: seconds * 1000,
     hintsUsed: 0,
     checksUsed: 0,
@@ -107,7 +108,7 @@ describe("usualTime", () => {
     );
   }
   function usual(plays: readonly Play[]): number | null {
-    const ms = usualTime(plays, "skyscrapers", DATE, "beginner");
+    const ms = usualTime(plays, play(90));
     return ms === null ? null : ms / 1000;
   }
 
@@ -127,13 +128,14 @@ describe("usualTime", () => {
     expect(usual([...latest, ...history(5, 5, 5)])).toBe(60);
   });
 
-  it("leaves out help, other puzzles and the puzzle's own date", () => {
+  it("leaves out help, other puzzles or sizes and the puzzle's own date", () => {
     const plays = history(60, 70, 80);
     for (const overrides of [
       { hintsUsed: 1 },
       { checksUsed: 1 },
       { tier: "advanced" },
       { genre: "other" },
+      { n: 6 },
       { date: DATE },
     ]) {
       const [latest, ...rest] = plays;

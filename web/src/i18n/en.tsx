@@ -136,7 +136,7 @@ export const en = {
     features: "How Rizume works",
     daily: "A new set every day",
     dailyText: (time: string) =>
-      `New puzzles come out every day at ${time} your time, from a quick 4×4 to a tough 10×10. Everyone gets the same ones.`,
+      `New puzzles come out every day at ${time} your time, from a quick 4×4 to a tough 8×8. Everyone gets the same ones.`,
     logic: "Logic, not luck",
     logicText:
       "Every puzzle has exactly one answer, and reasoning alone gets you there. Stuck? A hint explains the next step.",

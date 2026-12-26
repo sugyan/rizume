@@ -48,10 +48,12 @@ solves puzzles. In the browser, each genre's own player and engine
 
   | Tier         | Skyscrapers      | guchopa (2026-12-22) | Zebra Loop (2026-12-23) |
   | ------------ | ---------------- | -------------------- | ----------------------- |
-  | beginner     | 4×4, Easy–Medium | 4×4, Easy–Medium     | 6×6, Easy               |
+  | beginner     | 4×4, Easy–Medium | 6×6, Easy            | 6×6, Easy               |
   | intermediate | 5×5, Hard        | 6×6, Hard            | 8×8, Hard               |
-  | advanced     | 6×6, Expert      | 8×8, Expert          | 10×10, Expert           |
+  | advanced     | 6×6, Expert      | 8×8, Expert          | 8×8 or 9×9, Expert      |
 
+  Zebra Loop's advanced board is 9×9 every fourth day. Until 2026-12-26, it
+  was 10×10, and guchopa's beginners had 4×4 (section 14).
 - Skyscrapers free play for 7×7 and 8×8.
 - Players can see other players' times.
 - Moves are recorded so a solve can be replayed later.
@@ -544,8 +546,13 @@ names one tier. `crates/gen/tiers.toml` holds one TOML table per genre and tier
 (`[skyscrapers.beginner]`), with its size and allowed difficulties. daily-gen
 generates puzzles only for the genre and tier pairs listed there; the
 database does not list them (section 7). When a tier allows several
-difficulties, each day's puzzle gets one of them at random, so the beginner
-tier is Easy on some days and Medium on others.
+difficulties, each day's puzzle gets one of them at random, so Skyscrapers'
+beginner tier is Easy on some days and Medium on others.
+
+A tier can have another size every few days, as Zebra Loop's advanced one has
+with `every = { days = 4, n = 9 }`. The date alone settles which days those
+are (`Tier::on` in `crates/gen/src/tiers.rs`), so every run of daily-gen
+agrees about them.
 
 **Open** (section 13):
 
@@ -588,6 +595,11 @@ tier is Easy on some days and Medium on others.
 - The stored puzzle is canonical. Generator changes never alter past or
   scheduled puzzles. `generator_rev` records the commit of the genre's engine
   that made each one; daily-gen reads it from the workspace `Cargo.toml`.
+- So a change to `tiers.toml` shows a week later. The owner wanted the one of
+  2026-12-26 (section 2) to show the next day. Migration 0009 therefore deletes
+  the stored puzzles of its two tiers that aren't out yet, and the run after
+  the deploy makes new ones. If that deploy fails after its migrations, the
+  workflow has to be run by hand.
 - Native generation is quick: the whole week, 72 puzzles, takes about two
   seconds, so daily-gen makes it again on every run and lets
   `INSERT OR IGNORE` keep the puzzles already stored.
@@ -781,8 +793,9 @@ list has to read well even with one player on it:
   the puzzle's date follow without a number, and say what they were.
 - The player's usual time has a row among the ranked plays, so that even a
   player who is alone has a time to compare with: the median of their latest
-  10 plays of the tier without help, once there are 3. It shows only when
-  their play is ranked too.
+  10 plays of the tier without help, once there are 3. Only plays on a board
+  of the same size count, since a tier's size can change (5.1). It shows only
+  when their play is ranked too.
 - The texts never say how few there are. The first player reads "You're the
   first! Others will show up here."
 - A player who shows their name has their Bluesky icon and handle (6.7).
@@ -1096,7 +1109,7 @@ new one. Built so far:
 | `users`         | `id`, the session's `uid`; `public_id` too     | Player who logged in or submitted a play (4.1), and whether they show their name and their replays (6.7) | 0003, 0006, 0007 |
 | `identities`    | `provider, subject`; `user_id, provider` too   | Login: for Bluesky, a DID, and the handle verified at its last login | 0003      |
 | `oauth_states`  | `key`                                          | Login in progress, for at most 10 minutes (atrium's `StateStore`)  | 0003      |
-| `plays`         | `id`; `user_id, date, genre, tier` too         | A player's first completion of a daily puzzle (6.1)                | 0004–0005 |
+| `plays`         | `id`; `user_id, date, genre, tier` too         | A player's first completion of a daily puzzle (6.1)                | 0004, 0005, 0008 |
 | `play_logs`     | `play_id`                                      | Replay log of a play (6.2), apart so ranking queries never read it | 0004      |
 
 Why it looks this way:
@@ -1122,6 +1135,9 @@ Why it looks this way:
   hints and checks, so it can't disagree with them. The index
   `plays_ranking` holds a puzzle's plays in the order its leaderboard lists
   them (6.3).
+- `plays.n` repeats the board size of the play's puzzle, which the usual time
+  needs (6.3). Joining `daily_puzzles` for it would double the rows that a
+  player's list of plays reads (section 11).
 - `n`, `difficulty`, `seed` and `generator_rev` describe a generated,
   solver-rated puzzle on a square board, as both genres have. Whether a later
   genre fills them or needs other columns is settled when that genre is chosen
@@ -1164,7 +1180,7 @@ is from then on, `showName` with the `publicId`. A visitor without a login has
 no name to show, and gets 403 (`login_required`) for that one.
 
 A play in these responses is
-`{ id, date, genre, tier, timeMs, hintsUsed, checksUsed, official, createdAt }`,
+`{ id, date, genre, tier, n, timeMs, hintsUsed, checksUsed, official, createdAt }`,
 and `streak` is a number of days (6.4). `POST /api/plays` answers 201 with
 the new play, or 200 with the visitor's earlier play of the same puzzle,
 which stands. It refuses a play with 400 (`bad_request`), 404 (`not_found`,
@@ -1382,6 +1398,14 @@ the genres after Skyscrapers (section 2).
   other logins would have nowhere to keep records.
 - **Generating daily puzzles in the Worker, or in the browser from a
   server-derived seed:** see 5.2.
+- **Other boards for the tiers** (2026-12-26; section 2):
+  - 4×4, Easy–Medium for guchopa's beginners, as they had at first: so easy
+    that the owner found it dull.
+  - 10×10 for Zebra Loop's advanced tier, as it had at first: tight on a
+    phone's screen. On one 390 pixels wide, a cell is 30 pixels wide on 10×10,
+    34 on 9×9 and 38 on 8×8. The tier shares 8×8 with the intermediate one now,
+    but an Expert puzzle has about twice as many steps that need Hard techniques
+    or harder ones.
 - **Checking answers and giving hints on the server, so the browser never
   gets the solution** (as tryhardpuzzles.com does): hints would have to fit in
   the Worker's 10 ms of CPU, and the open-source solver lets a determined
