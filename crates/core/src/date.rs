@@ -80,6 +80,11 @@ impl Date {
         }
     }
 
+    /// Days since 1970-01-01, negative for a date before it.
+    pub fn days_since_epoch(self) -> i64 {
+        self.days
+    }
+
     /// When this date begins, in UTC epoch milliseconds.
     pub fn starts_at(self) -> i64 {
         self.days * DAY_MS
@@ -159,12 +164,12 @@ mod tests {
 
     #[test]
     fn the_epoch_is_day_zero() {
-        assert_eq!(date("1970-01-01").days, 0);
-        assert_eq!(date("1970-01-02").days, 1);
-        assert_eq!(date("1969-12-31").days, -1);
-        assert_eq!(date("2026-12-10").days, 20_797);
-        assert_eq!(date("0001-01-01").days, -719_162);
-        assert_eq!(date("9999-12-31").days, 2_932_896);
+        assert_eq!(date("1970-01-01").days_since_epoch(), 0);
+        assert_eq!(date("1970-01-02").days_since_epoch(), 1);
+        assert_eq!(date("1969-12-31").days_since_epoch(), -1);
+        assert_eq!(date("2026-12-10").days_since_epoch(), 20_797);
+        assert_eq!(date("0001-01-01").days_since_epoch(), -719_162);
+        assert_eq!(date("9999-12-31").days_since_epoch(), 2_932_896);
     }
 
     #[test]

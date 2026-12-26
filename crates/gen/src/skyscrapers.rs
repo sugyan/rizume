@@ -123,6 +123,7 @@ mod tests {
     fn picks_each_allowed_difficulty() {
         let tier = Tier {
             n: 4,
+            every: None,
             difficulties: vec![Difficulty::Easy, Difficulty::Medium],
         };
         let mut rng = rng();
@@ -138,6 +139,7 @@ mod tests {
         // A 2×2 puzzle never needs forcing chains.
         let tier = Tier {
             n: 2,
+            every: None,
             difficulties: vec![Difficulty::Master],
         };
         let error = generate_puzzle(&tier, &mut rng()).err().unwrap();

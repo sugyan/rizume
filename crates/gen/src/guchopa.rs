@@ -93,6 +93,7 @@ mod tests {
     fn refuses_what_the_engine_does_not_offer() {
         let tier = Tier {
             n: 5,
+            every: None,
             difficulties: vec![Difficulty::Easy],
         };
         assert!(generate_puzzle(&tier, &mut rng()).is_err());

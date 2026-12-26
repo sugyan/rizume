@@ -3,6 +3,7 @@
 
 use std::collections::BTreeMap;
 
+use daily_core::Date;
 use serde::Deserialize;
 
 /// The tiers daily-gen generates, built into the binary.
@@ -25,9 +26,45 @@ pub struct Tiers {
 pub struct Tier<Difficulty> {
     /// Board size.
     pub n: u8,
+    /// Another board size for some of the days.
+    pub every: Option<Every>,
     /// The solver ratings the tier allows. Each day's puzzle gets one of
     /// them, chosen at random.
     pub difficulties: Vec<Difficulty>,
+}
+
+/// The board size on one day in every few.
+#[derive(Clone, Copy, Debug, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct Every {
+    /// How many days there are from one of these days to the next.
+    pub days: u8,
+    /// Their board size.
+    pub n: u8,
+}
+
+impl<Difficulty: Clone> Tier<Difficulty> {
+    /// The tier as it is on `date`, with that day's board size. The date alone
+    /// settles which days are those of `every`: counted from 1970-01-01, their
+    /// number is a multiple of `days`.
+    pub fn on(&self, date: Date) -> Self {
+        let n = match self.every {
+            Some(every) if date.days_since_epoch() % i64::from(every.days) == 0 => every.n,
+            _ => self.n,
+        };
+        Self {
+            n,
+            every: None,
+            difficulties: self.difficulties.clone(),
+        }
+    }
+}
+
+impl<Difficulty> Tier<Difficulty> {
+    /// The board sizes the tier has, whatever the day.
+    pub fn sizes(&self) -> impl Iterator<Item = u8> {
+        [self.n].into_iter().chain(self.every.map(|every| every.n))
+    }
 }
 
 impl Tiers {
@@ -48,10 +85,9 @@ impl Tiers {
             // The engine's Latin square sampler needs 2 or more, and its
             // generator allows 9 at most. The other engines refuse a size
             // that they don't make.
-            if !(2..=9).contains(&tier.n) {
+            if let Some(n) = tier.sizes().find(|n| !(2..=9).contains(n)) {
                 return Err(format!(
-                    "tiers.toml: skyscrapers.{id}: n must be 2 to 9, not {}",
-                    tier.n
+                    "tiers.toml: skyscrapers.{id}: n must be 2 to 9, not {n}"
                 ));
             }
         }
@@ -75,6 +111,11 @@ fn check<D>(genre: &str, tiers: &BTreeMap<String, Tier<D>>) -> Result<(), String
         if tier.difficulties.is_empty() {
             return Err(format!("tiers.toml: {genre}.{id}: no difficulties"));
         }
+        if tier.every.is_some_and(|every| every.days < 2) {
+            return Err(format!(
+                "tiers.toml: {genre}.{id}: every.days must be 2 or more"
+            ));
+        }
     }
     Ok(())
 }
@@ -93,14 +134,17 @@ mod tests {
 
     use super::*;
 
-    /// Each tier's id, size and difficulties.
+    /// Each tier's id, sizes and difficulties.
     fn summary<D: Display>(tiers: &BTreeMap<String, Tier<D>>) -> Vec<String> {
         tiers
             .iter()
             .map(|(id, tier)| {
                 let difficulties: Vec<_> =
                     tier.difficulties.iter().map(ToString::to_string).collect();
-                format!("{id}: {} {}", tier.n, difficulties.join("–"))
+                let every = tier.every.map_or(String::new(), |every| {
+                    format!(" (every {} days {})", every.days, every.n)
+                });
+                format!("{id}: {}{every} {}", tier.n, difficulties.join("–"))
             })
             .collect()
     }
@@ -137,6 +181,24 @@ mod tests {
     }
 
     #[test]
+    fn a_tier_can_have_another_size_every_few_days() {
+        let tiers = Tiers::parse(
+            "[zebra-loop.a]\nn = 8\nevery = { days = 4, n = 9 }\ndifficulties = [\"expert\"]\n",
+        )
+        .unwrap();
+        let tier = &tiers.zebra_loop["a"];
+        let size = |text: &str| tier.on(Date::parse(text).unwrap()).n;
+        let first = Date::parse("2026-12-27").unwrap();
+        let sizes: Vec<_> = (0..12)
+            .map(|days| tier.on(first.add_days(days)).n)
+            .collect();
+        assert_eq!(sizes, [8, 8, 9, 8, 8, 8, 9, 8, 8, 8, 9, 8]);
+        // The date alone settles it, whichever day daily-gen runs on.
+        assert_eq!([size("1970-01-01"), size("1969-12-31")], [9, 8]);
+        assert_eq!(tier.sizes().collect::<Vec<_>>(), [8, 9]);
+    }
+
+    #[test]
     fn rejects_unknown_genres_and_fields() {
         assert!(
             Tiers::parse("[skyscrapers.a]\nn = 4\ndifficulties = [\"easy\"]\n[sudoku.a]\n")
@@ -162,6 +224,10 @@ mod tests {
             "[skyscrapers.a]\nn = 4\ndifficulties = [\"Easy\"]\n",
             "[skyscrapers.a]\nn = 4\ndifficulties = [\"insane\"]\n",
             "[skyscrapers.a]\nn = 4\n",
+            "[skyscrapers.a]\nn = 4\nevery = { days = 4, n = 10 }\ndifficulties = [\"easy\"]\n",
+            "[skyscrapers.a]\nn = 4\nevery = { days = 1, n = 5 }\ndifficulties = [\"easy\"]\n",
+            "[skyscrapers.a]\nn = 4\nevery = { days = 0, n = 5 }\ndifficulties = [\"easy\"]\n",
+            "[skyscrapers.a]\nn = 4\nevery = { n = 5 }\ndifficulties = [\"easy\"]\n",
         ] {
             assert!(Tiers::parse(text).is_err(), "{text:?}");
         }
