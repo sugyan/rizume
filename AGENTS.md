@@ -169,6 +169,8 @@ OAUTH_CLIENT_MODE=loopback
 SESSION_SECRET=any-random-string-for-local-use
 ```
 
+`ADMIN_DIDS=` with your DID opens `/admin` there.
+
 Log in on `http://127.0.0.1:8787`, from the build in `web/dist`, not on the
 Vite dev server. The callback comes back to `PUBLIC_URL`, and only a browser
 with the cookie of the origin that started the login can finish it.
