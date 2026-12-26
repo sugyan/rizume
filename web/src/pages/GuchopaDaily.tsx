@@ -42,6 +42,8 @@ function Board({
         engine={guchopaEngine}
         theme={useGuchopaTheme()}
         hintPlacement="beside"
+        celebrate={false}
+        completionBanner="show"
         onSolved={onComplete}
         onAction={onAction}
         onHintRequest={onHintRequest}

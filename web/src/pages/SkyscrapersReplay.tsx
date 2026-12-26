@@ -49,6 +49,7 @@ function Board({
         selectedCell={selectedCell}
         errors={errors}
         completed={solved}
+        celebrate={false}
       />
     </div>
   );

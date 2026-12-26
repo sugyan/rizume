@@ -22,7 +22,7 @@ import { encodeLog, type ActionCodes } from "./replay/log";
 import { PlayRecorder, type PlayerAction } from "./replay/recorder";
 import ResultDialog from "./ResultDialog";
 import { dailyPath, dayPath, type Genre } from "./routes";
-import Stamp from "./Stamp";
+import SolvedStamp from "./SolvedStamp";
 import { useDaily } from "./use-daily";
 import { useLeaderboard, type LeaderboardState } from "./use-leaderboard";
 import { usePageActive } from "./use-page-active";
@@ -323,28 +323,19 @@ function DailyPlayer<Puzzle, Solution, Action extends PlayerAction>({
           <LeaderboardPanel state={leaderboard} mine={earlier} />
         )}
       </div>
-      <div className="solved-quietly">
-        <CoveredBoard dialog={dialog}>
-          <Board
-            puzzle={puzzle.puzzle as Puzzle}
-            solution={solution}
-            difficulty={puzzle.difficulty}
-            onShowHowToPlay={() => setShowHowToPlay(true)}
-            onComplete={handleComplete}
-            onAction={handleAction}
-            onHintRequest={handleHintRequest}
-          />
-        </CoveredBoard>
-      </div>
-      {/* The site stamps the solved puzzle, the same way in every genre
-          (docs/design.md, 6.3): in the middle of the window, over the player
-          and not as a part of it. The result covers it, and has its own. */}
-      {finished && result === "later" && (
-        <Stamp
-          date={daily.date}
-          className="pointer-events-none fixed top-2/5 left-1/2 z-20 w-[clamp(9.5rem,40vmin,13rem)] -translate-1/2 -rotate-8 animate-stamp rounded-full bg-white/70 text-seal-500 motion-reduce:[animation-duration:0s] dark:bg-slate-900/70 dark:text-seal-400"
+      <CoveredBoard dialog={dialog}>
+        <Board
+          puzzle={puzzle.puzzle as Puzzle}
+          solution={solution}
+          difficulty={puzzle.difficulty}
+          onShowHowToPlay={() => setShowHowToPlay(true)}
+          onComplete={handleComplete}
+          onAction={handleAction}
+          onHintRequest={handleHintRequest}
         />
-      )}
+      </CoveredBoard>
+      {/* The result covers the stamp, and has its own. */}
+      {finished && result === "later" && <SolvedStamp date={daily.date} />}
       {finish && result === "open" && (
         <ResultDialog
           date={daily.date}

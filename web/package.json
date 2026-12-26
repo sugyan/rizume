@@ -14,13 +14,13 @@
     "preview": "vite preview"
   },
   "dependencies": {
-    "guchopa-player": "github:sugyan/guchopa#player-dist-57f991b6",
+    "guchopa-player": "github:sugyan/guchopa#player-dist-89f90419",
     "guchopa-wasm": "file:vendor/guchopa-wasm",
     "react": "^19.2.4",
     "react-dom": "^19.2.4",
     "skyscrapers-generator": "file:vendor/skyscrapers-generator",
-    "skyscrapers-player": "github:sugyan/skyscrapers#b3d3809e5a46d19b0b1fc281374ebafd368c5448",
-    "zebra-loop-player": "github:sugyan/zebra-loop#player-dist-c467db2e",
+    "skyscrapers-player": "github:sugyan/skyscrapers#a8892f5e0996968349f1eea065c9426ccd6446ba",
+    "zebra-loop-player": "github:sugyan/zebra-loop#player-dist-715e90db",
     "zebra-loop-wasm": "file:vendor/zebra-loop-wasm"
   },
   "devDependencies": {
