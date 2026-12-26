@@ -51,7 +51,7 @@ export default function Home() {
           />
           <GenreCard
             id="guchopa"
-            largest="8×8"
+            largest="12×12"
             rules={t.home.guchopa}
             picture={<GuchopaRow />}
             caption={t.home.guchopaRowCaption}

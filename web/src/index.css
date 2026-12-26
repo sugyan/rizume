@@ -116,6 +116,34 @@
   }
 }
 
+/* A finger still hits a cell of 2rem, so guchopa's cells are never smaller,
+   however low or narrow the window is. The large boards of free play need the
+   widths below for that, whatever the height of the window leaves them. */
+.guchopa-game > .guchopa-stage {
+  --board-least: 18rem;
+  --guchopa-cell-min: 2rem;
+  --guchopa-board-max: min(35rem, max(var(--board-least), 100dvh - 17rem));
+}
+
+.guchopa-game[data-size="10"] > .guchopa-stage {
+  --board-least: 22.25rem;
+}
+
+.guchopa-game[data-size="12"] > .guchopa-stage {
+  --board-least: 26.75rem;
+}
+
+/* On a phone such a board first takes the margins of the page, as far as it
+   needs them. One that doesn't fit even then scrolls sideways in its frame,
+   which goes on to the edge of the window to show that there is more. */
+.guchopa-game > .guchopa-stage > .guchopa-board-frame {
+  --board-lack: (var(--board-least) - 100%);
+  max-width: none;
+  margin-inline: calc(-1 * clamp(0rem, var(--board-lack) / 2, 1.25rem));
+  padding-inline: clamp(0rem, (var(--board-lack) - 2.5rem) * 1000, 1.25rem);
+  overscroll-behavior-x: contain;
+}
+
 /* Zebra Loop's player fits in what the header and the heading leave of the
    window. A low window would leave it a tiny board, so there it is higher than
    that. On a phone it takes the whole window, once the page is scrolled down to

@@ -499,6 +499,7 @@ export const guchopa: Translation<Messages> = {
     const keys = hands.map((hand, index) => `${index + 1}で${hand}`).join("、");
     return `矢印キーでマスを移動します。${keys}が入り、0で消えます。`;
   },
+  sentenceGap: "",
   difficulty: difficulties,
   difficultyLabel: (name) => `難易度：${name}`,
   newPuzzle: "新しい問題",

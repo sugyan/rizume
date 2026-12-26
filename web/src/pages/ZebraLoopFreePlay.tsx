@@ -2,7 +2,7 @@ import { useState } from "react";
 import { PuzzleApp } from "zebra-loop-player";
 import { zebraLoopEngine } from "../engine/zebra-loop";
 import { parseZebraLoopSearch, zebraLoopSearch } from "../free-play-url";
-import { useLanguage, useText } from "../i18n/language";
+import { usePlayerText, useText } from "../i18n/language";
 import SolvedStamp from "../SolvedStamp";
 import { pushSearch, useFreePlayEntry } from "../use-free-play";
 
@@ -23,7 +23,7 @@ export default function ZebraLoopFreePlay() {
       <PuzzleApp
         key={entry.key}
         engine={zebraLoopEngine}
-        lang={useLanguage()}
+        {...usePlayerText("zebra-loop")}
         showTitle={false}
         initialRequest={entry.request}
         onGenerated={(n, seed, difficulty) => {

@@ -1,5 +1,5 @@
 import { HowToPlayModal } from "zebra-loop-player";
-import { useLanguage } from "./i18n/language";
+import { usePlayerText } from "./i18n/language";
 
 /** Zebra Loop's rules, in a dialog. */
 export default function ZebraLoopHowToPlay({
@@ -7,5 +7,5 @@ export default function ZebraLoopHowToPlay({
 }: {
   onClose: () => void;
 }) {
-  return <HowToPlayModal lang={useLanguage()} onClose={onClose} />;
+  return <HowToPlayModal {...usePlayerText("zebra-loop")} onClose={onClose} />;
 }
