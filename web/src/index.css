@@ -49,6 +49,13 @@
   }
 }
 
+/* Skyscrapers' player tells what a technique is about in italics. Japanese has
+   none: a browser would only slant its glyphs. */
+.italic:lang(ja) {
+  font-style: normal;
+  word-break: auto-phrase;
+}
+
 /* Rizume's own colors, named by what they are for, beside the gray and slate
    the player uses for its board:
 

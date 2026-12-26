@@ -46,9 +46,9 @@ worker = "0.9"
 # the browser's generator WebAssembly from this same rev, and web/package.json
 # pins the player-dist commit built from it, so daily-gen, the browser and the
 # player agree. Change them all together; the three crates here share the rev.
-skyscrapers-generator = { git = "https://github.com/sugyan/skyscrapers", rev = "7d36c2a285c0a2e248d0e9b94eadf702c5ba6052" }
-skyscrapers-core = { git = "https://github.com/sugyan/skyscrapers", rev = "7d36c2a285c0a2e248d0e9b94eadf702c5ba6052" }
-skyscrapers-solver = { git = "https://github.com/sugyan/skyscrapers", rev = "7d36c2a285c0a2e248d0e9b94eadf702c5ba6052" }
+skyscrapers-generator = { git = "https://github.com/sugyan/skyscrapers", rev = "635d2cbc591fb4cdca1020e1fedc2d372ffe1459" }
+skyscrapers-core = { git = "https://github.com/sugyan/skyscrapers", rev = "635d2cbc591fb4cdca1020e1fedc2d372ffe1459" }
+skyscrapers-solver = { git = "https://github.com/sugyan/skyscrapers", rev = "635d2cbc591fb4cdca1020e1fedc2d372ffe1459" }
 # The guchopa engine, pinned in the same way: one rev for the three crates here
 # and the browser's WebAssembly, the player-dist build of the same commit in
 # web/package.json, and its rand_chacha 0.10 in Cargo.lock.

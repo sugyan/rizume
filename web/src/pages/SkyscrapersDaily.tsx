@@ -1,14 +1,15 @@
 import { useMemo } from "react";
 import {
   convertPuzzleResult,
-  HowToPlayModal,
   Player,
   type GameAction,
   type PuzzleResult,
 } from "skyscrapers-player";
 import DailyPlay, { type DailyBoardProps } from "../DailyPlay";
 import { solvePuzzle, WasmEngine } from "../engine/skyscrapers";
+import { usePlayerText } from "../i18n/language";
 import { skyscrapersCodes } from "../replay/skyscrapers";
+import SkyscrapersHowToPlay from "../SkyscrapersHowToPlay";
 
 /** One daily Skyscrapers puzzle, at /skyscrapers/{date}/{tier}. */
 export default function SkyscrapersDaily(props: {
@@ -22,7 +23,7 @@ export default function SkyscrapersDaily(props: {
       solve={solvePuzzle}
       codes={skyscrapersCodes}
       Board={Board}
-      HowToPlay={HowToPlayModal}
+      HowToPlay={SkyscrapersHowToPlay}
     />
   );
 }
@@ -49,6 +50,7 @@ function Board({
       solution={game.solution}
       engine={engine}
       difficulty={game.difficulty}
+      {...usePlayerText("skyscrapers")}
       celebrate={false}
       {...handlers}
     />

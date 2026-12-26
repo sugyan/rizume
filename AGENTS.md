@@ -294,9 +294,10 @@ shows only counts.
 
 - Code, comments and documentation are in English.
 - A page takes every text it shows from the dictionaries in `web/src/i18n/`,
-  through `useText()`, never from a literal in the page (docs/design.md,
-  3.5). A new text goes into `en.tsx`, and into the other languages where you
-  have the words: a text that a language lacks shows in English.
+  through `useText()`, never from a literal in the page, and hands a player
+  its texts through `usePlayerText()` (docs/design.md, 3.5). A new text goes
+  into `en.tsx`, and into the other languages where you have the words: a
+  text that a language lacks shows in English.
 - Rust edition 2024, formatted with rustfmt, no clippy warnings.
 - Store times as UTC epoch milliseconds (`INTEGER`). A puzzle date is a
   `YYYY-MM-DD` string in the site's day; only `daily-core` computes it.

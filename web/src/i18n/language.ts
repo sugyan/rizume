@@ -1,18 +1,19 @@
 /**
- * The language pages show, and its dictionary (docs/design.md, 3.5). The URL
+ * The language pages show, and its texts (docs/design.md, 3.5). The URL
  * never names a language: each visitor gets their own. The visitor picks in
  * every page's header or at /settings, or leaves it to their browser.
  */
 import { useSyncExternalStore } from "react";
 import { createStore } from "../store";
-import { en, type Dictionary } from "./en";
+import type { Dictionary } from "./en";
 import { ja } from "./ja";
+import { english, type Texts } from "./texts";
 import { translated } from "./translation";
 
 /**
  * The languages the site offers. The first is the one a visitor gets when
- * nothing else picks one. To add one, write its texts in a file like `ja.tsx`
- * and list it here, with its name and its dictionary below.
+ * nothing else picks one. To add one, write its texts in a folder like `ja`
+ * and list it here, with its name and its texts below.
  */
 export const LANGUAGES = ["en", "ja"] as const;
 export type Language = (typeof LANGUAGES)[number];
@@ -24,9 +25,9 @@ export const LANGUAGE_NAMES: Record<Language, string> = {
 };
 
 /** A text that a language lacks shows in English. */
-const DICTIONARIES: Record<Language, Dictionary> = {
-  en,
-  ja: translated(en, ja),
+const TEXTS: Record<Language, Texts> = {
+  en: english,
+  ja: translated(english, ja),
 };
 
 /** Where the browser keeps the language the visitor picked last. */
@@ -108,7 +109,16 @@ export function useLanguage(): Language {
   return useSyncExternalStore(store.subscribe, store.get);
 }
 
-/** The dictionary of the language pages show. */
+/** The pages' texts in the language they show. */
 export function useText(): Dictionary {
-  return DICTIONARIES[useLanguage()];
+  return TEXTS[useLanguage()].pages;
+}
+
+/**
+ * The props that give a genre's player its texts, in the language pages show.
+ */
+export function usePlayerText<G extends Exclude<keyof Texts, "pages">>(
+  genre: G,
+): Texts[G] {
+  return TEXTS[useLanguage()][genre];
 }
