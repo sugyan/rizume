@@ -279,15 +279,17 @@ export const ja: Translation<Dictionary> = {
     error: (message) =>
       `記録を読み込めませんでした（${message}）。ページを読み込み直してください。`,
     none: "毎日の問題は、まだ1つも解いていません。",
-    noStreak: (todaysPuzzles) => (
-      <>連続日数は0日です。{todaysPuzzles}を1つ解くと始まります。</>
-    ),
-    todaysPuzzles: "今日の問題",
+    solved: "解いた問題",
+    streak: "連続日数",
+    longest: "最長",
+    puzzles: (large) => <>{large}問</>,
+    days: (_days, large) => <>{large}日</>,
+    byDay: "日ごとの記録",
     missed: "解きそびれた日の問題も、まだ解けます：",
     hints: (n) => `ヒント${n}回`,
     checks: (n) => `チェック${n}回`,
     late: "後日",
-    latest: (n) => `最近の${n}問を表示しています。`,
+    latest: (days) => `最近の${days}日分を表示しています。`,
   },
 
   player: {
@@ -298,7 +300,6 @@ export const ja: Translation<Dictionary> = {
     profile: "Blueskyのプロフィール",
     yours: "ほかの人に見えるあなたの記録です。",
     none: "毎日の問題は、まだ1つも解いていません。",
-    latest: (n) => `最近の${n}問を表示しています。`,
     notFound: "プレイヤーが見つかりません",
     notFoundNote:
       "プレイヤーが名前を出すのをやめたか、アドレスが間違っているのかもしれません。",

@@ -3,12 +3,15 @@ import {
   byDay,
   fetchMyDay,
   fetchMyPlays,
+  fetchMyRecords,
   formatTime,
   playNotes,
   playOf,
   submitPlay,
+  sumOf,
   usedHelp,
   type Play,
+  type Records,
   type Submission,
 } from "./plays";
 import { en } from "./i18n/en";
@@ -152,32 +155,67 @@ describe("fetchMyPlays", () => {
   });
 });
 
+describe("fetchMyRecords", () => {
+  it("fetches the visitor's records", async () => {
+    const records: Records = {
+      streak: 1,
+      longestStreak: 3,
+      totals: [{ genre: "skyscrapers", tier: "beginner", solved: 1 }],
+      plays: [play("beginner")],
+    };
+    const fetch = respond(200, records);
+    expect(await fetchMyRecords()).toEqual(records);
+    expect(fetch.mock.calls[0][0]).toBe("/api/me/records");
+  });
+
+  it("rejects on an error", async () => {
+    respond(500, {
+      error: { code: "internal", message: "Something went wrong" },
+    });
+    await expect(fetchMyRecords()).rejects.toThrow("Something went wrong");
+  });
+});
+
 describe("byDay", () => {
-  it("groups plays by date and genre, newest first, in the day's order", () => {
+  it("has a day's plays together, newest first, whatever their genre", () => {
     const plays = [
-      play("intermediate", { date: "2026-12-17" }),
+      play("beginner", { date: "2026-12-16", genre: "guchopa" }),
+      play("beginner", { date: "2026-12-17", genre: "zebra-loop" }),
+      play("advanced", { date: "2026-12-17" }),
       play("beginner", { date: "2026-12-17", genre: "guchopa" }),
       play("beginner", { date: "2026-12-17" }),
-      play("advanced", { date: "2026-12-17" }),
+      play("advanced", { date: "2026-12-15", genre: "new-genre" }),
       play("advanced", { date: "2026-12-15" }),
-      play("beginner", { date: "2026-12-16", genre: "guchopa" }),
     ];
-    expect(
-      byDay(plays).map(({ date, genre, plays }) => [
-        date,
-        genre,
-        plays.map((p) => p.tier),
-      ]),
-    ).toEqual([
-      ["2026-12-17", "skyscrapers", ["beginner", "intermediate", "advanced"]],
-      ["2026-12-17", "guchopa", ["beginner"]],
-      ["2026-12-16", "guchopa", ["beginner"]],
-      ["2026-12-15", "skyscrapers", ["advanced"]],
+    expect(byDay(plays)).toEqual([
+      {
+        date: "2026-12-17",
+        genres: ["skyscrapers", "guchopa", "zebra-loop"],
+        plays: plays.slice(1, 5),
+      },
+      { date: "2026-12-16", genres: ["guchopa"], plays: plays.slice(0, 1) },
+      {
+        date: "2026-12-15",
+        genres: ["skyscrapers", "new-genre"],
+        plays: plays.slice(5),
+      },
     ]);
   });
 
   it("has nothing for no plays", () => {
     expect(byDay([])).toEqual([]);
+  });
+});
+
+describe("sumOf", () => {
+  it("adds up what a player has solved", () => {
+    expect(sumOf([])).toBe(0);
+    expect(
+      sumOf([
+        { genre: "skyscrapers", tier: "beginner", solved: 12 },
+        { genre: "guchopa", tier: "beginner", solved: 3 },
+      ]),
+    ).toBe(15);
   });
 });
 

@@ -1,9 +1,8 @@
 import { useEffect } from "react";
 import { useText } from "../i18n/language";
-import PlayDays from "../PlayDays";
 import type { PlayerRecords as RecordsOfPlayer } from "../player";
 import { PlayerIcon } from "../PlayerMark";
-import { HISTORY_LIMIT } from "../plays";
+import RecordsView from "../records/RecordsView";
 import { pageTitle } from "../title";
 import { useMe } from "../use-account";
 import { usePlayer } from "../use-player";
@@ -14,8 +13,8 @@ const LINK =
 const NOTE = "text-sm text-gray-600 dark:text-slate-400";
 
 /**
- * A player's records, as others see them, at /players/{id}: who they are,
- * their streak and their latest plays (docs/design.md, 6.7).
+ * A player's records, as others see them, at /players/{id}, and who they are
+ * (docs/design.md, 6.7).
  */
 export default function PlayerRecords({ id }: { id: string }) {
   const t = useText();
@@ -30,7 +29,7 @@ export default function PlayerRecords({ id }: { id: string }) {
   }, [title]);
 
   return (
-    <main className="mx-auto max-w-md px-5 pt-10 pb-10">
+    <main className="mx-auto max-w-md px-5 pt-10 pb-10 lg:max-w-5xl">
       {/* Players show who they are to each other, not to search engines. */}
       <meta name="robots" content="noindex" />
       {state.status === "loading" && <p>{t.player.loading}</p>}
@@ -60,17 +59,13 @@ export default function PlayerRecords({ id }: { id: string }) {
   );
 }
 
-/** The streak, then the plays by date, newest first. */
-function Records({
-  records: { player, showReplays, streak, plays },
-}: {
-  records: RecordsOfPlayer;
-}) {
+/** What a player has solved, if anything. */
+function Records({ records }: { records: RecordsOfPlayer }) {
   const t = useText();
   const me = useMe();
   return (
     <>
-      {me.status === "ok" && me.me.publicId === player.id && (
+      {me.status === "ok" && me.me.publicId === records.player.id && (
         <p className={`mt-4 ${NOTE}`}>
           {t.player.yours}
           {t.common.sentenceGap}
@@ -79,16 +74,10 @@ function Records({
           </a>
         </p>
       )}
-      {streak > 0 && (
-        <p className="mt-6 font-semibold">{t.streak.long(streak)}</p>
-      )}
-      {plays.length === 0 ? (
+      {records.plays.length === 0 ? (
         <p className="mt-6">{t.player.none}</p>
       ) : (
-        <PlayDays plays={plays} replays={showReplays} />
-      )}
-      {plays.length >= HISTORY_LIMIT && (
-        <p className={`mt-6 ${NOTE}`}>{t.player.latest(HISTORY_LIMIT)}</p>
+        <RecordsView records={records} replays={records.showReplays} />
       )}
     </>
   );

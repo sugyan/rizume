@@ -2,9 +2,11 @@ import { useEffect, useState } from "react";
 import {
   fetchMyDay,
   fetchMyPlays,
+  fetchMyRecords,
   type DateRange,
   type MyDay,
   type MyPlays,
+  type Records,
 } from "./plays";
 
 export type MyDayState =
@@ -67,5 +69,30 @@ export function useMyPlays(dates?: DateRange): MyPlaysState {
     );
     return () => controller.abort();
   }, [from, to]);
+  return state;
+}
+
+export type MyRecordsState =
+  | { status: "loading" }
+  | { status: "ok"; records: Records }
+  | { status: "error"; message: string };
+
+/** Loads the visitor's records, once per page. */
+export function useMyRecords(): MyRecordsState {
+  const [state, setState] = useState<MyRecordsState>({ status: "loading" });
+  useEffect(() => {
+    const controller = new AbortController();
+    fetchMyRecords(controller.signal).then(
+      (records) => setState({ status: "ok", records }),
+      (error: unknown) => {
+        if (controller.signal.aborted) return;
+        setState({
+          status: "error",
+          message: error instanceof Error ? error.message : String(error),
+        });
+      },
+    );
+    return () => controller.abort();
+  }, []);
   return state;
 }

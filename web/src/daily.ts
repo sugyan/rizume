@@ -97,6 +97,27 @@ function orderIn(order: readonly string[], id: string): number {
   return index === -1 ? order.length : index;
 }
 
+/** `known` ids in their order, and then the `others` that aren't among them. */
+function allOf(known: readonly string[], others: readonly string[]): string[] {
+  return [...new Set([...known, ...[...others].sort()])];
+}
+
+/** The site's genres, in its order, and then any others that `items` have. */
+export function allGenres(items: readonly { genre: string }[]): string[] {
+  return allOf(
+    GENRES,
+    items.map(({ genre }) => genre),
+  );
+}
+
+/** The site's tiers, easiest first, and then any others that `items` have. */
+export function allTiers(items: readonly { tier: string }[]): string[] {
+  return allOf(
+    TIERS,
+    items.map(({ tier }) => tier),
+  );
+}
+
 /** Where a genre comes in the site's lists. */
 export function genreOrder(genre: string): number {
   return orderIn(GENRES, genre);

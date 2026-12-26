@@ -38,11 +38,11 @@ SELECT
   'atproto', 'did:web:' || public_id || '.example', id, public_id || '.example', created_at, updated_at
 FROM users WHERE id LIKE 'sample-%' AND show_name = 1;
 
--- Their plays of the puzzles up to today, but for one in six. `pace` is a
--- player's usual time, in percent of 40 seconds on a 4×4 board, 160 on a 5×5,
--- 360 on a 6×6 and 1,000 on an 8×8. `late` players solve a puzzle that many
--- days after its date. `mix` is there to scatter the times and the puzzles
--- left out, also between genres.
+-- Their plays of the puzzles up to today, but for one in six, and dave never
+-- plays on a Wednesday. `pace` is a player's usual time, in percent of 40
+-- seconds on a 4×4 board, 160 on a 5×5, 360 on a 6×6 and 1,000 on an 8×8.
+-- `late` players solve a puzzle that many days after its date. `mix` is there
+-- to scatter the times and the puzzles left out, also between genres.
 WITH
   players (user_id, pace, hints, checks, late) AS (VALUES
     ('sample-alice', 55, 0, 0, 0),
@@ -70,7 +70,7 @@ SELECT
   (n - 3) * (n - 3) * 4 * pace * (75 + mix * 37 % 51),
   hints, checks, late = 0, (unixepoch(date) + late * 86400) * 1000
 FROM solved
-WHERE mix % 6 > 0;
+WHERE mix % 6 > 0 AND (user_id <> 'sample-dave' OR strftime('%w', date) <> '3');
 
 -- What they did in each play (docs/design.md, section 6.2), for its replay.
 -- They go down the board, more or less, and are never wrong. On Skyscrapers

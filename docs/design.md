@@ -192,7 +192,7 @@ Rules for page URLs (Proposed):
 | `/guchopa/free`                               | The same: `?size=6&difficulty=hard&style=mixed&seed=123`                        | –     |
 | `/zebra-loop/free`                            | The same: `?n=8&seed=123&difficulty=hard`                                       | –     |
 | `/login`                                      | Log in with Bluesky. A login that doesn't finish comes back here (4.3)          | 1     |
-| `/me`                                         | The visitor's records: their streak and latest plays, from `GET /api/me/plays`  | 3     |
+| `/me`                                         | The visitor's records (below), from `GET /api/me/records`                       | 3     |
 | `/players/{id}`                               | A player's records, as others see them, if the player shows their name (6.7)    | 4     |
 | `/settings`                                   | The visitor's settings, kept in the browser or with the account (below)         | 4     |
 | `/privacy`, `/terms`                          | Privacy policy and terms of use. The site keeps logins and every play's moves   | 5     |
@@ -207,6 +207,17 @@ Rules for page URLs (Proposed):
 - **Decided (owner, 2026-12-18):** the player's records live at `/me`, outside
   any genre, since a streak spans genres. Every page's header links to it,
   beside the account, and a visitor who hasn't logged in has records too.
+
+Records (Proposed, built): `/me` and a player's page (6.7) show the same two
+things (`web/src/records/`), side by side on a wide screen.
+
+- **What the plays add up to:** the puzzles solved, the streak and the longest
+  one so far (6.4), as three numbers of one size. Below them, the puzzles
+  solved by genre and by tier.
+- **The plays, day by day,** on one card for each of the latest 30 days with
+  any. It is laid out like the top page's stamp card, with a row for each genre
+  the player solved that day, so a day stays together however many genres there
+  are. Each time leads to its puzzle.
 
 Past days (Proposed, built in Phase 4): any past day's puzzles are a few taps
 away, whether or not the player played them.
@@ -837,8 +848,11 @@ to zero each morning before the day's first solve. Today joins it once one of
 today's puzzles is solved.
 
 The floor is 400 days before today (`STREAK_DAYS`), so the query reads at most
-a row for each puzzle of those days, and the longest streak the site shows is
-401 days. `daily_core::play::streak` counts it.
+a row for each puzzle of those days, and the longest streak it can find is 401
+days. `daily_core::play::streak` counts it.
+
+The records (3.3) have no such floor. Their totals need every play anyway, so
+the same query gives the streak and the longest one so far.
 
 The day page and the top page show today's streak from
 `GET /api/me/daily/{date}`, and mark each puzzle the player solved with its
@@ -931,7 +945,7 @@ puzzle (Replays, below). The first:
 | -------------------------------------- | -------------------------------------------------- | ----------------------------- |
 | An entry on a leaderboard (6.3)        | The player's icon and handle on Bluesky, linking to their page | "Anonymous" and a mark, linking nowhere |
 | A replay, if the player shows them (6.3) | The icon and handle, linking to their page       | "Anonymous" and the same mark |
-| The player's page, `/players/{id}`     | Their streak and latest plays, as `/me` lists them | No page                       |
+| The player's page, `/players/{id}`     | Their records, as `/me` shows them                 | No page                       |
 | Ranks (6.3)                            | Counted                                            | Counted                       |
 
 - **A name is a Bluesky handle** in v1, never text typed on Rizume. A player
@@ -1010,13 +1024,13 @@ player by the DID of their login, and the page looks up its profile
   page they come from. The privacy policy (Phase 5) has to tell them.
 
 The player's page, `/players/{id}`, is `/me` as others see it: the player's
-icon and name, a link to their Bluesky profile, their streak, and their latest
-plays, each with its time, help level (6.5) and a link to its puzzle. Names on
-leaderboards and replays link to it. `/me` links to it while the player's name
-is shown, and otherwise says that others see Anonymous.
+icon and name, a link to their Bluesky profile, and their records (3.3), each
+play with its time and help level (6.5). Names on leaderboards and replays link
+to it. `/me` links to it while the player's name is shown, and otherwise says
+that others see Anonymous.
 
-- It adds little to what leaderboards show under the player's name: the
-  streak, which their plays tell anyway. It leaves out when each play was
+- It adds little to what leaderboards show under the player's name: streaks
+  and totals, which their plays tell anyway. It leaves out when each play was
   submitted, which would tell others when the player is up.
 - It asks search engines not to list it (`noindex`). Players show who they are
   to each other, and a search for someone's handle shouldn't bring up their
@@ -1131,11 +1145,12 @@ All of these endpoints are built.
 | `POST /api/plays`                            | yes     | Submit a completed play (6.1): `{ play, streak }`                               | 3     |
 | `GET /api/me/plays`                          | yes     | My latest 100 plays, newest first, and my streak: `{ plays, streak }`           | 3     |
 | `GET /api/me/plays?from={date}&to={date}`    | yes     | My plays of the dates from `from` to `to`, for the archive, and my streak       | 4     |
+| `GET /api/me/records`                        | yes     | My records, for `/me`: `{ streak, longestStreak, totals, plays }`               | 4     |
 | `GET /api/me/daily/{date}`                   | yes     | My plays of that date's puzzles, and my streak: `{ date, plays, streak }`       | 3     |
 | `GET /api/leaderboard/{genre}/{date}/{tier}` | –       | Everyone who solved a puzzle, up to 100 plays (6.3): `{ entries, more }`        | 4     |
 | `GET /api/plays/{id}/replay`                 | yes     | A play and its move log, for those who can watch it (6.3): `{ play, player, mine, solved, log }` | 4     |
 | `POST /api/me/settings`                      | yes     | Change a setting kept with the account: `{ showName }` or `{ showReplays }` (6.7) | 4     |
-| `GET /api/players/{id}`                      | –       | A player's page: `{ player, showReplays, streak, plays }`; 404 while they hide their name | 4     |
+| `GET /api/players/{id}`                      | –       | A player's page: `{ player, showReplays }` and their records; 404 while they hide their name | 4     |
 
 `GET /api/me` lists the user's logins, oldest first. A visitor without a
 login gets an empty list, and one whose cookie was just minted gets it
@@ -1153,7 +1168,7 @@ and `streak` is a number of days (6.4). `POST /api/plays` answers 201 with
 the new play, or 200 with the visitor's earlier play of the same puzzle,
 which stands. It refuses a play with 400 (`bad_request`), 404 (`not_found`,
 `not_published`), 411 (`length_required`), 413 (`too_large`) or 422
-(`wrong_solution`, `too_fast`). Like `/api/me`, the two `GET` endpoints
+(`wrong_solution`, `too_fast`). Like `/api/me`, the `GET` endpoints below it
 answer a visitor whose cookie was just minted without reading D1. No cache
 may store any of these responses.
 
@@ -1161,6 +1176,11 @@ With `from` and `to`, `GET /api/me/plays` reads the visitor's plays of those
 dates, newest first, from the `UNIQUE` index of `plays`, as the streak does
 (6.4). Only one of the two, or a value that isn't a date, gets 400
 (`bad_request`), as such a `to` does from `GET /api/days`.
+
+Records (3.3) are the same for the visitor and for other players. `totals` is
+how many puzzles the player has solved, by genre and tier, and leaves out those
+with none. `plays` are the plays of the latest 30 days with any, newest first
+and without `createdAt`.
 
 Paths that name one puzzle put the genre first, as page URLs do (3.3).
 
@@ -1181,7 +1201,7 @@ entry does so with `player`: `{ id, provider, subject, handle }`, or null for
 Anonymous. `id` is their public id, and the rest is the login that names them,
 as `GET /api/me` lists it, so another provider's names need no new shape.
 `GET /api/players/{id}` answers 404 (`not_found`) alike for an id never issued
-and for a player who hides their name, and its plays leave out `createdAt`.
+and for a player who hides their name.
 
 ## 9. Configuration (built in Phases 0 and 1)
 
@@ -1288,7 +1308,7 @@ plays: about 6,800 rows a day for such a player, so 700 of them reach the limit.
 | Worker requests | 100,000 per day                        | About 27,000 (around 27 API calls per player; static assets are free)                                           |
 | Worker CPU      | 10 ms per request                      | Typical calls: 1–2 ms locally on a warm isolate, more on a new one. Login: 53 ms on the live site (4.3)         |
 | D1 rows written | 100,000 per day                        | About 20,000 (each play writes about six rows: the play, its index entries and its log)                         |
-| D1 rows read    | 5,000,000 per day                      | About 3,200,000 at most once each player has a month of plays: the leaderboards read up to 1,800,000 of them, if every player shows their name. Opening a player's page reads about 200 more, and a replay about 20. It grows with their history, since a streak reads up to 400 days of plays (6.4) |
+| D1 rows read    | 5,000,000 per day                      | About 3,200,000 at most once each player has a month of plays: the leaderboards read up to 1,800,000 of them, if every player shows their name. Opening a player's page reads about 270 more, and a replay about 20. It grows with their history, since a streak reads up to 400 days of plays (6.4), and a page of records reads them all |
 | D1 storage      | 500 MB per database (5 GB per account) | About 7 KB a player: a log of 1–3 KB for each of three plays (6.2), and the plays' rows. About 7 MB a day, which fills the database in about 10 weeks; see below |
 
 Workers Paid ($5 a month) raises all of these. It is the first fallback if the
@@ -1484,6 +1504,18 @@ the genres after Skyscrapers (section 2).
     list, but a plain one.
   - A card for each genre, with a picture of a solved board: the top page shows
     the same boards right above, and on a phone the list would be long again.
+- **Other forms of a player's records** (2026-12-26; 3.3):
+  - The streak on a card of its own, in large type and with the site's stamp on
+    each of the last seven days: the owner found it too loud, and a row of
+    stamps odd.
+  - A card for each genre and day, as the pages had them at first: a day with
+    three genres filled a phone's screen, and didn't look like one day.
+  - A calendar of the month, or of the year as GitHub has it: nearly empty for
+    a new player, and it has no room for the times.
+  - A best time beside each total: a tier's boards can change size, and times
+    on two sizes don't compare.
+  - The streak in every page's header: each page would read up to 400 days of
+    plays for it (section 11).
 - **Other names for the tiers** (2026-12-24; 3.5): Starter, Standard and
   Challenge (入門, 標準, 難問), which are about the puzzle and not about the
   person, or Small, Medium and Large (小, 中, 大). The owner kept the names,

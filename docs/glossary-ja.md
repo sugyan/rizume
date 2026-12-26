@@ -143,8 +143,11 @@ assuming a value is 仮定, as in Zebra Loop's hints.
 | Paused                      | 一時停止中                         |                  | |
 | time                        | タイム                             |                  | |
 | Solved in 0:14              | 0:14でクリア                       |                  | |
-| streak                      | 連続日数                           |                  | Shown as 「3日連続」. Not 連続記録, which reads too close to 記録 below. |
+| streak                      | 連続日数                           |                  | Shown as 「3日連続」, or as 「連続日数 3日」 in the records. Not 連続記録, which reads too close to 記録 below. |
+| longest streak              | 最長                               | 自己最長         | In the records, beside the streak: 「最長 12日」. |
 | Records (`/me`)             | 記録                               |                  | |
+| Solved (how many puzzles)   | 解いた問題                         | クリアした問題   | In the records, counted in 問: 「94問」. |
+| Day by day                  | 日ごとの記録                       | 最近の記録       | The plays in the records. |
 | Log in, Log out             | ログイン, ログアウト               |                  | |
 | Settings                    | 設定                               |                  | `/settings` (docs/design.md, section 3) |
 | Language                    | 言語                               |                  | Each language is listed by its own name: English, 日本語. |

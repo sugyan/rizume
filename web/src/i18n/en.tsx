@@ -318,7 +318,7 @@ export const en = {
         : "Only you can watch your replays.",
   },
 
-  /** The visitor's records, at /me. */
+  /** The visitor's records, at /me, and what a player's page has of them. */
   records: {
     heading: "Your records",
     kept: "Kept for this browser, or for your Bluesky account once you log in.",
@@ -328,16 +328,24 @@ export const en = {
     error: (message: string) =>
       `Couldn't load your records (${message}). Try reloading the page.`,
     none: "You haven't solved a daily puzzle yet.",
-    noStreak: (todaysPuzzles: ReactNode) => (
-      <>No streak right now. Solve one of {todaysPuzzles} to start one.</>
+    solved: "Solved",
+    streak: "Streak",
+    /** The longest streak, beside the current one. */
+    longest: "Longest",
+    // `large` is the number in larger type.
+    puzzles: (large: ReactNode): ReactNode => large,
+    days: (days: number, large: ReactNode): ReactNode => (
+      <>
+        {large} {days === 1 ? "day" : "days"}
+      </>
     ),
-    todaysPuzzles: "today's puzzles",
+    byDay: "Day by day",
     /** Before a link for each genre. */
     missed: "Missed a day? Past puzzles are still there to solve:",
     hints: (n: number) => count(n, "hint"),
     checks: (n: number) => count(n, "check"),
     late: "after its day",
-    latest: (n: number) => `These are your latest ${n} puzzles.`,
+    latest: (days: number) => `These are the latest ${days} days.`,
   },
 
   /** A player's records, as others see them, at /players/{id} (6.7). */
@@ -349,7 +357,6 @@ export const en = {
     profile: "Bluesky profile",
     yours: "This is your page, as others see it.",
     none: "No daily puzzles solved yet.",
-    latest: (n: number) => `These are their latest ${n} puzzles.`,
     notFound: "There is no player's page here.",
     notFoundNote:
       "The player may have hidden their name, or the address may be wrong.",
