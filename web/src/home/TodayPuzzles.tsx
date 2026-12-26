@@ -11,7 +11,7 @@ import { FlameIcon } from "../icons";
 import { formatTime, playOf, type MyDay, type Play } from "../plays";
 import { archivePath, dailyPath, GENRES, type Genre } from "../routes";
 import Stamp from "../Stamp";
-import { useDaily, useNow } from "../use-daily";
+import { useNow, type DailyState } from "../use-daily";
 import { useMyDay } from "../use-plays";
 
 const NOTE = "text-sm text-gray-600 dark:text-slate-400";
@@ -26,9 +26,13 @@ const LEANS = ["-rotate-9", "-rotate-3", "-rotate-13", "-rotate-6"];
  * stamps, with the visitor's times and streak, and when the next ones come out
  * (docs/design.md, section 3.3).
  */
-export default function TodayPuzzles() {
+export default function TodayPuzzles({
+  state,
+}: {
+  /** Today's puzzles, or how loading them went. */
+  state: DailyState;
+}) {
   const t = useText();
-  const state = useDaily(null);
   return (
     <section aria-labelledby="today">
       <div className="flex flex-wrap items-baseline justify-between gap-x-4 gap-y-1">

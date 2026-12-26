@@ -746,14 +746,18 @@ and daily-gen. `Date::at(now)` gives the date at a moment. `Date::at` and
 - The celebration is a stamp, which the owner liked best (2026-12-23), like the
   one that good work gets at school. It comes down on the finished board after a
   short pause, since right after the last move was too sudden (owner,
-  2026-12-26). The result and the top page's card (3.3) have it too. It is a
-  round date stamp (日付印) with the site's mark 理, the puzzle's date and SOLVED
-  (`web/src/Stamp.tsx`, `web/src/Logo.tsx`). 理 is written with a brush in 楷書,
-  like the names on ready-made date stamps, which the owner chose (2026-12-24).
-  Few people outside East Asia know the seal that signs a paper (判子) or can
-  read 理, but the date and SOLVED say what the stamp means, and 理 is a picture
-  to them. For visitors whose system asks for less motion, it is there without
-  coming down. Free play gets it once the players' apps report a solved puzzle.
+  2026-12-26). The result and the top page's card (3.3) have it too, and so does
+  the top page's picture of solved boards. It is a round date stamp (日付印) with
+  理, the puzzle's date and SOLVED (`web/src/Stamp.tsx`). 理 is written with a
+  brush in 楷書, like the names on ready-made date stamps, which the owner chose
+  (2026-12-24). Few people outside East Asia know the seal that signs a paper
+  (判子) or can read 理, but the date and SOLVED say what the stamp means, and 理
+  is a picture to them. For visitors whose system asks for less motion, it is
+  there without coming down. Free play gets it once the players' apps report a
+  solved puzzle.
+- The site's mark (`web/src/Logo.tsx`) is the same 理 on a square with round
+  corners. A circle, like the stamp's, leaves 理 too small to read well in a
+  browser's tab (owner, 2026-12-26).
 
 The page of each daily puzzle, whatever its tier, shows everyone who solved
 it, once the visitor has solved it too. At first that is a handful of
