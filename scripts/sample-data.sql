@@ -41,27 +41,32 @@ FROM users WHERE id LIKE 'sample-%' AND show_name = 1;
 -- Their plays of the puzzles up to today, but for one in six, and dave never
 -- plays on a Wednesday. `pace` is a player's usual time, in percent of 40
 -- seconds on a 4×4 board, 160 on a 5×5, 360 on a 6×6 and 1,000 on an 8×8.
--- `late` players solve a puzzle that many days after its date. `mix` is there
--- to scatter the times and the puzzles left out, also between genres.
+-- `late` players solve a puzzle that many days after its date. `since` is how
+-- many days ago a player began. Those who show their names have pages with
+-- their records, so they play from the first day. The others began the day
+-- before yesterday, which saves nearly half of all plays: previews share the
+-- daily limit on rows written with the real site (docs/design.md, section
+-- 9.1). `mix` is there to scatter the times and the puzzles left out, also
+-- between genres.
 WITH
-  players (user_id, pace, hints, checks, late) AS (VALUES
-    ('sample-alice', 55, 0, 0, 0),
-    ('sample-bob', 95, 0, 0, 0),
-    ('sample-carol', 130, 0, 2, 0),
-    ('sample-dave', 160, 0, 0, 0),
-    ('sample-1', 70, 0, 0, 0),
-    ('sample-2', 80, 0, 0, 0),
-    ('sample-3', 103, 0, 0, 0),
-    ('sample-4', 112, 0, 0, 0),
-    ('sample-5', 141, 0, 0, 0),
-    ('sample-6', 200, 0, 0, 0),
-    ('sample-7', 90, 3, 1, 0),
-    ('sample-8', 100, 0, 0, 1)
+  players (user_id, pace, hints, checks, late, since) AS (VALUES
+    ('sample-alice', 55, 0, 0, 0, 8),
+    ('sample-bob', 95, 0, 0, 0, 8),
+    ('sample-carol', 130, 0, 2, 0, 8),
+    ('sample-dave', 160, 0, 0, 0, 8),
+    ('sample-1', 70, 0, 0, 0, 2),
+    ('sample-2', 80, 0, 0, 0, 2),
+    ('sample-3', 103, 0, 0, 0, 2),
+    ('sample-4', 112, 0, 0, 0, 2),
+    ('sample-5', 141, 0, 0, 0, 2),
+    ('sample-6', 200, 0, 0, 0, 2),
+    ('sample-7', 90, 3, 1, 0, 2),
+    ('sample-8', 100, 0, 0, 1, 2)
   ),
   solved AS (
     SELECT *, unixepoch(date) / 86400 + n * 5 + length(genre || tier) + pace AS mix
     FROM players, daily_puzzles
-    WHERE date <= date('now', -late || ' days')
+    WHERE date BETWEEN date('now', -since || ' days') AND date('now', -late || ' days')
   )
 INSERT OR IGNORE INTO plays
   (id, user_id, date, genre, tier, n, time_ms, hints_used, checks_used, official, created_at)
@@ -72,72 +77,88 @@ SELECT
 FROM solved
 WHERE mix % 6 > 0 AND (user_id <> 'sample-dave' OR strftime('%w', date) <> '3');
 
--- What they did in each play (docs/design.md, section 6.2), for its replay.
--- They go down the board, more or less, and are never wrong. On Skyscrapers
--- and guchopa, they select each empty cell and fill it in. On Zebra Loop, they
--- draw the loop from cell to cell. They ask for their hints and checks on the
--- way.
+-- What they did in each play (docs/design.md, section 6.2), for its replay, if
+-- they show theirs. They go down the board, more or less, and are never wrong.
+-- On Skyscrapers and guchopa, they select each empty cell and fill it in. On
+-- Zebra Loop, they draw the loop from cell to cell. They ask for their hints
+-- and checks on the way.
+--
+-- D1 counts every row that a query goes over, also in the tables it makes for
+-- itself, and a preview's rows count toward the same daily limit as the real
+-- site's (section 9.1). So this works out a puzzle's moves once for all its
+-- plays, puts those of a play in order once, and skips the plays that have a
+-- log already.
 WITH
-  -- Each puzzle's solution as events, by where on the board they are.
-  moves (date, genre, tier, spot, step, event) AS (
-    SELECT
-      date, genre, tier, r.key * n + c.key, step,
-      iif(step = 1, format('"s",%d,%d', r.key, c.key), format('"v",%d', c.value))
-    FROM
-      daily_puzzles,
-      json_each(solution, iif(genre = 'guchopa', '$', '$.cells')) AS r,
-      json_each(r.value) AS c,
-      (SELECT 1 AS step UNION ALL SELECT 2)
+  -- The plays that need a log.
+  replays AS MATERIALIZED (
+    SELECT * FROM plays
     WHERE
-      genre IN ('skyscrapers', 'guchopa')
-      AND puzzle ->> format(
-        '$.%s[%d][%d]', iif(genre = 'guchopa', 'givens', 'board.cells'), r.key, c.key
-      ) IS NULL
-    UNION ALL
-    -- A side of the grid is between a cell and the next one, or the one below.
-    SELECT
-      date, genre, tier, cell, step,
-      format('"l",%d,%d', cell, iif(step = 1, cell + 1, cell + n))
+      user_id IN (SELECT id FROM users WHERE id LIKE 'sample-%' AND show_replays = 1)
+      AND NOT EXISTS (SELECT 1 FROM play_logs WHERE play_id = plays.id)
+  ),
+  puzzles AS (
+    SELECT * FROM daily_puzzles
+    WHERE (date, genre, tier) IN (SELECT date, genre, tier FROM replays)
+  ),
+  -- The moves that solve each puzzle: where on the board they are, and their
+  -- events, with a %d for each time. The first event takes `think`, and the
+  -- second, if there is one, `fill`, as shares of the play's time.
+  moves AS MATERIALIZED (
+    SELECT *, 2 + spot * 37 % 17 AS think
     FROM (
       SELECT
-        *, iif(value < n * (n - 1), 1, 2) AS step,
-        iif(value < n * (n - 1), value / (n - 1) * n + value % (n - 1), value - n * (n - 1)) AS cell
-      FROM daily_puzzles, json_each(solution, '$.lines')
-      WHERE genre = 'zebra-loop'
+        date, genre, tier, r.key * n + c.key AS spot,
+        format('[%%d,"s",%d,%d],[%%d,"v",%d]', r.key, c.key, c.value) AS events, 2 AS fill
+      FROM
+        puzzles,
+        json_each(solution, iif(genre = 'guchopa', '$', '$.cells')) AS r,
+        json_each(r.value) AS c
+      WHERE
+        genre IN ('skyscrapers', 'guchopa')
+        AND puzzle ->> format(
+          '$.%s[%d][%d]', iif(genre = 'guchopa', 'givens', 'board.cells'), r.key, c.key
+        ) IS NULL
+      UNION ALL
+      -- A side of the grid is between a cell and the next one, or the one
+      -- below.
+      SELECT
+        date, genre, tier, cell, format('[%%d,"l",%d,%d]', cell, cell + iif(across, 1, n)), 0
+      FROM (
+        SELECT
+          *, value < n * (n - 1) AS across,
+          iif(value < n * (n - 1), value / (n - 1) * n + value % (n - 1), value - n * (n - 1)) AS cell
+        FROM puzzles, json_each(solution, '$.lines')
+        WHERE genre = 'zebra-loop'
+      )
     )
   ),
-  -- The events of each play, with how long each took compared to the others.
-  events AS (
-    SELECT
-      id, time_ms, spot + (spot * 7 + time_ms) % 9 AS place, spot, step, event,
-      iif(step = 1, 2 + (spot * 37 + time_ms) % 17, 2) AS share
-    FROM plays JOIN moves USING (date, genre, tier)
-    WHERE user_id LIKE 'sample-%'
-    UNION ALL
-    SELECT
-      id, time_ms, n * n * nth / (hints_used + 1), n * n, nth, '"h"', 5
-    FROM plays, (SELECT 1 AS nth UNION ALL SELECT 2 UNION ALL SELECT 3)
-    WHERE user_id LIKE 'sample-%' AND nth <= hints_used
-    UNION ALL
-    SELECT
-      id, time_ms, n * n * nth / (checks_used + 1), n * n, nth,
-      format('"a",{"type":"%s"}', iif(genre = 'guchopa', 'check', 'CHECK')), 5
-    FROM plays, (SELECT 1 AS nth UNION ALL SELECT 2)
-    WHERE user_id LIKE 'sample-%' AND nth <= checks_used
-  ),
-  timed AS (
-    SELECT
-      id, event, row_number() OVER play AS position,
-      time_ms * sum(share) OVER play / sum(share) OVER (PARTITION BY id) AS at
-    FROM events
-    WINDOW play AS (PARTITION BY id ORDER BY place, spot, step, event)
+  totals AS (
+    SELECT date, genre, tier, sum(think + fill) AS total FROM moves GROUP BY date, genre, tier
   )
 INSERT OR IGNORE INTO play_logs (play_id, log)
-SELECT
-  id,
-  '{"v":1,"events":[' || group_concat('[' || dt || ',' || event || ']', ',' ORDER BY position) || ']}'
+SELECT id, '{"v":1,"events":[' || (
+  SELECT group_concat(
+    format(events, time_ms * think / total, time_ms * fill / total), ','
+    ORDER BY place, spot, events
+  )
+  FROM (
+    SELECT spot + (spot * 7 + time_ms) % 9 AS place, spot, events, think, fill
+    FROM moves
+    WHERE (moves.date, moves.genre, moves.tier) = (play.date, play.genre, play.tier)
+    UNION ALL
+    SELECT n * n * nth / (hints_used + 1), n * n, '[%d,"h"]', 5, 0
+    FROM (SELECT 1 AS nth UNION ALL SELECT 2 UNION ALL SELECT 3)
+    WHERE nth <= hints_used
+    UNION ALL
+    SELECT
+      n * n * nth / (checks_used + 1), n * n,
+      format('[%%d,"a",{"type":"%s"}]', iif(genre = 'guchopa', 'check', 'CHECK')), 5, 0
+    FROM (SELECT 1 AS nth UNION ALL SELECT 2)
+    WHERE nth <= checks_used
+  )
+) || ']}'
 FROM (
-  SELECT *, at - lag(at, 1, 0) OVER (PARTITION BY id ORDER BY position) AS dt
-  FROM timed
-)
-GROUP BY id;
+  -- The total of the play: each hint and check takes 5.
+  SELECT replays.*, total + 5 * (hints_used + checks_used) AS total
+  FROM replays JOIN totals USING (date, genre, tier)
+) AS play;
