@@ -13,10 +13,6 @@ const RECORDS: PlayerRecords = {
   showReplays: true,
   streak: 1,
   longestStreak: 4,
-  week: [
-    { date: "2026-12-21", solved: false },
-    { date: "2026-12-22", solved: true },
-  ],
   totals: [{ genre: "skyscrapers", tier: "beginner", solved: 1 }],
   plays: [
     {

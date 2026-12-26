@@ -41,12 +41,6 @@ export interface MyPlays {
   streak: number;
 }
 
-/** A day, and whether a puzzle of the day was solved on it. */
-export interface StreakDay {
-  date: string;
-  solved: boolean;
-}
-
 /** How many puzzles of a genre and tier a player has solved, on any day. */
 export interface Total {
   genre: string;
@@ -62,8 +56,6 @@ export interface Records {
   streak: number;
   /** The longest streak there ever was, which may be the current one. */
   longestStreak: number;
-  /** The last seven days, today last. */
-  week: StreakDay[];
   totals: Total[];
   /** All plays of the latest days with any, `RECORDS_DAYS` days at most. */
   plays: PublicPlay[];

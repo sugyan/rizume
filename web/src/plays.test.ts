@@ -160,7 +160,6 @@ describe("fetchMyRecords", () => {
     const records: Records = {
       streak: 1,
       longestStreak: 3,
-      week: [{ date: "2026-12-17", solved: true }],
       totals: [{ genre: "skyscrapers", tier: "beginner", solved: 1 }],
       plays: [play("beginner")],
     };

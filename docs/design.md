@@ -208,18 +208,16 @@ Rules for page URLs (Proposed):
   any genre, since a streak spans genres. Every page's header links to it,
   beside the account, and a visitor who hasn't logged in has records too.
 
-Records (Proposed, built): `/me` and a player's page (6.7) show the same three
+Records (Proposed, built): `/me` and a player's page (6.7) show the same two
 things (`web/src/records/`), side by side on a wide screen.
 
-- **The streak,** large, with the longest one so far, and the last seven days
-  with the site's stamp on each day that counts (6.4). On `/me`, today's place
-  leads to today's puzzles until it has its stamp.
-- **How many puzzles** the player has solved: all in all, by genre, and by
-  tier.
-- **Their plays, day by day,** on one card for each of the latest 30 days with
+- **What the plays add up to:** the puzzles solved, the streak and the longest
+  one so far (6.4), as three numbers of one size. Below them, the puzzles
+  solved by genre and by tier.
+- **The plays, day by day,** on one card for each of the latest 30 days with
   any. It is laid out like the top page's stamp card, with a row for each genre
-  they solved that day, so a day stays together however many genres there are.
-  Each time leads to its puzzle.
+  the player solved that day, so a day stays together however many genres there
+  are. Each time leads to its puzzle.
 
 Past days (Proposed, built in Phase 4): any past day's puzzles are a few taps
 away, whether or not the player played them.
@@ -854,8 +852,7 @@ a row for each puzzle of those days, and the longest streak it can find is 401
 days. `daily_core::play::streak` counts it.
 
 The records (3.3) have no such floor. Their totals need every play anyway, so
-the same query gives the streak, the longest one so far and the last seven
-days.
+the same query gives the streak and the longest one so far.
 
 The day page and the top page show today's streak from
 `GET /api/me/daily/{date}`, and mark each puzzle the player solved with its
@@ -1148,7 +1145,7 @@ All of these endpoints are built.
 | `POST /api/plays`                            | yes     | Submit a completed play (6.1): `{ play, streak }`                               | 3     |
 | `GET /api/me/plays`                          | yes     | My latest 100 plays, newest first, and my streak: `{ plays, streak }`           | 3     |
 | `GET /api/me/plays?from={date}&to={date}`    | yes     | My plays of the dates from `from` to `to`, for the archive, and my streak       | 4     |
-| `GET /api/me/records`                        | yes     | My records, for `/me`: `{ streak, longestStreak, week, totals, plays }`         | 4     |
+| `GET /api/me/records`                        | yes     | My records, for `/me`: `{ streak, longestStreak, totals, plays }`               | 4     |
 | `GET /api/me/daily/{date}`                   | yes     | My plays of that date's puzzles, and my streak: `{ date, plays, streak }`       | 3     |
 | `GET /api/leaderboard/{genre}/{date}/{tier}` | –       | Everyone who solved a puzzle, up to 100 plays (6.3): `{ entries, more }`        | 4     |
 | `GET /api/plays/{id}/replay`                 | yes     | A play and its move log, for those who can watch it (6.3): `{ play, player, mine, solved, log }` | 4     |
@@ -1180,11 +1177,10 @@ dates, newest first, from the `UNIQUE` index of `plays`, as the streak does
 (6.4). Only one of the two, or a value that isn't a date, gets 400
 (`bad_request`), as such a `to` does from `GET /api/days`.
 
-Records (3.3) are the same for the visitor and for other players. `week` is the
-last seven days, oldest first, each with whether it counts toward a streak.
-`totals` is how many puzzles the player has solved, by genre and tier, and
-leaves out those with none. `plays` are the plays of the latest 30 days with
-any, newest first and without `createdAt`.
+Records (3.3) are the same for the visitor and for other players. `totals` is
+how many puzzles the player has solved, by genre and tier, and leaves out those
+with none. `plays` are the plays of the latest 30 days with any, newest first
+and without `createdAt`.
 
 Paths that name one puzzle put the genre first, as page URLs do (3.3).
 
@@ -1510,6 +1506,9 @@ the genres after Skyscrapers (section 2).
   - A card for each genre, with a picture of a solved board: the top page shows
     the same boards right above, and on a phone the list would be long again.
 - **Other forms of a player's records** (2026-12-26; 3.3):
+  - The streak on a card of its own, in large type and with the site's stamp on
+    each of the last seven days: the owner found it too loud, and a row of
+    stamps odd.
   - A card for each genre and day, as the pages had them at first: a day with
     three genres filled a phone's screen, and didn't look like one day.
   - A calendar of the month, or of the year as GitHub has it: nearly empty for

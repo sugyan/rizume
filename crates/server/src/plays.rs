@@ -140,9 +140,6 @@ impl Records {
             .filter(|row| row.official == 1)
             .filter_map(|row| Date::parse(&row.date))
             .collect();
-        let week = play::week(&dates, today)
-            .into_iter()
-            .map(|(date, solved)| json!({ "date": date.to_string(), "solved": solved }));
         let mut totals = BTreeMap::<(&str, &str), u32>::new();
         for puzzle in self.solved.iter().flat_map(|row| row.puzzles.split(',')) {
             if let Some(puzzle) = puzzle.split_once('/') {
@@ -155,7 +152,6 @@ impl Records {
         json!({
             "streak": play::streak(&dates, today),
             "longestStreak": play::longest_streak(&dates),
-            "week": week.collect::<Vec<_>>(),
             "totals": totals.collect::<Vec<_>>(),
             "plays": self.plays.iter().map(PlayRow::to_public_json).collect::<Vec<_>>(),
         })

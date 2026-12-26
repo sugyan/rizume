@@ -85,30 +85,13 @@ export const en = {
       `${hours}h ${String(minutes).padStart(2, "0")}m`,
   },
 
-  /** The visitor's streak, or another player's in their records (6.4). */
+  /** The visitor's streak (6.4). */
   streak: {
     start: "Solve one of today's puzzles to start a streak.",
     short: (days: number) => `${days}-day streak.`,
     long: (days: number) => `Streak: ${count(days, "day")}.`,
     keepTomorrow: "Come back tomorrow to keep it going.",
     keepToday: "Solve one of today's puzzles to keep it going.",
-    // `large` is the number of days in larger type.
-    current: (_days: number, large: ReactNode): ReactNode => (
-      <>{large}-day streak</>
-    ),
-    /** The longest one, in the current one's place when there is none. */
-    past: (days: number, large: ReactNode): ReactNode => (
-      <>
-        Longest streak: {large} {days === 1 ? "day" : "days"}
-      </>
-    ),
-    longest: "Longest",
-    days: (days: number) => count(days, "day"),
-    longestYet: "Longest yet",
-    /** A day of the last seven, and whether it counts toward a streak. */
-    day: (date: string, solved: boolean) =>
-      `${date}: ${solved ? "solved" : "not solved"}`,
-    today: "Today",
   },
 
   /** The top page. */
@@ -345,9 +328,17 @@ export const en = {
     error: (message: string) =>
       `Couldn't load your records (${message}). Try reloading the page.`,
     none: "You haven't solved a daily puzzle yet.",
-    solved: "Puzzles solved",
-    /** `puzzles` is their number in larger type. */
-    total: (puzzles: ReactNode): ReactNode => puzzles,
+    solved: "Solved",
+    streak: "Streak",
+    /** The longest streak, beside the current one. */
+    longest: "Longest",
+    // `large` is the number in larger type.
+    puzzles: (large: ReactNode): ReactNode => large,
+    days: (days: number, large: ReactNode): ReactNode => (
+      <>
+        {large} {days === 1 ? "day" : "days"}
+      </>
+    ),
     byDay: "Day by day",
     /** Before a link for each genre. */
     missed: "Missed a day? Past puzzles are still there to solve:",

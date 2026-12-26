@@ -68,14 +68,6 @@ export const ja: Translation<Dictionary> = {
     long: (days) => `連続日数は${days}日です。`,
     keepTomorrow: "明日も解くと、さらに伸びます。",
     keepToday: "今日の問題を1つ解くと、途切れずに続きます。",
-    current: (days, large) =>
-      days === 1 ? <>連続{large}日目</> : <>{large}日連続</>,
-    past: (_days, large) => <>最長{large}日連続</>,
-    longest: "最長",
-    days: (days) => `${days}日`,
-    longestYet: "これまでで最長",
-    day: (date, solved) => `${date}：${solved ? "解いた日" : "解いていない日"}`,
-    today: "今日",
   },
 
   home: {
@@ -288,7 +280,10 @@ export const ja: Translation<Dictionary> = {
       `記録を読み込めませんでした（${message}）。ページを読み込み直してください。`,
     none: "毎日の問題は、まだ1つも解いていません。",
     solved: "解いた問題",
-    total: (puzzles) => <>{puzzles}問</>,
+    streak: "連続日数",
+    longest: "最長",
+    puzzles: (large) => <>{large}問</>,
+    days: (_days, large) => <>{large}日</>,
     byDay: "日ごとの記録",
     missed: "解きそびれた日の問題も、まだ解けます：",
     hints: (n) => `ヒント${n}回`,

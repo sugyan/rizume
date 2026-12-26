@@ -92,7 +92,7 @@ function Records({ records }: { records: RecordsOfVisitor }) {
     );
   }
   return (
-    <RecordsView records={records} mine replays>
+    <RecordsView records={records} replays>
       {missed}
     </RecordsView>
   );
