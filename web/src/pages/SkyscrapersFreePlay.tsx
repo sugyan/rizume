@@ -1,7 +1,8 @@
-import { useMemo } from "react";
+import { useMemo, useState } from "react";
 import { PuzzleApp } from "skyscrapers-player";
 import { WasmEngine } from "../engine/skyscrapers";
 import { parseSkyscrapersSearch, skyscrapersSearch } from "../free-play-url";
+import SolvedStamp from "../SolvedStamp";
 import { pushSearch, useFreePlayEntry } from "../use-free-play";
 
 /**
@@ -12,15 +13,25 @@ import { pushSearch, useFreePlayEntry } from "../use-free-play";
 export default function SkyscrapersFreePlay() {
   const engine = useMemo(() => new WasmEngine(), []);
   const entry = useFreePlayEntry(parseSkyscrapersSearch);
+  const [solved, setSolved] = useState(0);
   return (
-    <PuzzleApp
-      key={entry.key}
-      engine={engine}
-      initialRequest={entry.request}
-      onGenerated={(n, seed, difficulty) =>
-        pushSearch(skyscrapersSearch(n, seed, difficulty))
-      }
-      onCleared={() => pushSearch("")}
-    />
+    <>
+      <PuzzleApp
+        key={entry.key}
+        engine={engine}
+        initialRequest={entry.request}
+        onGenerated={(n, seed, difficulty) => {
+          setSolved(0);
+          pushSearch(skyscrapersSearch(n, seed, difficulty));
+        }}
+        onCleared={() => {
+          setSolved(0);
+          pushSearch("");
+        }}
+        celebrate={false}
+        onComplete={() => setSolved(solved + 1)}
+      />
+      {solved > 0 && <SolvedStamp key={solved} />}
+    </>
   );
 }

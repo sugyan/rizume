@@ -41,6 +41,7 @@ function Board({
         // What breaks a rule, as the player marks it during the play.
         marks={violationMarks(violations(puzzle, board), board)}
         solved={solved}
+        celebrate={false}
         interactive={false}
         label={label}
         theme={useGuchopaTheme()}

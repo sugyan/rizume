@@ -161,6 +161,11 @@ export function formatCountdown(ms: number, t: Dictionary): string {
   return hours > 0 ? t.countdown.hours(hours, rest) : t.countdown.minutes(rest);
 }
 
+/** The date in the site's day, which starts at midnight UTC, `YYYY-MM-DD`. */
+export function siteDate(now: number): string {
+  return new Date(now).toISOString().slice(0, 10);
+}
+
 /**
  * When the next day's puzzles come out, in the reader's time of day, such as
  * "9:00 AM" in English: the day starts at midnight UTC (docs/design.md, 5.3).

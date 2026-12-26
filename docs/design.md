@@ -754,8 +754,8 @@ and daily-gen. `Date::at(now)` gives the date at a moment. `Date::at` and
   (2026-12-24). Few people outside East Asia know the seal that signs a paper
   (判子) or can read 理, but the date and SOLVED say what the stamp means, and 理
   is a picture to them. For visitors whose system asks for less motion, it is
-  there without coming down. Free play gets it once the players' apps report a
-  solved puzzle.
+  there without coming down. In free play, where no result follows, it has
+  today's date and goes away by itself.
 - The site's mark (`web/src/Logo.tsx`) is the same 理 on a square with round
   corners. A circle, like the stamp's, leaves 理 too small to read well in a
   browser's tab (owner, 2026-12-26).
@@ -1261,9 +1261,6 @@ token from them. Neither do those that change only documentation.
 | sugyan/skyscrapers | A `<Player>` prop that leaves out its heading, the genre's name and the difficulty, which a daily puzzle's page shows in its own navigation                                      | Phase 4               |
 | sugyan/skyscrapers | Optional: hints in steps. A first press shows where to look, a second the technique and why it holds, and a third the step itself, so a player can take less help (6.5), as tryhardpuzzles.com does. The sentences are among the `messages` that a host replaces (3.5) | Any time              |
 | sugyan/skyscrapers | Optional: mark a full row or column whose buildings don't match its clues, as duplicates are marked now. That tells only what the rules tell, so it isn't help (6.5), and players would need Check less | Any time              |
-| sugyan/skyscrapers | A `celebrate` prop that turns the player's own celebration off, since the site has one for every genre (6.3), and `onComplete` for `<PuzzleApp>`, so that free play can have it too (#97). Until then, `web/src/index.css` stops the player's | Any time              |
-| sugyan/guchopa     | The same: a prop that keeps the hands of a solved board from hopping, and `onSolved` for `<PuzzleApp>` (6.3)                                                                      | Any time              |
-| sugyan/zebra-loop  | `onComplete` for `<PuzzleApp>` (6.3)                                                                                                                                             | Any time              |
 | sugyan/skyscrapers | `decodePuzzle` accepts only n = 5–9. Needed only if share URLs or storage use the compact encoding for 4×4 (3.4)                                                                  | Phase 5               |
 | sugyan/skyscrapers | Optional: publish the generator WebAssembly the way `player-dist` publishes the player. Until then, CI builds it with `wasm-pack` from the pinned commit                         | Any time              |
 | sugyan/skyscrapers | Keep every `player-dist` build reachable, for example by committing on top of the previous build or tagging each one. Each build is a new root commit that replaces the branch, so the commit `web/package.json` pins leaves every branch at the next build, and GitHub may eventually delete it | Before the pin breaks |

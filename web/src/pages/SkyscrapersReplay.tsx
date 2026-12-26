@@ -51,6 +51,7 @@ function Board({
         completed={solved}
         hint={null}
         onCellClick={() => {}}
+        celebrate={false}
       />
     </div>
   );

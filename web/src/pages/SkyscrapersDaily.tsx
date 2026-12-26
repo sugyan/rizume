@@ -49,6 +49,7 @@ function Board({
       solution={game.solution}
       engine={engine}
       difficulty={game.difficulty}
+      celebrate={false}
       {...handlers}
     />
   );
