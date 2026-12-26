@@ -1,5 +1,7 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
 import {
+  allGenres,
+  allTiers,
   difficultyName,
   fetchDaily,
   formatCountdown,
@@ -113,6 +115,27 @@ describe("tiersOf", () => {
         puzzle("beginner", 6, "zebra-loop"),
       ]),
     ).toEqual(["beginner", "intermediate", "advanced", "weekly"]);
+  });
+});
+
+describe("allGenres and allTiers", () => {
+  it("have what the site has, whether or not an item does", () => {
+    expect(allGenres([])).toEqual(["skyscrapers", "guchopa", "zebra-loop"]);
+    expect(allTiers([puzzle("advanced", 6)])).toEqual([
+      "beginner",
+      "intermediate",
+      "advanced",
+    ]);
+  });
+
+  it("have ids that this page doesn't know last, each once", () => {
+    const items = [
+      puzzle("weekly", 9, "new-genre"),
+      puzzle("weekly", 9, "guchopa"),
+      puzzle("daily", 9, "another-genre"),
+    ];
+    expect(allGenres(items).slice(3)).toEqual(["another-genre", "new-genre"]);
+    expect(allTiers(items).slice(3)).toEqual(["daily", "weekly"]);
   });
 });
 

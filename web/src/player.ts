@@ -2,7 +2,7 @@
  * A player as others see them, while they show their name (docs/design.md,
  * sections 6.7 and 8).
  */
-import { apiError, type PublicPlay } from "./plays";
+import { apiError, type Records } from "./plays";
 
 /** A player who shows others who they are. */
 export interface Player {
@@ -14,13 +14,11 @@ export interface Player {
   handle: string | null;
 }
 
-/** `GET /api/players/{id}`: a player's latest plays, newest first. */
-export interface PlayerRecords {
+/** `GET /api/players/{id}`: a player's records, and whose they are. */
+export interface PlayerRecords extends Records {
   player: Player;
   /** Whether others can watch the plays' replays. */
   showReplays: boolean;
-  plays: PublicPlay[];
-  streak: number;
 }
 
 /**

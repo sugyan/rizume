@@ -1,9 +1,9 @@
 /**
- * The visitor's plays of daily puzzles, and their streak (docs/design.md,
- * sections 6.1, 6.4 and 8). The Worker keeps them for the visitor's user,
- * whether or not they logged in.
+ * The visitor's plays of daily puzzles, and what they add up to
+ * (docs/design.md, sections 6.1, 6.4 and 8). The Worker keeps them for the
+ * visitor's user, whether or not they logged in.
  */
-import { genreOrder, tierOrder } from "./daily";
+import { genreOrder } from "./daily";
 import type { Dictionary } from "./i18n/en";
 import type { StoredLog } from "./replay/log";
 
@@ -41,12 +41,36 @@ export interface MyPlays {
   streak: number;
 }
 
+/** A day, and whether a puzzle of the day was solved on it. */
+export interface StreakDay {
+  date: string;
+  solved: boolean;
+}
+
+/** How many puzzles of a genre and tier a player has solved, on any day. */
+export interface Total {
+  genre: string;
+  tier: string;
+  solved: number;
+}
+
 /**
- * The most plays that `GET /api/me/plays` without dates and
- * `GET /api/players/{id}` list: `HISTORY_LIMIT` in
- * crates/server/src/plays.rs.
+ * A player's records: `GET /api/me/records` for the visitor's own, and
+ * `GET /api/players/{id}` for a player's as others see them (6.4).
  */
-export const HISTORY_LIMIT = 100;
+export interface Records {
+  streak: number;
+  /** The longest streak there ever was, which may be the current one. */
+  longestStreak: number;
+  /** The last seven days, today last. */
+  week: StreakDay[];
+  totals: Total[];
+  /** All plays of the latest days with any, `RECORDS_DAYS` days at most. */
+  plays: PublicPlay[];
+}
+
+/** `RECORDS_DAYS` in crates/server/src/plays.rs. */
+export const RECORDS_DAYS = 30;
 
 /** A completed play, as `POST /api/plays` takes it. */
 export interface Submission {
@@ -121,6 +145,13 @@ export async function fetchMyPlays(
   return (await response.json()) as MyPlays;
 }
 
+/** Fetches the visitor's records. Rejects on an HTTP or network error. */
+export async function fetchMyRecords(signal?: AbortSignal): Promise<Records> {
+  const response = await fetch("/api/me/records", { signal });
+  if (!response.ok) throw new Error((await apiError(response)).message);
+  return (await response.json()) as Records;
+}
+
 /**
  * Sends a completed play. Never throws for an HTTP error; a network error
  * rejects as `fetch` does.
@@ -152,46 +183,37 @@ export async function submitPlay(
 }
 
 /** The play of a genre and tier among `plays`, if there is one. */
-export function playOf(
-  plays: readonly Play[],
+export function playOf<P extends PublicPlay>(
+  plays: readonly P[],
   genre: string,
   tier: string,
-): Play | undefined {
+): P | undefined {
   return plays.find((play) => play.genre === genre && play.tier === tier);
 }
 
-/** Plays of the puzzles that one page lists: a genre's, of one day. */
+/** The plays of a day's puzzles, and their genres. */
 export interface PlayDay {
   date: string;
-  genre: string;
+  /** In the order the site lists them. */
+  genres: string[];
   plays: PublicPlay[];
 }
 
-/**
- * Plays by day and genre, newest day first, as `GET /api/me/plays` lists
- * them. Each day's plays come in the order its page lists the puzzles.
- */
+/** Plays by day, newest first. */
 export function byDay(plays: readonly PublicPlay[]): PlayDay[] {
-  const days = new Map<string, PlayDay>();
-  for (const play of plays) {
-    const { date, genre } = play;
-    const key = `${date}/${genre}`;
-    const day = days.get(key);
-    if (day) day.plays.push(play);
-    else days.set(key, { date, genre, plays: [play] });
-  }
-  for (const day of days.values()) {
-    day.plays.sort(
-      (a, b) =>
-        tierOrder(a.tier) - tierOrder(b.tier) || a.tier.localeCompare(b.tier),
+  const dates = [...new Set(plays.map((play) => play.date))].sort().reverse();
+  return dates.map((date) => {
+    const day = plays.filter((play) => play.date === date);
+    const genres = [...new Set(day.map((play) => play.genre))].sort(
+      (a, b) => genreOrder(a) - genreOrder(b) || a.localeCompare(b),
     );
-  }
-  return [...days.values()].sort(
-    (a, b) =>
-      b.date.localeCompare(a.date) ||
-      genreOrder(a.genre) - genreOrder(b.genre) ||
-      a.genre.localeCompare(b.genre),
-  );
+    return { date, genres, plays: day };
+  });
+}
+
+/** How many puzzles `totals` add up to. */
+export function sumOf(totals: readonly Total[]): number {
+  return totals.reduce((sum, { solved }) => sum + solved, 0);
 }
 
 /** Whether a play used a hint or a check, and so can't be ranked (6.3). */
