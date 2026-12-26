@@ -34,8 +34,11 @@ const LINK =
 const NOTE = "text-sm text-gray-600 dark:text-slate-400";
 const SOLVED = "text-green-700 dark:text-green-400";
 
-/** How long the finished board, and the stamp on it, show before the result. */
-const RESULT_DELAY_MS = 1000;
+/**
+ * How long the finished board shows before the result: first on its own, and
+ * then with the stamp on it (`--animate-stamp` in index.css).
+ */
+const RESULT_DELAY_MS = 1500;
 
 /** What a genre's player gets from `DailyPlay`, and what it reports. */
 export interface DailyBoardProps<Puzzle, Solution, Action> {
@@ -339,7 +342,7 @@ function DailyPlayer<Puzzle, Solution, Action extends PlayerAction>({
       {finished && result === "later" && (
         <Stamp
           date={daily.date}
-          className="pointer-events-none fixed top-2/5 left-1/2 z-20 w-[clamp(9.5rem,40vmin,13rem)] -translate-1/2 -rotate-8 animate-stamp rounded-full bg-white/70 text-seal-500 motion-reduce:animate-none dark:bg-slate-900/70 dark:text-seal-400"
+          className="pointer-events-none fixed top-2/5 left-1/2 z-20 w-[clamp(9.5rem,40vmin,13rem)] -translate-1/2 -rotate-8 animate-stamp rounded-full bg-white/70 text-seal-500 motion-reduce:[animation-duration:0s] dark:bg-slate-900/70 dark:text-seal-400"
         />
       )}
       {finish && result === "open" && (

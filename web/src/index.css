@@ -119,10 +119,11 @@
   }
 }
 
-/* The stamp (src/Stamp.tsx) comes down on the page. Only its size and its
-   opacity change, which a phone does smoothly. */
+/* The stamp (src/Stamp.tsx) comes down on the page, after a pause in which the
+   finished board is seen on its own. Only its size and its opacity change, which
+   a phone does smoothly. */
 @theme {
-  --animate-stamp: stamp 380ms both;
+  --animate-stamp: stamp 380ms 500ms both;
 
   @keyframes stamp {
     0% {
