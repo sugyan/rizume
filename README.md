@@ -35,21 +35,21 @@ or different (`×`).
 
 The same as Guchopa 2 with scissors, too. Each row and each column holds as
 many of each hand, and a sign between two different hands opens toward the one
-that wins. It has free play alone so far.
+that wins.
 
 ## What the site offers
 
 - **Three daily puzzles of each genre,** the same for every player on a given
   day:
 
-  | Tier         | Skyscrapers | Zebra Loop | Guchopa 2 | Difficulty   |
-  | ------------ | ----------- | ---------- | --------- | ------------ |
-  | Beginner     | 4×4         | 6×6        | 6×6       | Easy–Medium¹ |
-  | Intermediate | 5×5         | 8×8        | 6×6       | Hard         |
-  | Advanced     | 6×6         | 8×8²       | 8×8       | Expert       |
+  | Tier         | Skyscrapers | Zebra Loop | Guchopa 2 | Guchopa 3 | Difficulty   |
+  | ------------ | ----------- | ---------- | --------- | --------- | ------------ |
+  | Beginner     | 4×4         | 6×6        | 6×6       | 6×6       | Easy–Medium¹ |
+  | Intermediate | 5×5         | 8×8        | 6×6       | 6×6       | Hard         |
+  | Advanced     | 6×6         | 8×8²       | 8×8       | 9×9       | Expert       |
 
-  ¹ Only Easy for Zebra Loop and Guchopa 2. ² 9×9 every fourth day. Difficulty
-  is set mainly by the solving techniques a puzzle needs.
+  ¹ Only Easy for all but Skyscrapers. ² 9×9 every fourth day. Difficulty is set
+  mainly by the solving techniques a puzzle needs.
 - **Leaderboards** for each day's puzzles, and a page of records for each
   player who shows their name.
 - **Replays:** moves on the daily puzzles are recorded, so a solve can be
