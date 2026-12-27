@@ -1,8 +1,9 @@
 import { PuzzleApp, type GenerateRequest } from "../../players/guchopa";
 import { useState } from "react";
 import { useGuchopaTheme } from "../appearance";
-import { guchopaEngine } from "../engine/guchopa";
+import { guchopaEngines } from "../engine/guchopa";
 import { guchopaSearch, parseGuchopaSearch } from "../free-play-url";
+import { GUCHOPA_RULES, type GuchopaGenre } from "../guchopa";
 import { usePlayerText, useText } from "../i18n/language";
 import SolvedStamp from "../SolvedStamp";
 import { pushSearch, replaceSearch, useFreePlayEntry } from "../use-free-play";
@@ -18,27 +19,25 @@ function showRequest(request: GenerateRequest) {
 }
 
 /**
- * Guchopa free play, at /guchopa/free: guchopa's `<PuzzleApp>` with the
- * WebAssembly engine. The current puzzle's parameters live in the URL's
- * query string.
+ * Free play of one of guchopa's games, at /guchopa/free and /guchopa-3/free:
+ * guchopa's `<PuzzleApp>` with the WebAssembly engine. The current puzzle's
+ * parameters live in the URL's query string.
  */
-export default function GuchopaFreePlay() {
+export default function GuchopaFreePlay({ genre }: { genre: GuchopaGenre }) {
   const t = useText();
   const theme = useGuchopaTheme();
-  const entry = useFreePlayEntry(parseGuchopaSearch);
+  const { key, request } = useFreePlayEntry(parseGuchopaSearch);
   const [solved, setSolved] = useState(0);
   return (
     <main className="mx-auto max-w-2xl px-5 pt-5 pb-10 sm:pt-8">
-      <h1 className="mb-4 text-center text-2xl font-bold">
-        {t.genres.guchopa}
-      </h1>
+      <h1 className="mb-4 text-center text-2xl font-bold">{t.genres[genre]}</h1>
       <PuzzleApp
-        key={entry.key}
-        engine={guchopaEngine}
+        key={key}
+        engine={guchopaEngines[genre]}
         {...usePlayerText("guchopa")}
         theme={theme}
         hintPlacement="beside"
-        initialRequest={entry.request}
+        initialRequest={request && { rules: GUCHOPA_RULES[genre], ...request }}
         onGenerated={(request) => {
           setSolved(0);
           showRequest(request);

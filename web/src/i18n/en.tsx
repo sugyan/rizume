@@ -2,7 +2,7 @@ import type { ReactNode } from "react";
 import type { Difficulty } from "../../players/skyscrapers";
 import type { LoginError } from "../account";
 import type { Appearance } from "../appearance";
-import type { Genre } from "../routes";
+import type { FreePlayGenre } from "../routes";
 
 /** A number of things, such as "1 day" or "3 days". */
 function count(n: number, noun: string): string {
@@ -46,8 +46,9 @@ export const en = {
   genres: {
     skyscrapers: "Skyscrapers",
     guchopa: "Guchopa",
+    "guchopa-3": "Guchopa 3",
     "zebra-loop": "Zebra Loop",
-  } satisfies Record<Genre, string>,
+  } satisfies Record<FreePlayGenre, string>,
   tiers: {
     beginner: "Beginner",
     intermediate: "Intermediate",
@@ -127,6 +128,12 @@ export const en = {
       "A 4 by 4 Guchopa puzzle. Its second row has two rocks, and paper in the other two cells.",
     guchopaRowCaption:
       "The second row already has its two rocks, so its other two cells are paper.",
+    guchopa3:
+      "Fill the grid with rock, paper and scissors. Every row and every column holds as many of each, and never more than two of a kind next to each other. A sign between two cells says that they hold the same hand (=), or which of them wins: it opens toward the winner.",
+    guchopaSign:
+      "A 6 by 6 Guchopa puzzle with rock, paper and scissors. In its fourth row, a sign opens toward a paper, and the cell on its other side holds a rock.",
+    guchopaSignCaption:
+      "In the fourth row, the sign opens toward the paper, so paper wins there. The cell beside it is a rock.",
     zebraLoop:
       "Draw one closed loop that passes through every open cell once. It moves up, down, left or right, never enters a black cell and never crosses a wall. A number outside the grid says how many times the loop crosses that whole grid line.",
     zebraLoopExample:
