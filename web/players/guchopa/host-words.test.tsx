@@ -389,7 +389,7 @@ describe("the player says nothing but the words of its host", () => {
     },
   );
 
-  it.each(GAMES)("with an entry to undo and to redo, with %s", (_, fixture) => {
+  it.each(GAMES)("with an entry to undo, with %s", (_, fixture) => {
     const { look } = mountPlayer(fixture);
     const [cell] = openCells(fixture);
     if (cell === undefined) throw new Error("the board is full");
@@ -397,9 +397,7 @@ describe("the player says nothing but the words of its host", () => {
     type("1");
     look("something to undo");
     press("Undo");
-    look("something to redo");
-    press("Redo");
-    look("nothing to redo any more");
+    look("nothing to undo any more");
   });
 
   it("on a board that is wider than others", () => {

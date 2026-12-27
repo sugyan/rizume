@@ -580,6 +580,13 @@ function PuzzleSession({
     return () => window.removeEventListener("keydown", handleKeyDown);
   }, [handleKeyDown]);
 
+  // Whether the board has an entry or a memo mark of the player.
+  const hasEntries = state.board.some((row) =>
+    row.some(
+      (cell) =>
+        !cell.given && (cell.value !== null || cell.candidates.size > 0),
+    ),
+  );
   const selectedCell =
     state.selectedCell !== null
       ? state.board[state.selectedCell[0]][state.selectedCell[1]]
@@ -735,10 +742,7 @@ function PuzzleSession({
         messages={t.controls}
         canUndo={state.history.length > 0}
         onUndo={() => dispatch({ type: "UNDO" })}
-        canRedo={state.undone.length > 0}
-        onRedo={() => dispatch({ type: "REDO" })}
-        // Every change of the board is a step, taken or undone.
-        canReset={state.history.length > 0 || state.undone.length > 0}
+        canReset={hasEntries}
         onReset={() => setConfirmReset(true)}
         check={
           allowCheck && {

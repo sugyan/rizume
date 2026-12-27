@@ -13,7 +13,6 @@ function setup(
 ) {
   const presses = {
     onUndo: vi.fn<() => void>(),
-    onRedo: vi.fn<() => void>(),
     onReset: vi.fn<() => void>(),
     onCheck: vi.fn<() => void>(),
     onHint: vi.fn<() => void>(),
@@ -23,7 +22,6 @@ function setup(
     <Controls
       messages={controlsMessages}
       canUndo
-      canRedo
       canReset
       check={{ onPress: onCheck, used: 0, ...help }}
       hint={{ onPress: onHint, used: 0, ...help }}
@@ -34,7 +32,7 @@ function setup(
   return { user: userEvent.setup(), presses: Object.values(presses) };
 }
 
-const NAMES = ["Undo", "Redo", "Reset", "Check", "Hint"];
+const NAMES = ["Undo", "Reset", "Check", "Hint"];
 
 const button = (name: string) => screen.getByRole("button", { name });
 
@@ -50,14 +48,14 @@ describe("Controls", () => {
       screen.getAllByRole("button").map((element) => element.textContent),
     ).toEqual(NAMES);
     for (const name of NAMES) await user.click(button(name));
-    expect(counts(presses)).toEqual([1, 1, 1, 1, 1]);
+    expect(counts(presses)).toEqual([1, 1, 1, 1]);
     // From the keyboard as well.
     for (const name of NAMES) {
       button(name).focus();
       await user.keyboard("{Enter}");
       await user.keyboard(" ");
     }
-    expect(counts(presses)).toEqual([3, 3, 3, 3, 3]);
+    expect(counts(presses)).toEqual([3, 3, 3, 3]);
   });
 
   it("leaves Check and Hint out where the page doesn't offer them", () => {
@@ -68,7 +66,7 @@ describe("Controls", () => {
 
   it("keeps a disabled button in reach of the keys and takes no press of it", async () => {
     const { user, presses } = setup(
-      { canUndo: false, canRedo: false, canReset: false },
+      { canUndo: false, canReset: false },
       { disabled: true },
     );
     for (const name of NAMES) {
@@ -77,7 +75,7 @@ describe("Controls", () => {
       expect(button(name)).toHaveFocus();
       await user.keyboard("{Enter}");
     }
-    expect(counts(presses)).toEqual([0, 0, 0, 0, 0]);
+    expect(counts(presses)).toEqual([0, 0, 0, 0]);
   });
 
   it("keeps the focus on the button whose last press this was", async () => {
@@ -88,8 +86,6 @@ describe("Controls", () => {
           messages={controlsMessages}
           canUndo={left > 0}
           onUndo={() => setLeft(left - 1)}
-          canRedo={false}
-          onRedo={() => {}}
           canReset={false}
           onReset={() => {}}
           check={false}
@@ -122,7 +118,7 @@ describe("Controls", () => {
     await user.tripleClick(button("Hint"));
     // Undo has something to take back for every click.
     await user.dblClick(button("Undo"));
-    expect(counts(presses)).toEqual([2, 0, 0, 1, 2]);
+    expect(counts(presses)).toEqual([2, 0, 1, 2]);
   });
 
   it("presses Check and Hint once with a key that is held down", () => {
@@ -140,7 +136,7 @@ describe("Controls", () => {
     expect(button("Hint")).toHaveAttribute("aria-busy", "true");
     expect(button("Hint")).toHaveAttribute("aria-disabled", "true");
     await user.click(button("Hint"));
-    expect(counts(presses)).toEqual([0, 0, 0, 0, 0]);
+    expect(counts(presses)).toEqual([0, 0, 0, 0]);
   });
 
   // The taps come last: one silences the clicks for a moment.
@@ -155,15 +151,15 @@ describe("Controls", () => {
     for (const name of ["Check", "Check", "Hint", "Hint", "Hint"]) tap(name);
     tap("Undo");
     tap("Undo");
-    expect(counts(presses)).toEqual([2, 0, 0, 1, 2]);
+    expect(counts(presses)).toEqual([2, 0, 1, 2]);
   });
 
   it("acts on a tap as the finger lifts, and not on the click after it", () => {
     const { presses } = setup();
     for (const name of NAMES) tap(name);
-    expect(counts(presses)).toEqual([1, 1, 1, 1, 1]);
+    expect(counts(presses)).toEqual([1, 1, 1, 1]);
     // iOS can give the click of a quick tap to the button that was tapped before.
     fireEvent.click(button("Undo"));
-    expect(counts(presses)).toEqual([1, 1, 1, 1, 1]);
+    expect(counts(presses)).toEqual([1, 1, 1, 1]);
   });
 });

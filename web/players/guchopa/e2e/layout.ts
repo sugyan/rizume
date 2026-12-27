@@ -280,7 +280,7 @@ export const CONTROLS = '[role="group"][aria-label="Game controls"]';
 
 /** Expects its buttons in one row, as `expectRow` does. */
 export async function expectOneRow(page: Page) {
-  await expectRow(page, `${CONTROLS} button`, 5);
+  await expectRow(page, `${CONTROLS} button`, 4);
 }
 
 /** Where the board is in the window and in its frame, which can scroll sideways, in pixels. */

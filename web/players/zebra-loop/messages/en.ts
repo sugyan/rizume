@@ -279,7 +279,7 @@ export const defaultMessages: Messages = {
     red: "Red",
     redText:
       "Red shows a broken rule: a cell that has more than two lines (the cell is tinted, and its lines are red), a loop that closes before every cell is visited, or a number that can no longer be met. A wall or a black cell that is in the way of your line flashes red.",
-    undoText: "One step back or forward. A whole drag is one step.",
+    undoText: "One step back. A whole drag is one step.",
     resetText: "Takes all lines and × marks away. Undo brings them back.",
     checkText:
       "Compares your lines and × marks with the solution. A dashed ring marks what is wrong: a line that is not in the solution, or an × where the loop runs. What you have not marked yet is not judged.",

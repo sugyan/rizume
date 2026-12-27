@@ -11,6 +11,9 @@ import "../../shared/test-setup";
 
 const { easy4, easy6, threeHands6 } = fixtures;
 
+/** The keys of Redo, which has no button. */
+const REDO = "{Control>}y{/Control}";
+
 function setup(fixture: Fixture = easy4, props: Partial<PlayerProps> = {}) {
   const user = userEvent.setup();
   const view = render(
@@ -407,7 +410,7 @@ describe("solving", () => {
     ).not.toBeNull();
     await user.click(button("Undo"));
     expect(scrolled()).toEqual([]);
-    await user.click(button("Redo"));
+    await user.keyboard(REDO);
     expect(scrolled()).toEqual(["guchopa-outcome"]);
 
     // A puzzle that leaves nothing to do is no end of a game.
@@ -456,12 +459,11 @@ describe("solving", () => {
     await user.keyboard("0");
     expect(content(0, 0)).toBe("rock");
     expect(button("Check")).toHaveAttribute("aria-disabled", "true");
-    expect(button("Redo")).toHaveAttribute("aria-disabled", "true");
 
     await user.click(button("Undo"));
     expect(screen.queryByText("Solved!")).toBeNull();
     expect(screen.getByRole("status")).toBeEmptyDOMElement();
-    await user.click(button("Redo"));
+    await user.keyboard(REDO);
     expect(screen.getByText("Solved!")).toBeInTheDocument();
     expect(onSolved).toHaveBeenCalledTimes(2);
   });
@@ -799,7 +801,7 @@ describe("the completion banner", () => {
       expect(banners()).toBe(0);
       expect(screen.getByRole("status")).toBeEmptyDOMElement();
       expect(onSolved).toHaveBeenCalledTimes(1);
-      await user.click(button("Redo"));
+      await user.keyboard(REDO);
       expect(board).toHaveAttribute("data-solved");
       expect(banners()).toBe(banner);
       expect(screen.getByRole("status")).toHaveTextContent("Puzzle solved.");
@@ -878,23 +880,22 @@ describe("the completion banner", () => {
   );
 });
 
-describe("undo, redo and reset", () => {
+describe("undo and reset", () => {
   it("enables its buttons only when there is something to do", async () => {
     const { user } = setup();
-    for (const name of ["Undo", "Redo", "Reset"]) {
+    for (const name of ["Undo", "Reset"]) {
       expect(button(name)).toHaveAttribute("aria-disabled", "true");
     }
     await user.click(cellAt(0, 0));
     expect(button("Undo")).not.toHaveAttribute("aria-disabled");
     expect(button("Reset")).not.toHaveAttribute("aria-disabled");
-    expect(button("Redo")).toHaveAttribute("aria-disabled", "true");
     await user.click(button("Undo"));
     expect(content(0, 0)).toBe("empty");
     expect(button("Undo")).toHaveAttribute("aria-disabled", "true");
-    expect(button("Redo")).not.toHaveAttribute("aria-disabled");
-    // The button that ran out keeps the focus.
+    expect(button("Reset")).toHaveAttribute("aria-disabled", "true");
+    // The button that ran out keeps the focus, so the keys go on working.
     expect(button("Undo")).toHaveFocus();
-    await user.click(button("Redo"));
+    await user.keyboard(REDO);
     expect(content(0, 0)).toBe("rock");
   });
 
@@ -935,7 +936,7 @@ describe("undo, redo and reset", () => {
     expect(screen.queryByRole("dialog")).toBeNull();
     expect([content(0, 0), content(2, 2)]).toEqual(["empty", "empty"]);
     expect(content(1, 1)).toBe("rock, given");
-    for (const name of ["Undo", "Redo", "Reset"]) {
+    for (const name of ["Undo", "Reset"]) {
       expect(button(name)).toHaveAttribute("aria-disabled", "true");
     }
   });

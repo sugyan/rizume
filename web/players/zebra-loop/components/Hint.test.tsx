@@ -791,7 +791,7 @@ describe("an open hint", () => {
       0;
     const order = [
       find(".zebra-playable")!,
-      ...["Undo", "Redo", "Reset", "Check", "Hint"].map(button),
+      ...["Undo", "Reset", "Check", "Hint"].map(button),
       panel()!,
       find("[role=switch]")!,
     ];

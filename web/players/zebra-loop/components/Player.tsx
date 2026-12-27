@@ -587,8 +587,6 @@ function PuzzleSession({
               messages={texts}
               canUndo={canUndo}
               onUndo={() => control({ type: "UNDO" })}
-              canRedo={canRedo}
-              onRedo={() => control({ type: "REDO" })}
               canReset={hasMarks}
               onReset={() => ask("reset")}
               check={

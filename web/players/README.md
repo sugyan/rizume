@@ -62,10 +62,10 @@ The stylesheets are finished ones:
   can be new ones.
 - **Help is apart from the rest.** Under the board comes the genre's own input,
   and below that the bar that every player has
-  ([Controls.tsx](shared/Controls.tsx)). Undo, Redo and Reset only change the
-  board. Check and Hint use the solution, look different and show how often they
-  were used, and a page can leave them out with `assist`. No other control uses
-  the solution.
+  ([Controls.tsx](shared/Controls.tsx)). Undo and Reset only change the board.
+  Check and Hint use the solution, look different and show how often they were
+  used, and a page can leave them out with `assist`. No other control uses the
+  solution. Redo has keys (Ctrl+Y and the like) and no button.
 - **All its texts can be replaced.** `defaultMessages` has them in English,
   those for screen readers included, and no component has one of its own. A page
   passes others as `messages`: the site's translations are in `src/i18n/`. A

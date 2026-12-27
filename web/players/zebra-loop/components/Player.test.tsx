@@ -112,6 +112,8 @@ function button(name: string): HTMLButtonElement {
   return found;
 }
 const press = (name: string) => act(() => button(name).click());
+/** Redo has keys and no button. */
+const redo = () => key(find(".zebra-board"), "y", { ctrlKey: true });
 /** The dialog that asks something; `null` while there is none. */
 const question = () => find<HTMLDialogElement>("dialog[open]");
 /** Presses a button of the dialog. */
@@ -668,7 +670,7 @@ describe("a completed puzzle", () => {
     expect(onComplete).toHaveBeenCalledTimes(1);
     press("Undo");
     expect([solved(), lines()]).toEqual([false, []]);
-    press("Redo");
+    redo();
     expect(solved()).toBe(true);
     expect(onComplete).toHaveBeenCalledTimes(2);
   });
@@ -714,7 +716,7 @@ describe("onAction", () => {
     press("Check");
     reset();
     press("Undo");
-    press("Redo");
+    redo();
     press("Undo");
     rightClick(v(0, 1));
     drag([12, 13]);
@@ -779,7 +781,7 @@ describe("a game that starts with marks", () => {
   it("has them, nothing to undo, and Reset empties the board", () => {
     open(comb4, { initialBoard: { lines: [v(0, 0)], crosses: [v(2, 1)] } });
     expect([lines(), crosses()]).toEqual([[v(0, 0)], [v(2, 1)]]);
-    expect(disabled("Undo", "Redo", "Reset")).toEqual([true, true, false]);
+    expect(disabled("Undo", "Reset")).toEqual([true, false]);
     drag([1, 2]);
     press("Undo");
     expect(lines()).toEqual([v(0, 0)]);
@@ -867,7 +869,7 @@ describe("onBoardChange", () => {
     tap(v(2, 1));
     expect(told()).toEqual([{ ...drawn, crosses: [v(2, 1)] }]);
     press("Undo");
-    press("Redo");
+    redo();
     press("Undo");
     expect(told()).toEqual([drawn, { ...drawn, crosses: [v(2, 1)] }, drawn]);
     reset();
@@ -921,7 +923,7 @@ describe("the puzzle", () => {
     press("Check");
     open(easy8);
     expect([lines(), status()[0]]).toEqual([[], HELP]);
-    expect(disabled("Undo", "Redo", "Reset")).toEqual([true, true, true]);
+    expect(disabled("Undo", "Reset")).toEqual([true, true]);
     // Another solution of an equal puzzle is another puzzle too.
     open(comb4);
     drag([0, 1]);
@@ -953,18 +955,18 @@ describe("the puzzle", () => {
 });
 
 describe("the controls", () => {
-  it("follow what there is to undo, redo and reset", () => {
+  it("follow what there is to undo and to reset", () => {
     open(comb4);
-    const state = () => disabled("Undo", "Redo", "Reset", "Check", "Hint");
-    expect(state()).toEqual([true, true, true, false, false]);
+    const state = () => disabled("Undo", "Reset", "Check", "Hint");
+    expect(state()).toEqual([true, true, false, false]);
     tap(v(0, 0));
-    expect(state()).toEqual([false, true, false, false, false]);
+    expect(state()).toEqual([false, false, false, false]);
     press("Undo");
-    expect(state()).toEqual([true, false, true, false, false]);
-    press("Redo");
+    expect(state()).toEqual([true, true, false, false]);
+    redo();
     reset();
     expect(crosses()).toEqual([]);
-    expect(state()).toEqual([false, true, true, false, false]);
+    expect(state()).toEqual([false, true, false, false]);
     expect(status()[0]).toBe(
       "Board reset. Undo brings the lines and × marks back.",
     );
@@ -974,7 +976,7 @@ describe("the controls", () => {
   });
 
   it("leave out what assist leaves out", () => {
-    const rest = ["Undo", "Redo", "Reset"];
+    const rest = ["Undo", "Reset"];
     open(comb4);
     expect(buttons()).toEqual([...rest, "Check", "Hint"]);
     open(comb4, { assist: "check" });
@@ -1035,7 +1037,7 @@ describe("the controls", () => {
     press("Check");
     press("Hint");
     press("Undo");
-    press("Redo");
+    redo();
     reset();
     expect([used("Check"), used("Hint")]).toEqual([
       "Used 2 times",
@@ -1419,10 +1421,10 @@ describe("the keys", () => {
     tap(v(0, 0));
     button("Undo").focus();
     press("Undo");
-    expect(disabled("Undo", "Redo")).toEqual([true, false]);
+    expect(disabled("Undo")).toEqual([true]);
     expect(document.activeElement).toBe(button("Undo"));
     key(button("Undo"), "Z", { ctrlKey: true, shiftKey: true });
-    expect(disabled("Undo", "Redo")).toEqual([false, true]);
+    expect(disabled("Undo")).toEqual([false]);
   });
 });
 
@@ -2237,7 +2239,7 @@ describe("a tap on a number outside the grid", () => {
     press("Undo");
     expect(status()[0]).toBe(DOWN);
     expect(places()).toHaveLength(4);
-    press("Redo");
+    redo();
     expect(status()[0]).toBe(drawn);
   });
 
@@ -2648,7 +2650,7 @@ describe("the way on from a solved puzzle", () => {
     expect(onNextPuzzle).toHaveBeenCalledTimes(1);
     press("Undo");
     expect(buttons()).not.toContain("Next puzzle");
-    press("Redo");
+    redo();
     expect(buttons()).toContain("Next puzzle");
   });
 

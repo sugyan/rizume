@@ -1116,18 +1116,9 @@ function Game({
       <Controls
         messages={messages}
         canUndo={state.past.length > 0}
-        canRedo={state.future.length > 0}
-        canReset={
-          state.past.length > 0 ||
-          state.future.length > 0 ||
-          hasEntries(state) ||
-          hasNotes(state)
-        }
+        canReset={hasEntries(state) || hasNotes(state)}
         onUndo={() => {
           run({ type: "undo" });
-        }}
-        onRedo={() => {
-          run({ type: "redo" });
         }}
         onReset={() => {
           setResetting(true);

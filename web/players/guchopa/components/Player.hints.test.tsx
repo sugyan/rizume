@@ -1796,7 +1796,7 @@ describe("a change of the board", () => {
     expect(closed()).toBe(true);
     await user.click(button("Hint"));
     await panel();
-    await user.click(button("Redo"));
+    await user.keyboard("{Control>}y{/Control}");
     expect(closed()).toBe(true);
     expect(content(0, 0)).toBe("rock");
   });

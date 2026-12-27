@@ -139,11 +139,9 @@ describe("touch input", () => {
       "empty",
       "empty",
     ]);
-    tap(screen.getByRole("button", { name: "Redo" }));
-    expect(content(2, 1)).toBe("rock");
     tap(screen.getByRole("button", { name: "Check" }));
     expect(screen.getByRole("status")).toHaveTextContent(
-      "2 entries are incorrect.",
+      "1 entry is incorrect.",
     );
   });
 

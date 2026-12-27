@@ -19,6 +19,9 @@ import "../../shared/test-setup";
 
 const { easy4, easy6, threeHands6, threeSignsHard6 } = fixtures;
 
+/** The keys of Redo, which has no button. */
+const REDO = "{Control>}y{/Control}";
+
 /** The first hint on the 6x6 puzzle. */
 const step: Hint = { kind: "step", step: sampleSteps.pair.step };
 
@@ -229,7 +232,9 @@ describe("onAction", () => {
     // Two quick taps on a cell are one step for undo.
     await user.click(cellAt(0, 0));
     await user.click(cellAt(0, 0));
-    await press("Undo", "Redo", "Check");
+    await press("Undo");
+    await user.keyboard(REDO);
+    await press("Check");
     for (const key of ["{ArrowRight}", "1", "{Backspace}", "{Escape}"]) {
       await user.keyboard(key);
       compare();
@@ -242,7 +247,9 @@ describe("onAction", () => {
     // A step of the engine, and a cell that is revealed for want of one.
     await press("Hint");
     await answer(step);
-    await press("Next", "Apply", "Undo", "Redo", "Hint");
+    await press("Next", "Apply", "Undo");
+    await user.keyboard(REDO);
+    await press("Hint");
     await answer({ kind: "stuck" });
     await press("Reveal the cell");
     for (const [row, hands] of solution.entries()) {
@@ -328,7 +335,8 @@ describe("onAction", () => {
     expect(new Set(kinds)).toEqual(new Set(["eliminate"]));
     compare();
     await openHint();
-    await press("Apply", "Undo", "Redo");
+    await press("Apply", "Undo");
+    await type(REDO);
     await switchOver("Auto candidates");
     await openHint();
     await press("Apply");
@@ -354,7 +362,9 @@ describe("onAction", () => {
       "{Escape}",
       "{ArrowDown}",
     );
-    await press("Undo", "Redo", "Check", "Reset");
+    await press("Undo");
+    await type(REDO);
+    await press("Check", "Reset");
     await user.click(
       within(screen.getByRole("dialog")).getByRole("button", { name: "Reset" }),
     );
@@ -439,14 +449,14 @@ describe("assist", () => {
 
   it("offers checks and hints unless the host says otherwise", async () => {
     const { user } = setup(easy6, { engine: waiting().engine });
-    expect(names()).toEqual(["Undo", "Redo", "Reset", "Check", "Hint"]);
+    expect(names()).toEqual(["Undo", "Reset", "Check", "Hint"]);
     expect(await described(user)).toEqual({ check: true, hint: true });
   });
 
   it("can offer checks without hints", async () => {
     const { engine } = waiting();
     const { user, news } = setup(easy6, { engine, assist: "check" });
-    expect(names()).toEqual(["Undo", "Redo", "Reset", "Check"]);
+    expect(names()).toEqual(["Undo", "Reset", "Check"]);
     expect(await described(user)).toEqual({ check: true, hint: false });
     await user.click(cellAt(0, 0));
     news();
@@ -464,7 +474,7 @@ describe("assist", () => {
       { ...easy4, puzzle: { ...easy4.puzzle, givens } },
       { engine: waiting().engine, assist: "none" },
     );
-    expect(names()).toEqual(["Undo", "Redo", "Reset"]);
+    expect(names()).toEqual(["Undo", "Reset"]);
     expect(await described(user)).toEqual({ check: false, hint: false });
     await user.click(cellAt(3, 3));
     expect(screen.getByText("Solved!")).toBeInTheDocument();
@@ -493,9 +503,9 @@ describe("assist", () => {
   });
 
   it.each([
-    ["hint", ["Undo", "Redo", "Reset", "Check", "Hint"]],
-    ["check", ["Undo", "Redo", "Reset", "Check"]],
-    ["none", ["Undo", "Redo", "Reset"]],
+    ["hint", ["Undo", "Reset", "Check", "Hint"]],
+    ["check", ["Undo", "Reset", "Check"]],
+    ["none", ["Undo", "Reset"]],
   ] as const)(
     "leaves the three-hand game its palette and its notes: %s",
     async (assist, left) => {
@@ -821,12 +831,12 @@ describe("completionBanner", () => {
     expect(scrolled()).toEqual(["guchopa-outcome"]);
     await user.click(button("Undo"));
     change("show");
-    await user.click(button("Redo"));
+    await user.keyboard(REDO);
     expect(bannerIsThere()).toBe(true);
     expect(scrolled()).toEqual([]);
     await user.click(button("Undo"));
     change(undefined);
-    await user.click(button("Redo"));
+    await user.keyboard(REDO);
     expect(scrolled()).toEqual(["guchopa-outcome"]);
     expect(onSolved).toHaveBeenCalledTimes(3);
   });

@@ -4,7 +4,6 @@ import type { ControlsMessages } from "../../../players/shared/messages";
 export const controls: ControlsMessages = {
   controlsLabel: "操作",
   undo: "元に戻す",
-  redo: "やり直す",
   reset: "リセット",
   check: "チェック",
   hint: "ヒント",

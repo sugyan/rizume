@@ -13,7 +13,7 @@ import {
 } from "./test-messages";
 
 describe("the marked messages", () => {
-  const { solved, undo, redo, speech, hints } = markedMessages;
+  const { solved, undo, reset, speech, hints } = markedMessages;
 
   it("have a key for every text, each with one who says it", () => {
     expect(new Set(KEYS).size).toBe(KEYS.length);
@@ -66,12 +66,9 @@ describe("the marked messages", () => {
   it("tell what the code puts between two of them, also inside of a third", () => {
     const { N, E } = speech.dirs;
     expect(fixedIn(`${solved} ${undo}`)).toEqual([" "]);
-    expect(fixedIn(`${undo}, ${redo}`)).toEqual([", "]);
+    expect(fixedIn(`${undo} / ${reset}`)).toEqual([" / "]);
     expect(fixedIn(speech.lineDrawn(N + speech.and + E))).toEqual([]);
     expect(fixedIn(speech.lineDrawn(`${N} & ${E}`))).toContain(" & ");
-    // The one that stands in the code.
-    expect(fixedIn(`${undo} / ${redo}`)).toEqual([]);
-    expect(fixedIn(`${redo} / ${undo}`)).toEqual([" / "]);
   });
 
   it("are no messages any more with another first letter", () => {

@@ -215,7 +215,7 @@ describe("the messages of a host", () => {
     "a board in play": () => {
       play({ initialBoard: lines([0, 1, 2]) });
       look("title", "difficulties.hard", "howToPlay", "newPuzzle", "board");
-      look("undo", "redo", "reset", "check", "hint", "help");
+      look("undo", "reset", "check", "hint", "help");
       look("autoCrosses", "autoCrossesNote");
       look("speech.help", "sentenceGap", "speech.helpSplit");
       const autoCrosses = find("[role=switch]") as HTMLInputElement;
@@ -425,7 +425,7 @@ describe("the messages of a host", () => {
       const solved = { initialBoard, onNextPuzzle: () => {} };
       play({ initialBoard });
       look("solved");
-      // It is solved again after Reset and Undo, with a step to redo.
+      // It is solved again after Reset and Undo.
       await press("reset");
       await press("reset");
       look("resetDone");
@@ -633,8 +633,8 @@ describe("the messages of a host", () => {
       render(<HowToPlayModal messages={markedMessages} onClose={() => {}} />);
       look("howToPlay", "close", "contents", "gotIt", "board");
       look("rules.title", "controls.title", "hints.techniquesTitle");
-      // The names of buttons, two of them in one row.
-      look("undo", "redo", "reset", "check", "hint");
+      // The names of buttons.
+      look("undo", "reset", "check", "hint");
     },
   };
 

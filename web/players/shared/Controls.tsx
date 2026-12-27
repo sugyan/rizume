@@ -18,8 +18,7 @@ interface ControlsProps {
   messages: ControlsMessages;
   canUndo: boolean;
   onUndo: () => void;
-  canRedo: boolean;
-  onRedo: () => void;
+  /** Whether the board has something on it that the player put there. */
   canReset: boolean;
   onReset: () => void;
   /** `false` leaves the button out, as the page may ask for (`assist`). */
@@ -50,12 +49,6 @@ const undoIcon = (
     <path d="M4 9h10.5a5.5 5.5 0 0 1 0 11H11" />
   </Icon>
 );
-const redoIcon = (
-  <Icon>
-    <path d="m15 14 5-5-5-5" />
-    <path d="M20 9H9.5a5.5 5.5 0 0 0 0 11H13" />
-  </Icon>
-);
 const resetIcon = (
   <Icon>
     <path d="M3 12a9 9 0 1 0 9-9 9.75 9.75 0 0 0-6.74 2.74L3 8" />
@@ -82,14 +75,12 @@ export const controlButton =
 
 const barButton = `${controlButton} min-w-12 px-px`;
 
-/** Between two buttons of a line: a little less where every pixel is needed. */
-const space = "gap-x-1 min-[22rem]:gap-x-1.5";
-
 /**
  * Buttons that stay together. Each is as wide as its column may get, or gives way
  * down to its label where the bar has less room than that.
  */
-const buttonGroup = `grid max-w-max grow basis-[min-content] grid-flow-col ${space}`;
+const buttonGroup =
+  "grid max-w-max grow basis-[min-content] auto-cols-[minmax(max-content,4.5rem)] grid-flow-col gap-x-1.5";
 
 /** What an icon does while its button is at work: nothing if that is quick. */
 export const busyIcon =
@@ -195,22 +186,21 @@ function CountedButton({
 }
 
 /**
- * The controls that every player has, whatever its puzzle, in one bar: Undo,
- * Redo and Reset on the left, which only change the board, and Check and Hint on
- * the right, which tell something about the solution. A page may count those
- * against a play (`onAction` reports each check, `onHintRequest` each hint), so
- * they look different from the rest and show how many times they were used.
+ * The controls that every player has, whatever its puzzle, in one bar: Undo and
+ * Reset on the left, which only change the board, and Check and Hint on the right,
+ * which tell something about the solution. A page may count those against a play
+ * (`onAction` reports each check, `onHintRequest` each hint), so they look
+ * different from the rest and show how many times they were used. Redo has no
+ * button: it is there for the keys alone.
  *
- * All five stand in one line on a phone, down to a window of 320 px. Where the
- * bar has less room than their labels need, as in a narrow column beside a board,
+ * All four stand in one line on a phone, down to a window of 320 px. Where the bar
+ * has less room than their labels need, as in a narrow column beside a board,
  * Check and Hint go below the others.
  */
 export function Controls({
   messages,
   canUndo,
   onUndo,
-  canRedo,
-  onRedo,
   canReset,
   onReset,
   check,
@@ -220,20 +210,14 @@ export function Controls({
     <div
       role="group"
       aria-label={messages.controlsLabel}
-      className={`mx-auto flex w-full max-w-md min-w-0 flex-wrap justify-between gap-y-2 ${space}`}
+      className="mx-auto flex w-full max-w-md min-w-0 flex-wrap justify-between gap-x-3 gap-y-2"
     >
-      <div className={`${buttonGroup} auto-cols-[minmax(max-content,3.5rem)]`}>
+      <div className={buttonGroup}>
         <Button
           label={messages.undo}
           icon={undoIcon}
           onPress={onUndo}
           disabled={!canUndo}
-        />
-        <Button
-          label={messages.redo}
-          icon={redoIcon}
-          onPress={onRedo}
-          disabled={!canRedo}
         />
         <Button
           label={messages.reset}
@@ -243,9 +227,7 @@ export function Controls({
         />
       </div>
       {(check || hint) && (
-        <div
-          className={`${buttonGroup} auto-cols-[minmax(max-content,4.5rem)]`}
-        >
+        <div className={buttonGroup}>
           {check && (
             <CountedButton
               label={messages.check}

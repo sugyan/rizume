@@ -446,7 +446,6 @@ test.describe("the buttons under the board", () => {
     await expect(page.getByRole("grid")).toBeVisible();
     const { hand, note, notes, auto } = paletteOf(page);
     const undo = page.getByRole("button", { name: "Undo" });
-    const redo = page.getByRole("button", { name: "Redo" });
     const [one, two] = emptyCells(puzzle);
     if (one === undefined || two === undefined)
       throw new Error("the puzzle has no empty cells");
@@ -475,10 +474,9 @@ test.describe("the buttons under the board", () => {
     }
     await expect(undo).toHaveAttribute("aria-disabled", "true");
     for (const names of boards.slice(1)) {
-      await redo.click();
+      await page.keyboard.press("Control+y");
       expect(await shownNames(page)).toEqual(names);
     }
-    await expect(redo).toHaveAttribute("aria-disabled", "true");
 
     // The switch of the automatic candidates is no entry: a reset leaves it as it is.
     await auto.click();
