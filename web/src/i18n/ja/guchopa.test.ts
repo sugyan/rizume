@@ -4,7 +4,10 @@ import {
   type CellDescription,
   type HintPiece,
 } from "../../../players/guchopa";
-import { allSampleSteps } from "../../../players/guchopa/testing";
+import {
+  allSampleSteps,
+  threeHandSampleSteps,
+} from "../../../players/guchopa/testing";
 import { describe, expect, it } from "vitest";
 import { english } from "../texts";
 import { translated } from "../translation";
@@ -14,7 +17,7 @@ const original = english.guchopa;
 const messages = translated(original.messages, guchopa);
 const japanese = { messages, symbols: guchopaSymbols };
 
-/** The names of the hands in both languages. */
+/** The names of the three hands in both languages. */
 const HANDS = original.symbols.hands.map(({ label }, hand) => ({
   english: label,
   japanese: guchopaSymbols.hands[hand].label,
@@ -80,7 +83,7 @@ function textsOf(piece: HintPiece): string[] {
 }
 
 describe("a hint of guchopa in Japanese", () => {
-  it.each(allSampleSteps)(
+  it.each([...allSampleSteps, ...Object.values(threeHandSampleSteps)])(
     "names the cells, the hands and the numbers of the English one: $name",
     ({ fixture, cells, step }) => {
       const { puzzle } = fixture;
