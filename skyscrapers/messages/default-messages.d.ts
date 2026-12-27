@@ -1,0 +1,188 @@
+import type { ReactNode } from "react";
+import type { CluePosition, Difficulty, HintAction, Line } from "../engine/types";
+/** A cell, by its row and column, counted from 1. */
+declare function cell(row: number, col: number): string;
+/** What a step does to the board. */
+declare function actions(actions: readonly HintAction[]): string;
+/**
+ * Every text the player shows, in English, the only language in this package.
+ * A host shows another language, or other words, by passing its own texts in
+ * the same shape as `messages`.
+ *
+ * A text with values in it is a function that builds the whole sentence, since
+ * another language may put them in another order.
+ */
+export declare const defaultMessages: {
+    title: string;
+    difficulties: {
+        easy: string;
+        medium: string;
+        hard: string;
+        expert: string;
+        master: string;
+    };
+    howToPlay: string;
+    newPuzzle: string;
+    completed: string;
+    close: string;
+    cancel: string;
+    /** The controls under the board. */
+    controls: {
+        clearMemo: string;
+        fillMemo: string;
+        highlight: string;
+        highlightNumber: string;
+        highlighting: (value: number) => string;
+        clearHighlight: string;
+        undo: string;
+        reset: string;
+        check: string;
+        hint: string;
+        /** How many times Check or Hint was used in this play. */
+        used: (times: number) => string;
+        resetTitle: string;
+        resetMessage: string;
+    };
+    hint: {
+        techniques: {
+            "naked-singles": string;
+            "hidden-singles": string;
+            "clue-pruning": string;
+            "visibility-analysis": string;
+            "naked-sets": string;
+            "x-wing": string;
+            "xy-chain": string;
+            "als-xz": string;
+            "prefix-permutation": string;
+            "simple-permutation": string;
+            "permutation-enumeration": string;
+            "dual-clue-permutation": string;
+            "simple-forcing-chain": string;
+            "full-forcing-chain": string;
+        };
+        descriptions: {
+            "naked-singles": string;
+            "hidden-singles": string;
+            "clue-pruning": string;
+            "visibility-analysis": string;
+            "naked-sets": string;
+            "x-wing": string;
+            "xy-chain": string;
+            "als-xz": string;
+            "prefix-permutation": string;
+            "simple-permutation": string;
+            "permutation-enumeration": string;
+            "dual-clue-permutation": string;
+            "simple-forcing-chain": string;
+            "full-forcing-chain": string;
+        };
+        cell: typeof cell;
+        actions: typeof actions;
+        /** Why the solver took a step, in plain language. */
+        reasons: {
+            "single-candidate": ({ row, col }: {
+                kind: "single-candidate";
+                row: number;
+                col: number;
+            }) => string;
+            "unique-in-line": (reason: {
+                kind: "unique-in-line";
+                line: Line;
+                value: number;
+            }) => string;
+            "set-in-line": (reason: {
+                kind: "set-in-line";
+                line: Line;
+                cells: [number, number][];
+                values: number[];
+            }) => string;
+            "fish-pattern": (reason: {
+                kind: "fish-pattern";
+                value: number;
+                base_lines: Line[];
+                cover_lines: Line[];
+            }) => string;
+            "permutation-elimination": (reason: {
+                kind: "permutation-elimination";
+                line: Line;
+                clue: CluePosition;
+            }) => string;
+            "dual-clue-permutation-elimination": (reason: {
+                kind: "dual-clue-permutation-elimination";
+                line: Line;
+                clue_a: CluePosition;
+                clue_b: CluePosition;
+            }) => string;
+            "xy-chain-elimination": (reason: {
+                kind: "xy-chain-elimination";
+                chain: [number, number][];
+                eliminated_value: number;
+            }) => string;
+            "als-xz-elimination": (reason: {
+                kind: "als-xz-elimination";
+                als_a: [number, number][];
+                als_b: [number, number][];
+                rcc_value: number;
+                eliminated_value: number;
+            }) => string;
+            "forcing-chain-elimination": (reason: {
+                kind: "forcing-chain-elimination";
+                assumed_cell: [number, number];
+                assumed_value: number;
+            }) => string;
+            "initial-clue-constraint": (reason: {
+                kind: "initial-clue-constraint";
+                clue: CluePosition;
+            }) => string;
+            "visibility-forcing": (reason: {
+                kind: "visibility-forcing";
+                line: Line;
+                clue: CluePosition;
+            }) => string;
+        };
+        /** Above the candidates that the solver sees in each cell of the step. */
+        candidates: string;
+        confirmed: (value: number) => string;
+        noMarks: string;
+        autoFilled: string;
+        apply: string;
+        mistakes: string;
+        none: string;
+        failed: (message: string) => string;
+        autoFilledWithout: string;
+    };
+    /** `<PuzzleApp>`'s form, and the seed below the puzzle it made. */
+    generate: {
+        heading: string;
+        size: string;
+        sizeName: (n: number) => string;
+        seed: string;
+        randomSeed: string;
+        difficulty: string;
+        anyDifficulty: string;
+        submit: string;
+        generating: string;
+        /** With the engine's own message, whatever its language. */
+        failed: (message: string) => string;
+        /** `attempts` is null when the engine doesn't say how many it made. */
+        notFound: (difficulty: Difficulty, n: number, attempts: string | null) => string;
+        seedOf: (seed: string) => string;
+        lastSeed: (seed: string) => string;
+    };
+    /** How to Play. The example's texts are about the grid that it shows. */
+    rules: {
+        goal: string;
+        goalText: ReactNode;
+        clues: string;
+        cluesText: ReactNode;
+        example: string;
+        exampleText: ReactNode;
+        /** What becomes of each building of the row, in order. */
+        exampleBuildings: ReactNode[];
+        exampleResult: string;
+        gotIt: string;
+    };
+};
+/** Every text the player shows, by the place that shows it. */
+export type Messages = typeof defaultMessages;
+export {};
