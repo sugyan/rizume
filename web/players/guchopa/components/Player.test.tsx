@@ -560,6 +560,29 @@ describe("solving", () => {
     expect(content(0, 0)).toBe("rock");
   });
 
+  it("keeps the game when an equal puzzle comes in new objects", async () => {
+    const equal = () => structuredClone(easy4);
+    const { user, rerender } = setup(equal());
+    await user.click(cellAt(0, 0));
+    expect(content(0, 0)).toBe("rock");
+
+    const { puzzle, solution } = equal();
+    rerender(<Player puzzle={puzzle} solution={solution} />);
+    expect(content(0, 0)).toBe("rock");
+    expect(button("Undo")).not.toHaveAttribute("aria-disabled");
+  });
+
+  it("starts a new game for a puzzle that differs in a sign only", async () => {
+    const { user, rerender } = setup(easy4);
+    await user.click(cellAt(0, 0));
+    expect(content(0, 0)).toBe("rock");
+
+    const { puzzle, solution } = structuredClone(easy4);
+    puzzle.signs.down[2][3] = null;
+    rerender(<Player puzzle={puzzle} solution={solution} />);
+    expect(content(0, 0)).not.toBe("rock");
+  });
+
   it("refuses a solution that does not belong to the puzzle", () => {
     const logged = vi
       .spyOn(console, "error")

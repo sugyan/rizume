@@ -422,10 +422,11 @@ describe("automatic candidates", () => {
       <Player puzzle={puzzle} solution={solution} autoCandidates={true} />,
     );
     expect(toggle("Auto candidates")).toHaveAttribute("aria-checked", "false");
+    const next = fixtures.threeMixedEasy6;
     rerender(
       <Player
-        puzzle={{ ...puzzle }}
-        solution={solution}
+        puzzle={next.puzzle}
+        solution={next.solution}
         autoCandidates={true}
       />,
     );

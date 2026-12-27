@@ -81,8 +81,8 @@ export interface SolveResult {
 /** The properties of `Player`. */
 export interface PlayerProps {
   /**
-   * The puzzle to play. A new `puzzle` or `solution` object starts a new
-   * game, so keep both stable while a game is in progress.
+   * The puzzle to play. Another puzzle starts a new game. An equal one in a new
+   * object does not, so a host may build it anew on every render.
    */
   puzzle: Puzzle;
   /** The unique solution of the puzzle, as the engine returns it. */
@@ -293,21 +293,22 @@ function start({
  * together, as `createGame` does.
  */
 export function Player(props: PlayerProps) {
-  const [loaded, setLoaded] = useState({
-    puzzle: props.puzzle,
-    solution: props.solution,
-    game: 0,
-  });
-  let current = loaded;
-  if (loaded.puzzle !== props.puzzle || loaded.solution !== props.solution) {
-    current = {
-      puzzle: props.puzzle,
-      solution: props.solution,
-      game: loaded.game + 1,
-    };
-    setLoaded(current);
-  }
-  return <Game key={current.game} {...props} />;
+  // The game reads its puzzle once, when it mounts.
+  return <Game key={puzzleKey(props.puzzle, props.solution)} {...props} />;
+}
+
+/** Tells a puzzle from another one by its rules, its clues and its solution. */
+function puzzleKey(
+  { rules, givens, signs }: Puzzle,
+  solution: Hand[][],
+): string {
+  return JSON.stringify([
+    rules.hands,
+    givens,
+    signs.right,
+    signs.down,
+    solution,
+  ]);
 }
 
 function Game({

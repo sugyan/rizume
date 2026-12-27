@@ -36,7 +36,8 @@ export function App() {
 ```
 
 `PuzzleApp` is all of free play: the form for a new puzzle, the game and the
-rules. `Player` is the game alone, for a puzzle that the page has, and
+rules. `Player` is the game alone, for a puzzle that the page has: another
+puzzle starts another game, and an equal one in a new object doesn't.
 `PuzzleGrid`, `Board` in guchopa, is a board to look at. Their types say what
 they take, and the type of `wasmEngine` what it calls of the WebAssembly.
 
