@@ -24,7 +24,7 @@ import { letterSymbols } from "../symbols/letters";
 import { createFixtureEngine } from "../testing/fixture-engine";
 import { fixtures } from "../testing/fixtures";
 import { PuzzleApp, type PuzzleAppProps } from "./PuzzleApp";
-import "../test-setup";
+import "../../shared/test-setup";
 
 type Generated = NonNullable<PuzzleAppProps["onGenerated"]>;
 

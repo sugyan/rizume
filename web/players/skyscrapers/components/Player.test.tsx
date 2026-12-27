@@ -289,7 +289,7 @@ describe("onComplete", () => {
     fill(SOLUTION_A);
     click("Undo");
     expect(completed()).toBe(false);
-    click("Redo");
+    press("y", { ctrlKey: true });
     expect(completed()).toBe(true);
     expect(calls).toBe(2);
   });
@@ -709,24 +709,37 @@ describe("Undo and Redo", () => {
       />,
     );
   }
-  // Whether Undo and Redo can be pressed.
-  const ready = () => ["Undo", "Redo"].map((name) => !button(name).disabled);
+  const redo = () => press("y", { ctrlKey: true });
 
-  it("can be pressed while there is a step for them", () => {
+  it("have a button for Undo, which is on while there is a step, and Reset while the board has something on it", () => {
     setup();
+    const ready = () =>
+      ["Undo", "Reset"].map(
+        (name) => button(name).getAttribute("aria-disabled") !== "true",
+      );
     expect(ready()).toEqual([false, false]);
     enter(1, 1, 3);
-    expect(ready()).toEqual([true, false]);
+    expect(ready()).toEqual([true, true]);
     click("Undo");
     expect(values()[4]).toBe("");
-    expect(ready()).toEqual([false, true]);
-    click("Redo");
+    expect(ready()).toEqual([false, false]);
+    redo();
     expect(values()[4]).toBe("3");
+    expect(ready()).toEqual([true, true]);
+    // The board is empty again, by a step of its own.
+    press("Backspace");
     expect(ready()).toEqual([true, false]);
-    // A new step takes the place of the one that was undone.
+    click("Fill memo");
+    expect(ready()).toEqual([true, true]);
+  });
+
+  it("take a new step in place of the one that was undone", () => {
+    setup();
+    enter(1, 1, 3);
     click("Undo");
     press("2");
-    expect(ready()).toEqual([true, false]);
+    redo();
+    expect(values()[4]).toBe("2");
   });
 
   it("close the hint on screen", async () => {
@@ -735,11 +748,11 @@ describe("Undo and Redo", () => {
     // Every cell has marks, so Hint fills in none and takes no step.
     click("Fill memo");
     enter(1, 1, 3);
-    for (const name of ["Undo", "Redo"]) {
+    for (const step of [() => click("Undo"), redo]) {
       click("Hint");
       await hints.resolve(placeHint(2, 2));
       expect(findButton("Apply")).toBeDefined();
-      click(name);
+      step();
       expect(findButton("Apply")).toBeUndefined();
     }
   });
@@ -1024,16 +1037,24 @@ describe("a hint that arrives late", () => {
     expect(selected()).toEqual([8]);
   });
 
-  describe("after Hint is clicked again", () => {
+  it("is asked for once, however often Hint is pressed", async () => {
+    const hints = setup();
+    click("Hint");
+    click("Hint");
+    expect(hints.requests).toHaveLength(1);
+    await hints.resolve(placeHint(1, 1));
+    expect(container.textContent).toContain("Place 3 at R2C2");
+  });
+
+  describe("after Hint was pressed for the next board", () => {
     it("is dropped if it comes after the newer answer", async () => {
       const hints = setup();
       click("Hint");
+      enter(2, 2, SOLUTION_A[2][2]);
       click("Hint");
       expect(hints.requests).toHaveLength(2);
       await hints.resolve(placeHint(1, 1), 1);
       expect(container.textContent).toContain("Place 3 at R2C2");
-      // The first click filled in the memo marks.
-      expect(container.textContent).toContain(AUTO_FILLED);
       await hints.resolve(placeHint(2, 2), 0);
       expect(container.textContent).toContain("Place 3 at R2C2");
       expect(container.textContent).not.toContain("Place 2 at R3C3");
@@ -1042,6 +1063,7 @@ describe("a hint that arrives late", () => {
     it("is dropped if it comes first, and Hint keeps waiting", async () => {
       const hints = setup();
       click("Hint");
+      enter(2, 2, SOLUTION_A[2][2]);
       click("Hint");
       await hints.resolve(placeHint(2, 2), 0);
       expect(container.textContent).not.toContain("Place 2 at R3C3");
@@ -1136,7 +1158,7 @@ describe("the Check and Hint counts", () => {
     click("Undo");
     expect(values()[4]).toBe("");
     expect(used("Check")).toBe("Used 1 time");
-    click("Redo");
+    press("y", { ctrlKey: true });
     expect(values()[4]).toBe("1");
     expect(used("Check")).toBe("Used 1 time");
     confirmReset();
@@ -1234,7 +1256,6 @@ describe("assist", () => {
     expect(findButton("Check")).toBeUndefined();
     expect(findButton("Hint")).toBeUndefined();
     expect(findButton("Undo")).toBeDefined();
-    expect(findButton("Redo")).toBeDefined();
     expect(findButton("Reset")).toBeDefined();
   });
 
@@ -1296,7 +1317,6 @@ describe("messages", () => {
       "Fill memo",
       "Highlight a number",
       "Undo",
-      "Redo",
       "Reset",
       "Check",
       "Hint",
@@ -1325,6 +1345,7 @@ describe("messages", () => {
     ).not.toBeNull();
     expectNoOther("3");
 
+    click("⟦Fill memo⟧");
     click("⟦Reset⟧");
     expectNoOther("⟦Reset puzzle?⟧");
     click("⟦Cancel⟧");

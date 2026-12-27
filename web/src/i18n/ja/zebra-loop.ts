@@ -9,6 +9,7 @@ import type {
   Technique,
 } from "../../../players/zebra-loop";
 import type { Translation } from "../translation";
+import { controls } from "./controls";
 import { difficulties } from "./difficulties";
 
 const BESIDE: Record<Beside, string> = {
@@ -432,12 +433,7 @@ export const zebraLoop: Translation<Messages> = {
   autoCrossesNote:
     "薄い×は自動でついたものです。線が2本入ったマスの残りの辺につきます。",
 
-  undo: "元に戻す",
-  redo: "やり直す",
-  reset: "リセット",
-  check: "チェック",
-  hint: "ヒント",
-  used: (times) => `${times}回使いました`,
+  ...controls,
 
   help: "ドラッグで線を引きます（そのまま戻ると取り消せます）。マスとマスの境目をクリック（タップ）すると×がつきます。線も×も、もう一度同じ操作をすると消えます。",
   helpTouch:
@@ -517,8 +513,7 @@ export const zebraLoop: Translation<Messages> = {
     red: "赤い表示",
     redText:
       "ルールに合っていないところです。線が3本以上入ったマス（マスとその線が赤くなります）、すべてのマスを通る前に閉じた輪、もう回数を合わせられない数字が赤くなります。線の行く手をふさぐ壁や黒マスも、一瞬赤く光ります。",
-    undoText:
-      "1手ずつ戻したり、やり直したりします。ひと続きになぞった線は、まとめて1手です。",
+    undoText: "1手ずつ戻します。ひと続きになぞった線は、まとめて1手です。",
     resetText: "線と×をすべて消します。「元に戻す」を押すと戻ります。",
     checkText:
       "いまある線と×を解答と比べます。間違っているもの（解答にない線と、輪が通るはずの辺につけた×）は、点線の丸で囲まれます。まだ何もかいていない辺のことは教えません。",

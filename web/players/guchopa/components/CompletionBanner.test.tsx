@@ -4,7 +4,7 @@ import userEvent from "@testing-library/user-event";
 import { describe, expect, it, vi } from "vitest";
 import { defaultMessages } from "../messages";
 import { CompletionBanner } from "./CompletionBanner";
-import "../test-setup";
+import "../../shared/test-setup";
 
 describe("CompletionBanner", () => {
   it("congratulates and sums up the help that was used", () => {

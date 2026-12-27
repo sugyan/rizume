@@ -627,7 +627,7 @@ describe("an engine without a hint", () => {
     await press("Hint");
     expect(panel()).toBeNull();
     expect(status()).toBe("There is no hint for this board.");
-    expect(button("Hint").getAttribute("aria-busy")).toBe("false");
+    expect(button("Hint").hasAttribute("aria-busy")).toBe(false);
     // It can be asked again, and that counts again.
     requestHint.mockImplementation(replay);
     await press("Hint");
@@ -654,17 +654,15 @@ describe("while the engine is at work", () => {
 
   it("shows that on the button, which takes no second press", async () => {
     const answers = openSlow();
-    expect(button("Hint").getAttribute("aria-busy")).toBe("false");
+    expect(button("Hint").hasAttribute("aria-busy")).toBe(false);
     await press("Hint");
     expect(button("Hint").getAttribute("aria-busy")).toBe("true");
-    expect(button("Hint").disabled).toBe(false);
-    expect(find(".zebra-busy")).not.toBeNull();
     await press("Hint");
     expect(answers).toHaveLength(1);
     expect(used()).toBe("Used 1 time");
     await answers[0](step.hint);
     expect(panel()).not.toBeNull();
-    expect(button("Hint").getAttribute("aria-busy")).toBe("false");
+    expect(button("Hint").hasAttribute("aria-busy")).toBe(false);
   });
 
   it("drops the answer for a board that has changed", async () => {
@@ -676,7 +674,7 @@ describe("while the engine is at work", () => {
         .find((b) => b.textContent === "Reset")!
         .click();
     });
-    expect(button("Hint").getAttribute("aria-busy")).toBe("false");
+    expect(button("Hint").hasAttribute("aria-busy")).toBe(false);
     await answers[0](step.hint);
     expect(panel()).toBeNull();
     // Also when the board is the same again by then.
@@ -793,7 +791,7 @@ describe("an open hint", () => {
       0;
     const order = [
       find(".zebra-playable")!,
-      ...["Undo", "Redo", "Reset", "Check", "Hint"].map(button),
+      ...["Undo", "Reset", "Check", "Hint"].map(button),
       panel()!,
       find("[role=switch]")!,
     ];

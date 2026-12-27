@@ -3,7 +3,7 @@ import { render } from "@testing-library/react";
 import { describe, expect, it } from "vitest";
 import type { Hand } from "../engine/types";
 import { handSymbols, letterSymbols, type SymbolSet } from "./index";
-import "../test-setup";
+import "../../shared/test-setup";
 
 const HANDS: Hand[] = [0, 1, 2];
 

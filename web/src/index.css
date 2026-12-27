@@ -102,7 +102,7 @@
 .guchopa-player {
   /* The board and the buttons under it fit in the window, as in guchopa's own
      web app. */
-  --guchopa-board-max: min(35rem, max(18rem, 100dvh - 17rem));
+  --guchopa-board-max: min(35rem, max(18rem, 100dvh - 17.75rem));
   --guchopa-color-bg: var(--color-white);
 
   @variant dark {
@@ -120,7 +120,7 @@
 .guchopa-game > .guchopa-stage {
   --board-least: 18rem;
   --guchopa-cell-min: 2rem;
-  --guchopa-board-max: min(35rem, max(var(--board-least), 100dvh - 17rem));
+  --guchopa-board-max: min(35rem, max(var(--board-least), 100dvh - 17.75rem));
 }
 
 .guchopa-game[data-size="10"] > .guchopa-stage {
@@ -136,7 +136,7 @@
    44 pixels wide with 6×6 and 32 with 9×9. */
 .guchopa-game[data-hands="3"] > .guchopa-stage {
   --board-least: 20rem;
-  --guchopa-board-max: min(35rem, max(var(--board-least), 100dvh - 23rem));
+  --guchopa-board-max: min(35rem, max(var(--board-least), 100dvh - 23.75rem));
 }
 
 .guchopa-game[data-hands="3"][data-size="6"] > .guchopa-stage {

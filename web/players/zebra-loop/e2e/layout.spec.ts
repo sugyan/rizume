@@ -186,7 +186,7 @@ const measure = (page: Page) =>
     };
   });
 
-/** The board and the five buttons, each with its place on the page. */
+/** The board and the four buttons, each with its place on the page. */
 const placesOf = (page: Page) =>
   page.evaluate(() =>
     [
@@ -661,7 +661,7 @@ for (const letters of LETTERS) {
       for (const window of windows) {
         await resize(page, window);
         const before = await placesOf(page);
-        expect(before).toHaveLength(6);
+        expect(before).toHaveLength(5);
         places.set(window, before);
         for (const end of [texts.close, texts.apply]) {
           await buttonOf(page, texts.hint).click();

@@ -1,5 +1,6 @@
 /* The stylesheet of guchopa's player: plain CSS in a cascade layer of its own,
-   without Tailwind. */
+   without Tailwind. The bar that every player has (../shared) is not in here: it
+   has Tailwind's utilities, from the site's build or from package.css. */
 @import "./styles/tokens.css";
 @import "./styles/board.css";
 @import "./styles/controls.css";

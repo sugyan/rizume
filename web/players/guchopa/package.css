@@ -1,2 +1,26 @@
-/* The stylesheet of the published package, which is the same as the site's. */
+/* The stylesheet of the published package: the site's, and what the controls
+   that every player has need of Tailwind, without its reset. All of it stays in
+   the player's layer and inside the player, whose own rules come after it, as
+   on the site. */
 @import "./styles.css";
+@import "tailwindcss/theme.css" theme(inline);
+@source "../shared/**/*.{ts,tsx}";
+@source not "../shared/**/*.test.{ts,tsx}";
+
+@layer guchopa.utilities {
+  .guchopa-player {
+    @tailwind utilities source(none);
+  }
+}
+
+/* When the palettes in styles/tokens.css are dark. */
+@custom-variant dark {
+  &:where(.guchopa-player[data-theme="dark"] *) {
+    @slot;
+  }
+  @media (prefers-color-scheme: dark) {
+    &:where(.guchopa-player:not([data-theme="light"]) *) {
+      @slot;
+    }
+  }
+}

@@ -11,7 +11,7 @@ interface ZebraLoopToolsProps {
 
 /**
  * The tools that belong to this puzzle: the switch for the automatic crosses.
- * The controls that any puzzle has are those of `CommonControls`. The tools come
+ * The controls that any puzzle has are those of `Controls`. The tools come
  * last, under the notes, since they are rarely used: an open hint may move them.
  */
 export function ZebraLoopTools({

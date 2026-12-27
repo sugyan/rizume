@@ -5,6 +5,7 @@ import type {
   Messages,
 } from "../../../players/skyscrapers";
 import type { Translation } from "../translation";
+import { controls } from "./controls";
 import { difficulties } from "./difficulties";
 
 /** A cell, by its row and column, counted from 1. */
@@ -80,12 +81,7 @@ export const skyscrapers: Translation<Messages> = {
     highlightNumber: "ハイライトする数字を選ぶ",
     highlighting: (value) => `${value}をハイライト中。ほかの数字に変える`,
     clearHighlight: "ハイライトをやめる",
-    undo: "元に戻す",
-    redo: "やり直す",
-    reset: "リセット",
-    check: "チェック",
-    hint: "ヒント",
-    used: (times) => `${times}回使いました`,
+    ...controls,
     resetTitle: "リセットしますか？",
     resetMessage: "入力した数字とメモがすべて消えます。元に戻せません。",
   },
