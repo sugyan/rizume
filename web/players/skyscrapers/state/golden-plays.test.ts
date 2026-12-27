@@ -84,4 +84,17 @@ describe("a stored play", () => {
     );
     expect([...new Set(played)].sort()).toEqual(Object.keys(kinds).sort());
   });
+
+  it("can undo its last 100 steps and no more", () => {
+    const actions: GameAction[] = [
+      { type: "SELECT_CELL", row: 0, col: 0 },
+      ...Array.from({ length: 101 }, (_, step): GameAction => ({
+        type: "SET_VALUE",
+        value: 1 + (step % 2),
+      })),
+      ...Array.from({ length: 101 }, (): GameAction => ({ type: "UNDO" })),
+    ];
+    const start = createInitialState(puzzle, solution);
+    expect(seen(actions.reduce(gameReducer, start)).board[0]).toBe("1 . . .");
+  });
 });

@@ -1,0 +1,2199 @@
+[
+  {
+    "name": "with two hands, every action, from an empty board to the solution",
+    "puzzle": {
+      "rules": { "hands": 2 },
+      "size": 4,
+      "givens": [
+        [null, null, null, null],
+        [null, 0, null, null],
+        [null, null, null, null],
+        [1, null, null, null]
+      ],
+      "signs": {
+        "right": [
+          ["same", null, null],
+          ["differ", null, null],
+          [null, null, null],
+          [null, null, null]
+        ],
+        "down": [
+          [null, null, null, null],
+          [null, null, null, null],
+          [null, null, null, "differ"]
+        ]
+      }
+    },
+    "solution": [
+      [0, 0, 1, 1],
+      [1, 0, 1, 0],
+      [0, 1, 0, 1],
+      [1, 1, 0, 0]
+    ],
+    "start": {
+      "board": [". . . .", ". R . .", ". . . .", "P . . ."],
+      "selected": null,
+      "flagged": [],
+      "solved": false
+    },
+    "steps": [
+      {
+        "what": "nothing to undo",
+        "action": { "type": "undo" },
+        "after": {
+          "board": [". . . .", ". R . .", ". . . .", "P . . ."],
+          "selected": null,
+          "flagged": [],
+          "solved": false
+        }
+      },
+      {
+        "what": "nothing to redo",
+        "action": { "type": "redo" },
+        "after": {
+          "board": [". . . .", ". R . .", ". . . .", "P . . ."],
+          "selected": null,
+          "flagged": [],
+          "solved": false
+        }
+      },
+      {
+        "what": "nothing to reset",
+        "action": { "type": "reset" },
+        "after": {
+          "board": [". . . .", ". R . .", ". . . .", "P . . ."],
+          "selected": null,
+          "flagged": [],
+          "solved": false
+        }
+      },
+      {
+        "what": "no cell is selected",
+        "action": { "type": "place", "hand": 0 },
+        "after": {
+          "board": [". . . .", ". R . .", ". . . .", "P . . ."],
+          "selected": null,
+          "flagged": [],
+          "solved": false
+        }
+      },
+      {
+        "what": "selects the first cell, whatever the direction",
+        "action": { "type": "move", "direction": "down" },
+        "after": {
+          "board": [". . . .", ". R . .", ". . . .", "P . . ."],
+          "selected": [0, 0],
+          "flagged": [],
+          "solved": false
+        }
+      },
+      {
+        "what": "stops at the edge",
+        "action": { "type": "move", "direction": "left" },
+        "after": {
+          "board": [". . . .", ". R . .", ". . . .", "P . . ."],
+          "selected": [0, 0],
+          "flagged": [],
+          "solved": false
+        }
+      },
+      {
+        "what": "to the right",
+        "action": { "type": "move", "direction": "right" },
+        "after": {
+          "board": [". . . .", ". R . .", ". . . .", "P . . ."],
+          "selected": [0, 1],
+          "flagged": [],
+          "solved": false
+        }
+      },
+      {
+        "what": "down, to the given",
+        "action": { "type": "move", "direction": "down" },
+        "after": {
+          "board": [". . . .", ". R . .", ". . . .", "P . . ."],
+          "selected": [1, 1],
+          "flagged": [],
+          "solved": false
+        }
+      },
+      {
+        "what": "a given keeps its hand",
+        "action": { "type": "place", "hand": 1 },
+        "after": {
+          "board": [". . . .", ". R . .", ". . . .", "P . . ."],
+          "selected": [1, 1],
+          "flagged": [],
+          "solved": false
+        }
+      },
+      {
+        "what": "a given can't be cleared",
+        "action": { "type": "clear" },
+        "after": {
+          "board": [". . . .", ". R . .", ". . . .", "P . . ."],
+          "selected": [1, 1],
+          "flagged": [],
+          "solved": false
+        }
+      },
+      {
+        "what": "to the left",
+        "action": { "type": "move", "direction": "left" },
+        "after": {
+          "board": [". . . .", ". R . .", ". . . .", "P . . ."],
+          "selected": [1, 0],
+          "flagged": [],
+          "solved": false
+        }
+      },
+      {
+        "what": "up",
+        "action": { "type": "move", "direction": "up" },
+        "after": {
+          "board": [". . . .", ". R . .", ". . . .", "P . . ."],
+          "selected": [0, 0],
+          "flagged": [],
+          "solved": false
+        }
+      },
+      {
+        "what": "selects an empty cell",
+        "action": { "type": "select", "cell": { "row": 2, "col": 0 } },
+        "after": {
+          "board": [". . . .", ". R . .", ". . . .", "P . . ."],
+          "selected": [2, 0],
+          "flagged": [],
+          "solved": false
+        }
+      },
+      {
+        "what": "puts a hand in",
+        "action": { "type": "place", "hand": 0 },
+        "after": {
+          "board": [". . . .", ". R . .", "R . . .", "P . . ."],
+          "selected": [2, 0],
+          "flagged": [],
+          "solved": false
+        }
+      },
+      {
+        "what": "the same hand again, which is no step",
+        "action": { "type": "place", "hand": 0 },
+        "after": {
+          "board": [". . . .", ". R . .", "R . . .", "P . . ."],
+          "selected": [2, 0],
+          "flagged": [],
+          "solved": false
+        }
+      },
+      {
+        "what": "another hand in its place",
+        "action": { "type": "place", "hand": 1 },
+        "after": {
+          "board": [". . . .", ". R . .", "P . . .", "P . . ."],
+          "selected": [2, 0],
+          "flagged": [],
+          "solved": false
+        }
+      },
+      {
+        "what": "undoes the second hand",
+        "action": { "type": "undo" },
+        "after": {
+          "board": [". . . .", ". R . .", "R . . .", "P . . ."],
+          "selected": [2, 0],
+          "flagged": [],
+          "solved": false
+        }
+      },
+      {
+        "what": "undoes the first one",
+        "action": { "type": "undo" },
+        "after": {
+          "board": [". . . .", ". R . .", ". . . .", "P . . ."],
+          "selected": [2, 0],
+          "flagged": [],
+          "solved": false
+        }
+      },
+      {
+        "what": "redoes the first one",
+        "action": { "type": "redo" },
+        "after": {
+          "board": [". . . .", ". R . .", "R . . .", "P . . ."],
+          "selected": [2, 0],
+          "flagged": [],
+          "solved": false
+        }
+      },
+      {
+        "what": "selects another cell, which leaves the second one to redo",
+        "action": { "type": "select", "cell": { "row": 0, "col": 2 } },
+        "after": {
+          "board": [". . . .", ". R . .", "R . . .", "P . . ."],
+          "selected": [0, 2],
+          "flagged": [],
+          "solved": false
+        }
+      },
+      {
+        "what": "redoes the second one, and the selection stays",
+        "action": { "type": "redo" },
+        "after": {
+          "board": [". . . .", ". R . .", "P . . .", "P . . ."],
+          "selected": [0, 2],
+          "flagged": [],
+          "solved": false
+        }
+      },
+      {
+        "what": "nothing more to redo",
+        "action": { "type": "redo" },
+        "after": {
+          "board": [". . . .", ". R . .", "P . . .", "P . . ."],
+          "selected": [0, 2],
+          "flagged": [],
+          "solved": false
+        }
+      },
+      {
+        "what": "undoes it again",
+        "action": { "type": "undo" },
+        "after": {
+          "board": [". . . .", ". R . .", "R . . .", "P . . ."],
+          "selected": [0, 2],
+          "flagged": [],
+          "solved": false
+        }
+      },
+      {
+        "what": "a hand in the selected cell, so the other one can't be redone",
+        "action": { "type": "place", "hand": 0 },
+        "after": {
+          "board": [". . R .", ". R . .", "R . . .", "P . . ."],
+          "selected": [0, 2],
+          "flagged": [],
+          "solved": false
+        }
+      },
+      {
+        "what": "nothing to redo after a new step",
+        "action": { "type": "redo" },
+        "after": {
+          "board": [". . R .", ". R . .", "R . . .", "P . . ."],
+          "selected": [0, 2],
+          "flagged": [],
+          "solved": false
+        }
+      },
+      {
+        "what": "a hand in a cell that it names, which it selects",
+        "action": {
+          "type": "place",
+          "cell": { "row": 2, "col": 3 },
+          "hand": 1
+        },
+        "after": {
+          "board": [". . R .", ". R . .", "R . . P", "P . . ."],
+          "selected": [2, 3],
+          "flagged": [],
+          "solved": false
+        }
+      },
+      {
+        "what": "no cell of the board",
+        "action": {
+          "type": "place",
+          "cell": { "row": 4, "col": 0 },
+          "hand": 0
+        },
+        "after": {
+          "board": [". . R .", ". R . .", "R . . P", "P . . ."],
+          "selected": [2, 3],
+          "flagged": [],
+          "solved": false
+        }
+      },
+      {
+        "what": "no hand of the game",
+        "action": { "type": "place", "hand": 2 },
+        "after": {
+          "board": [". . R .", ". R . .", "R . . P", "P . . ."],
+          "selected": [2, 3],
+          "flagged": [],
+          "solved": false
+        }
+      },
+      {
+        "what": "clears the selected cell",
+        "action": { "type": "clear" },
+        "after": {
+          "board": [". . R .", ". R . .", "R . . .", "P . . ."],
+          "selected": [2, 3],
+          "flagged": [],
+          "solved": false
+        }
+      },
+      {
+        "what": "clears an empty cell, which is no step",
+        "action": { "type": "clear" },
+        "after": {
+          "board": [". . R .", ". R . .", "R . . .", "P . . ."],
+          "selected": [2, 3],
+          "flagged": [],
+          "solved": false
+        }
+      },
+      {
+        "what": "undoes the clearing",
+        "action": { "type": "undo" },
+        "after": {
+          "board": [". . R .", ". R . .", "R . . P", "P . . ."],
+          "selected": [2, 3],
+          "flagged": [],
+          "solved": false
+        }
+      },
+      {
+        "what": "clears a cell that it names, which it selects",
+        "action": { "type": "clear", "cell": { "row": 0, "col": 2 } },
+        "after": {
+          "board": [". . . .", ". R . .", "R . . P", "P . . ."],
+          "selected": [0, 2],
+          "flagged": [],
+          "solved": false
+        }
+      },
+      {
+        "what": "puts a hand in by its key",
+        "action": { "type": "toggleHand", "hand": 0 },
+        "after": {
+          "board": [". . R .", ". R . .", "R . . P", "P . . ."],
+          "selected": [0, 2],
+          "flagged": [],
+          "solved": false
+        }
+      },
+      {
+        "what": "another one by its key",
+        "action": { "type": "toggleHand", "hand": 1 },
+        "after": {
+          "board": [". . P .", ". R . .", "R . . P", "P . . ."],
+          "selected": [0, 2],
+          "flagged": [],
+          "solved": false
+        }
+      },
+      {
+        "what": "takes it out by the same key",
+        "action": { "type": "toggleHand", "hand": 1 },
+        "after": {
+          "board": [". . . .", ". R . .", "R . . P", "P . . ."],
+          "selected": [0, 2],
+          "flagged": [],
+          "solved": false
+        }
+      },
+      {
+        "what": "puts one in a cell that it names, which it selects",
+        "action": {
+          "type": "toggleHand",
+          "cell": { "row": 0, "col": 3 },
+          "hand": 1
+        },
+        "after": {
+          "board": [". . . P", ". R . .", "R . . P", "P . . ."],
+          "selected": [0, 3],
+          "flagged": [],
+          "solved": false
+        }
+      },
+      {
+        "what": "a tap: rock",
+        "action": {
+          "type": "cycle",
+          "cell": { "row": 2, "col": 1 },
+          "at": 10000
+        },
+        "after": {
+          "board": [". . . P", ". R . .", "R R . P", "P . . ."],
+          "selected": [2, 1],
+          "flagged": [],
+          "solved": false
+        }
+      },
+      {
+        "what": "a tap 1200 ms later: paper",
+        "action": {
+          "type": "cycle",
+          "cell": { "row": 2, "col": 1 },
+          "at": 11200
+        },
+        "after": {
+          "board": [". . . P", ". R . .", "R P . P", "P . . ."],
+          "selected": [2, 1],
+          "flagged": [],
+          "solved": false
+        }
+      },
+      {
+        "what": "undoes both taps, which are one step",
+        "action": { "type": "undo" },
+        "after": {
+          "board": [". . . P", ". R . .", "R . . P", "P . . ."],
+          "selected": [2, 1],
+          "flagged": [],
+          "solved": false
+        }
+      },
+      {
+        "what": "redoes them",
+        "action": { "type": "redo" },
+        "after": {
+          "board": [". . . P", ". R . .", "R P . P", "P . . ."],
+          "selected": [2, 1],
+          "flagged": [],
+          "solved": false
+        }
+      },
+      {
+        "what": "a quick tap after that, which is a step of its own: empty",
+        "action": {
+          "type": "cycle",
+          "cell": { "row": 2, "col": 1 },
+          "at": 11300
+        },
+        "after": {
+          "board": [". . . P", ". R . .", "R . . P", "P . . ."],
+          "selected": [2, 1],
+          "flagged": [],
+          "solved": false
+        }
+      },
+      {
+        "what": "undoes it",
+        "action": { "type": "undo" },
+        "after": {
+          "board": [". . . P", ". R . .", "R P . P", "P . . ."],
+          "selected": [2, 1],
+          "flagged": [],
+          "solved": false
+        }
+      },
+      {
+        "what": "undoes the two taps",
+        "action": { "type": "undo" },
+        "after": {
+          "board": [". . . P", ". R . .", "R . . P", "P . . ."],
+          "selected": [2, 1],
+          "flagged": [],
+          "solved": false
+        }
+      },
+      {
+        "what": "a tap: rock",
+        "action": {
+          "type": "cycle",
+          "cell": { "row": 2, "col": 1 },
+          "at": 20000
+        },
+        "after": {
+          "board": [". . . P", ". R . .", "R R . P", "P . . ."],
+          "selected": [2, 1],
+          "flagged": [],
+          "solved": false
+        }
+      },
+      {
+        "what": "a tap 1201 ms later: paper",
+        "action": {
+          "type": "cycle",
+          "cell": { "row": 2, "col": 1 },
+          "at": 21201
+        },
+        "after": {
+          "board": [". . . P", ". R . .", "R P . P", "P . . ."],
+          "selected": [2, 1],
+          "flagged": [],
+          "solved": false
+        }
+      },
+      {
+        "what": "undoes the second tap only",
+        "action": { "type": "undo" },
+        "after": {
+          "board": [". . . P", ". R . .", "R R . P", "P . . ."],
+          "selected": [2, 1],
+          "flagged": [],
+          "solved": false
+        }
+      },
+      {
+        "what": "a tap: paper",
+        "action": {
+          "type": "cycle",
+          "cell": { "row": 2, "col": 1 },
+          "at": 30000
+        },
+        "after": {
+          "board": [". . . P", ". R . .", "R P . P", "P . . ."],
+          "selected": [2, 1],
+          "flagged": [],
+          "solved": false
+        }
+      },
+      {
+        "what": "a quick tap on another cell: rock",
+        "action": {
+          "type": "cycle",
+          "cell": { "row": 3, "col": 3 },
+          "at": 30100
+        },
+        "after": {
+          "board": [". . . P", ". R . .", "R P . P", "P . . R"],
+          "selected": [3, 3],
+          "flagged": [],
+          "solved": false
+        }
+      },
+      {
+        "what": "a quick tap on the first one again: empty",
+        "action": {
+          "type": "cycle",
+          "cell": { "row": 2, "col": 1 },
+          "at": 30200
+        },
+        "after": {
+          "board": [". . . P", ". R . .", "R . . P", "P . . R"],
+          "selected": [2, 1],
+          "flagged": [],
+          "solved": false
+        }
+      },
+      {
+        "what": "undoes that tap only",
+        "action": { "type": "undo" },
+        "after": {
+          "board": [". . . P", ". R . .", "R P . P", "P . . R"],
+          "selected": [2, 1],
+          "flagged": [],
+          "solved": false
+        }
+      },
+      {
+        "what": "undoes the one on the other cell",
+        "action": { "type": "undo" },
+        "after": {
+          "board": [". . . P", ". R . .", "R P . P", "P . . ."],
+          "selected": [2, 1],
+          "flagged": [],
+          "solved": false
+        }
+      },
+      {
+        "what": "three quick taps: rock",
+        "action": {
+          "type": "cycle",
+          "cell": { "row": 3, "col": 3 },
+          "at": 40000
+        },
+        "after": {
+          "board": [". . . P", ". R . .", "R P . P", "P . . R"],
+          "selected": [3, 3],
+          "flagged": [],
+          "solved": false
+        }
+      },
+      {
+        "what": "paper",
+        "action": {
+          "type": "cycle",
+          "cell": { "row": 3, "col": 3 },
+          "at": 40500
+        },
+        "after": {
+          "board": [". . . P", ". R . .", "R P . P", "P . . P"],
+          "selected": [3, 3],
+          "flagged": [],
+          "solved": false
+        }
+      },
+      {
+        "what": "empty again, which leaves no step",
+        "action": {
+          "type": "cycle",
+          "cell": { "row": 3, "col": 3 },
+          "at": 41000
+        },
+        "after": {
+          "board": [". . . P", ". R . .", "R P . P", "P . . ."],
+          "selected": [3, 3],
+          "flagged": [],
+          "solved": false
+        }
+      },
+      {
+        "what": "undoes the tap on the first cell",
+        "action": { "type": "undo" },
+        "after": {
+          "board": [". . . P", ". R . .", "R R . P", "P . . ."],
+          "selected": [3, 3],
+          "flagged": [],
+          "solved": false
+        }
+      },
+      {
+        "what": "a tap: paper",
+        "action": {
+          "type": "cycle",
+          "cell": { "row": 2, "col": 1 },
+          "at": 50000
+        },
+        "after": {
+          "board": [". . . P", ". R . .", "R P . P", "P . . ."],
+          "selected": [2, 1],
+          "flagged": [],
+          "solved": false
+        }
+      },
+      {
+        "what": "a tap at an earlier time, which is a step of its own: empty",
+        "action": {
+          "type": "cycle",
+          "cell": { "row": 2, "col": 1 },
+          "at": 500
+        },
+        "after": {
+          "board": [". . . P", ". R . .", "R . . P", "P . . ."],
+          "selected": [2, 1],
+          "flagged": [],
+          "solved": false
+        }
+      },
+      {
+        "what": "undoes that tap only",
+        "action": { "type": "undo" },
+        "after": {
+          "board": [". . . P", ". R . .", "R P . P", "P . . ."],
+          "selected": [2, 1],
+          "flagged": [],
+          "solved": false
+        }
+      },
+      {
+        "what": "a tap on the selected cell: empty",
+        "action": { "type": "cycle", "at": 900 },
+        "after": {
+          "board": [". . . P", ". R . .", "R . . P", "P . . ."],
+          "selected": [2, 1],
+          "flagged": [],
+          "solved": false
+        }
+      },
+      {
+        "what": "a tap on the given, which it selects",
+        "action": {
+          "type": "cycle",
+          "cell": { "row": 1, "col": 1 },
+          "at": 1000
+        },
+        "after": {
+          "board": [". . . P", ". R . .", "R . . P", "P . . ."],
+          "selected": [1, 1],
+          "flagged": [],
+          "solved": false
+        }
+      },
+      {
+        "what": "a wrong hand that breaks no rule",
+        "action": {
+          "type": "place",
+          "cell": { "row": 3, "col": 1 },
+          "hand": 0
+        },
+        "after": {
+          "board": [". . . P", ". R . .", "R . . P", "P R . ."],
+          "selected": [3, 1],
+          "flagged": [],
+          "solved": false
+        }
+      },
+      {
+        "what": "another one",
+        "action": {
+          "type": "place",
+          "cell": { "row": 1, "col": 0 },
+          "hand": 0
+        },
+        "after": {
+          "board": [". . . P", "R R . .", "R . . P", "P R . ."],
+          "selected": [1, 0],
+          "flagged": [],
+          "solved": false
+        }
+      },
+      {
+        "what": "checks the board",
+        "action": { "type": "check" },
+        "after": {
+          "board": [". . . P", "R R . .", "R . . P", "P R . ."],
+          "selected": [1, 0],
+          "flagged": ["1,0", "3,1"],
+          "solved": false
+        }
+      },
+      {
+        "what": "selects another cell, and the marks stay",
+        "action": { "type": "select", "cell": { "row": 0, "col": 0 } },
+        "after": {
+          "board": [". . . P", "R R . .", "R . . P", "P R . ."],
+          "selected": [0, 0],
+          "flagged": ["1,0", "3,1"],
+          "solved": false
+        }
+      },
+      {
+        "what": "a hint was shown",
+        "action": { "type": "countHint" },
+        "after": {
+          "board": [". . . P", "R R . .", "R . . P", "P R . ."],
+          "selected": [0, 0],
+          "flagged": ["1,0", "3,1"],
+          "solved": false
+        }
+      },
+      {
+        "what": "the right hand in place of one, and its mark goes",
+        "action": {
+          "type": "place",
+          "cell": { "row": 1, "col": 0 },
+          "hand": 1
+        },
+        "after": {
+          "board": [". . . P", "P R . .", "R . . P", "P R . ."],
+          "selected": [1, 0],
+          "flagged": ["3,1"],
+          "solved": false
+        }
+      },
+      {
+        "what": "undoes it, and the wrong hand is not marked",
+        "action": { "type": "undo" },
+        "after": {
+          "board": [". . . P", "R R . .", "R . . P", "P R . ."],
+          "selected": [1, 0],
+          "flagged": ["3,1"],
+          "solved": false
+        }
+      },
+      {
+        "what": "checks the board again",
+        "action": { "type": "check" },
+        "after": {
+          "board": [". . . P", "R R . .", "R . . P", "P R . ."],
+          "selected": [1, 0],
+          "flagged": ["1,0", "3,1"],
+          "solved": false
+        }
+      },
+      {
+        "what": "a hint puts hands in, not on a given, and rules none out",
+        "action": {
+          "type": "applyHint",
+          "actions": [
+            { "kind": "place", "cell": { "row": 1, "col": 0 }, "hand": 1 },
+            { "kind": "place", "cell": { "row": 1, "col": 2 }, "hand": 1 },
+            { "kind": "place", "cell": { "row": 3, "col": 0 }, "hand": 0 },
+            { "kind": "eliminate", "cell": { "row": 1, "col": 3 }, "hand": 1 }
+          ]
+        },
+        "after": {
+          "board": [". . . P", "P R P .", "R . . P", "P R . ."],
+          "selected": [1, 0],
+          "flagged": ["3,1"],
+          "solved": false
+        }
+      },
+      {
+        "what": "undoes the hint, all of it",
+        "action": { "type": "undo" },
+        "after": {
+          "board": [". . . P", "R R . .", "R . . P", "P R . ."],
+          "selected": [1, 0],
+          "flagged": ["3,1"],
+          "solved": false
+        }
+      },
+      {
+        "what": "redoes it",
+        "action": { "type": "redo" },
+        "after": {
+          "board": [". . . P", "P R P .", "R . . P", "P R . ."],
+          "selected": [1, 0],
+          "flagged": ["3,1"],
+          "solved": false
+        }
+      },
+      {
+        "what": "the same hint again, which is no step",
+        "action": {
+          "type": "applyHint",
+          "actions": [
+            { "kind": "place", "cell": { "row": 1, "col": 0 }, "hand": 1 },
+            { "kind": "place", "cell": { "row": 1, "col": 2 }, "hand": 1 }
+          ]
+        },
+        "after": {
+          "board": [". . . P", "P R P .", "R . . P", "P R . ."],
+          "selected": [1, 0],
+          "flagged": ["3,1"],
+          "solved": false
+        }
+      },
+      {
+        "what": "undoes the hint",
+        "action": { "type": "undo" },
+        "after": {
+          "board": [". . . P", "R R . .", "R . . P", "P R . ."],
+          "selected": [1, 0],
+          "flagged": ["3,1"],
+          "solved": false
+        }
+      },
+      {
+        "what": "a cell takes no note",
+        "action": { "type": "toggleNote", "hand": 0 },
+        "after": {
+          "board": [". . . P", "R R . .", "R . . P", "P R . ."],
+          "selected": [1, 0],
+          "flagged": ["3,1"],
+          "solved": false
+        }
+      },
+      {
+        "what": "and shows no candidates",
+        "action": { "type": "setAutoCandidates", "on": true },
+        "after": {
+          "board": [". . . P", "R R . .", "R . . P", "P R . ."],
+          "selected": [1, 0],
+          "flagged": ["3,1"],
+          "solved": false
+        }
+      },
+      {
+        "what": "reveals a cell, which it selects",
+        "action": { "type": "reveal", "cell": { "row": 3, "col": 2 } },
+        "after": {
+          "board": [". . . P", "R R . .", "R . . P", "P R R ."],
+          "selected": [3, 2],
+          "flagged": ["3,1"],
+          "solved": false
+        }
+      },
+      {
+        "what": "reveals no given, and selects none",
+        "action": { "type": "reveal", "cell": { "row": 3, "col": 0 } },
+        "after": {
+          "board": [". . . P", "R R . .", "R . . P", "P R R ."],
+          "selected": [3, 2],
+          "flagged": ["3,1"],
+          "solved": false
+        }
+      },
+      {
+        "what": "reveals a cell with a wrong hand",
+        "action": { "type": "reveal", "cell": { "row": 1, "col": 0 } },
+        "after": {
+          "board": [". . . P", "P R . .", "R . . P", "P R R ."],
+          "selected": [1, 0],
+          "flagged": ["3,1"],
+          "solved": false
+        }
+      },
+      {
+        "what": "undoes that",
+        "action": { "type": "undo" },
+        "after": {
+          "board": [". . . P", "R R . .", "R . . P", "P R R ."],
+          "selected": [1, 0],
+          "flagged": ["3,1"],
+          "solved": false
+        }
+      },
+      {
+        "what": "checks the board",
+        "action": { "type": "check" },
+        "after": {
+          "board": [". . . P", "R R . .", "R . . P", "P R R ."],
+          "selected": [1, 0],
+          "flagged": ["1,0", "3,1"],
+          "solved": false
+        }
+      },
+      {
+        "what": "selects nothing",
+        "action": { "type": "select", "cell": null },
+        "after": {
+          "board": [". . . P", "R R . .", "R . . P", "P R R ."],
+          "selected": null,
+          "flagged": ["1,0", "3,1"],
+          "solved": false
+        }
+      },
+      {
+        "what": "a cell off the board",
+        "action": { "type": "select", "cell": { "row": 0, "col": 4 } },
+        "after": {
+          "board": [". . . P", "R R . .", "R . . P", "P R R ."],
+          "selected": null,
+          "flagged": ["1,0", "3,1"],
+          "solved": false
+        }
+      },
+      {
+        "what": "selects a cell",
+        "action": { "type": "select", "cell": { "row": 0, "col": 1 } },
+        "after": {
+          "board": [". . . P", "R R . .", "R . . P", "P R R ."],
+          "selected": [0, 1],
+          "flagged": ["1,0", "3,1"],
+          "solved": false
+        }
+      },
+      {
+        "what": "resets the board, and the selection stays",
+        "action": { "type": "reset" },
+        "after": {
+          "board": [". . . .", ". R . .", ". . . .", "P . . ."],
+          "selected": [0, 1],
+          "flagged": [],
+          "solved": false
+        }
+      },
+      {
+        "what": "nothing to undo after a reset",
+        "action": { "type": "undo" },
+        "after": {
+          "board": [". . . .", ". R . .", ". . . .", "P . . ."],
+          "selected": [0, 1],
+          "flagged": [],
+          "solved": false
+        }
+      },
+      {
+        "what": "nothing to redo after a reset",
+        "action": { "type": "redo" },
+        "after": {
+          "board": [". . . .", ". R . .", ". . . .", "P . . ."],
+          "selected": [0, 1],
+          "flagged": [],
+          "solved": false
+        }
+      },
+      {
+        "what": "a hint puts in all hands but one",
+        "action": {
+          "type": "applyHint",
+          "actions": [
+            { "kind": "place", "cell": { "row": 0, "col": 0 }, "hand": 0 },
+            { "kind": "place", "cell": { "row": 0, "col": 1 }, "hand": 0 },
+            { "kind": "place", "cell": { "row": 0, "col": 2 }, "hand": 1 },
+            { "kind": "place", "cell": { "row": 0, "col": 3 }, "hand": 1 },
+            { "kind": "place", "cell": { "row": 1, "col": 0 }, "hand": 1 },
+            { "kind": "place", "cell": { "row": 1, "col": 2 }, "hand": 1 },
+            { "kind": "place", "cell": { "row": 1, "col": 3 }, "hand": 0 },
+            { "kind": "place", "cell": { "row": 2, "col": 0 }, "hand": 0 },
+            { "kind": "place", "cell": { "row": 2, "col": 1 }, "hand": 1 },
+            { "kind": "place", "cell": { "row": 2, "col": 2 }, "hand": 0 },
+            { "kind": "place", "cell": { "row": 2, "col": 3 }, "hand": 1 },
+            { "kind": "place", "cell": { "row": 3, "col": 1 }, "hand": 1 },
+            { "kind": "place", "cell": { "row": 3, "col": 2 }, "hand": 0 }
+          ]
+        },
+        "after": {
+          "board": ["R R P P", "P R P R", "R P R P", "P P R ."],
+          "selected": [0, 1],
+          "flagged": [],
+          "solved": false
+        }
+      },
+      {
+        "what": "a wrong hand in the last cell",
+        "action": {
+          "type": "place",
+          "cell": { "row": 3, "col": 3 },
+          "hand": 1
+        },
+        "after": {
+          "board": ["R R P P", "P R P R", "R P R P", "P P R P"],
+          "selected": [3, 3],
+          "flagged": [],
+          "solved": false
+        }
+      },
+      {
+        "what": "the right one solves the puzzle",
+        "action": { "type": "place", "hand": 0 },
+        "after": {
+          "board": ["R R P P", "P R P R", "R P R P", "P P R R"],
+          "selected": [3, 3],
+          "flagged": [],
+          "solved": true
+        }
+      },
+      {
+        "what": "a solved board keeps its hands",
+        "action": { "type": "clear" },
+        "after": {
+          "board": ["R R P P", "P R P R", "R P R P", "P P R R"],
+          "selected": [3, 3],
+          "flagged": [],
+          "solved": true
+        }
+      },
+      {
+        "what": "also in a cell that is named, which is selected",
+        "action": {
+          "type": "place",
+          "cell": { "row": 0, "col": 0 },
+          "hand": 1
+        },
+        "after": {
+          "board": ["R R P P", "P R P R", "R P R P", "P P R R"],
+          "selected": [0, 0],
+          "flagged": [],
+          "solved": true
+        }
+      },
+      {
+        "what": "also by a tap",
+        "action": {
+          "type": "cycle",
+          "cell": { "row": 0, "col": 1 },
+          "at": 2000
+        },
+        "after": {
+          "board": ["R R P P", "P R P R", "R P R P", "P P R R"],
+          "selected": [0, 1],
+          "flagged": [],
+          "solved": true
+        }
+      },
+      {
+        "what": "also by a hint",
+        "action": {
+          "type": "applyHint",
+          "actions": [
+            { "kind": "place", "cell": { "row": 0, "col": 0 }, "hand": 1 }
+          ]
+        },
+        "after": {
+          "board": ["R R P P", "P R P R", "R P R P", "P P R R"],
+          "selected": [0, 1],
+          "flagged": [],
+          "solved": true
+        }
+      },
+      {
+        "what": "nothing to check",
+        "action": { "type": "check" },
+        "after": {
+          "board": ["R R P P", "P R P R", "R P R P", "P P R R"],
+          "selected": [0, 1],
+          "flagged": [],
+          "solved": true
+        }
+      },
+      {
+        "what": "nothing to reveal",
+        "action": { "type": "reveal", "cell": { "row": 3, "col": 3 } },
+        "after": {
+          "board": ["R R P P", "P R P R", "R P R P", "P P R R"],
+          "selected": [0, 1],
+          "flagged": [],
+          "solved": true
+        }
+      },
+      {
+        "what": "undoes the right one",
+        "action": { "type": "undo" },
+        "after": {
+          "board": ["R R P P", "P R P R", "R P R P", "P P R P"],
+          "selected": [0, 1],
+          "flagged": [],
+          "solved": false
+        }
+      },
+      {
+        "what": "redoes it, which solves the puzzle again",
+        "action": { "type": "redo" },
+        "after": {
+          "board": ["R R P P", "P R P R", "R P R P", "P P R R"],
+          "selected": [0, 1],
+          "flagged": [],
+          "solved": true
+        }
+      },
+      {
+        "what": "resets the solved board",
+        "action": { "type": "reset" },
+        "after": {
+          "board": [". . . .", ". R . .", ". . . .", "P . . ."],
+          "selected": [0, 1],
+          "flagged": [],
+          "solved": false
+        }
+      }
+    ]
+  },
+  {
+    "name": "with three hands, notes and candidates",
+    "puzzle": {
+      "rules": { "hands": 3 },
+      "size": 6,
+      "givens": [
+        [0, 0, null, null, null, null],
+        [null, null, null, null, null, null],
+        [2, null, null, null, null, null],
+        [0, null, null, null, 0, 1],
+        [null, 1, 0, null, null, 0],
+        [null, null, null, 1, null, null]
+      ],
+      "signs": {
+        "right": [
+          [null, null, null, null, null],
+          [null, null, null, null, null],
+          [null, null, null, null, "first-wins"],
+          [null, "same", null, null, null],
+          [null, null, null, null, "first-wins"],
+          [null, null, null, "differ", null]
+        ],
+        "down": [
+          [null, null, null, null, null, null],
+          [null, null, null, null, null, "second-wins"],
+          [null, "first-wins", null, null, null, null],
+          [null, null, null, null, null, null],
+          [null, null, null, null, null, null]
+        ]
+      }
+    },
+    "solution": [
+      [0, 0, 1, 2, 1, 2],
+      [1, 1, 2, 0, 2, 0],
+      [2, 0, 1, 0, 2, 1],
+      [0, 2, 2, 1, 0, 1],
+      [2, 1, 0, 2, 1, 0],
+      [1, 2, 0, 1, 0, 2]
+    ],
+    "start": {
+      "board": [
+        "R R . . . .",
+        ". . . . . .",
+        "S . . . . .",
+        "R . . . R P",
+        ". P R . . R",
+        ". . . P . ."
+      ],
+      "selected": null,
+      "flagged": [],
+      "solved": false
+    },
+    "steps": [
+      {
+        "what": "selects an empty cell",
+        "action": { "type": "select", "cell": { "row": 1, "col": 0 } },
+        "after": {
+          "board": [
+            "R R . . . .",
+            ". . . . . .",
+            "S . . . . .",
+            "R . . . R P",
+            ". P R . . R",
+            ". . . P . ."
+          ],
+          "selected": [1, 0],
+          "flagged": [],
+          "solved": false
+        }
+      },
+      {
+        "what": "notes a hand",
+        "action": { "type": "toggleNote", "hand": 0 },
+        "after": {
+          "board": [
+            "R R . . . .",
+            "(R) . . . . .",
+            "S . . . . .",
+            "R . . . R P",
+            ". P R . . R",
+            ". . . P . ."
+          ],
+          "selected": [1, 0],
+          "flagged": [],
+          "solved": false
+        }
+      },
+      {
+        "what": "notes another",
+        "action": { "type": "toggleNote", "hand": 2 },
+        "after": {
+          "board": [
+            "R R . . . .",
+            "(RS) . . . . .",
+            "S . . . . .",
+            "R . . . R P",
+            ". P R . . R",
+            ". . . P . ."
+          ],
+          "selected": [1, 0],
+          "flagged": [],
+          "solved": false
+        }
+      },
+      {
+        "what": "takes the first one out",
+        "action": { "type": "toggleNote", "hand": 0 },
+        "after": {
+          "board": [
+            "R R . . . .",
+            "(S) . . . . .",
+            "S . . . . .",
+            "R . . . R P",
+            ". P R . . R",
+            ". . . P . ."
+          ],
+          "selected": [1, 0],
+          "flagged": [],
+          "solved": false
+        }
+      },
+      {
+        "what": "undoes that",
+        "action": { "type": "undo" },
+        "after": {
+          "board": [
+            "R R . . . .",
+            "(RS) . . . . .",
+            "S . . . . .",
+            "R . . . R P",
+            ". P R . . R",
+            ". . . P . ."
+          ],
+          "selected": [1, 0],
+          "flagged": [],
+          "solved": false
+        }
+      },
+      {
+        "what": "redoes it",
+        "action": { "type": "redo" },
+        "after": {
+          "board": [
+            "R R . . . .",
+            "(S) . . . . .",
+            "S . . . . .",
+            "R . . . R P",
+            ". P R . . R",
+            ". . . P . ."
+          ],
+          "selected": [1, 0],
+          "flagged": [],
+          "solved": false
+        }
+      },
+      {
+        "what": "clears the note",
+        "action": { "type": "clear" },
+        "after": {
+          "board": [
+            "R R . . . .",
+            ". . . . . .",
+            "S . . . . .",
+            "R . . . R P",
+            ". P R . . R",
+            ". . . P . ."
+          ],
+          "selected": [1, 0],
+          "flagged": [],
+          "solved": false
+        }
+      },
+      {
+        "what": "no note to clear, which is no step",
+        "action": { "type": "clear" },
+        "after": {
+          "board": [
+            "R R . . . .",
+            ". . . . . .",
+            "S . . . . .",
+            "R . . . R P",
+            ". P R . . R",
+            ". . . P . ."
+          ],
+          "selected": [1, 0],
+          "flagged": [],
+          "solved": false
+        }
+      },
+      {
+        "what": "undoes the clearing",
+        "action": { "type": "undo" },
+        "after": {
+          "board": [
+            "R R . . . .",
+            "(S) . . . . .",
+            "S . . . . .",
+            "R . . . R P",
+            ". P R . . R",
+            ". . . P . ."
+          ],
+          "selected": [1, 0],
+          "flagged": [],
+          "solved": false
+        }
+      },
+      {
+        "what": "a hand in place of the note",
+        "action": { "type": "place", "hand": 1 },
+        "after": {
+          "board": [
+            "R R . . . .",
+            "P . . . . .",
+            "S . . . . .",
+            "R . . . R P",
+            ". P R . . R",
+            ". . . P . ."
+          ],
+          "selected": [1, 0],
+          "flagged": [],
+          "solved": false
+        }
+      },
+      {
+        "what": "a filled cell takes no note",
+        "action": { "type": "toggleNote", "hand": 0 },
+        "after": {
+          "board": [
+            "R R . . . .",
+            "P . . . . .",
+            "S . . . . .",
+            "R . . . R P",
+            ". P R . . R",
+            ". . . P . ."
+          ],
+          "selected": [1, 0],
+          "flagged": [],
+          "solved": false
+        }
+      },
+      {
+        "what": "undoes the hand, and the note is back",
+        "action": { "type": "undo" },
+        "after": {
+          "board": [
+            "R R . . . .",
+            "(S) . . . . .",
+            "S . . . . .",
+            "R . . . R P",
+            ". P R . . R",
+            ". . . P . ."
+          ],
+          "selected": [1, 0],
+          "flagged": [],
+          "solved": false
+        }
+      },
+      {
+        "what": "four quick taps: rock",
+        "action": {
+          "type": "cycle",
+          "cell": { "row": 1, "col": 0 },
+          "at": 1000
+        },
+        "after": {
+          "board": [
+            "R R . . . .",
+            "R . . . . .",
+            "S . . . . .",
+            "R . . . R P",
+            ". P R . . R",
+            ". . . P . ."
+          ],
+          "selected": [1, 0],
+          "flagged": [],
+          "solved": false
+        }
+      },
+      {
+        "what": "paper",
+        "action": {
+          "type": "cycle",
+          "cell": { "row": 1, "col": 0 },
+          "at": 1300
+        },
+        "after": {
+          "board": [
+            "R R . . . .",
+            "P . . . . .",
+            "S . . . . .",
+            "R . . . R P",
+            ". P R . . R",
+            ". . . P . ."
+          ],
+          "selected": [1, 0],
+          "flagged": [],
+          "solved": false
+        }
+      },
+      {
+        "what": "scissors",
+        "action": {
+          "type": "cycle",
+          "cell": { "row": 1, "col": 0 },
+          "at": 1600
+        },
+        "after": {
+          "board": [
+            "R R . . . .",
+            "S . . . . .",
+            "S . . . . .",
+            "R . . . R P",
+            ". P R . . R",
+            ". . . P . ."
+          ],
+          "selected": [1, 0],
+          "flagged": [],
+          "solved": false
+        }
+      },
+      {
+        "what": "empty with its note again, which leaves no step",
+        "action": {
+          "type": "cycle",
+          "cell": { "row": 1, "col": 0 },
+          "at": 1900
+        },
+        "after": {
+          "board": [
+            "R R . . . .",
+            "(S) . . . . .",
+            "S . . . . .",
+            "R . . . R P",
+            ". P R . . R",
+            ". . . P . ."
+          ],
+          "selected": [1, 0],
+          "flagged": [],
+          "solved": false
+        }
+      },
+      {
+        "what": "notes a hand in a cell that it names, which it selects",
+        "action": {
+          "type": "toggleNote",
+          "cell": { "row": 5, "col": 4 },
+          "hand": 2
+        },
+        "after": {
+          "board": [
+            "R R . . . .",
+            "(S) . . . . .",
+            "S . . . . .",
+            "R . . . R P",
+            ". P R . . R",
+            ". . . P (S) ."
+          ],
+          "selected": [5, 4],
+          "flagged": [],
+          "solved": false
+        }
+      },
+      {
+        "what": "a given takes no note",
+        "action": {
+          "type": "toggleNote",
+          "cell": { "row": 0, "col": 0 },
+          "hand": 1
+        },
+        "after": {
+          "board": [
+            "R R . . . .",
+            "(S) . . . . .",
+            "S . . . . .",
+            "R . . . R P",
+            ". P R . . R",
+            ". . . P (S) ."
+          ],
+          "selected": [0, 0],
+          "flagged": [],
+          "solved": false
+        }
+      },
+      {
+        "what": "shows the candidates",
+        "action": { "type": "setAutoCandidates", "on": true },
+        "after": {
+          "board": [
+            "R R (PS) (PS) (PS) (PS)",
+            "(S) (RPS) (RPS) (RPS) (RPS) (RPS)",
+            "S (RPS) (RPS) (RPS) (RPS) (RPS)",
+            "R (PS) (PS) (PS) R P",
+            "(PS) P R (PS) (PS) R",
+            "(PS) (RPS) (RPS) P (S) (RPS)"
+          ],
+          "selected": [0, 0],
+          "flagged": [],
+          "solved": false
+        }
+      },
+      {
+        "what": "they are shown already",
+        "action": { "type": "setAutoCandidates", "on": true },
+        "after": {
+          "board": [
+            "R R (PS) (PS) (PS) (PS)",
+            "(S) (RPS) (RPS) (RPS) (RPS) (RPS)",
+            "S (RPS) (RPS) (RPS) (RPS) (RPS)",
+            "R (PS) (PS) (PS) R P",
+            "(PS) P R (PS) (PS) R",
+            "(PS) (RPS) (RPS) P (S) (RPS)"
+          ],
+          "selected": [0, 0],
+          "flagged": [],
+          "solved": false
+        }
+      },
+      {
+        "what": "a hand that the row rules out",
+        "action": {
+          "type": "toggleNote",
+          "cell": { "row": 0, "col": 2 },
+          "hand": 0
+        },
+        "after": {
+          "board": [
+            "R R (PS) (PS) (PS) (PS)",
+            "(S) (RPS) (RPS) (RPS) (RPS) (RPS)",
+            "S (RPS) (RPS) (RPS) (RPS) (RPS)",
+            "R (PS) (PS) (PS) R P",
+            "(PS) P R (PS) (PS) R",
+            "(PS) (RPS) (RPS) P (S) (RPS)"
+          ],
+          "selected": [0, 2],
+          "flagged": [],
+          "solved": false
+        }
+      },
+      {
+        "what": "strikes a candidate out",
+        "action": { "type": "toggleNote", "hand": 2 },
+        "after": {
+          "board": [
+            "R R (P) (PS) (PS) (PS)",
+            "(S) (RPS) (RPS) (RPS) (RPS) (RPS)",
+            "S (RPS) (RPS) (RPS) (RPS) (RPS)",
+            "R (PS) (PS) (PS) R P",
+            "(PS) P R (PS) (PS) R",
+            "(PS) (RPS) (RPS) P (S) (RPS)"
+          ],
+          "selected": [0, 2],
+          "flagged": [],
+          "solved": false
+        }
+      },
+      {
+        "what": "the last candidate stays",
+        "action": { "type": "toggleNote", "hand": 1 },
+        "after": {
+          "board": [
+            "R R (P) (PS) (PS) (PS)",
+            "(S) (RPS) (RPS) (RPS) (RPS) (RPS)",
+            "S (RPS) (RPS) (RPS) (RPS) (RPS)",
+            "R (PS) (PS) (PS) R P",
+            "(PS) P R (PS) (PS) R",
+            "(PS) (RPS) (RPS) P (S) (RPS)"
+          ],
+          "selected": [0, 2],
+          "flagged": [],
+          "solved": false
+        }
+      },
+      {
+        "what": "takes that back",
+        "action": { "type": "toggleNote", "hand": 2 },
+        "after": {
+          "board": [
+            "R R (PS) (PS) (PS) (PS)",
+            "(S) (RPS) (RPS) (RPS) (RPS) (RPS)",
+            "S (RPS) (RPS) (RPS) (RPS) (RPS)",
+            "R (PS) (PS) (PS) R P",
+            "(PS) P R (PS) (PS) R",
+            "(PS) (RPS) (RPS) P (S) (RPS)"
+          ],
+          "selected": [0, 2],
+          "flagged": [],
+          "solved": false
+        }
+      },
+      {
+        "what": "a hand that a sign rules out",
+        "action": {
+          "type": "toggleNote",
+          "cell": { "row": 5, "col": 4 },
+          "hand": 1
+        },
+        "after": {
+          "board": [
+            "R R (PS) (PS) (PS) (PS)",
+            "(S) (RPS) (RPS) (RPS) (RPS) (RPS)",
+            "S (RPS) (RPS) (RPS) (RPS) (RPS)",
+            "R (PS) (PS) (PS) R P",
+            "(PS) P R (PS) (PS) R",
+            "(PS) (RPS) (RPS) P (S) (RPS)"
+          ],
+          "selected": [5, 4],
+          "flagged": [],
+          "solved": false
+        }
+      },
+      {
+        "what": "shows the notes only",
+        "action": { "type": "setAutoCandidates", "on": false },
+        "after": {
+          "board": [
+            "R R . . . .",
+            "(S) . . . . .",
+            "S . . . . .",
+            "R . . . R P",
+            ". P R . . R",
+            ". . . P (S) ."
+          ],
+          "selected": [5, 4],
+          "flagged": [],
+          "solved": false
+        }
+      },
+      {
+        "what": "shows the candidates again",
+        "action": { "type": "setAutoCandidates", "on": true },
+        "after": {
+          "board": [
+            "R R (PS) (PS) (PS) (PS)",
+            "(S) (RPS) (RPS) (RPS) (RPS) (RPS)",
+            "S (RPS) (RPS) (RPS) (RPS) (RPS)",
+            "R (PS) (PS) (PS) R P",
+            "(PS) P R (PS) (PS) R",
+            "(PS) (RPS) (RPS) P (S) (RPS)"
+          ],
+          "selected": [5, 4],
+          "flagged": [],
+          "solved": false
+        }
+      },
+      {
+        "what": "a hand in a cell of the first row",
+        "action": {
+          "type": "place",
+          "cell": { "row": 0, "col": 2 },
+          "hand": 1
+        },
+        "after": {
+          "board": [
+            "R R P (PS) (PS) (PS)",
+            "(S) (RPS) (RPS) (RPS) (RPS) (RPS)",
+            "S (RPS) (RPS) (RPS) (RPS) (RPS)",
+            "R (PS) (PS) (PS) R P",
+            "(PS) P R (PS) (PS) R",
+            "(PS) (RPS) (RPS) P (S) (RPS)"
+          ],
+          "selected": [0, 2],
+          "flagged": [],
+          "solved": false
+        }
+      },
+      {
+        "what": "another one, and the row has no place for a third",
+        "action": {
+          "type": "place",
+          "cell": { "row": 0, "col": 4 },
+          "hand": 1
+        },
+        "after": {
+          "board": [
+            "R R P (S) P (S)",
+            "(S) (RPS) (RPS) (RPS) (RPS) (RPS)",
+            "S (RPS) (RPS) (RPS) (RPS) (RPS)",
+            "R (PS) (PS) (PS) R P",
+            "(PS) P R (PS) (PS) R",
+            "(PS) (RPS) (RPS) P (S) (RPS)"
+          ],
+          "selected": [0, 4],
+          "flagged": [],
+          "solved": false
+        }
+      },
+      {
+        "what": "undoes it, and the candidates are back",
+        "action": { "type": "undo" },
+        "after": {
+          "board": [
+            "R R P (PS) (PS) (PS)",
+            "(S) (RPS) (RPS) (RPS) (RPS) (RPS)",
+            "S (RPS) (RPS) (RPS) (RPS) (RPS)",
+            "R (PS) (PS) (PS) R P",
+            "(PS) P R (PS) (PS) R",
+            "(PS) (RPS) (RPS) P (S) (RPS)"
+          ],
+          "selected": [0, 4],
+          "flagged": [],
+          "solved": false
+        }
+      },
+      {
+        "what": "a hint rules a candidate out",
+        "action": {
+          "type": "applyHint",
+          "actions": [
+            { "kind": "eliminate", "cell": { "row": 1, "col": 1 }, "hand": 2 }
+          ]
+        },
+        "after": {
+          "board": [
+            "R R P (PS) (PS) (PS)",
+            "(S) (RP) (RPS) (RPS) (RPS) (RPS)",
+            "S (RPS) (RPS) (RPS) (RPS) (RPS)",
+            "R (PS) (PS) (PS) R P",
+            "(PS) P R (PS) (PS) R",
+            "(PS) (RPS) (RPS) P (S) (RPS)"
+          ],
+          "selected": [0, 4],
+          "flagged": [],
+          "solved": false
+        }
+      },
+      {
+        "what": "undoes the hint",
+        "action": { "type": "undo" },
+        "after": {
+          "board": [
+            "R R P (PS) (PS) (PS)",
+            "(S) (RPS) (RPS) (RPS) (RPS) (RPS)",
+            "S (RPS) (RPS) (RPS) (RPS) (RPS)",
+            "R (PS) (PS) (PS) R P",
+            "(PS) P R (PS) (PS) R",
+            "(PS) (RPS) (RPS) P (S) (RPS)"
+          ],
+          "selected": [0, 4],
+          "flagged": [],
+          "solved": false
+        }
+      },
+      {
+        "what": "shows the notes only",
+        "action": { "type": "setAutoCandidates", "on": false },
+        "after": {
+          "board": [
+            "R R P . . .",
+            "(S) . . . . .",
+            "S . . . . .",
+            "R . . . R P",
+            ". P R . . R",
+            ". . . P (S) ."
+          ],
+          "selected": [0, 4],
+          "flagged": [],
+          "solved": false
+        }
+      },
+      {
+        "what": "a hint rules a hand out where no note is",
+        "action": {
+          "type": "applyHint",
+          "actions": [
+            { "kind": "eliminate", "cell": { "row": 1, "col": 1 }, "hand": 2 }
+          ]
+        },
+        "after": {
+          "board": [
+            "R R P . . .",
+            "(S) (RP) . . . .",
+            "S . . . . .",
+            "R . . . R P",
+            ". P R . . R",
+            ". . . P (S) ."
+          ],
+          "selected": [0, 4],
+          "flagged": [],
+          "solved": false
+        }
+      },
+      {
+        "what": "another one in the same cell",
+        "action": {
+          "type": "applyHint",
+          "actions": [
+            { "kind": "eliminate", "cell": { "row": 1, "col": 1 }, "hand": 0 }
+          ]
+        },
+        "after": {
+          "board": [
+            "R R P . . .",
+            "(S) (P) . . . .",
+            "S . . . . .",
+            "R . . . R P",
+            ". P R . . R",
+            ". . . P (S) ."
+          ],
+          "selected": [0, 4],
+          "flagged": [],
+          "solved": false
+        }
+      },
+      {
+        "what": "the only hand of a note",
+        "action": {
+          "type": "applyHint",
+          "actions": [
+            { "kind": "eliminate", "cell": { "row": 1, "col": 0 }, "hand": 2 }
+          ]
+        },
+        "after": {
+          "board": [
+            "R R P . . .",
+            "(RP) (P) . . . .",
+            "S . . . . .",
+            "R . . . R P",
+            ". P R . . R",
+            ". . . P (S) ."
+          ],
+          "selected": [0, 4],
+          "flagged": [],
+          "solved": false
+        }
+      },
+      {
+        "what": "a hand that a note does not have, which is no step",
+        "action": {
+          "type": "applyHint",
+          "actions": [
+            { "kind": "eliminate", "cell": { "row": 1, "col": 0 }, "hand": 2 }
+          ]
+        },
+        "after": {
+          "board": [
+            "R R P . . .",
+            "(RP) (P) . . . .",
+            "S . . . . .",
+            "R . . . R P",
+            ". P R . . R",
+            ". . . P (S) ."
+          ],
+          "selected": [0, 4],
+          "flagged": [],
+          "solved": false
+        }
+      },
+      {
+        "what": "undoes the hint before",
+        "action": { "type": "undo" },
+        "after": {
+          "board": [
+            "R R P . . .",
+            "(S) (P) . . . .",
+            "S . . . . .",
+            "R . . . R P",
+            ". P R . . R",
+            ". . . P (S) ."
+          ],
+          "selected": [0, 4],
+          "flagged": [],
+          "solved": false
+        }
+      },
+      {
+        "what": "redoes it",
+        "action": { "type": "redo" },
+        "after": {
+          "board": [
+            "R R P . . .",
+            "(RP) (P) . . . .",
+            "S . . . . .",
+            "R . . . R P",
+            ". P R . . R",
+            ". . . P (S) ."
+          ],
+          "selected": [0, 4],
+          "flagged": [],
+          "solved": false
+        }
+      },
+      {
+        "what": "a hint puts a hand in and rules others out, not in filled cells",
+        "action": {
+          "type": "applyHint",
+          "actions": [
+            { "kind": "eliminate", "cell": { "row": 0, "col": 3 }, "hand": 1 },
+            { "kind": "place", "cell": { "row": 0, "col": 4 }, "hand": 1 },
+            { "kind": "eliminate", "cell": { "row": 0, "col": 4 }, "hand": 2 },
+            { "kind": "eliminate", "cell": { "row": 0, "col": 5 }, "hand": 1 }
+          ]
+        },
+        "after": {
+          "board": [
+            "R R P (RS) P (RS)",
+            "(RP) (P) . . . .",
+            "S . . . . .",
+            "R . . . R P",
+            ". P R . . R",
+            ". . . P (S) ."
+          ],
+          "selected": [0, 4],
+          "flagged": [],
+          "solved": false
+        }
+      },
+      {
+        "what": "undoes the hint, all of it",
+        "action": { "type": "undo" },
+        "after": {
+          "board": [
+            "R R P . . .",
+            "(RP) (P) . . . .",
+            "S . . . . .",
+            "R . . . R P",
+            ". P R . . R",
+            ". . . P (S) ."
+          ],
+          "selected": [0, 4],
+          "flagged": [],
+          "solved": false
+        }
+      },
+      {
+        "what": "redoes it",
+        "action": { "type": "redo" },
+        "after": {
+          "board": [
+            "R R P (RS) P (RS)",
+            "(RP) (P) . . . .",
+            "S . . . . .",
+            "R . . . R P",
+            ". P R . . R",
+            ". . . P (S) ."
+          ],
+          "selected": [0, 4],
+          "flagged": [],
+          "solved": false
+        }
+      },
+      {
+        "what": "a wrong hand",
+        "action": {
+          "type": "place",
+          "cell": { "row": 2, "col": 5 },
+          "hand": 2
+        },
+        "after": {
+          "board": [
+            "R R P (RS) P (RS)",
+            "(RP) (P) . . . .",
+            "S . . . . S",
+            "R . . . R P",
+            ". P R . . R",
+            ". . . P (S) ."
+          ],
+          "selected": [2, 5],
+          "flagged": [],
+          "solved": false
+        }
+      },
+      {
+        "what": "checks the board, not its notes",
+        "action": { "type": "check" },
+        "after": {
+          "board": [
+            "R R P (RS) P (RS)",
+            "(RP) (P) . . . .",
+            "S . . . . S",
+            "R . . . R P",
+            ". P R . . R",
+            ". . . P (S) ."
+          ],
+          "selected": [2, 5],
+          "flagged": ["2,5"],
+          "solved": false
+        }
+      },
+      {
+        "what": "shows the candidates",
+        "action": { "type": "setAutoCandidates", "on": true },
+        "after": {
+          "board": [
+            "R R P (S) P (S)",
+            "(P) (P) (RPS) (RPS) (RPS) (RPS)",
+            "S (RP) (RP) (RP) (RP) S",
+            "R (PS) (PS) (PS) R P",
+            "(PS) P R (PS) (PS) R",
+            "(PS) (RPS) (RPS) P (S) (RPS)"
+          ],
+          "selected": [2, 5],
+          "flagged": ["2,5"],
+          "solved": false
+        }
+      },
+      {
+        "what": "resets the board, and the candidates stay",
+        "action": { "type": "reset" },
+        "after": {
+          "board": [
+            "R R (PS) (PS) (PS) (PS)",
+            "(PS) (RPS) (RPS) (RPS) (RPS) (RPS)",
+            "S (RPS) (RPS) (RPS) (RPS) (RPS)",
+            "R (PS) (PS) (PS) R P",
+            "(PS) P R (PS) (PS) R",
+            "(PS) (RPS) (RPS) P (RS) (RPS)"
+          ],
+          "selected": [2, 5],
+          "flagged": [],
+          "solved": false
+        }
+      },
+      {
+        "what": "shows the notes only",
+        "action": { "type": "setAutoCandidates", "on": false },
+        "after": {
+          "board": [
+            "R R . . . .",
+            ". . . . . .",
+            "S . . . . .",
+            "R . . . R P",
+            ". P R . . R",
+            ". . . P . ."
+          ],
+          "selected": [2, 5],
+          "flagged": [],
+          "solved": false
+        }
+      },
+      {
+        "what": "a hint puts in all hands but one",
+        "action": {
+          "type": "applyHint",
+          "actions": [
+            { "kind": "place", "cell": { "row": 0, "col": 2 }, "hand": 1 },
+            { "kind": "place", "cell": { "row": 0, "col": 3 }, "hand": 2 },
+            { "kind": "place", "cell": { "row": 0, "col": 4 }, "hand": 1 },
+            { "kind": "place", "cell": { "row": 0, "col": 5 }, "hand": 2 },
+            { "kind": "place", "cell": { "row": 1, "col": 0 }, "hand": 1 },
+            { "kind": "place", "cell": { "row": 1, "col": 1 }, "hand": 1 },
+            { "kind": "place", "cell": { "row": 1, "col": 2 }, "hand": 2 },
+            { "kind": "place", "cell": { "row": 1, "col": 3 }, "hand": 0 },
+            { "kind": "place", "cell": { "row": 1, "col": 5 }, "hand": 0 },
+            { "kind": "place", "cell": { "row": 2, "col": 1 }, "hand": 0 },
+            { "kind": "place", "cell": { "row": 2, "col": 2 }, "hand": 1 },
+            { "kind": "place", "cell": { "row": 2, "col": 3 }, "hand": 0 },
+            { "kind": "place", "cell": { "row": 2, "col": 4 }, "hand": 2 },
+            { "kind": "place", "cell": { "row": 2, "col": 5 }, "hand": 1 },
+            { "kind": "place", "cell": { "row": 3, "col": 1 }, "hand": 2 },
+            { "kind": "place", "cell": { "row": 3, "col": 2 }, "hand": 2 },
+            { "kind": "place", "cell": { "row": 3, "col": 3 }, "hand": 1 },
+            { "kind": "place", "cell": { "row": 4, "col": 0 }, "hand": 2 },
+            { "kind": "place", "cell": { "row": 4, "col": 3 }, "hand": 2 },
+            { "kind": "place", "cell": { "row": 4, "col": 4 }, "hand": 1 },
+            { "kind": "place", "cell": { "row": 5, "col": 0 }, "hand": 1 },
+            { "kind": "place", "cell": { "row": 5, "col": 1 }, "hand": 2 },
+            { "kind": "place", "cell": { "row": 5, "col": 2 }, "hand": 0 },
+            { "kind": "place", "cell": { "row": 5, "col": 4 }, "hand": 0 },
+            { "kind": "place", "cell": { "row": 5, "col": 5 }, "hand": 2 }
+          ]
+        },
+        "after": {
+          "board": [
+            "R R P S P S",
+            "P P S R . R",
+            "S R P R S P",
+            "R S S P R P",
+            "S P R S P R",
+            "P S R P R S"
+          ],
+          "selected": [2, 5],
+          "flagged": [],
+          "solved": false
+        }
+      },
+      {
+        "what": "notes a hand in the last cell",
+        "action": {
+          "type": "toggleNote",
+          "cell": { "row": 1, "col": 4 },
+          "hand": 0
+        },
+        "after": {
+          "board": [
+            "R R P S P S",
+            "P P S R (R) R",
+            "S R P R S P",
+            "R S S P R P",
+            "S P R S P R",
+            "P S R P R S"
+          ],
+          "selected": [1, 4],
+          "flagged": [],
+          "solved": false
+        }
+      },
+      {
+        "what": "the hand that solves the puzzle",
+        "action": { "type": "place", "hand": 2 },
+        "after": {
+          "board": [
+            "R R P S P S",
+            "P P S R S R",
+            "S R P R S P",
+            "R S S P R P",
+            "S P R S P R",
+            "P S R P R S"
+          ],
+          "selected": [1, 4],
+          "flagged": [],
+          "solved": true
+        }
+      },
+      {
+        "what": "a solved board takes no note",
+        "action": { "type": "toggleNote", "hand": 0 },
+        "after": {
+          "board": [
+            "R R P S P S",
+            "P P S R S R",
+            "S R P R S P",
+            "R S S P R P",
+            "S P R S P R",
+            "P S R P R S"
+          ],
+          "selected": [1, 4],
+          "flagged": [],
+          "solved": true
+        }
+      },
+      {
+        "what": "undoes the last hand, and the note is back",
+        "action": { "type": "undo" },
+        "after": {
+          "board": [
+            "R R P S P S",
+            "P P S R (R) R",
+            "S R P R S P",
+            "R S S P R P",
+            "S P R S P R",
+            "P S R P R S"
+          ],
+          "selected": [1, 4],
+          "flagged": [],
+          "solved": false
+        }
+      }
+    ]
+  }
+]
