@@ -3,8 +3,8 @@
 A daily logic puzzle site. Every day brings new puzzles that can be solved by
 pure logic, 理詰め (*rizume*) in Japanese, which gives the site its name.
 Everyone gets the same puzzles, so after solving you can compare your time with
-other players and watch replays of how they solved them. Skyscrapers is the
-first genre, guchopa the second and Zebra Loop the third, and more may follow.
+other players and watch replays of how they solved them. The genres so far are
+Skyscrapers, Guchopa 2, Guchopa 3 and Zebra Loop, and more may follow.
 
 > **Status:** not launched yet. The site is being built in phases, following
 > [`docs/design.md`](docs/design.md), which also marks what is decided and what
@@ -17,14 +17,16 @@ column contains every height exactly once. A clue outside the grid tells how
 many skyscrapers are visible from that side, looking along the row or column:
 a taller skyscraper hides every shorter one behind it.
 
-## guchopa
+## Guchopa 2
 
 Fill the grid with rock and paper, so that each row and each column holds as
 many of one as of the other, and never more than two of a kind next to each
 other. A sign between two cells tells whether their hands are the same (`=`)
 or different (`×`).
 
-**Guchopa 3** is the same with scissors, too. Each row and each column holds as
+## Guchopa 3
+
+The same as Guchopa 2 with scissors, too. Each row and each column holds as
 many of each hand, and a sign between two different hands opens toward the one
 that wins. It has free play alone so far.
 
@@ -40,21 +42,21 @@ line.
 - **Three daily puzzles of each genre,** the same for every player on a given
   day:
 
-  | Tier         | Skyscrapers | guchopa | Zebra Loop | Difficulty   |
-  | ------------ | ----------- | ------- | ---------- | ------------ |
-  | Beginner     | 4×4         | 6×6     | 6×6        | Easy–Medium¹ |
-  | Intermediate | 5×5         | 6×6     | 8×8        | Hard         |
-  | Advanced     | 6×6         | 8×8     | 8×8²       | Expert       |
+  | Tier         | Skyscrapers | Guchopa 2 | Zebra Loop | Difficulty   |
+  | ------------ | ----------- | --------- | ---------- | ------------ |
+  | Beginner     | 4×4         | 6×6       | 6×6        | Easy–Medium¹ |
+  | Intermediate | 5×5         | 6×6       | 8×8        | Hard         |
+  | Advanced     | 6×6         | 8×8       | 8×8²       | Expert       |
 
-  ¹ Only Easy for guchopa and Zebra Loop. ² 9×9 every fourth day. Difficulty
+  ¹ Only Easy for Guchopa 2 and Zebra Loop. ² 9×9 every fourth day. Difficulty
   is set mainly by the solving techniques a puzzle needs.
 - **Leaderboards** for each day's puzzles, and a page of records for each
   player who shows their name.
 - **Replays:** moves on the daily puzzles are recorded, so a solve can be
   played back. Players choose whether others can watch theirs.
-- **Free play** on 7×7 and 8×8 Skyscrapers boards, on guchopa boards from 4×4
-  to 12×12, on 6×6 and 9×9 Guchopa 3 boards, and on Zebra Loop boards from 6×6 to
-  10×10.
+- **Free play** on 7×7 and 8×8 Skyscrapers boards, on Guchopa 2 boards from
+  4×4 to 12×12, on 6×6 and 9×9 Guchopa 3 boards, and on Zebra Loop boards from
+  6×6 to 10×10.
 - **Bluesky login** to keep your records across devices. Playing doesn't
   require an account.
 
