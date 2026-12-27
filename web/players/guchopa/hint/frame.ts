@@ -2,12 +2,21 @@
  * What the frames of both games are made of: the shape of a frame, and the
  * helpers that build one.
  */
-import type { BoardHighlight } from "../components/Board.js";
-import type { Action, Cell, Edge, Hand, Line, Puzzle, Reason, Technique } from "../engine/types.js";
-import type { Messages } from "../messages.js";
-import { cellKey, edgeKey, type Grid } from "../state/geometry.js";
-import type { ViolationMarks } from "../state/rules.js";
-import type { SymbolSet } from "../symbols/types.js";
+import type { BoardHighlight } from "../components/Board";
+import type {
+  Action,
+  Cell,
+  Edge,
+  Hand,
+  Line,
+  Puzzle,
+  Reason,
+  Technique,
+} from "../engine/types";
+import type { Messages } from "../messages";
+import { cellKey, edgeKey, type Grid } from "../state/geometry";
+import type { ViolationMarks } from "../state/rules";
+import type { SymbolSet } from "../symbols/types";
 
 /**
  * What a frame is for. Every hint starts with a `nudge`. A simple step then
@@ -19,7 +28,13 @@ import type { SymbolSet } from "../symbols/types.js";
  * `stuck` is the single frame of a board without a hint.
  */
 export type HintFrameKind =
-  "nudge" | "explanation" | "assumption" | "implication" | "contradiction" | "conclusion" | "stuck";
+  | "nudge"
+  | "explanation"
+  | "assumption"
+  | "implication"
+  | "contradiction"
+  | "conclusion"
+  | "stuck";
 
 /** One way to fill a line, for a frame that lists them. */
 export interface HintCompletion {
@@ -68,7 +83,12 @@ export type HintPiece =
    * that the board fills already and `agreeing` the empty positions that
    * hold the same hand in every row.
    */
-  | { kind: "completions"; rows: HintCompletion[]; placed: number[]; agreeing: number[] }
+  | {
+      kind: "completions";
+      rows: HintCompletion[];
+      placed: number[];
+      agreeing: number[];
+    }
   /** Every way to place one hand in a line. `placed` are the positions that the board fills already. */
   | { kind: "fits"; rows: HintFit[]; placed: number[] }
   /** The groups of a line with their ways, and in each the number of cells that hold `hand`. */
@@ -98,7 +118,10 @@ export interface HintContext {
   messages: Messages;
 }
 
-export type ReasonOf<Kind extends Reason["kind"]> = Extract<Reason, { kind: Kind }>;
+export type ReasonOf<Kind extends Reason["kind"]> = Extract<
+  Reason,
+  { kind: Kind }
+>;
 
 /** One frame of the explanation of a simple step, without what all of them share. */
 export interface Stage {
@@ -145,7 +168,10 @@ export function inOrder<T extends Cell>(line: Line, items: readonly T[]): T[] {
 }
 
 /** A list without the entries that repeat an earlier one. */
-export function distinct<T>(items: readonly T[], key: (item: T) => string): T[] {
+export function distinct<T>(
+  items: readonly T[],
+  key: (item: T) => string,
+): T[] {
   const seen = new Set<string>();
   return items.filter((item) => {
     const known = seen.has(key(item));
@@ -162,18 +188,27 @@ export function distinct<T>(items: readonly T[], key: (item: T) => string): T[] 
 export function withoutRepeats(highlight: BoardHighlight): BoardHighlight {
   const { lines, cells, edges, groups, targets, ghosts, ...rest } = highlight;
   return {
-    ...(lines ? { lines: distinct(lines, (line) => JSON.stringify(line)) } : {}),
+    ...(lines
+      ? { lines: distinct(lines, (line) => JSON.stringify(line)) }
+      : {}),
     ...(cells ? { cells: distinct(cells, cellKey) } : {}),
     ...(edges ? { edges: distinct(edges, edgeKey) } : {}),
-    ...(groups ? { groups: distinct(groups, (group) => group.map(cellKey).join(" ")) } : {}),
+    ...(groups
+      ? { groups: distinct(groups, (group) => group.map(cellKey).join(" ")) }
+      : {}),
     ...(targets ? { targets: distinct(targets, cellKey) } : {}),
-    ...(ghosts ? { ghosts: distinct(ghosts, (ghost) => JSON.stringify(ghost)) } : {}),
+    ...(ghosts
+      ? { ghosts: distinct(ghosts, (ghost) => JSON.stringify(ghost)) }
+      : {}),
     ...rest,
   };
 }
 
 /** A copy of a board with the hands of some placements on it. */
-export function withHands(board: Grid, actions: readonly Action[]): (Hand | null)[][] {
+export function withHands(
+  board: Grid,
+  actions: readonly Action[],
+): (Hand | null)[][] {
   const copy = board.map((row) => [...row]);
   for (const { cell, hand } of actions) {
     const row = copy[cell.row];

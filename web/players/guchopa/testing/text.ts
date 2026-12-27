@@ -1,6 +1,11 @@
-import type { Hand, Puzzle, Sign } from "../engine/types.js";
+import type { Hand, Puzzle, Sign } from "../engine/types";
 
-const HANDS: Readonly<Record<string, Hand | null>> = { ".": null, R: 0, P: 1, S: 2 };
+const HANDS: Readonly<Record<string, Hand | null>> = {
+  ".": null,
+  R: 0,
+  P: 1,
+  S: 2,
+};
 const RIGHT_SIGNS: Readonly<Record<string, Sign | null>> = {
   " ": null,
   "=": "same",
@@ -20,8 +25,13 @@ function fail(message: string): never {
   throw new Error(`puzzle text: ${message}`);
 }
 
-function lookup<T>(table: Readonly<Record<string, T>>, char: string, what: string): T {
-  if (!Object.hasOwn(table, char)) fail(`unexpected ${what} ${JSON.stringify(char)}`);
+function lookup<T>(
+  table: Readonly<Record<string, T>>,
+  char: string,
+  what: string,
+): T {
+  if (!Object.hasOwn(table, char))
+    fail(`unexpected ${what} ${JSON.stringify(char)}`);
   return table[char] as T;
 }
 
@@ -39,9 +49,12 @@ export function parseGrid(text: string): (Hand | null)[][] {
     .map((row) => row.replace(/\s/g, ""))
     .filter((row) => row !== "");
   for (const row of rows) {
-    if (row.length !== rows.length) fail(`a grid of ${rows.length} rows needs square rows`);
+    if (row.length !== rows.length)
+      fail(`a grid of ${rows.length} rows needs square rows`);
   }
-  return rows.map((row) => Array.from(row, (char) => lookup(HANDS, char, "cell")));
+  return rows.map((row) =>
+    Array.from(row, (char) => lookup(HANDS, char, "cell")),
+  );
 }
 
 /**
@@ -80,22 +93,27 @@ export function parsePuzzle(text: string): Puzzle {
   let hands: 2 | 3 = 2;
   const header = /^hands=(.*)$/.exec(lines[0] ?? "");
   if (header) {
-    if (header[1] !== "2" && header[1] !== "3") fail(`unknown header ${JSON.stringify(lines[0])}`);
+    if (header[1] !== "2" && header[1] !== "3")
+      fail(`unknown header ${JSON.stringify(lines[0])}`);
     hands = header[1] === "3" ? 3 : 2;
     lines.shift();
   }
 
   const size = (lines.length - 1) / 2;
-  if (!Number.isInteger(size) || size < 1) fail("expected a border, n rows, n - 1 gaps, a border");
+  if (!Number.isInteger(size) || size < 1)
+    fail("expected a border, n rows, n - 1 gaps, a border");
   const border = `+${"-".repeat(2 * size + 1)}+`;
   const body = lines.slice(1, -1).map((line, index) => {
     const match = /^\| (.*) \|$/.exec(line);
     if (match?.[1]?.length !== 2 * size - 1) {
-      fail(`line ${index + 1} of the board does not fit a board of size ${size}`);
+      fail(
+        `line ${index + 1} of the board does not fit a board of size ${size}`,
+      );
     }
     return match[1];
   });
-  if (lines[0] !== border || lines.at(-1) !== border) fail(`expected the border ${border}`);
+  if (lines[0] !== border || lines.at(-1) !== border)
+    fail(`expected the border ${border}`);
 
   const givens: (Hand | null)[][] = [];
   const right: (Sign | null)[][] = [];
@@ -108,8 +126,11 @@ export function parsePuzzle(text: string): Puzzle {
       givens.push(even.map((char) => lookup(HANDS, char, "cell")));
       right.push(odd.map((char) => lookup(RIGHT_SIGNS, char, "sign in a row")));
     } else {
-      down.push(even.map((char) => lookup(DOWN_SIGNS, char, "sign between rows")));
-      if (odd.some((char) => char !== " ")) fail(`misplaced sign in gap ${(index + 1) / 2}`);
+      down.push(
+        even.map((char) => lookup(DOWN_SIGNS, char, "sign between rows")),
+      );
+      if (odd.some((char) => char !== " "))
+        fail(`misplaced sign in gap ${(index + 1) / 2}`);
     }
   });
 

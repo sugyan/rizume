@@ -1,5 +1,5 @@
-import { sameValue } from "./equal.js";
-import type { Implication, Reason } from "./types.js";
+import { sameValue } from "./equal";
+import type { Implication, Reason } from "./types";
 
 /** The implications of one deduction of a what-if chain, in the order of the chain: at least one. */
 export type Deduction = [Implication, ...Implication[]];
@@ -18,7 +18,10 @@ export function deductionsOf(chain: readonly Implication[]): Deduction[] {
   const deductions: Deduction[] = [];
   for (const implication of chain) {
     const run = deductions.at(-1);
-    if (run?.[0].round === implication.round && sameValue(run[0].reason, implication.reason)) {
+    if (
+      run?.[0].round === implication.round &&
+      sameValue(run[0].reason, implication.reason)
+    ) {
       run.push(implication);
     } else {
       deductions.push([implication]);
@@ -37,7 +40,11 @@ export function deductionsOf(chain: readonly Implication[]): Deduction[] {
 export function chainLength({
   chain,
   contradiction,
-}: Pick<Extract<Reason, { kind: "what-if" }>, "chain" | "contradiction">): number {
-  const worked = contradiction.kind === "no-hand" || contradiction.kind === "no-place";
+}: Pick<
+  Extract<Reason, { kind: "what-if" }>,
+  "chain" | "contradiction"
+>): number {
+  const worked =
+    contradiction.kind === "no-hand" || contradiction.kind === "no-place";
   return deductionsOf(chain).length + (worked ? 1 : 0);
 }

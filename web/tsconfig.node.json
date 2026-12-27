@@ -22,5 +22,9 @@
     "noFallthroughCasesInSwitch": true,
     "noUncheckedSideEffectImports": true
   },
-  "include": ["vite.config.ts", "vite.players.config.ts"]
+  "include": [
+    "vite.config.ts",
+    "vite.players.config.ts",
+    "players/*/styles/*.test.ts"
+  ]
 }

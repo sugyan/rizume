@@ -1,12 +1,20 @@
-import { useEffect, useImperativeHandle, useLayoutEffect, useRef, useState, type Ref } from "react";
-import type { Hand } from "../engine/types.js";
-import type { HintFrame, HintPiece } from "../hint/frame.js";
-import { defaultMessages, type Messages } from "../messages.js";
-import { handSymbols } from "../symbols/hands.js";
-import type { SymbolSet } from "../symbols/types.js";
-import { Button } from "./Button.js";
-import { classNames, customProperties, Root, type Theme } from "./root.js";
-import { show } from "./view.js";
+import {
+  useEffect,
+  useImperativeHandle,
+  useLayoutEffect,
+  useRef,
+  useState,
+  type Ref,
+} from "react";
+import type { Hand } from "../engine/types";
+import type { HintFrame, HintPiece } from "../hint/frame";
+import { defaultMessages, type Messages } from "../messages";
+import { handSymbols } from "../symbols/hands";
+import type { SymbolSet } from "../symbols/types";
+import { Button } from "./Button";
+import { classNames, customProperties } from "./css";
+import { Root, type Theme } from "./root";
+import { show } from "./view";
 
 /** What a host can ask of a rendered hint panel. */
 export interface HintPanelHandle {
@@ -99,9 +107,17 @@ function Rows({
 }) {
   const size = Math.max(0, ...rows.map((row) => row.hands.length));
   return (
-    <div className="guchopa-hint-completions" style={customProperties({ "--guchopa-n": size })}>
+    <div
+      className="guchopa-hint-completions"
+      style={customProperties({ "--guchopa-n": size })}
+    >
       {rows.map((row, index) => (
-        <div key={index} className="guchopa-hint-completion" role="img" aria-label={row.label}>
+        <div
+          key={index}
+          className="guchopa-hint-completion"
+          role="img"
+          aria-label={row.label}
+        >
           {row.hands.map((hand, position) => (
             <Slot
               key={position}
@@ -152,7 +168,12 @@ function Piece({ piece, symbols }: { piece: HintPiece; symbols: SymbolSet }) {
       return (
         <div className="guchopa-hint-units">
           {piece.units.map((unit, index) => (
-            <div key={index} className="guchopa-hint-unit" role="group" aria-label={unit.name}>
+            <div
+              key={index}
+              className="guchopa-hint-unit"
+              role="group"
+              aria-label={unit.name}
+            >
               <span className="guchopa-hint-unit-name" aria-hidden="true">
                 {unit.name}
               </span>
@@ -303,7 +324,9 @@ export function HintPanel({
   // long the longest is. They are gone before the browser draws anything.
   useLayoutEffect(() => {
     if (copies.current === null) return;
-    longest.current = Math.max(...Array.from(copies.current.children, heightOf));
+    longest.current = Math.max(
+      ...Array.from(copies.current.children, heightOf),
+    );
     setMeasured(frames);
   }, [frames]);
 

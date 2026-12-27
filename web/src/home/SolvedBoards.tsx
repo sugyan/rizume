@@ -1,4 +1,4 @@
-import { Board } from "guchopa-player";
+import { Board } from "../../players/guchopa";
 import type { ReactNode } from "react";
 import { useGuchopaTheme } from "../appearance";
 import { useText } from "../i18n/language";

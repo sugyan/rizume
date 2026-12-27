@@ -1,6 +1,6 @@
-import type { Messages } from "../messages.js";
-import type { Assists } from "../state/types.js";
-import { Button } from "./Button.js";
+import type { Messages } from "../messages";
+import type { Assists } from "../state/types";
+import { Button } from "./Button";
 
 /** The properties of `CompletionBanner`. */
 export interface CompletionBannerProps {
@@ -16,13 +16,19 @@ export interface CompletionBannerProps {
  * that was used, with the button for another puzzle beside them where the
  * banner is wide enough for both.
  */
-export function CompletionBanner({ messages, assists, onNewPuzzle }: CompletionBannerProps) {
+export function CompletionBanner({
+  messages,
+  assists,
+  onNewPuzzle,
+}: CompletionBannerProps) {
   return (
     <div className="guchopa-banner">
       <div className="guchopa-banner-text">
         <p className="guchopa-banner-title">{messages.solvedTitle}</p>
         {assists !== undefined && (
-          <p className="guchopa-banner-detail">{messages.solvedDetail(assists)}</p>
+          <p className="guchopa-banner-detail">
+            {messages.solvedDetail(assists)}
+          </p>
         )}
       </div>
       {onNewPuzzle !== undefined && (

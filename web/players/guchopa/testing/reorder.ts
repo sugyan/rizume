@@ -1,4 +1,4 @@
-import type { Step } from "../engine/types.js";
+import type { Step } from "../engine/types";
 
 /**
  * A copy of a step with everything turned around that the player must not
@@ -14,7 +14,8 @@ export function reordered(step: Step): Step {
     if (Array.isArray(value)) {
       const items = value.map((item) => turn(item));
       const ordered =
-        ["chain", "states"].includes(key) || items.every((item) => typeof item === "number");
+        ["chain", "states"].includes(key) ||
+        items.every((item) => typeof item === "number");
       return ordered ? items : items.reverse();
     }
     if (typeof value !== "object" || value === null) return value;

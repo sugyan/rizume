@@ -1,4 +1,4 @@
-import { PuzzleApp, type GenerateRequest } from "guchopa-player";
+import { PuzzleApp, type GenerateRequest } from "../../players/guchopa";
 import { useState } from "react";
 import { useGuchopaTheme } from "../appearance";
 import { guchopaEngine } from "../engine/guchopa";
@@ -18,8 +18,8 @@ function showRequest(request: GenerateRequest) {
 }
 
 /**
- * Guchopa free play, at /guchopa/free: `<PuzzleApp>` from guchopa-player with
- * the WebAssembly engine. The current puzzle's parameters live in the URL's
+ * Guchopa free play, at /guchopa/free: guchopa's `<PuzzleApp>` with the
+ * WebAssembly engine. The current puzzle's parameters live in the URL's
  * query string.
  */
 export default function GuchopaFreePlay() {

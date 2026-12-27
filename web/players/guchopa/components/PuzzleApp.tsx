@@ -1,22 +1,29 @@
 import { Fragment, useEffect, useMemo, useRef, useState } from "react";
-import { nearestRequest, requestFor, settingsOf, settle, type Settings } from "../app/options.js";
-import { engineErrorCode } from "../engine/errors.js";
-import { parseSeed } from "../engine/seed.js";
+import {
+  nearestRequest,
+  requestFor,
+  settingsOf,
+  settle,
+  type Settings,
+} from "../app/options";
+import { engineErrorCode } from "../engine/errors";
+import { parseSeed } from "../engine/seed";
 import type {
   Engine,
   EngineErrorCode,
   EngineInfo,
   GenerateRequest,
   GenerateResult,
-} from "../engine/types.js";
-import { defaultMessages, type Messages } from "../messages.js";
-import { handSymbols } from "../symbols/hands.js";
-import type { SymbolSet } from "../symbols/types.js";
-import { Button } from "./Button.js";
-import { GenerateForm } from "./GenerateForm.js";
-import { HowToPlay } from "./HowToPlay.js";
-import { Player, type PlayerProps } from "./Player.js";
-import { classNames, Root, type Theme } from "./root.js";
+} from "../engine/types";
+import { defaultMessages, type Messages } from "../messages";
+import { handSymbols } from "../symbols/hands";
+import type { SymbolSet } from "../symbols/types";
+import { Button } from "./Button";
+import { classNames } from "./css";
+import { GenerateForm } from "./GenerateForm";
+import { HowToPlay } from "./HowToPlay";
+import { Player, type PlayerProps } from "./Player";
+import { Root, type Theme } from "./root";
 
 /** The properties of `PuzzleApp`. */
 export interface PuzzleAppProps {
@@ -41,7 +48,8 @@ export interface PuzzleAppProps {
    * It is the request that the engine answered, which differs from the
    * initial request where the engine did not offer that one.
    */
-  onGenerated?: ((request: GenerateRequest, result: GenerateResult) => void) | undefined;
+  onGenerated?:
+    ((request: GenerateRequest, result: GenerateResult) => void) | undefined;
   /**
    * The app went back to its form: "New puzzle" was pressed, or the initial
    * request was cancelled.
@@ -73,7 +81,10 @@ export interface PuzzleAppProps {
 }
 
 /** What the engine offers, once it has said so. */
-type Offer = { status: "loading" } | { status: "ready"; info: EngineInfo } | { status: "failed" };
+type Offer =
+  | { status: "loading" }
+  | { status: "ready"; info: EngineInfo }
+  | { status: "failed" };
 
 /** A request that the engine is working on. */
 interface Job {
@@ -119,7 +130,9 @@ const LONG_MS = 6000;
  * nothing; another name is another wait, which starts at 0.
  */
 function useWaited(wait: string | null): 0 | 1 | 2 {
-  const [reached, setReached] = useState<{ wait: string; stage: 1 | 2 } | null>(null);
+  const [reached, setReached] = useState<{ wait: string; stage: 1 | 2 } | null>(
+    null,
+  );
   useEffect(() => {
     if (wait === null) return;
     const timers = [
@@ -137,7 +150,10 @@ function useWaited(wait: string | null): 0 | 1 | 2 {
   return reached?.wait === wait ? reached.stage : 0;
 }
 
-function failureText({ code, request, fixedSeed }: Failure, messages: Messages): string {
+function failureText(
+  { code, request, fixedSeed }: Failure,
+  messages: Messages,
+): string {
   const { app } = messages;
   switch (code) {
     case "target-not-reached":
@@ -257,7 +273,8 @@ export function PuzzleApp({
         // The request was cancelled or the app is gone: nobody waits for this puzzle.
         if (!current()) return;
         // The button that was pressed is about to go away, and the focus with it.
-        refocus.current = root.current?.contains(document.activeElement) ?? false;
+        refocus.current =
+          root.current?.contains(document.activeElement) ?? false;
         setJob(null);
         setFailure(null);
         setShown({ request: started.request, result });
@@ -408,7 +425,9 @@ export function PuzzleApp({
 
   // A wait for the engine to say what it offers, and a wait for a puzzle. A
   // new try is a new wait, also for the puzzle that the app starts with.
-  const offerWaited = useWaited(offer.status === "loading" ? `offer ${asked}` : null);
+  const offerWaited = useWaited(
+    offer.status === "loading" ? `offer ${asked}` : null,
+  );
   const jobWaited = useWaited(job === null ? null : `job ${job.id} ${asked}`);
 
   const { app } = messages;
@@ -441,10 +460,15 @@ export function PuzzleApp({
               size: request.size,
               style: result.style,
               difficulty:
-                request.difficulty === undefined ? null : messages.difficulty[request.difficulty],
+                request.difficulty === undefined
+                  ? null
+                  : messages.difficulty[request.difficulty],
             })
             .map((item, index) => (
-              <li key={index} data-separator={index > 0 ? app.summarySeparator : undefined}>
+              <li
+                key={index}
+                data-separator={index > 0 ? app.summarySeparator : undefined}
+              >
                 {item}
               </li>
             ))}

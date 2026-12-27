@@ -8,8 +8,8 @@ import {
   useState,
   type KeyboardEvent,
 } from "react";
-import { engineErrorCode } from "../engine/errors.js";
-import { sameValue } from "../engine/equal.js";
+import { engineErrorCode } from "../engine/errors";
+import { sameValue } from "../engine/equal";
 import type {
   Action,
   Cell,
@@ -19,12 +19,12 @@ import type {
   Hint,
   Puzzle,
   Step,
-} from "../engine/types.js";
-import type { HintFrame } from "../hint/frame.js";
-import { hintFrames, stuckFrame } from "../hint/frames.js";
-import { defaultMessages, type Messages } from "../messages.js";
-import { cellKey, handAt, type Grid } from "../state/geometry.js";
-import { shownNotes } from "../state/notes.js";
+} from "../engine/types";
+import type { HintFrame } from "../hint/frame";
+import { hintFrames, stuckFrame } from "../hint/frames";
+import { defaultMessages, type Messages } from "../messages";
+import { cellKey, handAt, type Grid } from "../state/geometry";
+import { shownNotes } from "../state/notes";
 import {
   createGame,
   entryRefusal,
@@ -36,24 +36,25 @@ import {
   sameBoard,
   toBoard,
   type EntryRefusal,
-} from "../state/reducer.js";
-import { handsInPlay, violationMarks, violations } from "../state/rules.js";
-import type { Assists, GameAction, GameState } from "../state/types.js";
-import { handSymbols } from "../symbols/hands.js";
-import type { SymbolSet } from "../symbols/types.js";
-import { Board, type BoardHandle } from "./Board.js";
-import { Button } from "./Button.js";
-import { cellOfElement, elementOfCell } from "./CellView.js";
-import { CompletionBanner } from "./CompletionBanner.js";
-import { ConfirmDialog } from "./ConfirmDialog.js";
-import { Controls } from "./Controls.js";
-import { HintPanel, type HintPanelHandle } from "./HintPanel.js";
-import { callHost } from "./host.js";
-import { HowToPlay } from "./HowToPlay.js";
-import { keyCommand } from "./keyboard.js";
-import { Palette } from "./Palette.js";
-import { classNames, Root, type Theme } from "./root.js";
-import { showAtHeight } from "./sideways.js";
+} from "../state/reducer";
+import { handsInPlay, violationMarks, violations } from "../state/rules";
+import type { Assists, GameAction, GameState } from "../state/types";
+import { handSymbols } from "../symbols/hands";
+import type { SymbolSet } from "../symbols/types";
+import { Board, type BoardHandle } from "./Board";
+import { Button } from "./Button";
+import { cellOfElement, elementOfCell } from "./cell-element";
+import { CompletionBanner } from "./CompletionBanner";
+import { ConfirmDialog } from "./ConfirmDialog";
+import { Controls } from "./Controls";
+import { classNames } from "./css";
+import { HintPanel, type HintPanelHandle } from "./HintPanel";
+import { callHost } from "./host";
+import { HowToPlay } from "./HowToPlay";
+import { keyCommand } from "./keyboard";
+import { Palette } from "./Palette";
+import { Root, type Theme } from "./root";
+import { showAtHeight } from "./sideways";
 import {
   focusInView,
   inReach,
@@ -63,7 +64,7 @@ import {
   showWithRoom,
   viewOf,
   type View,
-} from "./view.js";
+} from "./view";
 
 /**
  * When the board shows rule violations: `live` marks them while the player
@@ -299,7 +300,11 @@ export function Player(props: PlayerProps) {
   });
   let current = loaded;
   if (loaded.puzzle !== props.puzzle || loaded.solution !== props.solution) {
-    current = { puzzle: props.puzzle, solution: props.solution, game: loaded.game + 1 };
+    current = {
+      puzzle: props.puzzle,
+      solution: props.solution,
+      game: loaded.game + 1,
+    };
     setLoaded(current);
   }
   return <Game key={current.game} {...props} />;
@@ -327,7 +332,11 @@ function Game({
   theme,
   className,
 }: PlayerProps) {
-  const [state, dispatch] = useReducer(gameReducer, { puzzle, solution, autoCandidates }, start);
+  const [state, dispatch] = useReducer(
+    gameReducer,
+    { puzzle, solution, autoCandidates },
+    start,
+  );
   /** Whether the palette and the keys of the hands write notes; always `false` with two hands. */
   const [noting, setNoting] = useState(false);
   const [notice, setNotice] = useState<Notice | null>(null);
@@ -376,7 +385,9 @@ function Game({
     if (ruleFeedback === "live") return violationMarks(found, state.cells);
     const flagged = new Set(state.flagged.map(cellKey));
     const explained = found.filter((violation) =>
-      violationMarks([violation], state.cells).cells.some((cell) => flagged.has(cellKey(cell))),
+      violationMarks([violation], state.cells).cells.some((cell) =>
+        flagged.has(cellKey(cell)),
+      ),
     );
     return violationMarks(explained, state.cells);
   }, [state.puzzle, state.cells, state.flagged, ruleFeedback]);
@@ -400,7 +411,10 @@ function Game({
   const tellHint = hint?.tell;
   /** The open hint in the words of the host: the same list for as long as it says the same. */
   const frames = useSame(
-    useMemo(() => tellHint?.(messages, symbols) ?? null, [tellHint, messages, symbols]),
+    useMemo(
+      () => tellHint?.(messages, symbols) ?? null,
+      [tellHint, messages, symbols],
+    ),
   );
   useEffect(() => {
     if (hintOpen) {
@@ -408,7 +422,8 @@ function Game({
       const active = document.activeElement;
       const inPlayer = root.current?.contains(active) ?? false;
       if (inPlayer || active === null || active === document.body) {
-        focusBeforeHint.current = inPlayer && active instanceof HTMLElement ? active : null;
+        focusBeforeHint.current =
+          inPlayer && active instanceof HTMLElement ? active : null;
         panel.current?.focus();
       }
     } else if (returnFocus.current) {
@@ -418,7 +433,11 @@ function Game({
       const place =
         before?.isConnected === true
           ? before
-          : stage.current && elementOfCell(stage.current, selected.current ?? { row: 0, col: 0 });
+          : stage.current &&
+            elementOfCell(
+              stage.current,
+              selected.current ?? { row: 0, col: 0 },
+            );
       // A hint that closes on a solved board has just solved it. Where the page
       // is to stay where it is, it does not follow the focus either.
       if (keepsPlace) place?.focus({ preventScroll: true });
@@ -443,7 +462,8 @@ function Game({
       end.style.setProperty("margin-block-end", room > 0 ? `${room}px` : "");
     };
     // The place of the panel in the stage, wherever a transition draws it meanwhile.
-    const placeInStage = () => (below.offsetParent === element ? below.offsetTop : 0);
+    const placeInStage = () =>
+      below.offsetParent === element ? below.offsetTop : 0;
     /**
      * Gives the panel its room in the view of the long page, and returns how
      * far down the stage it can reach.
@@ -456,7 +476,9 @@ function Game({
       // the page, so the whole view counts then; and where a box is too low
       // for that, the window does, but the panel gets no higher than the box
       // unless that is lower than the least of a hint itself.
-      const height = [view.free, view.height, window.innerHeight].find((all) => all >= least);
+      const height = [view.free, view.height, window.innerHeight].find(
+        (all) => all >= least,
+      );
       viewHeight.current = Math.min(height ?? view.free, view.height);
       const most = viewHeight.current - 2 * STAGE_MARGIN;
       element.style.setProperty("--guchopa-hint-view", `${most}px`);
@@ -517,12 +539,16 @@ function Game({
       const longest = Math.max(heightNow(), reached);
       let out = outWith(longest);
       // The edge of the panel under the buttons may be out: the text keeps its room for that.
-      const edge = Number.parseFloat(getComputedStyle(below).paddingBottom) || 0;
+      const edge =
+        Number.parseFloat(getComputedStyle(below).paddingBottom) || 0;
       if (!(out > edge)) return;
       // So far may the panel end below the window with a strip of its last button in there.
-      const button = below.querySelector(".guchopa-hint-actions > :last-child") ?? below;
+      const button =
+        below.querySelector(".guchopa-hint-actions > :last-child") ?? below;
       const rise =
-        (below.getBoundingClientRect().bottom - button.getBoundingClientRect().top) / scale;
+        (below.getBoundingClientRect().bottom -
+          button.getBoundingClientRect().top) /
+        scale;
       const most = rise - BUTTON_STRIP;
       const before = element.style.getPropertyValue("--guchopa-hint-room");
       let room = longest - above;
@@ -547,7 +573,11 @@ function Game({
       // the panel would get lower for a moment, in which the page falls back.
       const parts = [element, below, end];
       for (const { style } of parts) {
-        style.setProperty("transition-property", "opacity, transform", "important");
+        style.setProperty(
+          "transition-property",
+          "opacity, transform",
+          "important",
+        );
       }
       // The panel grows with the longer frames of the hint. The page goes to
       // where the longest one is in view now, so that the board does not move
@@ -556,14 +586,18 @@ function Game({
       const reached = measureLong();
       const growth = reached - element.getBoundingClientRect().height;
       if (growth > 0) {
-        shown.style.setProperty("scroll-margin-block-end", `${growth + STAGE_MARGIN}px`);
+        shown.style.setProperty(
+          "scroll-margin-block-end",
+          `${growth + STAGE_MARGIN}px`,
+        );
         showWithRoom(shown, growth, leave);
         shown.style.removeProperty("scroll-margin-block-end");
       }
       keepInWindow(reached);
       // The browser has laid out all of this by now, so nothing is left that a
       // transition could start with.
-      for (const { style } of parts) style.removeProperty("transition-property");
+      for (const { style } of parts)
+        style.removeProperty("transition-property");
     };
     makeRoom(element);
     // The page is where the reader has scrolled it by now. A list that starts at its end moves
@@ -581,7 +615,10 @@ function Game({
       // Whoever has scrolled away from the hint, perhaps to where the host
       // changes its words, stays there. A panel above the view reaches into it
       // now if it has grown, unless the browser has held the page in its place.
-      if (Math.min(bottom, top + panelHeight.current) <= view.top || top >= view.bottom) {
+      if (
+        Math.min(bottom, top + panelHeight.current) <= view.top ||
+        top >= view.bottom
+      ) {
         measureAgain();
         return;
       }
@@ -589,7 +626,8 @@ function Game({
       const whole = element.getBoundingClientRect().top >= view.top;
       makeRoom(whole ? element : below);
       show(below);
-      if (whole && element.getBoundingClientRect().height <= viewHeight.current) show(element);
+      if (whole && element.getBoundingClientRect().height <= viewHeight.current)
+        show(element);
     };
     return () => {
       makeRoomAnew.current = null;
@@ -607,14 +645,16 @@ function Game({
   useLayoutEffect(() => {
     const before = roomIsFor.current;
     roomIsFor.current = frames;
-    if (before !== null && frames !== null && before !== frames) makeRoomAnew.current?.();
+    if (before !== null && frames !== null && before !== frames)
+      makeRoomAnew.current?.();
   }, [frames]);
 
   // This comes after the effect above, which asks for the height from before.
   const hintIndex = hint?.index;
   useLayoutEffect(() => {
     const open = stage.current?.querySelector(":scope > .guchopa-hint");
-    if (frames !== null) panelHeight.current = open?.getBoundingClientRect().height ?? 0;
+    if (frames !== null)
+      panelHeight.current = open?.getBoundingClientRect().height ?? 0;
   }, [frames, hintIndex]);
 
   // The panel has scrolled itself into view. Where the board fits into the
@@ -622,7 +662,8 @@ function Game({
   useEffect(() => {
     const element = stage.current;
     if (!hintOpen || element === null) return;
-    if (element.getBoundingClientRect().height <= viewHeight.current) show(element);
+    if (element.getBoundingClientRect().height <= viewHeight.current)
+      show(element);
   }, [hintOpen, hintIndex]);
 
   // What the player has to say stands under the controls, where a low window
@@ -651,13 +692,18 @@ function Game({
     show(outcome.current);
     const active = document.activeElement;
     // The board can have scrolled sideways to a wrong entry, away from what has the focus.
-    if (active !== null && root.current?.contains(active) === true) showAtHeight(active);
+    if (active !== null && root.current?.contains(active) === true)
+      showAtHeight(active);
   }, [noticeId, keepsPlace]);
 
   useEffect(() => {
     if (!searching) return;
     const timer = setTimeout(() => {
-      setNotice({ id: (lastNotice.current += 1), tell: tellSearching, refusal: false });
+      setNotice({
+        id: (lastNotice.current += 1),
+        tell: tellSearching,
+        refusal: false,
+      });
     }, SEARCH_NOTICE_MS);
     return () => {
       clearTimeout(timer);
@@ -684,7 +730,10 @@ function Game({
   const refuse = (reason: EntryRefusal, hand: Hand | null) => {
     announce(
       ({ palette }, { hands }) =>
-        palette.refused({ reason, hand: hand === null ? null : hands[hand].label }),
+        palette.refused({
+          reason,
+          hand: hand === null ? null : hands[hand].label,
+        }),
       true,
     );
   };
@@ -769,12 +818,19 @@ function Game({
           send({ type: "countHint" });
         }
         setNotice(null);
-        setHint({ tell, index: 0, ending: { kind: "apply", actions: step.actions } });
+        setHint({
+          tell,
+          index: 0,
+          ending: { kind: "apply", actions: step.actions },
+        });
         return;
       }
       case "stuck": {
         // The board is the one that was asked about; the selection may have moved since.
-        const cell = revealTarget({ cells: asked.cells, selected: selected.current });
+        const cell = revealTarget({
+          cells: asked.cells,
+          selected: selected.current,
+        });
         if (cell === null) return;
         setNotice(null);
         setHint({
@@ -812,7 +868,9 @@ function Game({
         if (request.current !== id) return;
         setSearching(false);
         const unsupported = engineErrorCode(error) === "unsupported";
-        announce(({ hints }) => (unsupported ? hints.unsupported : hints.failed));
+        announce(({ hints }) =>
+          unsupported ? hints.unsupported : hints.failed,
+        );
       },
     );
   };
@@ -833,14 +891,17 @@ function Game({
     }
     const hand = handAt(next.cells, cell);
     if (hand !== null) {
-      announce(({ hints }, { hands }) => hints.revealed({ cell, hand: hands[hand].label }));
+      announce(({ hints }, { hands }) =>
+        hints.revealed({ cell, hand: hands[hand].label }),
+      );
     }
   };
 
   const handleKeyDown = (event: KeyboardEvent) => {
     if (event.defaultPrevented || event.nativeEvent.isComposing) return;
     const target = event.target as Element;
-    if (target.closest("input, select, textarea, [contenteditable]") !== null) return;
+    if (target.closest("input, select, textarea, [contenteditable]") !== null)
+      return;
     // The dialogs of the player have keys of their own. One of the host can hold the player.
     const dialog = target.closest("dialog");
     if (dialog !== null && root.current?.contains(dialog) === true) return;
@@ -848,10 +909,12 @@ function Game({
     const command = keyCommand(event, rules, performance.now(), noting);
     if (command === null) return;
     // The keys of the board scroll a long hint while its text has the focus.
-    if (command.onBoard && target.closest(".guchopa-hint-text") !== null) return;
+    if (command.onBoard && target.closest(".guchopa-hint-text") !== null)
+      return;
     // Space and Enter belong to a focused button.
     const activates = event.key === " " || event.key === "Enter";
-    if (activates && target.closest("button, a[href], summary") !== null) return;
+    if (activates && target.closest("button, a[href], summary") !== null)
+      return;
     if (command.action.type === "hint") {
       if (!offersHint) return;
       event.preventDefault();
@@ -876,13 +939,17 @@ function Game({
 
     // A key that takes back what it did last must not do so while it is held down.
     const { action } = command;
-    const toggles = action.type === "toggleHand" || action.type === "toggleNote";
+    const toggles =
+      action.type === "toggleHand" || action.type === "toggleNote";
     if (toggles && event.repeat) return;
 
     // A cell can have the focus without being selected, after Escape.
     const focused = cellOfElement(target);
-    const selects = command.onBoard && state.selected === null && focused !== null;
-    const next = selects ? run({ type: "select", cell: focused }, action) : run(action);
+    const selects =
+      command.onBoard && state.selected === null && focused !== null;
+    const next = selects
+      ? run({ type: "select", cell: focused }, action)
+      : run(action);
     if (command.onBoard && next.selected !== null) {
       // The key may have come from a button, with the selected cell out of
       // view, and the browser scrolls to a cell that gets the focus. Where the
@@ -902,7 +969,11 @@ function Game({
   const threeHands = state.puzzle.rules.hands === 3;
 
   const handleTap = (cell: Cell) => {
-    run(threeHands ? { type: "select", cell } : { type: "cycle", cell, at: performance.now() });
+    run(
+      threeHands
+        ? { type: "select", cell }
+        : { type: "cycle", cell, at: performance.now() },
+    );
   };
 
   const handleCheck = () => {
@@ -910,7 +981,9 @@ function Game({
     announce((words) => words.checkResult(mistakes));
   };
 
-  const hands = handsInPlay(state.puzzle.rules).map((hand) => symbols.hands[hand].label);
+  const hands = handsInPlay(state.puzzle.rules).map(
+    (hand) => symbols.hands[hand].label,
+  );
   const frame = frames?.[hint?.index ?? 0];
 
   return (
@@ -940,7 +1013,8 @@ function Game({
                 variant="quiet"
                 onPress={() => {
                   // A game in progress is not thrown away without a question.
-                  if ((hasEntries(state) || hasNotes(state)) && !solved) setLeaving(true);
+                  if ((hasEntries(state) || hasNotes(state)) && !solved)
+                    setLeaving(true);
                   else onNewPuzzle();
                 }}
               >
@@ -997,7 +1071,9 @@ function Game({
             ref={panel}
             frames={frames}
             index={hint?.index ?? 0}
-            applyLabel={hint?.ending.kind === "reveal" ? messages.hints.reveal : undefined}
+            applyLabel={
+              hint?.ending.kind === "reveal" ? messages.hints.reveal : undefined
+            }
             symbols={symbols}
             messages={messages}
             onIndexChange={(index) => {
@@ -1036,7 +1112,10 @@ function Game({
         canUndo={state.past.length > 0}
         canRedo={state.future.length > 0}
         canReset={
-          state.past.length > 0 || state.future.length > 0 || hasEntries(state) || hasNotes(state)
+          state.past.length > 0 ||
+          state.future.length > 0 ||
+          hasEntries(state) ||
+          hasNotes(state)
         }
         canCheck={!solved}
         onUndo={() => {
@@ -1069,12 +1148,17 @@ function Game({
           />
         )}
         <p
-          className={classNames("guchopa-status", showsBanner && "guchopa-visually-hidden")}
+          className={classNames(
+            "guchopa-status",
+            showsBanner && "guchopa-visually-hidden",
+          )}
           role="status"
         >
           {showsBanner && messages.solvedAnnouncement}
           {solved && !showsBanner && (
-            <span className="guchopa-visually-hidden">{messages.solvedAnnouncement}</span>
+            <span className="guchopa-visually-hidden">
+              {messages.solvedAnnouncement}
+            </span>
           )}
           {!solved && notice !== null && (
             <span key={notice.id}>{notice.tell(messages, symbols)}</span>
@@ -1084,7 +1168,11 @@ function Game({
       {resetting && (
         <ConfirmDialog
           title={messages.resetTitle}
-          message={hasNotes(state) ? messages.resetMessageWithNotes : messages.resetMessage}
+          message={
+            hasNotes(state)
+              ? messages.resetMessageWithNotes
+              : messages.resetMessage
+          }
           confirmLabel={messages.resetConfirm}
           cancelLabel={messages.cancel}
           destructive
@@ -1100,7 +1188,11 @@ function Game({
       {leaving && onNewPuzzle !== undefined && (
         <ConfirmDialog
           title={messages.leaveTitle}
-          message={hasNotes(state) ? messages.leaveMessageWithNotes : messages.leaveMessage}
+          message={
+            hasNotes(state)
+              ? messages.leaveMessageWithNotes
+              : messages.leaveMessage
+          }
           confirmLabel={messages.leaveConfirm}
           cancelLabel={messages.cancel}
           destructive

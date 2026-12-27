@@ -1,8 +1,8 @@
-import type { Cell, Step } from "../engine/types.js";
-import type { Messages } from "../messages.js";
-import { withoutRepeats, type HintContext, type HintFrame } from "./frame.js";
-import { threeHandFrames } from "./three-hands.js";
-import { twoHandFrames } from "./two-hands.js";
+import type { Cell, Step } from "../engine/types";
+import type { Messages } from "../messages";
+import { withoutRepeats, type HintContext, type HintFrame } from "./frame";
+import { threeHandFrames } from "./three-hands";
+import { twoHandFrames } from "./two-hands";
 
 /**
  * Turns a hint step into the frames that the hint panel walks through, so
@@ -47,7 +47,10 @@ export function hintFrames(step: Step, context: HintContext): HintFrame[] {
     context.puzzle.rules.hands === 3
       ? threeHandFrames(step, context)
       : twoHandFrames(step, context);
-  return frames.map((frame) => ({ ...frame, highlight: withoutRepeats(frame.highlight) }));
+  return frames.map((frame) => ({
+    ...frame,
+    highlight: withoutRepeats(frame.highlight),
+  }));
 }
 
 /**

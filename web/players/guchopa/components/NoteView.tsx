@@ -1,6 +1,6 @@
 import { memo } from "react";
-import { handsOf, maskOf } from "../state/notes.js";
-import type { SymbolSet } from "../symbols/types.js";
+import { handsOf, maskOf } from "../state/notes";
+import type { SymbolSet } from "../symbols/types";
 
 /** The properties of `NoteView`. */
 export interface NoteViewProps {
@@ -18,7 +18,11 @@ export interface NoteViewProps {
  * ruled out can be drawn as well, with a line through it. It is decoration for
  * assistive technology: the label of the cell names the hands.
  */
-export const NoteView = memo(function NoteView({ note, struck = 0, symbols }: NoteViewProps) {
+export const NoteView = memo(function NoteView({
+  note,
+  struck = 0,
+  symbols,
+}: NoteViewProps) {
   return (
     <span className="guchopa-note" aria-hidden="true">
       {handsOf(note | struck).map((hand) => (

@@ -13,10 +13,17 @@ import type {
   ThreeHandTechnique,
   Unit,
   UnitState,
-} from "../engine/types.js";
-import { sameValue } from "../engine/equal.js";
-import { cellKey, edgeEnds, handAt, lineCells, sameCell, type Grid } from "../state/geometry.js";
-import { quota, signAllows, signAt, violations } from "../state/rules.js";
+} from "../engine/types";
+import { sameValue } from "../engine/equal";
+import {
+  cellKey,
+  edgeEnds,
+  handAt,
+  lineCells,
+  sameCell,
+  type Grid,
+} from "../state/geometry";
+import { quota, signAllows, signAt, violations } from "../state/rules";
 
 /** The techniques that a step of the three-hand game can name. */
 type Ladder = ThreeHandTechnique | "sign" | "what-if-short" | "what-if-long";
@@ -25,7 +32,10 @@ type Ladder = ThreeHandTechnique | "sign" | "what-if-short" | "what-if-long";
  * What every technique has to show: the kind of its reason and, for those
  * that share a kind, how far the farthest of its exclusions reaches.
  */
-const TECHNIQUES: Record<Ladder, { kind: Reason["kind"]; reach?: (reach: number) => boolean }> = {
+const TECHNIQUES: Record<
+  Ladder,
+  { kind: Reason["kind"]; reach?: (reach: number) => boolean }
+> = {
   sign: { kind: "sign" },
   "last-hand": { kind: "last-hand", reach: (reach) => reach === 0 },
   "last-place": { kind: "last-place", reach: (reach) => reach === 0 },
@@ -56,7 +66,12 @@ function demand(condition: boolean, message: string): asserts condition {
 }
 
 /** The hand that the other end of a sign takes when one end holds `hand`, or `null` when it is open. */
-function forced(puzzle: Puzzle, edge: Edge, from: Cell, hand: Hand): Hand | null {
+function forced(
+  puzzle: Puzzle,
+  edge: Edge,
+  from: Cell,
+  hand: Hand,
+): Hand | null {
   const sign = signAt(puzzle, edge);
   const isFirst = sameCell(edgeEnds(edge)[0], from);
   switch (sign) {
@@ -68,7 +83,8 @@ function forced(puzzle: Puzzle, edge: Edge, from: Cell, hand: Hand): Hand | null
     // The hand that loses to a hand is the one before it, and the one that beats it comes after it.
     case "first-wins":
     case "second-wins":
-      return (((sign === "first-wins") === isFirst ? hand + 2 : hand + 1) % 3) as Hand;
+      return (((sign === "first-wins") === isFirst ? hand + 2 : hand + 1) %
+        3) as Hand;
   }
 }
 
@@ -85,7 +101,8 @@ function ways<T>(
   keeps: (beginning: readonly T[]) => boolean = () => true,
 ): T[][] {
   return lists.reduce<T[][]>(
-    (rows, items) => rows.flatMap((row) => items.map((item) => [...row, item])).filter(keeps),
+    (rows, items) =>
+      rows.flatMap((row) => items.map((item) => [...row, item])).filter(keeps),
     [[]],
   );
 }
@@ -101,13 +118,19 @@ function reading(puzzle: Puzzle, grid: Grid, notes: Board["notes"]) {
   function heldIn(cell: Cell): Hand | null {
     const { row, col } = cell;
     const { size } = puzzle;
-    demand(row >= 0 && row < size && col >= 0 && col < size, `${cellKey(cell)} is off the board`);
+    demand(
+      row >= 0 && row < size && col >= 0 && col < size,
+      `${cellKey(cell)} is off the board`,
+    );
     return handAt(grid, cell);
   }
 
   function cellsOf(line: Line): Cell[] {
     const index = "row" in line ? line.row : line.col;
-    demand(Number.isInteger(index) && index >= 0 && index < puzzle.size, "a line is off the board");
+    demand(
+      Number.isInteger(index) && index >= 0 && index < puzzle.size,
+      "a line is off the board",
+    );
     return lineCells(line, puzzle.size);
   }
 
@@ -150,12 +173,18 @@ function reading(puzzle: Puzzle, grid: Grid, notes: Board["notes"]) {
     switch (why.kind) {
       case "noted": {
         const note = notes?.[cell.row]?.[cell.col] ?? [];
-        demand(note.length > 0 && !note.includes(hand), "the note does not rule the hand out");
+        demand(
+          note.length > 0 && !note.includes(hand),
+          "the note does not rule the hand out",
+        );
         return 0;
       }
       case "quota":
         demand(inLine(why.line, cell), "a full line does not hold the cell");
-        demand(holders(why.line, hand, why.cells) >= each, "a line has room left");
+        demand(
+          holders(why.line, hand, why.cells) >= each,
+          "a line has room left",
+        );
         return 0;
       case "triple": {
         // The type says two, but a step can come from an engine as plain data.
@@ -174,16 +203,26 @@ function reading(puzzle: Puzzle, grid: Grid, notes: Board["notes"]) {
           three.some((other) => sameCell(other, item)) ? [position] : [],
         );
         const [start = 0] = positions;
-        demand(sameValue(positions, [start, start + 1, start + 2]), "a triple is not in a row");
         demand(
-          why.cells[0].row + why.cells[0].col < why.cells[1].row + why.cells[1].col,
+          sameValue(positions, [start, start + 1, start + 2]),
+          "a triple is not in a row",
+        );
+        demand(
+          why.cells[0].row + why.cells[0].col <
+            why.cells[1].row + why.cells[1].col,
           "the cells of a triple are not in order",
         );
         return 0;
       }
       case "differ":
-        demand(signAt(puzzle, why.edge) === "differ", "an edge does not carry an x");
-        demand(heldIn(across(why.edge, cell)) === hand, "the neighbour holds another hand");
+        demand(
+          signAt(puzzle, why.edge) === "differ",
+          "an edge does not carry an x",
+        );
+        demand(
+          heldIn(across(why.edge, cell)) === hand,
+          "the neighbour holds another hand",
+        );
         return 0;
       case "pair-quota":
       case "pair-capped": {
@@ -211,7 +250,10 @@ function reading(puzzle: Puzzle, grid: Grid, notes: Board["notes"]) {
       }
       case "linked": {
         const via = across(why.edge, cell);
-        demand(sameValue(via, why.via), "a link does not lead to the stated cell");
+        demand(
+          sameValue(via, why.via),
+          "a link does not lead to the stated cell",
+        );
         const next = forced(puzzle, why.edge, cell, hand);
         demand(next !== null, "an edge is no link");
         demand(next === why.hand, "a link does not force the stated hand");
@@ -224,7 +266,11 @@ function reading(puzzle: Puzzle, grid: Grid, notes: Board["notes"]) {
    * Checks the units of a line and returns the hands of every state that is
    * not dead, unit by unit.
    */
-  function liveStates(line: Line, hand: Hand, units: readonly Unit[]): UnitState[][] {
+  function liveStates(
+    line: Line,
+    hand: Hand,
+    units: readonly Unit[],
+  ): UnitState[][] {
     const runs: Cell[][] = [];
     const cells = cellsOf(line);
     cells.forEach((cell, position) => {
@@ -246,7 +292,10 @@ function reading(puzzle: Puzzle, grid: Grid, notes: Board["notes"]) {
       "the units are not the runs of the line",
     );
     return units.map(({ cells: run, states }) => {
-      demand(states.length === HANDS.length, "a unit does not have three states");
+      demand(
+        states.length === HANDS.length,
+        "a unit does not have three states",
+      );
       states.forEach((state, first) => {
         const hands: Hand[] = [];
         run.forEach((_, index) => {
@@ -259,7 +308,10 @@ function reading(puzzle: Puzzle, grid: Grid, notes: Board["notes"]) {
           demand(next !== null, "a unit is not tied together");
           hands.push(next);
         });
-        demand(sameValue(state.hands, hands), "a state does not follow the signs of its unit");
+        demand(
+          sameValue(state.hands, hands),
+          "a state does not follow the signs of its unit",
+        );
         demand(
           state.count === hands.filter((item) => item === hand).length,
           "a state is not counted right",
@@ -293,9 +345,18 @@ function reading(puzzle: Puzzle, grid: Grid, notes: Board["notes"]) {
       if (out === undefined) return [];
       demand(rest !== undefined, "a unit loses every state");
       const [kind, from] =
-        second === undefined ? (["place", rest] as const) : (["eliminate", out] as const);
-      demand(kind === "place" || refuted.length === 1, "a unit has too many states");
-      return cells.map((cell, index): Action => ({ kind, cell, hand: from.hands[index] ?? 0 }));
+        second === undefined
+          ? (["place", rest] as const)
+          : (["eliminate", out] as const);
+      demand(
+        kind === "place" || refuted.length === 1,
+        "a unit has too many states",
+      );
+      return cells.map((cell, index): Action => ({
+        kind,
+        cell,
+        hand: from.hands[index] ?? 0,
+      }));
     });
   }
 
@@ -304,7 +365,10 @@ function reading(puzzle: Puzzle, grid: Grid, notes: Board["notes"]) {
     switch (reason.kind) {
       case "sign": {
         const { edge, sign, from, hand } = reason;
-        demand(signAt(puzzle, edge) === sign, "the edge does not carry the stated sign");
+        demand(
+          signAt(puzzle, edge) === sign,
+          "the edge does not carry the stated sign",
+        );
         const cell = across(edge, from);
         demand(heldIn(from) === hand, "the placed end does not hold the hand");
         demand(heldIn(cell) === null, "the other end of the sign is not empty");
@@ -330,7 +394,10 @@ function reading(puzzle: Puzzle, grid: Grid, notes: Board["notes"]) {
         const need = each - holders(line, hand, cells);
         demand(need > 0, "the line needs no more of the hand");
         const free = freeCells(line, hand, blocked);
-        demand(free.length === need, "the free cells are not as many as the line needs");
+        demand(
+          free.length === need,
+          "the free cells are not as many as the line needs",
+        );
         return {
           actions: free.map((cell) => ({ kind: "place", cell, hand })),
           reach: Math.max(0, ...blocked.map((item) => reachOf(item))),
@@ -339,7 +406,10 @@ function reading(puzzle: Puzzle, grid: Grid, notes: Board["notes"]) {
       case "line-count":
       case "hand-fit": {
         const { line, hand, need, cells, units } = reason;
-        demand(need === each - holders(line, hand, cells), "the need is not right");
+        demand(
+          need === each - holders(line, hand, cells),
+          "the need is not right",
+        );
         demand(need > 0, "the line needs no more of the hand");
         const live = liveStates(line, hand, units);
         const refuted =
@@ -347,7 +417,11 @@ function reading(puzzle: Puzzle, grid: Grid, notes: Board["notes"]) {
             ? uncounted(need, live)
             : unfitting(reason, need, units, live);
         demand(
-          live.flat().every((state) => (state.status === "refuted") === refuted.has(state)),
+          live
+            .flat()
+            .every(
+              (state) => (state.status === "refuted") === refuted.has(state),
+            ),
           "the refuted states are not those that the count rules out",
         );
         return { actions: unitActions(units), reach: 0 };
@@ -355,12 +429,18 @@ function reading(puzzle: Puzzle, grid: Grid, notes: Board["notes"]) {
       case "line-fit":
         return { actions: lineFit(reason), reach: 0 };
       default:
-        throw new Error(`hint step: a ${reason.kind} is no simple reason of the three-hand game`);
+        throw new Error(
+          `hint step: a ${reason.kind} is no simple reason of the three-hand game`,
+        );
     }
   }
 
   /** The empty cells of a line that are not among its blocked ones, which have to be in order. */
-  function freeCells(line: Line, hand: Hand, blocked: readonly Excluded[]): Cell[] {
+  function freeCells(
+    line: Line,
+    hand: Hand,
+    blocked: readonly Excluded[],
+  ): Cell[] {
     const empty = emptyCells(line);
     const listed = new Set(blocked.map(({ cell }) => cellKey(cell)));
     demand(
@@ -375,15 +455,27 @@ function reading(puzzle: Puzzle, grid: Grid, notes: Board["notes"]) {
   }
 
   /** The states whose count does not go with what the other units bring. */
-  function uncounted(need: number, live: readonly UnitState[][]): Set<UnitState> {
-    const least = live.map((states) => Math.min(...states.map(({ count }) => count)));
-    const most = live.map((states) => Math.max(...states.map(({ count }) => count)));
+  function uncounted(
+    need: number,
+    live: readonly UnitState[][],
+  ): Set<UnitState> {
+    const least = live.map((states) =>
+      Math.min(...states.map(({ count }) => count)),
+    );
+    const most = live.map((states) =>
+      Math.max(...states.map(({ count }) => count)),
+    );
     const others = (counts: readonly number[], unit: number) =>
-      counts.reduce((sum, count, index) => (index === unit ? sum : sum + count), 0);
+      counts.reduce(
+        (sum, count, index) => (index === unit ? sum : sum + count),
+        0,
+      );
     return new Set(
       live.flatMap((states, unit) =>
         states.filter(
-          ({ count }) => count + others(least, unit) > need || count + others(most, unit) < need,
+          ({ count }) =>
+            count + others(least, unit) > need ||
+            count + others(most, unit) < need,
         ),
       ),
     );
@@ -397,22 +489,34 @@ function reading(puzzle: Puzzle, grid: Grid, notes: Board["notes"]) {
     live: readonly UnitState[][],
   ): Set<UnitState> {
     const cells = cellsOf(line);
-    const position = (cell: Cell) => cells.findIndex((item) => sameCell(item, cell));
+    const position = (cell: Cell) =>
+      cells.findIndex((item) => sameCell(item, cell));
     /** The positions of the hand in a unit under one of its states. */
     const pattern = (unit: number, { hands }: UnitState) =>
-      (units[unit]?.cells ?? []).filter((_, index) => hands[index] === hand).map(position);
+      (units[unit]?.cells ?? [])
+        .filter((_, index) => hands[index] === hand)
+        .map(position);
     const found = new Map<string, number[]>();
     for (const states of ways(live)) {
-      const fit = states.flatMap((state, unit) => pattern(unit, state)).sort((a, b) => a - b);
-      const holds = cells.map((cell, at) => heldIn(cell) === hand || fit.includes(at));
-      const three = holds.some((held, at) => held && holds[at + 1] === true && holds[at + 2]);
+      const fit = states
+        .flatMap((state, unit) => pattern(unit, state))
+        .sort((a, b) => a - b);
+      const holds = cells.map(
+        (cell, at) => heldIn(cell) === hand || fit.includes(at),
+      );
+      const three = holds.some(
+        (held, at) => held && holds[at + 1] === true && holds[at + 2],
+      );
       if (fit.length === need && !three) found.set(fit.join(), fit);
     }
     const all = [...found.values()].sort((a, b) => {
       const at = a.findIndex((item, index) => item !== b[index]);
       return (a[at] ?? 0) - (b[at] ?? 0);
     });
-    demand(all.length >= 1 && all.length <= MAX_WAYS, "the hand does not fit in one to three ways");
+    demand(
+      all.length >= 1 && all.length <= MAX_WAYS,
+      "the hand does not fit in one to three ways",
+    );
     demand(
       sameValue(
         fits.map((fit) => fit.map(position)),
@@ -423,8 +527,12 @@ function reading(puzzle: Puzzle, grid: Grid, notes: Board["notes"]) {
     return new Set(
       live.flatMap((states, unit) => {
         const inside = new Set((units[unit]?.cells ?? []).map(position));
-        const parts = new Set(all.map((fit) => fit.filter((at) => inside.has(at)).join()));
-        return states.filter((state) => !parts.has(pattern(unit, state).join()));
+        const parts = new Set(
+          all.map((fit) => fit.filter((at) => inside.has(at)).join()),
+        );
+        return states.filter(
+          (state) => !parts.has(pattern(unit, state).join()),
+        );
       }),
     );
   }
@@ -436,12 +544,16 @@ function reading(puzzle: Puzzle, grid: Grid, notes: Board["notes"]) {
     excluded,
   }: Extract<Reason, { kind: "line-fit" }>): Action[] {
     const cells = cellsOf(line);
-    const out = new Set(excluded.map(({ cell, hand }) => `${cellKey(cell)} ${hand}`));
+    const out = new Set(
+      excluded.map(({ cell, hand }) => `${cellKey(cell)} ${hand}`),
+    );
     demand(
       sameValue(
         excluded.map(({ cell, hand }) => [cell, hand]),
         emptyCells(line).flatMap((cell) =>
-          HANDS.filter((hand) => out.has(`${cellKey(cell)} ${hand}`)).map((hand) => [cell, hand]),
+          HANDS.filter((hand) => out.has(`${cellKey(cell)} ${hand}`)).map(
+            (hand) => [cell, hand],
+          ),
         ),
       ),
       "the excluded hands are not in the order of the line",
@@ -453,7 +565,9 @@ function reading(puzzle: Puzzle, grid: Grid, notes: Board["notes"]) {
         ? HANDS.filter((hand) => !out.has(`${cellKey(cell)} ${hand}`))
         : [placed];
     });
-    const signs = cells.slice(0, -1).map((cell) => signAt(puzzle, edgeFrom(cell, line)));
+    const signs = cells
+      .slice(0, -1)
+      .map((cell) => signAt(puzzle, edgeFrom(cell, line)));
     // A full line in which no hand is there too often holds each as often as it has to.
     const all = ways(choices, (hands) => {
       const at = hands.length - 1;
@@ -468,14 +582,18 @@ function reading(puzzle: Puzzle, grid: Grid, notes: Board["notes"]) {
           signAllows(sign, before, hand, puzzle.rules))
       );
     });
-    demand(all.length >= 1 && all.length <= MAX_WAYS, "the line has not one to three completions");
+    demand(
+      all.length >= 1 && all.length <= MAX_WAYS,
+      "the line has not one to three completions",
+    );
     demand(total === all.length, "the total is not the number of completions");
     demand(sameValue(completions, all), "the completions are not all");
     return emptyCells(line).flatMap((cell): Action[] => {
       const position = cells.findIndex((item) => sameCell(item, cell));
       const given = new Set(all.map((hands) => hands[position]));
       const [hand] = given;
-      if (given.size === 1 && hand !== undefined) return [{ kind: "place", cell, hand }];
+      if (given.size === 1 && hand !== undefined)
+        return [{ kind: "place", cell, hand }];
       return (choices[position] ?? [])
         .filter((item) => !given.has(item))
         .map((item) => ({ kind: "eliminate", cell, hand: item }));
@@ -490,14 +608,20 @@ function reading(puzzle: Puzzle, grid: Grid, notes: Board["notes"]) {
       `a what-if chain uses a ${reason.kind}`,
     );
     const { actions, reach } = simple(reason);
-    demand(reach <= CHAIN_REACH, "a what-if chain looks through more than one sign");
+    demand(
+      reach <= CHAIN_REACH,
+      "a what-if chain looks through more than one sign",
+    );
     demand(
       actions.some((item) => sameValue(item, action)),
       `the ${reason.kind} of round ${round} does not give its action`,
     );
   }
 
-  function whatIf(step: Step, reason: Extract<Reason, { kind: "what-if" }>): Action[] {
+  function whatIf(
+    step: Step,
+    reason: Extract<Reason, { kind: "what-if" }>,
+  ): Action[] {
     const { cell, assumed, chain, contradiction } = reason;
     demand(heldIn(cell) === null, "the assumed cell is not empty");
     demand(HANDS.includes(assumed), "the assumed hand is not in play");
@@ -538,13 +662,19 @@ function reading(puzzle: Puzzle, grid: Grid, notes: Board["notes"]) {
           reasons.push(why);
         }
         const known = hands.get(cellKey(action.cell)) ?? [];
-        demand(!known.some((item) => sameValue(item, action)), "an implication is listed twice");
+        demand(
+          !known.some((item) => sameValue(item, action)),
+          "an implication is listed twice",
+        );
         hands.set(cellKey(action.cell), [...known, action]);
       }
       deductions += reasons.length;
-      conflicts = new Set([...hands].filter(([, { length }]) => length > 1).map(([key]) => key));
+      conflicts = new Set(
+        [...hands].filter(([, { length }]) => length > 1).map(([key]) => key),
+      );
       for (const [action, clash] of hands.values()) {
-        if (action !== undefined && clash === undefined) put(action.cell, action.hand);
+        if (action !== undefined && clash === undefined)
+          put(action.cell, action.hand);
       }
     }
 
@@ -562,7 +692,9 @@ function reading(puzzle: Puzzle, grid: Grid, notes: Board["notes"]) {
         break;
       case "rule":
         demand(
-          violations(puzzle, state).some((item) => sameValue(item, contradiction.violation)),
+          violations(puzzle, state).some((item) =>
+            sameValue(item, contradiction.violation),
+          ),
           "the chain does not break the stated rule",
         );
         break;
@@ -597,9 +729,13 @@ function reading(puzzle: Puzzle, grid: Grid, notes: Board["notes"]) {
       }
     }
     // To see that nothing is left for a cell or a hand counts like a deduction.
-    const worked = contradiction.kind === "no-hand" || contradiction.kind === "no-place" ? 1 : 0;
+    const worked =
+      contradiction.kind === "no-hand" || contradiction.kind === "no-place"
+        ? 1
+        : 0;
     demand(
-      deductions + worked <= SHORT_CHAIN === (step.technique === "what-if-short"),
+      deductions + worked <= SHORT_CHAIN ===
+        (step.technique === "what-if-short"),
       "the technique does not go with the length of the chain",
     );
     return [{ kind: "eliminate", cell, hand: assumed }];
@@ -608,9 +744,15 @@ function reading(puzzle: Puzzle, grid: Grid, notes: Board["notes"]) {
   /** Checks a whole step. */
   function check(step: Step): void {
     const { technique, reason, actions } = step;
-    demand(Object.hasOwn(TECHNIQUES, technique), `${technique} is not of the three-hand game`);
+    demand(
+      Object.hasOwn(TECHNIQUES, technique),
+      `${technique} is not of the three-hand game`,
+    );
     const { kind, reach } = TECHNIQUES[technique as Ladder];
-    demand(kind === reason.kind, `the technique ${technique} does not give a ${reason.kind}`);
+    demand(
+      kind === reason.kind,
+      `the technique ${technique} does not give a ${reason.kind}`,
+    );
     let expected: Action[];
     if (reason.kind === "what-if") {
       expected = whatIf(step, reason);

@@ -52,7 +52,8 @@ function guard(document: Document) {
   if (guarded.has(document)) return;
   guarded.add(document);
   document.addEventListener("pointerdown", forgetTap, true);
-  for (const type of SYNTHESISED) document.addEventListener(type, swallowStray, true);
+  for (const type of SYNTHESISED)
+    document.addEventListener(type, swallowStray, true);
 }
 
 /** The event handlers that `tapHandlers` produces. Spread them onto an element. */
@@ -93,14 +94,21 @@ export function tapHandlers(
       if (event.pointerType === "mouse" || event.button !== 0) return;
       const element = find(event);
       if (element !== null) {
-        touches.set(event.pointerId, { element, x: event.clientX, y: event.clientY });
+        touches.set(event.pointerId, {
+          element,
+          x: event.clientX,
+          y: event.clientY,
+        });
       }
     },
     onPointerUp(event) {
       const touch = touches.get(event.pointerId);
       if (touch === undefined) return;
       touches.delete(event.pointerId);
-      if (Math.hypot(event.clientX - touch.x, event.clientY - touch.y) > TAP_SLOP) return;
+      if (
+        Math.hypot(event.clientX - touch.x, event.clientY - touch.y) > TAP_SLOP
+      )
+        return;
       suppressClicksUntil = performance.now() + CLICK_SUPPRESSION_MS;
       tapped = touch.element;
       guard(touch.element.ownerDocument);

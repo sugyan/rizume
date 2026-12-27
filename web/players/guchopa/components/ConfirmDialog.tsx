@@ -1,6 +1,6 @@
 import { useId, useRef } from "react";
-import { Button } from "./Button.js";
-import { Modal, type ModalHandle } from "./Modal.js";
+import { Button } from "./Button";
+import { Modal, type ModalHandle } from "./Modal";
 
 /** The properties of `ConfirmDialog`. */
 export interface ConfirmDialogProps {

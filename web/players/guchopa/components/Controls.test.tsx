@@ -1,8 +1,10 @@
+// @vitest-environment happy-dom
 import { render, screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { describe, expect, it, vi } from "vitest";
-import { defaultMessages } from "../messages.js";
-import { Controls, type ControlsProps } from "./Controls.js";
+import { defaultMessages } from "../messages";
+import { Controls, type ControlsProps } from "./Controls";
+import "../test-setup";
 
 function setup(overrides: Partial<ControlsProps> = {}) {
   const props = {
@@ -24,11 +26,19 @@ function setup(overrides: Partial<ControlsProps> = {}) {
 describe("Controls", () => {
   it("offers undo, redo, reset and check as named buttons in a group", () => {
     setup();
-    expect(screen.getByRole("group", { name: "Game controls" })).toBeInTheDocument();
-    const names = screen.getAllByRole("button").map((button) => button.getAttribute("aria-label"));
+    expect(
+      screen.getByRole("group", { name: "Game controls" }),
+    ).toBeInTheDocument();
+    const names = screen
+      .getAllByRole("button")
+      .map((button) => button.getAttribute("aria-label"));
     expect(names).toEqual(["Undo", "Redo", null, null]);
-    expect(screen.getByRole("button", { name: "Reset" })).toHaveTextContent("Reset");
-    expect(screen.getByRole("button", { name: "Check" })).toHaveTextContent("Check");
+    expect(screen.getByRole("button", { name: "Reset" })).toHaveTextContent(
+      "Reset",
+    );
+    expect(screen.getByRole("button", { name: "Check" })).toHaveTextContent(
+      "Check",
+    );
   });
 
   it("reports every button", async () => {
@@ -55,7 +65,12 @@ describe("Controls", () => {
 
   it("keeps unavailable buttons focusable but inert", async () => {
     const user = userEvent.setup();
-    const props = setup({ canUndo: false, canRedo: false, canReset: false, canCheck: false });
+    const props = setup({
+      canUndo: false,
+      canRedo: false,
+      canReset: false,
+      canCheck: false,
+    });
     for (const name of ["Undo", "Redo", "Reset", "Check"]) {
       const button = screen.getByRole("button", { name });
       expect(button).toHaveAttribute("aria-disabled", "true");
@@ -107,11 +122,15 @@ describe("Controls", () => {
     hint.focus();
     await user.keyboard("{Enter}");
     expect(onHint).not.toHaveBeenCalled();
-    expect(screen.getByRole("button", { name: "Check" })).not.toHaveAttribute("aria-busy");
+    expect(screen.getByRole("button", { name: "Check" })).not.toHaveAttribute(
+      "aria-busy",
+    );
   });
 
   it("uses the messages it is given", () => {
-    setup({ messages: { ...defaultMessages, undo: "Zurück", check: "Prüfen" } });
+    setup({
+      messages: { ...defaultMessages, undo: "Zurück", check: "Prüfen" },
+    });
     expect(screen.getByRole("button", { name: "Zurück" })).toBeInTheDocument();
     expect(screen.getByRole("button", { name: "Prüfen" })).toBeInTheDocument();
   });

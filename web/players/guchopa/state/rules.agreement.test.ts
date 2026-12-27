@@ -1,8 +1,8 @@
 import { describe, expect, test } from "vitest";
-import type { Hand, Puzzle } from "../engine/types.js";
-import { bruteForceSolutions } from "../testing/brute-force.js";
-import { fixtures } from "../testing/fixtures.js";
-import { violations } from "./rules.js";
+import type { Hand, Puzzle } from "../engine/types";
+import { bruteForceSolutions } from "../testing/brute-force";
+import { fixtures } from "../testing/fixtures";
+import { violations } from "./rules";
 
 /** A small seeded generator (mulberry32) so that the random boards are the same on every run. */
 function random(seed: number): () => number {
@@ -36,7 +36,10 @@ describe("the rule checker agrees with the brute-force solver", () => {
     const clean = new Set<string>();
     for (let code = 0; code < 1 << 16; code++) {
       const board = Array.from({ length: 4 }, (_, row) =>
-        Array.from({ length: 4 }, (_, col): Hand => ((code >> (row * 4 + col)) & 1) as Hand),
+        Array.from(
+          { length: 4 },
+          (_, col): Hand => ((code >> (row * 4 + col)) & 1) as Hand,
+        ),
       );
       if (violations(puzzle, board).length === 0) clean.add(text(board));
     }
@@ -48,8 +51,12 @@ describe("the rule checker agrees with the brute-force solver", () => {
     const empty = withoutGivens({
       ...fixtures.easy4.puzzle,
       signs: {
-        right: fixtures.easy4.puzzle.signs.right.map((row) => row.map(() => null)),
-        down: fixtures.easy4.puzzle.signs.down.map((row) => row.map(() => null)),
+        right: fixtures.easy4.puzzle.signs.right.map((row) =>
+          row.map(() => null),
+        ),
+        down: fixtures.easy4.puzzle.signs.down.map((row) =>
+          row.map(() => null),
+        ),
       },
     });
     const solutions = bruteForceSolutions(empty);
@@ -76,7 +83,9 @@ describe("the rule checker agrees with the brute-force solver", () => {
       const base = solutions[round % solutions.length] ?? fixture.solution;
       const changes = round % 4;
       const board =
-        round % 10 === 9 ? base.map((row) => row.map(pick)) : base.map((row) => [...row]);
+        round % 10 === 9
+          ? base.map((row) => row.map(pick))
+          : base.map((row) => [...row]);
       for (let change = 0; change < changes; change++) {
         const row = board[Math.floor(next() * puzzle.size)];
         if (row) row[Math.floor(next() * puzzle.size)] = pick();

@@ -1,5 +1,5 @@
-import type { Messages } from "../messages.js";
-import { Button } from "./Button.js";
+import type { Messages } from "../messages";
+import { Button } from "./Button";
 
 /** The properties of `Controls`. */
 export interface ControlsProps {
@@ -52,7 +52,11 @@ export function Controls({
   hintBusy = false,
 }: ControlsProps) {
   return (
-    <div className="guchopa-controls" role="group" aria-label={messages.controls}>
+    <div
+      className="guchopa-controls"
+      role="group"
+      aria-label={messages.controls}
+    >
       <Button label={messages.undo} disabled={!canUndo} onPress={onUndo}>
         <Arrow />
       </Button>

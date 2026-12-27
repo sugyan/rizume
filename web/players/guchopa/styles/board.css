@@ -20,7 +20,8 @@
   .guchopa-player .guchopa-board {
     --guchopa-track-max: min(
       var(--guchopa-cell-max),
-      (var(--guchopa-board-max) - (var(--guchopa-n) - 1) * var(--guchopa-gap)) / var(--guchopa-n)
+      (var(--guchopa-board-max) - (var(--guchopa-n) - 1) * var(--guchopa-gap)) /
+        var(--guchopa-n)
     );
     --guchopa-track-min: min(var(--guchopa-cell-min), var(--guchopa-track-max));
     position: relative;
@@ -83,7 +84,9 @@
   }
 
   /* A solved board shows no selection, only the keyboard focus. */
-  .guchopa-player .guchopa-board[data-solved] .guchopa-cell[data-selected]:not(:focus-visible) {
+  .guchopa-player
+    .guchopa-board[data-solved]
+    .guchopa-cell[data-selected]:not(:focus-visible) {
     border-color: var(--guchopa-color-line);
     box-shadow: none;
   }
@@ -335,12 +338,18 @@
   .guchopa-player .guchopa-sign {
     position: absolute;
     top: calc(
-      var(--guchopa-y) * (100% + var(--guchopa-gap)) / var(--guchopa-n) - var(--guchopa-gap) / 2
+      var(--guchopa-y) * (100% + var(--guchopa-gap)) / var(--guchopa-n) -
+        var(--guchopa-gap) / 2
     );
     left: calc(
-      var(--guchopa-x) * (100% + var(--guchopa-gap)) / var(--guchopa-n) - var(--guchopa-gap) / 2
+      var(--guchopa-x) * (100% + var(--guchopa-gap)) / var(--guchopa-n) -
+        var(--guchopa-gap) / 2
     );
-    width: clamp(0.8125rem, (100% + var(--guchopa-gap)) / var(--guchopa-n) * 0.34, 1.5rem);
+    width: clamp(
+      0.8125rem,
+      (100% + var(--guchopa-gap)) / var(--guchopa-n) * 0.34,
+      1.5rem
+    );
     aspect-ratio: 1;
     border-radius: 50%;
     background: var(--guchopa-color-bg);

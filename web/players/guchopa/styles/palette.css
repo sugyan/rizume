@@ -24,7 +24,11 @@
   /* A button that is pressed in keeps a heavy ring, as the selected cell does. */
   .guchopa-player .guchopa-button[aria-pressed="true"] {
     border-color: var(--guchopa-color-select);
-    background: color-mix(in srgb, var(--guchopa-color-text) 12%, var(--guchopa-color-surface));
+    background: color-mix(
+      in srgb,
+      var(--guchopa-color-text) 12%,
+      var(--guchopa-color-surface)
+    );
     box-shadow: inset 0 0 0 1px var(--guchopa-color-select);
   }
 

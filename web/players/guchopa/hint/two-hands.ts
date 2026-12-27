@@ -30,8 +30,8 @@
  * that for every empty cell of the line and says that the line cannot be
  * completed.
  */
-import type { BoardHighlight } from "../components/Board.js";
-import { deductionsOf } from "../engine/deductions.js";
+import type { BoardHighlight } from "../components/Board";
+import { deductionsOf } from "../engine/deductions";
 import type {
   Action,
   Blocked,
@@ -43,11 +43,18 @@ import type {
   Reason,
   Step,
   ThreeHandReason,
-} from "../engine/types.js";
-import type { CellPair, HandCount, HintFlaw, HintPlacement } from "../messages.js";
-import { cellKey, edgeEnds, edgeKey, handAt, lineCells, type Grid } from "../state/geometry.js";
-import { quota, violationMarks, type ViolationMarks } from "../state/rules.js";
-import { tellMoves } from "./chain.js";
+} from "../engine/types";
+import type { CellPair, HandCount, HintFlaw, HintPlacement } from "../messages";
+import {
+  cellKey,
+  edgeEnds,
+  edgeKey,
+  handAt,
+  lineCells,
+  type Grid,
+} from "../state/geometry";
+import { quota, violationMarks, type ViolationMarks } from "../state/rules";
+import { tellMoves } from "./chain";
 import {
   described,
   distinct,
@@ -62,7 +69,7 @@ import {
   type HintPiece,
   type ReasonOf,
   type Stage,
-} from "./frame.js";
+} from "./frame";
 
 /**
  * A reason of a what-if chain or of a simple step of the two-hand game: every
@@ -118,7 +125,9 @@ function groupsOf(
 ): Record<"pairs" | "capped" | "triples", Cell[][]> {
   const { line } = reason;
   const sorted = (groups: readonly (readonly Cell[])[]) =>
-    groups.map((cells) => inOrder(line, cells)).sort((a, b) => startIn(line, a) - startIn(line, b));
+    groups
+      .map((cells) => inOrder(line, cells))
+      .sort((a, b) => startIn(line, a) - startIn(line, b));
   return {
     pairs: sorted(reason.pairs.map(edgeEnds)),
     capped: sorted(reason.capped.map(({ cells }) => cells)),
@@ -147,8 +156,13 @@ function withGroups(
   counted: readonly Cell[],
   groups: readonly (readonly Cell[])[],
 ): Pick<BoardHighlight, "cells" | "groups"> {
-  const sorted = [...groups].sort((a, b) => startIn(line, a) - startIn(line, b));
-  return { cells: [...counted, ...sorted.flat()], groups: sorted.map((cells) => [...cells]) };
+  const sorted = [...groups].sort(
+    (a, b) => startIn(line, a) - startIn(line, b),
+  );
+  return {
+    cells: [...counted, ...sorted.flat()],
+    groups: sorted.map((cells) => [...cells]),
+  };
 }
 
 /** The line a reason is about. A sign lies in the row or column of its edge. */
@@ -162,11 +176,19 @@ function lineOf(reason: SimpleReason): Line {
  * every blocked cell, and so does a line in which the hand fits nowhere;
  * a step that only fills blocked cells rests on those cells alone.
  */
-function shownBlocked(reason: ReasonOf<"last-one">, actions: readonly Action[]): Blocked[] {
+function shownBlocked(
+  reason: ReasonOf<"last-one">,
+  actions: readonly Action[],
+): Blocked[] {
   const targets = new Set(actions.map((action) => cellKey(action.cell)));
-  const all = reason.free.length === 0 || reason.free.some((cell) => targets.has(cellKey(cell)));
+  const all =
+    reason.free.length === 0 ||
+    reason.free.some((cell) => targets.has(cellKey(cell)));
   return [...reason.blocked]
-    .sort((a, b) => positionIn(reason.line, a.cell) - positionIn(reason.line, b.cell))
+    .sort(
+      (a, b) =>
+        positionIn(reason.line, a.cell) - positionIn(reason.line, b.cell),
+    )
     .filter(({ cell }) => all || targets.has(cellKey(cell)));
 }
 
@@ -177,14 +199,21 @@ function shownBlocked(reason: ReasonOf<"last-one">, actions: readonly Action[]):
  * needs. `null` where both are filled and for a reason that is not about an
  * empty = pair.
  */
-function leftOut(reason: SimpleReason, actions: readonly Action[]): Action | null {
+function leftOut(
+  reason: SimpleReason,
+  actions: readonly Action[],
+): Action | null {
   switch (reason.kind) {
     case "equal-pair-capped":
     case "equal-pair-quota":
     case "last-pair": {
       const filled = new Set(actions.map((action) => cellKey(action.cell)));
-      const cell = edgeEnds(reason.edge).find((end) => !filled.has(cellKey(end)));
-      return cell === undefined ? null : { kind: "place", cell, hand: other(reason.hand) };
+      const cell = edgeEnds(reason.edge).find(
+        (end) => !filled.has(cellKey(end)),
+      );
+      return cell === undefined
+        ? null
+        : { kind: "place", cell, hand: other(reason.hand) };
     }
     default:
       return null;
@@ -248,10 +277,16 @@ function namedBy(
       const { witness } = reason;
       return {
         cells: distinct(
-          [...reason.cells, ...(witness.kind === "triple" ? witness.cells : [])],
+          [
+            ...reason.cells,
+            ...(witness.kind === "triple" ? witness.cells : []),
+          ],
           cellKey,
         ),
-        edges: distinct([reason.edge, ...(witness.kind === "sign" ? [witness.edge] : [])], edgeKey),
+        edges: distinct(
+          [reason.edge, ...(witness.kind === "sign" ? [witness.edge] : [])],
+          edgeKey,
+        ),
       };
     }
     // The cells that hold the hand, and every group with its sign or its cap.
@@ -259,7 +294,11 @@ function namedBy(
       const groups = allGroups(reason);
       return {
         cells: distinct(
-          [...reason.cells, ...groups.flat(), ...reason.capped.map(({ cap }) => cap)],
+          [
+            ...reason.cells,
+            ...groups.flat(),
+            ...reason.capped.map(({ cap }) => cap),
+          ],
           cellKey,
         ),
         edges: distinct(reason.pairs, edgeKey),
@@ -283,7 +322,8 @@ function namedBy(
  */
 function disturbs(reason: SimpleReason, action: Action): boolean {
   const key = cellKey(action.cell);
-  const onEdge = (edge: Edge) => edgeEnds(edge).some((cell) => cellKey(cell) === key);
+  const onEdge = (edge: Edge) =>
+    edgeEnds(edge).some((cell) => cellKey(cell) === key);
   switch (reason.kind) {
     case "pair":
     case "sandwich":
@@ -308,7 +348,12 @@ function disturbs(reason: SimpleReason, action: Action): boolean {
 }
 
 /** The builders of the frames of one hint. */
-function frameBuilders({ puzzle, cells: boardCells, symbols, messages }: HintContext) {
+function frameBuilders({
+  puzzle,
+  cells: boardCells,
+  symbols,
+  messages,
+}: HintContext) {
   const { hints } = messages;
 
   function name(hand: Hand): string {
@@ -319,7 +364,9 @@ function frameBuilders({ puzzle, cells: boardCells, symbols, messages }: HintCon
   function signOn(edge: Edge): "same" | "differ" {
     const signs = edge.dir === "right" ? puzzle.signs.right : puzzle.signs.down;
     const sign = signs[edge.row]?.[edge.col];
-    return sign === "same" || sign === "differ" ? sign : unsupported("an edge without = or x");
+    return sign === "same" || sign === "differ"
+      ? sign
+      : unsupported("an edge without = or x");
   }
 
   /** The signs of a line that still say something about an empty cell of `board`, in line order. */
@@ -352,12 +399,18 @@ function frameBuilders({ puzzle, cells: boardCells, symbols, messages }: HintCon
     const groups = new Map<Hand, Cell[]>();
     for (const action of actions) {
       if (action.kind !== "place") unsupported("eliminations");
-      groups.set(action.hand, [...(groups.get(action.hand) ?? []), action.cell]);
+      groups.set(action.hand, [
+        ...(groups.get(action.hand) ?? []),
+        action.cell,
+      ]);
     }
     const first = ({ cells }: HintPlacement) =>
       Math.min(...cells.map((cell) => positionIn(line, cell)));
     return [...groups]
-      .map(([hand, cells]) => ({ hand: name(hand), cells: inOrder(line, cells) }))
+      .map(([hand, cells]) => ({
+        hand: name(hand),
+        cells: inOrder(line, cells),
+      }))
       .sort((a, b) => first(a) - first(b));
   }
 
@@ -385,7 +438,10 @@ function frameBuilders({ puzzle, cells: boardCells, symbols, messages }: HintCon
    * cells of its = pair and the other hand in every other empty cell of the
    * line. `rest` counts those other cells.
    */
-  function trialOf(reason: ReasonOf<"last-pair">, board: Grid): { fill: Action[]; rest: number } {
+  function trialOf(
+    reason: ReasonOf<"last-pair">,
+    board: Grid,
+  ): { fill: Action[]; rest: number } {
     const pair = new Set(edgeEnds(reason.edge).map(cellKey));
     const fill = lineCells(reason.line, puzzle.size)
       .filter((cell) => handAt(board, cell) === null)
@@ -394,7 +450,10 @@ function frameBuilders({ puzzle, cells: boardCells, symbols, messages }: HintCon
         cell,
         hand: pair.has(cellKey(cell)) ? reason.hand : other(reason.hand),
       }));
-    return { fill, rest: fill.filter(({ cell }) => !pair.has(cellKey(cell))).length };
+    return {
+      fill,
+      rest: fill.filter(({ cell }) => !pair.has(cellKey(cell))).length,
+    };
   }
 
   /** The three sentences of a `last-pair` on `board`: what the line needs, the trial and what it leaves. */
@@ -403,7 +462,10 @@ function frameBuilders({ puzzle, cells: boardCells, symbols, messages }: HintCon
     const hand = name(reason.hand);
     const pair = pairOf(reason.edge);
     return {
-      need: hints.lastPair({ ...handCount(line, reason.hand, reason.cells.length), pair }),
+      need: hints.lastPair({
+        ...handCount(line, reason.hand, reason.cells.length),
+        pair,
+      }),
       trial: hints.lastPairTrial({
         line,
         hand,
@@ -422,11 +484,16 @@ function frameBuilders({ puzzle, cells: boardCells, symbols, messages }: HintCon
    */
   function groupCountTexts(reason: ReasonOf<"group-count">) {
     const { line } = reason;
-    const parts = { line, hand: name(reason.hand), other: name(other(reason.hand)) };
+    const parts = {
+      line,
+      hand: name(reason.hand),
+      other: name(other(reason.hand)),
+    };
     const capped = reason.capped
       .map(({ cells, cap }) => {
         const [first, second] = inOrder(line, cells);
-        if (first === undefined || second === undefined) return unsupported("a pair of one cell");
+        if (first === undefined || second === undefined)
+          return unsupported("a pair of one cell");
         return { cells: [first, second] as const, cap };
       })
       .sort((a, b) => startIn(line, a.cells) - startIn(line, b.cells));
@@ -434,10 +501,17 @@ function frameBuilders({ puzzle, cells: boardCells, symbols, messages }: HintCon
     return {
       pairs:
         reason.pairs.length > 0
-          ? hints.crossPairs({ ...parts, pairs: inOrder(line, reason.pairs).map(pairOf) })
+          ? hints.crossPairs({
+              ...parts,
+              pairs: inOrder(line, reason.pairs).map(pairOf),
+            })
           : null,
-      capped: capped.length > 0 ? hints.cappedPairs({ ...parts, pairs: capped }) : null,
-      triples: triples.length > 0 ? hints.emptyTriples({ ...parts, triples }) : null,
+      capped:
+        capped.length > 0
+          ? hints.cappedPairs({ ...parts, pairs: capped })
+          : null,
+      triples:
+        triples.length > 0 ? hints.emptyTriples({ ...parts, triples }) : null,
       count: hints.groupCount({
         ...handCount(line, reason.hand, reason.cells.length),
         groups: allGroups(reason),
@@ -449,7 +523,11 @@ function frameBuilders({ puzzle, cells: boardCells, symbols, messages }: HintCon
    * The text of a reason, as far as it explains the given actions. `board`
    * is the board that the reason is read on.
    */
-  function explain(reason: SimpleReason, actions: readonly Action[], board: Grid): HintPiece[] {
+  function explain(
+    reason: SimpleReason,
+    actions: readonly Action[],
+    board: Grid,
+  ): HintPiece[] {
     const line = lineOf(reason);
     const conclusion: HintPiece = {
       kind: "conclusion",
@@ -463,17 +541,24 @@ function frameBuilders({ puzzle, cells: boardCells, symbols, messages }: HintCon
     switch (reason.kind) {
       case "pair": {
         const [first, second] = inOrder(line, reason.cells);
-        if (first === undefined || second === undefined) return unsupported("a pair of one cell");
-        return text(hints.pair({ line, cells: [first, second], hand: name(reason.hand) }));
+        if (first === undefined || second === undefined)
+          return unsupported("a pair of one cell");
+        return text(
+          hints.pair({ line, cells: [first, second], hand: name(reason.hand) }),
+        );
       }
       case "sandwich": {
         // The cell between the two, whichever of them comes first.
         const [first, second] = reason.cells;
-        const middle = { row: (first.row + second.row) / 2, col: (first.col + second.col) / 2 };
+        const middle = {
+          row: (first.row + second.row) / 2,
+          col: (first.col + second.col) / 2,
+        };
         return text(hints.sandwich({ line, middle, hand: name(reason.hand) }));
       }
       case "sign":
-        if (reason.sign !== "same" && reason.sign !== "differ") unsupported("win signs");
+        if (reason.sign !== "same" && reason.sign !== "differ")
+          unsupported("win signs");
         return text(
           hints.sign({
             line,
@@ -484,7 +569,9 @@ function frameBuilders({ puzzle, cells: boardCells, symbols, messages }: HintCon
           }),
         );
       case "quota-full":
-        return text(hints.quotaFull(handCount(line, reason.hand, reason.cells.length)));
+        return text(
+          hints.quotaFull(handCount(line, reason.hand, reason.cells.length)),
+        );
       case "equal-pair-capped":
         return text(
           hints.equalPairCapped({
@@ -516,7 +603,13 @@ function frameBuilders({ puzzle, cells: boardCells, symbols, messages }: HintCon
         return text(
           hints.blocks({ line, blocks, hand }),
           ...(reason.pairs.length > 0
-            ? [hints.crossPairs({ line, pairs: inOrder(line, reason.pairs).map(pairOf), hand })]
+            ? [
+                hints.crossPairs({
+                  line,
+                  pairs: inOrder(line, reason.pairs).map(pairOf),
+                  hand,
+                }),
+              ]
             : []),
           hints.usedUp(handCount(line, reason.hand, reason.cells.length)),
         );
@@ -531,7 +624,9 @@ function frameBuilders({ puzzle, cells: boardCells, symbols, messages }: HintCon
       case "group-count": {
         const { pairs, capped, triples, count } = groupCountTexts(reason);
         return text(
-          ...[pairs, capped, triples].flatMap((item) => (item === null ? [] : [item])),
+          ...[pairs, capped, triples].flatMap((item) =>
+            item === null ? [] : [item],
+          ),
           count,
         );
       }
@@ -645,7 +740,10 @@ function frameBuilders({ puzzle, cells: boardCells, symbols, messages }: HintCon
     const pair = [...pairOf(edge)];
     const conclusion: HintPiece = {
       kind: "conclusion",
-      text: hints.conclusion({ line, placements: placements(line, step.actions) }),
+      text: hints.conclusion({
+        line,
+        placements: placements(line, step.actions),
+      }),
     };
     return [
       {
@@ -681,7 +779,10 @@ function frameBuilders({ puzzle, cells: boardCells, symbols, messages }: HintCon
    * that the board outlines it: two groups without a sign between them can
    * lie side by side.
    */
-  function groupCountStages(step: Step, reason: ReasonOf<"group-count">): Stage[] {
+  function groupCountStages(
+    step: Step,
+    reason: ReasonOf<"group-count">,
+  ): Stage[] {
     const { line } = reason;
     const { pairs, capped, triples, count } = groupCountTexts(reason);
     const groups = groupsOf(reason);
@@ -689,8 +790,18 @@ function frameBuilders({ puzzle, cells: boardCells, symbols, messages }: HintCon
     const withCaps = [...reason.capped]
       .sort((a, b) => startIn(line, a.cells) - startIn(line, b.cells))
       .flatMap(({ cells, cap }) => [...inOrder(line, cells), cap]);
-    const shown: [string | null, Pick<BoardHighlight, "cells" | "edges" | "groups">][] = [
-      [pairs, { cells: groups.pairs.flat(), edges: reason.pairs, groups: groups.pairs }],
+    const shown: [
+      string | null,
+      Pick<BoardHighlight, "cells" | "edges" | "groups">,
+    ][] = [
+      [
+        pairs,
+        {
+          cells: groups.pairs.flat(),
+          edges: reason.pairs,
+          groups: groups.pairs,
+        },
+      ],
       [capped, { cells: withCaps, groups: groups.capped }],
       [triples, { cells: groups.triples.flat(), groups: groups.triples }],
     ];
@@ -704,7 +815,10 @@ function frameBuilders({ puzzle, cells: boardCells, symbols, messages }: HintCon
           { kind: "text", text: count },
           {
             kind: "conclusion",
-            text: hints.conclusion({ line, placements: placements(line, step.actions) }),
+            text: hints.conclusion({
+              line,
+              placements: placements(line, step.actions),
+            }),
           },
         ],
         highlight: {
@@ -805,7 +919,9 @@ function frameBuilders({ puzzle, cells: boardCells, symbols, messages }: HintCon
         };
       case "quota":
         return {
-          text: hints.brokenQuota(handCount(violation.line, violation.hand, violation.count)),
+          text: hints.brokenQuota(
+            handCount(violation.line, violation.hand, violation.count),
+          ),
           marks,
           lines: [violation.line],
         };
@@ -839,7 +955,9 @@ function frameBuilders({ puzzle, cells: boardCells, symbols, messages }: HintCon
       {
         kind: "assumption",
         title: hints.assumptionTitle,
-        pieces: [{ kind: "text", text: hints.assume({ cell, hand: name(assumed) }) }],
+        pieces: [
+          { kind: "text", text: hints.assume({ cell, hand: name(assumed) }) },
+        ],
         highlight: { targets: [cell], ghosts: [assumption], assumed: cell },
       },
     ];
@@ -849,7 +967,11 @@ function frameBuilders({ puzzle, cells: boardCells, symbols, messages }: HintCon
     const moves = deductionsOf(chain).map((implications) => {
       const [{ round, reason: why }] = implications;
       if (why.kind === "what-if") unsupported("a what-if inside a what-if");
-      return { round, reason: covered(why), actions: implications.map(({ action }) => action) };
+      return {
+        round,
+        reason: covered(why),
+        actions: implications.map(({ action }) => action),
+      };
     });
 
     /** The cells that the chain fills. */
@@ -859,46 +981,61 @@ function frameBuilders({ puzzle, cells: boardCells, symbols, messages }: HintCon
       boardCells,
       assumption,
       moves,
-      (why, action) => liesIn(lineOf(why), action.cell) && disturbs(why, action),
-    ).forEach(({ reason: why, actions, hidden, refilled, shown, ghosts }, index) => {
-      const line = lineOf(why);
-      const leadIns: string[] = [
-        ...(hidden.steps > 0 ? [hints.sameBoard({ line, ...hidden })] : []),
-        ...(refilled.steps > 0 ? [hints.sameCell({ line, ...refilled })] : []),
-      ];
-      // The other cell of an = pair stays empty on the board, unless a
-      // move of the chain fills it, so the frame says what becomes of it.
-      const rest = leftOut(why, actions);
-      const remarks: HintPiece[] =
-        rest === null || chained.has(cellKey(rest.cell))
-          ? []
-          : [
-              {
-                kind: "text",
-                text: hints.pairRest({ line, cell: rest.cell, hand: name(rest.hand) }),
-              },
-            ];
-      frames.push({
-        kind: "implication",
-        title: hints.implicationTitle(index + 1, moves.length),
-        pieces: [
-          ...leadIns.map((text): HintPiece => ({ kind: "text", text })),
-          ...explain(why, actions, shown),
-          ...remarks,
-        ],
-        highlight: {
-          lines: [line],
-          ...premise(why, actions),
-          targets: actions.map((action) => action.cell),
-          ghosts,
-          assumed: cell,
-        },
-      });
-    });
+      (why, action) =>
+        liesIn(lineOf(why), action.cell) && disturbs(why, action),
+    ).forEach(
+      ({ reason: why, actions, hidden, refilled, shown, ghosts }, index) => {
+        const line = lineOf(why);
+        const leadIns: string[] = [
+          ...(hidden.steps > 0 ? [hints.sameBoard({ line, ...hidden })] : []),
+          ...(refilled.steps > 0
+            ? [hints.sameCell({ line, ...refilled })]
+            : []),
+        ];
+        // The other cell of an = pair stays empty on the board, unless a
+        // move of the chain fills it, so the frame says what becomes of it.
+        const rest = leftOut(why, actions);
+        const remarks: HintPiece[] =
+          rest === null || chained.has(cellKey(rest.cell))
+            ? []
+            : [
+                {
+                  kind: "text",
+                  text: hints.pairRest({
+                    line,
+                    cell: rest.cell,
+                    hand: name(rest.hand),
+                  }),
+                },
+              ];
+        frames.push({
+          kind: "implication",
+          title: hints.implicationTitle(index + 1, moves.length),
+          pieces: [
+            ...leadIns.map((text): HintPiece => ({ kind: "text", text })),
+            ...explain(why, actions, shown),
+            ...remarks,
+          ],
+          highlight: {
+            lines: [line],
+            ...premise(why, actions),
+            targets: actions.map((action) => action.cell),
+            ghosts,
+            assumed: cell,
+          },
+        });
+      },
+    );
 
     // The board at the end of the chain. A cell with two demands stays empty.
-    const conflict = reason.contradiction.kind === "conflict" ? reason.contradiction.cell : null;
-    const settled = [assumption, ...chain.map((implication) => implication.action)].filter(
+    const conflict =
+      reason.contradiction.kind === "conflict"
+        ? reason.contradiction.cell
+        : null;
+    const settled = [
+      assumption,
+      ...chain.map((implication) => implication.action),
+    ].filter(
       (ghost) => conflict === null || cellKey(ghost.cell) !== cellKey(conflict),
     );
     const board = withHands(boardCells, settled);
@@ -943,5 +1080,7 @@ function frameBuilders({ puzzle, cells: boardCells, symbols, messages }: HintCon
 export function twoHandFrames(step: Step, context: HintContext): HintFrame[] {
   const { simple, whatIf } = frameBuilders(context);
   const { reason } = step;
-  return reason.kind === "what-if" ? whatIf(step, reason) : simple(step, covered(reason));
+  return reason.kind === "what-if"
+    ? whatIf(step, reason)
+    : simple(step, covered(reason));
 }

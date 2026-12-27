@@ -4,10 +4,10 @@
  * lead from its givens to its solution, so that a whole game can be played
  * by hints without an engine that could find them.
  */
-import type { Step } from "../engine/types.js";
-import type { Fixture } from "./fixtures.js";
-import { parsePuzzle, parseSolution } from "./text.js";
-import { threeHandSteps } from "./three-hand-steps.js";
+import type { Step } from "../engine/types";
+import type { Fixture } from "./fixtures";
+import { parsePuzzle, parseSolution } from "./text";
+import { threeHandSteps } from "./three-hand-steps";
 
 /** Reads steps in the JSON of the engine contract, one on each line. */
 function parseSteps(text: string): Step[] {
@@ -37,7 +37,9 @@ const threeMixedEasy6: Fixture = {
     | P . S . S . |
     +-------------+
   `),
-  solution: parseSolution("SRPSPR / SSPPRR / RSRPPS / RPSSRP / PPRRSS / PRSRSP"),
+  solution: parseSolution(
+    "SRPSPR / SSPPRR / RSRPPS / RPSSRP / PPRRSS / PRSRSP",
+  ),
   steps: parseSteps(threeHandSteps.threeMixedEasy6),
 };
 
@@ -61,7 +63,9 @@ const threeMixedMedium6: Fixture = {
     | . . . P . . |
     +-------------+
   `),
-  solution: parseSolution("RRPSPS / PPSRSR / SRPRSP / RSSPRP / SPRSPR / PSRPRS"),
+  solution: parseSolution(
+    "RRPSPS / PPSRSR / SRPRSP / RSSPRP / SPRSPR / PSRPRS",
+  ),
   steps: parseSteps(threeHandSteps.threeMixedMedium6),
 };
 
@@ -88,7 +92,9 @@ const threeHands6: Fixture = {
     | R>. . . S . |
     +-------------+
   `),
-  solution: parseSolution("RPSSRP / PSRPSR / PPSSRR / SRRPPS / SRPRPS / RSPRSP"),
+  solution: parseSolution(
+    "RPSSRP / PSRPSR / PPSSRR / SRRPPS / SRPRPS / RSPRSP",
+  ),
   steps: parseSteps(threeHandSteps.threeHands6),
 };
 
@@ -115,7 +121,9 @@ const threeMixedExpert6: Fixture = {
     | R . . .<.=. |
     +-------------+
   `),
-  solution: parseSolution("SRPPSR / PSRPRS / PRSSRP / RPRSPS / SPPRSR / RSSRPP"),
+  solution: parseSolution(
+    "SRPPSR / PSRPRS / PRSSRP / RPRSPS / SPPRSR / RSSRPP",
+  ),
   steps: parseSteps(threeHandSteps.threeMixedExpert6),
 };
 
@@ -140,7 +148,9 @@ const threeSignsEasy6: Fixture = {
     | . .<.=.>.>. |
     +-------------+
   `),
-  solution: parseSolution("PRSPRS / SSPRPR / RSRPSP / SPRRSP / PRPSRS / RPSSPR"),
+  solution: parseSolution(
+    "PRSPRS / SSPRPR / RSRPSP / SPRRSP / PRPSRS / RPSSPR",
+  ),
   steps: parseSteps(threeHandSteps.threeSignsEasy6),
 };
 
@@ -165,7 +175,9 @@ const threeSignsMedium6: Fixture = {
     | . . .<. .>. |
     +-------------+
   `),
-  solution: parseSolution("RPSPRS / SRRSPP / SPSRPR / PSPRSR / RSRPSP / PRPSRS"),
+  solution: parseSolution(
+    "RPSPRS / SRRSPP / SPSRPR / PSPRSR / RSRPSP / PRPSRS",
+  ),
   steps: parseSteps(threeHandSteps.threeSignsMedium6),
 };
 
@@ -193,7 +205,9 @@ const threeSignsHard6: Fixture = {
     | . . .=. P . |
     +-------------+
   `),
-  solution: parseSolution("PRSSRP / RSPPRS / SSPRPR / PPRRSS / SRRPSP / RPSSPR"),
+  solution: parseSolution(
+    "PRSSRP / RSPPRS / SSPRPR / PPRRSS / SRRPSP / RPSSPR",
+  ),
   steps: parseSteps(threeHandSteps.threeSignsHard6),
 };
 
@@ -218,7 +232,9 @@ const threeSignsExpert6: Fixture = {
     | . . .<. .>. |
     +-------------+
   `),
-  solution: parseSolution("SRRPSP / SPPSRR / PRSRSP / PPSRRS / RSRPPS / RSPSPR"),
+  solution: parseSolution(
+    "SRRPSP / SPPSRR / PRSRSP / PPSRRS / RSRPPS / RSPSPR",
+  ),
   steps: parseSteps(threeHandSteps.threeSignsExpert6),
 };
 
@@ -243,7 +259,9 @@ const threeClassicEasy6: Fixture = {
     | . . R R . P |
     +-------------+
   `),
-  solution: parseSolution("RSPRPS / RSPSRP / PRSPSR / SRSPPR / PPRSRS / SPRRSP"),
+  solution: parseSolution(
+    "RSPRPS / RSPSRP / PRSPSR / SRSPPR / PPRSRS / SPRRSP",
+  ),
   steps: parseSteps(threeHandSteps.threeClassicEasy6),
 };
 

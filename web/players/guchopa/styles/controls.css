@@ -106,18 +106,35 @@
   /* Hover styles would stick after a tap on a touch screen. */
   @media (hover: hover) {
     .guchopa-player .guchopa-button:not([aria-disabled="true"]):hover {
-      background: color-mix(in srgb, var(--guchopa-color-text) 7%, var(--guchopa-color-surface));
+      background: color-mix(
+        in srgb,
+        var(--guchopa-color-text) 7%,
+        var(--guchopa-color-surface)
+      );
     }
 
-    .guchopa-player .guchopa-button[data-variant="primary"]:not([aria-disabled="true"]):hover {
-      background: color-mix(in srgb, var(--guchopa-color-text) 86%, var(--guchopa-color-bg));
+    .guchopa-player
+      .guchopa-button[data-variant="primary"]:not(
+        [aria-disabled="true"]
+      ):hover {
+      background: color-mix(
+        in srgb,
+        var(--guchopa-color-text) 86%,
+        var(--guchopa-color-bg)
+      );
     }
 
-    .guchopa-player .guchopa-button[data-variant="danger"]:not([aria-disabled="true"]):hover {
-      background: color-mix(in srgb, var(--guchopa-color-error) 86%, var(--guchopa-color-text));
+    .guchopa-player
+      .guchopa-button[data-variant="danger"]:not([aria-disabled="true"]):hover {
+      background: color-mix(
+        in srgb,
+        var(--guchopa-color-error) 86%,
+        var(--guchopa-color-text)
+      );
     }
 
-    .guchopa-player .guchopa-button[data-variant="quiet"]:not([aria-disabled="true"]):hover {
+    .guchopa-player
+      .guchopa-button[data-variant="quiet"]:not([aria-disabled="true"]):hover {
       background: color-mix(in srgb, var(--guchopa-color-text) 8%, transparent);
     }
   }
@@ -208,9 +225,14 @@
     width: 0;
     min-width: 100%;
     padding: 0.375rem 0.5rem 0.375rem 0.875rem;
-    border: 1px solid color-mix(in srgb, var(--guchopa-color-success) 50%, transparent);
+    border: 1px solid
+      color-mix(in srgb, var(--guchopa-color-success) 50%, transparent);
     border-radius: var(--guchopa-radius);
-    background: color-mix(in srgb, var(--guchopa-color-success) 13%, var(--guchopa-color-surface));
+    background: color-mix(
+      in srgb,
+      var(--guchopa-color-success) 13%,
+      var(--guchopa-color-surface)
+    );
   }
 
   .guchopa-player .guchopa-banner-text {

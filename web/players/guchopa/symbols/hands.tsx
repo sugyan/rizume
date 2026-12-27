@@ -1,5 +1,5 @@
 import type { ReactNode } from "react";
-import type { SymbolSet } from "./types.js";
+import type { SymbolSet } from "./types";
 
 function glyph(shapes: ReactNode): ReactNode {
   return (
@@ -31,7 +31,12 @@ export const handSymbols: SymbolSet = {
       render: () =>
         glyph(
           <>
-            <g fill="none" stroke="currentColor" strokeLinecap="round" strokeWidth="5.4">
+            <g
+              fill="none"
+              stroke="currentColor"
+              strokeLinecap="round"
+              strokeWidth="5.4"
+            >
               <path d="M18.1 27 15.9 9.5" />
               <path d="M24.5 26 23.9 6" />
               <path d="M30.9 26 32.1 7.5" />
@@ -50,11 +55,23 @@ export const handSymbols: SymbolSet = {
       render: () =>
         glyph(
           <>
-            <g fill="none" stroke="currentColor" strokeLinecap="round" strokeWidth="6.8">
+            <g
+              fill="none"
+              stroke="currentColor"
+              strokeLinecap="round"
+              strokeWidth="6.8"
+            >
               <path d="M19.5 29 12.6 8" />
               <path d="M28.5 29 35.4 8" />
             </g>
-            <rect fill="currentColor" x="11" y="25.5" width="26" height="17.5" rx="8" />
+            <rect
+              fill="currentColor"
+              x="11"
+              y="25.5"
+              width="26"
+              height="17.5"
+              rx="8"
+            />
           </>,
         ),
     },

@@ -1,10 +1,22 @@
 import { describe, expect, test } from "vitest";
-import type { Difficulty, Hand, Puzzle, Sign, Technique } from "../engine/types.js";
-import { edgeEnds, handAt, lineCells, allEdges, allLines } from "../state/geometry.js";
-import { signAt, violations } from "../state/rules.js";
-import { bruteForceSolutions } from "./brute-force.js";
-import { createFixtureEngine } from "./fixture-engine.js";
-import { allFixtures, fixtures } from "./fixtures.js";
+import type {
+  Difficulty,
+  Hand,
+  Puzzle,
+  Sign,
+  Technique,
+} from "../engine/types";
+import {
+  edgeEnds,
+  handAt,
+  lineCells,
+  allEdges,
+  allLines,
+} from "../state/geometry";
+import { signAt, violations } from "../state/rules";
+import { bruteForceSolutions } from "./brute-force";
+import { createFixtureEngine } from "./fixture-engine";
+import { allFixtures, fixtures } from "./fixtures";
 
 const twoHands = allFixtures.filter(({ puzzle }) => puzzle.rules.hands === 2);
 const threeHands = allFixtures.filter(({ puzzle }) => puzzle.rules.hands === 3);
@@ -32,11 +44,18 @@ function solveWithEasyTechniques(puzzle: Puzzle): (Hand | null)[][] {
       const at = lineCells(line, size);
       const hands = at.map((cell) => handAt(cells, cell));
       at.forEach((cell, pos) => {
-        const [prev, next, afterNext] = [hands[pos - 1], hands[pos + 1], hands[pos + 2]];
+        const [prev, next, afterNext] = [
+          hands[pos - 1],
+          hands[pos + 1],
+          hands[pos + 2],
+        ];
         // Next to a pair, or between two equal hands.
-        if (next != null && next === afterNext) place(cell.row, cell.col, other(next));
-        if (prev != null && prev === hands[pos - 2]) place(cell.row, cell.col, other(prev));
-        if (prev != null && prev === next) place(cell.row, cell.col, other(prev));
+        if (next != null && next === afterNext)
+          place(cell.row, cell.col, other(next));
+        if (prev != null && prev === hands[pos - 2])
+          place(cell.row, cell.col, other(prev));
+        if (prev != null && prev === next)
+          place(cell.row, cell.col, other(prev));
       });
       for (const hand of [0, 1] as const) {
         if (hands.filter((item) => item === hand).length === size / 2) {
@@ -51,8 +70,10 @@ function solveWithEasyTechniques(puzzle: Puzzle): (Hand | null)[][] {
       if (sign === null) continue;
       const [first, second] = edgeEnds(edge);
       const [a, b] = [handAt(cells, first), handAt(cells, second)];
-      if (a !== null) place(second.row, second.col, sign === "same" ? a : other(a));
-      if (b !== null) place(first.row, first.col, sign === "same" ? b : other(b));
+      if (a !== null)
+        place(second.row, second.col, sign === "same" ? a : other(a));
+      if (b !== null)
+        place(first.row, first.col, sign === "same" ? b : other(b));
     }
   }
   return cells;
@@ -66,27 +87,36 @@ const SEARCH_TIME = 60_000;
 
 describe("fixtures", () => {
   test("cover the boards the player is built for", () => {
-    expect(twoHands.map((fixture) => fixture.puzzle.size)).toEqual([4, 6, 6, 6, 6, 8, 8, 10]);
-    expect(new Set(threeHands.map((fixture) => fixture.puzzle.size))).toEqual(new Set([6, 9]));
+    expect(twoHands.map((fixture) => fixture.puzzle.size)).toEqual([
+      4, 6, 6, 6, 6, 8, 8, 10,
+    ]);
+    expect(new Set(threeHands.map((fixture) => fixture.puzzle.size))).toEqual(
+      new Set([6, 9]),
+    );
   });
 
   test.each(allFixtures)(
     "$name has exactly one solution, the stored one",
     (fixture) => {
-      expect(bruteForceSolutions(fixture.puzzle, 2)).toEqual([fixture.solution]);
+      expect(bruteForceSolutions(fixture.puzzle, 2)).toEqual([
+        fixture.solution,
+      ]);
     },
     SEARCH_TIME,
   );
 
-  test.each(allFixtures)("$name: the solution keeps the givens and every rule", (fixture) => {
-    const { puzzle, solution } = fixture;
-    expect(violations(puzzle, solution)).toEqual([]);
-    puzzle.givens.forEach((row, r) => {
-      row.forEach((given, c) => {
-        if (given !== null) expect(solution[r]?.[c]).toBe(given);
+  test.each(allFixtures)(
+    "$name: the solution keeps the givens and every rule",
+    (fixture) => {
+      const { puzzle, solution } = fixture;
+      expect(violations(puzzle, solution)).toEqual([]);
+      puzzle.givens.forEach((row, r) => {
+        row.forEach((given, c) => {
+          if (given !== null) expect(solution[r]?.[c]).toBe(given);
+        });
       });
-    });
-  });
+    },
+  );
 
   test.each(twoHands)("$name carries signs of both kinds", ({ puzzle }) => {
     const signs = [...puzzle.signs.right, ...puzzle.signs.down].flat();
@@ -96,8 +126,12 @@ describe("fixtures", () => {
 
   test("the three-hand fixture carries ties and win signs in both directions", () => {
     const { right, down } = fixtures.threeHands6.puzzle.signs;
-    expect(right.flat()).toEqual(expect.arrayContaining(["same", "first-wins"]));
-    expect(down.flat()).toEqual(expect.arrayContaining(["same", "first-wins", "second-wins"]));
+    expect(right.flat()).toEqual(
+      expect.arrayContaining(["same", "first-wins"]),
+    );
+    expect(down.flat()).toEqual(
+      expect.arrayContaining(["same", "first-wins", "second-wins"]),
+    );
     expect(fixtures.threeHands6.solution.flat()).toContain(2);
   });
 
@@ -125,7 +159,10 @@ describe("the fixtures of the three-hand game", () => {
     const offered = (size: number) =>
       threeHands
         .filter(({ puzzle }) => puzzle.size === size)
-        .map(({ style = "mixed", difficulty }) => `${style} ${difficulty ?? "unrated"}`);
+        .map(
+          ({ style = "mixed", difficulty }) =>
+            `${style} ${difficulty ?? "unrated"}`,
+        );
     expect(offered(6)).toEqual([
       "mixed easy",
       "mixed medium",
@@ -152,45 +189,63 @@ describe("the fixtures of the three-hand game", () => {
     ]);
   });
 
-  test.each(threeHands)("$name carries the signs of its style", ({ puzzle, style = "mixed" }) => {
-    const signs = [...puzzle.signs.right, ...puzzle.signs.down].flat().filter((sign) => sign);
-    const givens = puzzle.givens.flat().filter((hand) => hand !== null);
-    expect(signs).not.toContain("differ");
-    if (style === "classic") expect(signs).toEqual([]);
-    else expect(new Set(signs)).toEqual(new Set(["same", "first-wins", "second-wins"]));
-    if (style === "sign-heavy") expect(givens).toHaveLength(1);
-  });
+  test.each(threeHands)(
+    "$name carries the signs of its style",
+    ({ puzzle, style = "mixed" }) => {
+      const signs = [...puzzle.signs.right, ...puzzle.signs.down]
+        .flat()
+        .filter((sign) => sign);
+      const givens = puzzle.givens.flat().filter((hand) => hand !== null);
+      expect(signs).not.toContain("differ");
+      if (style === "classic") expect(signs).toEqual([]);
+      else
+        expect(new Set(signs)).toEqual(
+          new Set(["same", "first-wins", "second-wins"]),
+        );
+      if (style === "sign-heavy") expect(givens).toHaveLength(1);
+    },
+  );
 
-  test.each(threeHands)("$name: its steps lead from the givens to the solution", (fixture) => {
-    const { puzzle, solution, steps = [] } = fixture;
-    const cells = puzzle.givens.map((row) => [...row]);
-    for (const { actions } of steps) {
-      expect(actions.length).toBeGreaterThan(0);
-      for (const { kind, cell, hand } of actions) {
-        // Every action is about a cell that is still empty, and true of the solution.
-        expect(handAt(cells, cell)).toBeNull();
-        if (kind === "eliminate") expect(handAt(solution, cell)).not.toBe(hand);
-        else (cells[cell.row] ?? [])[cell.col] = hand;
+  test.each(threeHands)(
+    "$name: its steps lead from the givens to the solution",
+    (fixture) => {
+      const { puzzle, solution, steps = [] } = fixture;
+      const cells = puzzle.givens.map((row) => [...row]);
+      for (const { actions } of steps) {
+        expect(actions.length).toBeGreaterThan(0);
+        for (const { kind, cell, hand } of actions) {
+          // Every action is about a cell that is still empty, and true of the solution.
+          expect(handAt(cells, cell)).toBeNull();
+          if (kind === "eliminate")
+            expect(handAt(solution, cell)).not.toBe(hand);
+          else (cells[cell.row] ?? [])[cell.col] = hand;
+        }
       }
-    }
-    expect(cells).toEqual(solution);
-  });
+      expect(cells).toEqual(solution);
+    },
+  );
 
   test("have the difficulty of the hardest technique among their steps", async () => {
     const { games } = await createFixtureEngine().info();
-    const ladder = games.find(({ rules }) => rules.hands === 3)?.techniques ?? [];
+    const ladder =
+      games.find(({ rules }) => rules.hands === 3)?.techniques ?? [];
     const tiers: Difficulty[] = ["easy", "medium", "hard", "expert", "master"];
     for (const { name, difficulty, steps = [] } of threeHands) {
       const used = steps.map(({ technique }) => {
         const rung = ladder.find((item) => item.technique === technique);
-        if (rung === undefined) throw new Error(`${technique} is no technique of the game`);
+        if (rung === undefined)
+          throw new Error(`${technique} is no technique of the game`);
         return tiers.indexOf(rung.difficulty);
       });
       expect(tiers[Math.max(...used)], name).toBe(difficulty);
     }
     // Every technique of the ladder but the one that no style offers.
-    const seen = new Set(threeHands.flatMap(({ steps = [] }) => steps.map((s) => s.technique)));
-    const expected = new Set<Technique>(ladder.map(({ technique }) => technique));
+    const seen = new Set(
+      threeHands.flatMap(({ steps = [] }) => steps.map((s) => s.technique)),
+    );
+    const expected = new Set<Technique>(
+      ladder.map(({ technique }) => technique),
+    );
     expected.delete("what-if-long");
     expect(seen).toEqual(expected);
   });

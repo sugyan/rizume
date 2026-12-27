@@ -1,19 +1,28 @@
+// @vitest-environment happy-dom
 import { render, screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { describe, expect, it, vi } from "vitest";
-import { defaultMessages } from "../messages.js";
-import { CompletionBanner } from "./CompletionBanner.js";
+import { defaultMessages } from "../messages";
+import { CompletionBanner } from "./CompletionBanner";
+import "../test-setup";
 
 describe("CompletionBanner", () => {
   it("congratulates and sums up the help that was used", () => {
-    render(<CompletionBanner messages={defaultMessages} assists={{ checks: 2, hints: 0 }} />);
+    render(
+      <CompletionBanner
+        messages={defaultMessages}
+        assists={{ checks: 2, hints: 0 }}
+      />,
+    );
     expect(screen.getByText("Solved!")).toBeInTheDocument();
     expect(screen.getByText("With 2 checks.")).toBeInTheDocument();
     expect(screen.queryByRole("button")).toBeNull();
   });
 
   it("says nothing about help where none was offered", () => {
-    const { container } = render(<CompletionBanner messages={defaultMessages} />);
+    const { container } = render(
+      <CompletionBanner messages={defaultMessages} />,
+    );
     expect(container).toHaveTextContent(/^Solved!$/);
   });
 
@@ -27,7 +36,9 @@ describe("CompletionBanner", () => {
         onNewPuzzle={onNewPuzzle}
       />,
     );
-    expect(screen.getByText("Without any checks or hints.")).toBeInTheDocument();
+    expect(
+      screen.getByText("Without any checks or hints."),
+    ).toBeInTheDocument();
     await user.click(screen.getByRole("button", { name: "New puzzle" }));
     expect(onNewPuzzle).toHaveBeenCalledTimes(1);
   });

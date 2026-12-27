@@ -1,13 +1,19 @@
+// @vitest-environment happy-dom
 import { fireEvent, render, screen, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { StrictMode } from "react";
 import { describe, expect, it, vi } from "vitest";
-import { defaultMessages } from "../messages.js";
-import { letterSymbols } from "../symbols/letters.js";
-import { HowToPlay, type HowToPlayProps } from "./HowToPlay.js";
+import { defaultMessages } from "../messages";
+import { letterSymbols } from "../symbols/letters";
+import { HowToPlay, type HowToPlayProps } from "./HowToPlay";
+import "../test-setup";
 
 function setup(overrides: Partial<HowToPlayProps> = {}, strict = false) {
-  const props = { rules: { hands: 2 } as const, onClose: vi.fn<() => void>(), ...overrides };
+  const props = {
+    rules: { hands: 2 } as const,
+    onClose: vi.fn<() => void>(),
+    ...overrides,
+  };
   const dialog = <HowToPlay {...props} />;
   const view = render(strict ? <StrictMode>{dialog}</StrictMode> : dialog);
   return { ...props, ...view };
@@ -30,9 +36,13 @@ describe("HowToPlay", () => {
     setup();
     const rules = within(dialog()).getAllByRole("listitem");
     expect(rules).toHaveLength(3);
-    expect(rules[0]).toHaveTextContent("No more than two equal hands lie next to each other");
+    expect(rules[0]).toHaveTextContent(
+      "No more than two equal hands lie next to each other",
+    );
     expect(rules[1]).toHaveTextContent("holds rock and paper equally often");
-    expect(rules[2]?.textContent).toContain("An =\u00a0sign joins two equal hands");
+    expect(rules[2]?.textContent).toContain(
+      "An =\u00a0sign joins two equal hands",
+    );
     // Every picture is named by what it shows, which is also its visible caption.
     const captions = [
       "Row 1 is fine. Row 3 holds paper three times in a row.",
@@ -48,18 +58,26 @@ describe("HowToPlay", () => {
       expect(visible?.textContent).toBe(caption);
       expect(visible).toHaveAttribute("aria-hidden", "true");
     }
-    expect(within(dialog()).queryByRole("img", { name: /^Puzzle board/ })).toBeNull();
+    expect(
+      within(dialog()).queryByRole("img", { name: /^Puzzle board/ }),
+    ).toBeNull();
   });
 
   it("draws the pictures as boards that take no input", () => {
     const { container } = setup();
     expect(screen.queryByRole("grid")).toBeNull();
     expect(screen.queryByRole("gridcell")).toBeNull();
-    expect(container.querySelectorAll(".guchopa-board[data-static]")).toHaveLength(3);
+    expect(
+      container.querySelectorAll(".guchopa-board[data-static]"),
+    ).toHaveLength(3);
     // The violations are marked as on the board of the player.
-    expect(container.querySelectorAll(".guchopa-cell[data-conflict]")).toHaveLength(6);
+    expect(
+      container.querySelectorAll(".guchopa-cell[data-conflict]"),
+    ).toHaveLength(6);
     expect(container.querySelectorAll(".guchopa-sign")).toHaveLength(4);
-    expect(container.querySelectorAll(".guchopa-sign[data-broken]")).toHaveLength(0);
+    expect(
+      container.querySelectorAll(".guchopa-sign[data-broken]"),
+    ).toHaveLength(0);
   });
 
   it("explains the input and the buttons for help", () => {
@@ -69,8 +87,12 @@ describe("HowToPlay", () => {
       "Tap or click a cell to change it: empty, rock, paper, and empty again.",
     );
     expect(text).toContain("1 or R for rock, 2 or P for paper");
-    expect(text).toContain("Hands that break a rule are marked while you play.");
-    expect(text).toContain("Check marks every entry that differs from the solution.");
+    expect(text).toContain(
+      "Hands that break a rule are marked while you play.",
+    );
+    expect(text).toContain(
+      "Check marks every entry that differs from the solution.",
+    );
     expect(text).toContain("Hint explains the next step");
   });
 
@@ -157,11 +179,19 @@ describe("HowToPlay", () => {
   it("uses the symbols and the messages it is given", () => {
     const messages = {
       ...defaultMessages,
-      help: { ...defaultMessages.help, title: "Spielregeln", close: "Alles klar" },
+      help: {
+        ...defaultMessages.help,
+        title: "Spielregeln",
+        close: "Alles klar",
+      },
     };
     const { container } = setup({ symbols: letterSymbols, messages });
-    expect(screen.getByRole("dialog", { name: "Spielregeln" })).toBeInTheDocument();
-    expect(screen.getByRole("button", { name: "Alles klar" })).toBeInTheDocument();
+    expect(
+      screen.getByRole("dialog", { name: "Spielregeln" }),
+    ).toBeInTheDocument();
+    expect(
+      screen.getByRole("button", { name: "Alles klar" }),
+    ).toBeInTheDocument();
     const [rock, paper] = letterSymbols.hands;
     expect(container.querySelector(".guchopa-help-body")).toHaveTextContent(
       `Fill every cell with ${rock.label} or ${paper.label}.`,
@@ -181,7 +211,9 @@ describe("the three-hand game", () => {
 
   it("has its rules, with pictures of its own boards", () => {
     const { container } = setup({ rules });
-    expect(dialog()).toHaveTextContent("Fill every cell with rock, paper or scissors.");
+    expect(dialog()).toHaveTextContent(
+      "Fill every cell with rock, paper or scissors.",
+    );
     const items = within(dialog()).getAllByRole("listitem");
     expect(items).toHaveLength(3);
     expect(items[2]).toHaveTextContent(
@@ -189,7 +221,9 @@ describe("the three-hand game", () => {
     );
     expect(within(dialog()).getAllByRole("img")).toHaveLength(3);
     expect(container.querySelectorAll(".guchopa-sign")).toHaveLength(5);
-    expect(container.querySelectorAll(".guchopa-sign[data-broken]")).toHaveLength(0);
+    expect(
+      container.querySelectorAll(".guchopa-sign[data-broken]"),
+    ).toHaveLength(0);
   });
 
   it("explains the palette, the notes, the automatic candidates and their keys", () => {
@@ -197,19 +231,25 @@ describe("the three-hand game", () => {
     const text = dialog().textContent;
     expect(text).toContain("select it, then press a hand under the board");
     expect(text).not.toContain("to change it: empty");
-    expect(text).toContain("rock on the left, paper in the middle and scissors on the right");
+    expect(text).toContain(
+      "rock on the left, paper in the middle and scissors on the right",
+    );
     // The names of the switches as the palette has them.
     const { palette } = defaultMessages;
     expect(text).toContain(`Turn ${palette.notes} on`);
     expect(text).toContain(`Turn ${palette.autoCandidates} on`);
-    expect(text).toContain("1 or R for rock, 2 or P for paper, 3 or S for scissors");
+    expect(text).toContain(
+      "1 or R for rock, 2 or P for paper, 3 or S for scissors",
+    );
     expect(text).toContain("N turns Notes on and off");
   });
 
   it("says what a hint does that rules a hand out", () => {
     setup({ rules });
     expect(dialog()).toHaveTextContent("Hint explains");
-    expect(dialog()).toHaveTextContent("writes the hands that are left as a note");
+    expect(dialog()).toHaveTextContent(
+      "writes the hands that are left as a note",
+    );
   });
 
   it("does not speak of checks and hints without them", () => {
@@ -219,12 +259,16 @@ describe("the three-hand game", () => {
     unmount();
 
     setup({ rules, checks: false, hints: false });
-    expect(dialog()).not.toHaveTextContent(/Check marks|Hint explains|as a note/);
+    expect(dialog()).not.toHaveTextContent(
+      /Check marks|Hint explains|as a note/,
+    );
     expect(dialog()).toHaveTextContent("Turn Notes on");
   });
 
   it("leaves the palette out of the description of the two-hand game", () => {
     setup();
-    expect(dialog()).not.toHaveTextContent(/Notes|as a note|candidates|under the board/);
+    expect(dialog()).not.toHaveTextContent(
+      /Notes|as a note|candidates|under the board/,
+    );
   });
 });

@@ -264,13 +264,25 @@ export type Reason =
    * The line has room for only one more A (`cells` hold A already); the "="
    * pair `edge` (both ends empty) would need two. Actions: B in both ends.
    */
-  | { kind: "equal-pair-quota"; line: Line; edge: Edge; hand: Hand; cells: Cell[] }
+  | {
+      kind: "equal-pair-quota";
+      line: Line;
+      edge: Edge;
+      hand: Hand;
+      cells: Cell[];
+    }
   /**
    * Each "x" edge in `pairs` (both ends empty, pairwise disjoint, at least
    * one) holds exactly one A; together with the placed `cells` that uses up
    * the quota of A. Actions: B in every other empty cell of the line.
    */
-  | { kind: "cross-pair-count"; line: Line; pairs: Edge[]; hand: Hand; cells: Cell[] }
+  | {
+      kind: "cross-pair-count";
+      line: Line;
+      pairs: Edge[];
+      hand: Hand;
+      cells: Cell[];
+    }
   /**
    * The line needs exactly one more A (`cells` hold A already). `blocked`
    * lists the empty cells where that A cannot go, each with what would break
@@ -278,14 +290,28 @@ export type Reason =
    * lists the remaining empty cells. Actions: B in every blocked cell; A in
    * the free cell if it is the only one.
    */
-  | { kind: "last-one"; line: Line; hand: Hand; cells: Cell[]; blocked: Blocked[]; free: Cell[] }
+  | {
+      kind: "last-one";
+      line: Line;
+      hand: Hand;
+      cells: Cell[];
+      blocked: Blocked[];
+      free: Cell[];
+    }
   /**
    * The line needs exactly two more A (`cells` hold A already). `edge` is an
    * "=" edge with both ends empty: its ends hold the same hand. If both held
    * A, every other empty cell of the line would hold B, and `witness` is
    * what would break then. Actions: B in both ends.
    */
-  | { kind: "last-pair"; line: Line; edge: Edge; hand: Hand; cells: Cell[]; witness: Witness }
+  | {
+      kind: "last-pair";
+      line: Line;
+      edge: Edge;
+      hand: Hand;
+      cells: Cell[];
+      witness: Witness;
+    }
   /**
    * Groups of empty cells that each hold A at least once: the "x" edges in
    * `pairs` (both ends empty, exactly one A); the entries of `capped` (two
@@ -326,7 +352,12 @@ export type Reason =
    * all of them agree on a cell. Actions: every empty cell that holds the
    * same hand in all of them.
    */
-  | { kind: "line-enumeration"; line: Line; total: number; completions: Hand[][] }
+  | {
+      kind: "line-enumeration";
+      line: Line;
+      total: number;
+      completions: Hand[][];
+    }
   /**
    * Assuming `assumed` in `cell` forces the `chain` and ends in
    * `contradiction`. Action: with two hands the other hand in `cell`, with
@@ -363,7 +394,12 @@ export type ThreeHandReason =
    * share this kind. They differ in how far their exclusions reach: 0, 1, or
    * 2 and more.
    */
-  | { kind: "last-hand"; cell: Cell; hand: Hand; excluded: [Excluded, Excluded] }
+  | {
+      kind: "last-hand";
+      cell: Cell;
+      hand: Hand;
+      excluded: [Excluded, Excluded];
+    }
   /**
    * `line` holds `hand` in the placed `cells` and needs more of it. `blocked`
    * lists the empty cells of the line that cannot hold the hand; the other
@@ -371,7 +407,13 @@ export type ThreeHandReason =
    * in each of them. `last-place`, `linked-last-place` and
    * `chained-last-place` share this kind as the three above share theirs.
    */
-  | { kind: "last-place"; line: Line; hand: Hand; cells: Cell[]; blocked: Excluded[] }
+  | {
+      kind: "last-place";
+      line: Line;
+      hand: Hand;
+      cells: Cell[];
+      blocked: Excluded[];
+    }
   /**
    * `line` holds `hand` in the placed `cells` and needs `need` more. `units`
    * are all units of the line. A state is `refuted` when its `count` plus the
@@ -381,7 +423,14 @@ export type ThreeHandReason =
    * of that state, and a unit with two left loses, cell by cell, the hand of
    * its refuted state.
    */
-  | { kind: "line-count"; line: Line; hand: Hand; need: number; cells: Cell[]; units: Unit[] }
+  | {
+      kind: "line-count";
+      line: Line;
+      hand: Hand;
+      need: number;
+      cells: Cell[];
+      units: Unit[];
+    }
   /**
    * As a `line-count`, but exact for one hand: `fits` are all ways, at most
    * 3, to choose `need` empty cells for `hand` such that every unit holds the
@@ -540,7 +589,13 @@ export type Contradiction =
    * cannot hold the hand, with exclusions that reach at most 1; `cells` and
    * the other empty cells of the line together are fewer than it needs.
    */
-  | { kind: "no-place"; line: Line; hand: Hand; cells: Cell[]; blocked: Excluded[] };
+  | {
+      kind: "no-place";
+      line: Line;
+      hand: Hand;
+      cells: Cell[];
+      blocked: Excluded[];
+    };
 
 /** A broken rule among the filled cells of a board. */
 export type Violation =

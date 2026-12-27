@@ -1,3 +1,4 @@
+// @vitest-environment happy-dom
 /*
  * Holds the player to the words of its host: with `messages` and `symbols` of
  * its own, nothing on the page is a word of the package. Every text of the
@@ -21,10 +22,18 @@
  */
 import { act, fireEvent, render } from "@testing-library/react";
 import type { ReactElement } from "react";
-import { afterEach, beforeEach, describe, expect, it, vi, type RunnerTask } from "vitest";
-import { PuzzleApp, type PuzzleAppProps } from "./components/PuzzleApp.js";
-import { Player, type PlayerProps } from "./components/Player.js";
-import { createEngineError } from "./engine/errors.js";
+import {
+  afterEach,
+  beforeEach,
+  describe,
+  expect,
+  it,
+  vi,
+  type RunnerTask,
+} from "vitest";
+import { PuzzleApp, type PuzzleAppProps } from "./components/PuzzleApp";
+import { Player, type PlayerProps } from "./components/Player";
+import { createEngineError } from "./engine/errors";
 import type {
   Difficulty,
   Engine,
@@ -36,7 +45,7 @@ import type {
   Reason,
   Step,
   Style,
-} from "./engine/types.js";
+} from "./engine/types";
 import {
   defaultMessages,
   type HintBar,
@@ -47,22 +56,23 @@ import {
   type Messages,
   type SignRelation,
   type ThreeHandHintMessages,
-} from "./messages.js";
-import { cellKey } from "./state/geometry.js";
-import type { EntryRefusal } from "./state/reducer.js";
-import { handSymbols } from "./symbols/hands.js";
-import type { SymbolSet } from "./symbols/types.js";
-import { createFixtureEngine } from "./testing/fixture-engine.js";
-import { fixtures, type Fixture } from "./testing/fixtures.js";
+} from "./messages";
+import { cellKey } from "./state/geometry";
+import type { EntryRefusal } from "./state/reducer";
+import { handSymbols } from "./symbols/hands";
+import type { SymbolSet } from "./symbols/types";
+import { createFixtureEngine } from "./testing/fixture-engine";
+import { fixtures, type Fixture } from "./testing/fixtures";
 import {
   isMarked,
   markedMessages,
   markedSymbols,
   unmarkedNames,
   unmarkedTexts,
-} from "./testing/marked.js";
-import { sampleSteps, samplePuzzle, type SampleStep } from "./testing/steps.js";
-import { threeHandSampleSteps } from "./testing/three-hand-samples.js";
+} from "./testing/marked";
+import { sampleSteps, samplePuzzle, type SampleStep } from "./testing/steps";
+import { threeHandSampleSteps } from "./testing/three-hand-samples";
+import "./test-setup";
 
 /** The members of the messages that a component has read so far, such as `hints.technique.pair.name`. */
 const read = new Set<string>();
@@ -93,7 +103,8 @@ function watched<Texts extends object>(texts: Texts, path = ""): Texts {
     get(target, key) {
       const value: unknown = Reflect.get(target, key);
       const name = `${path}${String(key)}`;
-      if (typeof value === "object" && value !== null) return watched(value, `${name}.`);
+      if (typeof value === "object" && value !== null)
+        return watched(value, `${name}.`);
       read.add(name);
       if (typeof value !== "function") return value;
       const tell = value as (...parts: unknown[]) => unknown;
@@ -106,10 +117,12 @@ function watched<Texts extends object>(texts: Texts, path = ""): Texts {
 }
 
 /** The sides on which a cell has a neighbour. */
-const SIDES = { left: true, right: true, above: true, below: true } satisfies Record<
-  SignRelation["neighbour"],
-  true
->;
+const SIDES = {
+  left: true,
+  right: true,
+  above: true,
+  below: true,
+} satisfies Record<SignRelation["neighbour"], true>;
 
 /**
  * The codes that a message can be told, by the name of the field that holds
@@ -130,7 +143,10 @@ const CODES: Record<string, Record<string, unknown>> = {
     cell: true,
     place: true,
     both: true,
-  } satisfies Record<(HintBar | HintFlaw | HintExclusion["about"])["kind"], true>,
+  } satisfies Record<
+    (HintBar | HintFlaw | HintExclusion["about"])["kind"],
+    true
+  >,
   /** How a cell relates to its neighbour in the label of a cell and in a hint. */
   relation: {
     same: true,
@@ -171,7 +187,11 @@ function fieldOf({ part }: Told): string {
 /** Whether a message may be told this string: a text between marks of the host, a seed, a code. */
 function mayBeTold(item: Told): boolean {
   const { text } = item;
-  return isMarked(text) || /^\d+$/.test(text) || Object.hasOwn(CODES[fieldOf(item)] ?? {}, text);
+  return (
+    isMarked(text) ||
+    /^\d+$/.test(text) ||
+    Object.hasOwn(CODES[fieldOf(item)] ?? {}, text)
+  );
 }
 
 /** What the messages have been told so far, each string after the name of its field: `side left`. */
@@ -210,21 +230,34 @@ function mount(component: (words: Words) => ReactElement) {
     view.rerender(component(marked));
     expect(document.body.innerHTML, `${state}: the page`).toMatch(/⟦/);
     expect(unmarkedTexts(document.body), state).toEqual([]);
-    expect(unmarkedNames(document.body, handSymbols), `${state}: names of hands`).toEqual([]);
+    expect(
+      unmarkedNames(document.body, handSymbols),
+      `${state}: names of hands`,
+    ).toEqual([]);
     expect(
       told.filter((item) => !mayBeTold(item)),
       `${state}: told to a message`,
     ).toEqual([]);
     for (const item of told) everTold.add(`${fieldOf(item)} ${item.text}`);
     view.rerender(component({}));
-    expect(document.body.innerHTML, `${state}: back in the default words`).toBe(before);
+    expect(document.body.innerHTML, `${state}: back in the default words`).toBe(
+      before,
+    );
   };
   return { look, unmount: view.unmount };
 }
 
-function mountPlayer(fixture: Pick<Fixture, "puzzle" | "solution">, props?: Partial<PlayerProps>) {
+function mountPlayer(
+  fixture: Pick<Fixture, "puzzle" | "solution">,
+  props?: Partial<PlayerProps>,
+) {
   return mount((words) => (
-    <Player puzzle={fixture.puzzle} solution={fixture.solution} {...props} {...words} />
+    <Player
+      puzzle={fixture.puzzle}
+      solution={fixture.solution}
+      {...props}
+      {...words}
+    />
   ));
 }
 
@@ -237,7 +270,8 @@ function find(selector: string): HTMLElement {
 /** Everything that has a name on it to press, in the default words. */
 function buttons(name: string): HTMLElement[] {
   return [...document.querySelectorAll<HTMLElement>("button")].filter(
-    (button) => (button.getAttribute("aria-label") ?? button.textContent) === name,
+    (button) =>
+      (button.getAttribute("aria-label") ?? button.textContent) === name,
   );
 }
 
@@ -250,7 +284,9 @@ function press(name: string) {
 /** Selects a cell without a change to what it holds. */
 function select(row: number, col: number) {
   act(() => {
-    find(`.guchopa-game .guchopa-cell[data-row="${row}"][data-col="${col}"]`).focus();
+    find(
+      `.guchopa-game .guchopa-cell[data-row="${row}"][data-col="${col}"]`,
+    ).focus();
   });
 }
 
@@ -266,9 +302,14 @@ async function wait(milliseconds: number) {
 }
 
 /** The empty cells of a puzzle with the hands that belong into them. */
-function openCells({ puzzle, solution }: Fixture): { row: number; col: number; hand: Hand }[] {
+function openCells({
+  puzzle,
+  solution,
+}: Fixture): { row: number; col: number; hand: Hand }[] {
   return solution.flatMap((hands, row) =>
-    hands.flatMap((hand, col) => (puzzle.givens[row]?.[col] === null ? [{ row, col, hand }] : [])),
+    hands.flatMap((hand, col) =>
+      puzzle.givens[row]?.[col] === null ? [{ row, col, hand }] : [],
+    ),
   );
 }
 
@@ -277,9 +318,14 @@ function lastCell(fixture: Fixture) {
   const [last] = openCells(fixture);
   if (last === undefined) throw new Error(`${fixture.name} has no empty cell`);
   const givens = fixture.solution.map((hands, row) =>
-    hands.map((hand, col) => (row === last.row && col === last.col ? null : hand)),
+    hands.map((hand, col) =>
+      row === last.row && col === last.col ? null : hand,
+    ),
   );
-  return { ...last, fixture: { ...fixture, puzzle: { ...fixture.puzzle, givens } } };
+  return {
+    ...last,
+    fixture: { ...fixture, puzzle: { ...fixture.puzzle, givens } },
+  };
 }
 
 /** An engine with one answer to every request for a hint. */
@@ -310,14 +356,21 @@ function testsIn(task: RunnerTask): RunnerTask[] {
 }
 
 describe("the player says nothing but the words of its host", () => {
-  it.each(DIFFICULTIES)("above a board with the difficulty %s", (difficulty) => {
-    const { look } = mountPlayer(easy4, { difficulty, onNewPuzzle: vi.fn() });
-    look("the start");
-  });
+  it.each(DIFFICULTIES)(
+    "above a board with the difficulty %s",
+    (difficulty) => {
+      const { look } = mountPlayer(easy4, { difficulty, onNewPuzzle: vi.fn() });
+      look("the start");
+    },
+  );
 
   /** Both games, with the rules marked while the board is filled and only by a check. */
   const feedbacks = GAMES.flatMap(([name, fixture]) =>
-    (["live", "check"] as const).map((ruleFeedback) => ({ name, fixture, ruleFeedback })),
+    (["live", "check"] as const).map((ruleFeedback) => ({
+      name,
+      fixture,
+      ruleFeedback,
+    })),
   );
 
   it.each(feedbacks)(
@@ -354,17 +407,22 @@ describe("the player says nothing but the words of its host", () => {
     look("10x10");
   });
 
-  it.each(feedbacks)("after a check, with $name, $ruleFeedback", ({ fixture, ruleFeedback }) => {
-    const { look } = mountPlayer(fixture, { ruleFeedback });
-    press("Check");
-    look("no mistakes");
-    for (const [index, { row, col, hand }] of openCells(fixture).slice(0, 2).entries()) {
-      select(row, col);
-      type(hand === 0 ? "2" : "1");
+  it.each(feedbacks)(
+    "after a check, with $name, $ruleFeedback",
+    ({ fixture, ruleFeedback }) => {
+      const { look } = mountPlayer(fixture, { ruleFeedback });
       press("Check");
-      look(`${index + 1} wrong`);
-    }
-  });
+      look("no mistakes");
+      for (const [index, { row, col, hand }] of openCells(fixture)
+        .slice(0, 2)
+        .entries()) {
+        select(row, col);
+        type(hand === 0 ? "2" : "1");
+        press("Check");
+        look(`${index + 1} wrong`);
+      }
+    },
+  );
 
   it.each(GAMES)("in the two questions, with %s", (_, fixture) => {
     const { look } = mountPlayer(fixture, { onNewPuzzle: vi.fn() });
@@ -400,17 +458,28 @@ describe("the player says nothing but the words of its host", () => {
         })),
       ),
     ),
-  )("in the rules of $name with $assist and $ruleFeedback", ({ fixture, ...props }) => {
-    const { look } = mountPlayer(fixture, { engine: createFixtureEngine(), ...props });
-    press("How to play");
-    expect(document.querySelector("dialog")).not.toBeNull();
-    look("the rules");
-  });
+  )(
+    "in the rules of $name with $assist and $ruleFeedback",
+    ({ fixture, ...props }) => {
+      const { look } = mountPlayer(fixture, {
+        engine: createFixtureEngine(),
+        ...props,
+      });
+      press("How to play");
+      expect(document.querySelector("dialog")).not.toBeNull();
+      look("the rules");
+    },
+  );
 
   it.each(
     GAMES.flatMap(([name, fixture]) =>
       (["scroll", "show", "none"] as const).flatMap((completionBanner) =>
-        (["none", "hint"] as const).map((assist) => ({ name, fixture, completionBanner, assist })),
+        (["none", "hint"] as const).map((assist) => ({
+          name,
+          fixture,
+          completionBanner,
+          assist,
+        })),
       ),
     ),
   )(
@@ -450,50 +519,52 @@ describe("the palette says nothing but the words of its host", () => {
   const given = threeClassicEasy6.puzzle.givens.flatMap((hands, row) =>
     hands.flatMap((hand, col) => (hand === null ? [] : [{ row, col }])),
   )[0];
-  if (empty === undefined || given === undefined) throw new Error("the board is full or empty");
+  if (empty === undefined || given === undefined)
+    throw new Error("the board is full or empty");
 
   /** The way to each refusal, and the button that is refused then. */
-  const refusals: Record<EntryRefusal, { prepare: () => void; name: RegExp }> = {
-    solved: { prepare: () => undefined, name: /^Rock$/ },
-    "nothing-selected": { prepare: () => undefined, name: /^Rock$/ },
-    given: {
-      prepare: () => {
-        select(given.row, given.col);
+  const refusals: Record<EntryRefusal, { prepare: () => void; name: RegExp }> =
+    {
+      solved: { prepare: () => undefined, name: /^Rock$/ },
+      "nothing-selected": { prepare: () => undefined, name: /^Rock$/ },
+      given: {
+        prepare: () => {
+          select(given.row, given.col);
+        },
+        name: /^Rock$/,
       },
-      name: /^Rock$/,
-    },
-    filled: {
-      prepare: () => {
-        select(empty.row, empty.col);
-        type("1");
-        type("n");
+      filled: {
+        prepare: () => {
+          select(empty.row, empty.col);
+          type("1");
+          type("n");
+        },
+        name: /^Note rock$/,
       },
-      name: /^Note rock$/,
-    },
-    "nothing-to-erase": {
-      prepare: () => {
-        select(empty.row, empty.col);
+      "nothing-to-erase": {
+        prepare: () => {
+          select(empty.row, empty.col);
+        },
+        name: /^Erase$/,
       },
-      name: /^Erase$/,
-    },
-    "ruled-out": {
-      prepare: () => {
-        press("Auto candidates");
-        press("Notes");
-        ruleOut();
+      "ruled-out": {
+        prepare: () => {
+          press("Auto candidates");
+          press("Notes");
+          ruleOut();
+        },
+        name: /^Note /,
       },
-      name: /^Note /,
-    },
-    "last-candidate": {
-      prepare: () => {
-        press("Auto candidates");
-        press("Notes");
-        select(empty.row, empty.col);
-        for (const key of ["1", "2", "3"]) type(key);
+      "last-candidate": {
+        prepare: () => {
+          press("Auto candidates");
+          press("Notes");
+          select(empty.row, empty.col);
+          for (const key of ["1", "2", "3"]) type(key);
+        },
+        name: /^Note /,
       },
-      name: /^Note /,
-    },
-  };
+    };
 
   /** Selects an empty cell that cannot take every hand by what is filled in. */
   function ruleOut() {
@@ -507,31 +578,39 @@ describe("the palette says nothing but the words of its host", () => {
 
   /** The buttons with such a name that are switched off. */
   function refused(name: RegExp): HTMLElement[] {
-    return [...document.querySelectorAll<HTMLElement>(".guchopa-palette button")].filter(
+    return [
+      ...document.querySelectorAll<HTMLElement>(".guchopa-palette button"),
+    ].filter(
       (button) =>
         name.test(button.getAttribute("aria-label") ?? "") &&
         button.getAttribute("aria-disabled") === "true",
     );
   }
 
-  it.each(Object.entries(refusals))("when a hand is refused: %s", (reason, { prepare, name }) => {
-    const { row, col, hand, fixture: nearly } = lastCell(threeClassicEasy6);
-    const { look } = mountPlayer(reason === "solved" ? nearly : threeClassicEasy6);
-    if (reason === "solved") {
-      select(row, col);
-      type(`${hand + 1}`);
-    }
-    prepare();
-    look("what the buttons say");
-    const [button] = refused(name);
-    if (button === undefined) throw new Error("no button is refused");
-    const why = button.querySelector("[hidden]")?.textContent;
-    expect(why).toMatch(/\.$/);
-    fireEvent.click(button);
-    // A solved board says that it is solved, and nothing else.
-    if (reason !== "solved") expect(find(".guchopa-status").textContent).toBe(why);
-    look("what the line under the controls says");
-  });
+  it.each(Object.entries(refusals))(
+    "when a hand is refused: %s",
+    (reason, { prepare, name }) => {
+      const { row, col, hand, fixture: nearly } = lastCell(threeClassicEasy6);
+      const { look } = mountPlayer(
+        reason === "solved" ? nearly : threeClassicEasy6,
+      );
+      if (reason === "solved") {
+        select(row, col);
+        type(`${hand + 1}`);
+      }
+      prepare();
+      look("what the buttons say");
+      const [button] = refused(name);
+      if (button === undefined) throw new Error("no button is refused");
+      const why = button.querySelector("[hidden]")?.textContent;
+      expect(why).toMatch(/\.$/);
+      fireEvent.click(button);
+      // A solved board says that it is solved, and nothing else.
+      if (reason !== "solved")
+        expect(find(".guchopa-status").textContent).toBe(why);
+      look("what the line under the controls says");
+    },
+  );
 
   it("with the notes and the automatic candidates", () => {
     const { look } = mountPlayer(threeClassicEasy6);
@@ -558,18 +637,29 @@ describe("a hint says nothing but the words of its host", () => {
   });
 
   /** The board of a sample, with an engine that answers with a step of its own or with another one. */
-  async function openHint(sample: SampleStep, step = sample.step, props?: Partial<PlayerProps>) {
+  async function openHint(
+    sample: SampleStep,
+    step = sample.step,
+    props?: Partial<PlayerProps>,
+  ) {
     const { look } = mountPlayer(
       { puzzle: samplePuzzle(sample), solution: sample.fixture.solution },
       { engine: answering(() => ({ kind: "step", step })), ...props },
     );
     press("Hint");
     await wait(0);
-    return { look, isOpen: document.querySelector(".guchopa-hint[data-open]") !== null };
+    return {
+      look,
+      isOpen: document.querySelector(".guchopa-hint[data-open]") !== null,
+    };
   }
 
   /** Opens the hint of a sample, goes through its frames and applies it. */
-  async function walkThrough(sample: SampleStep, step?: Step, props?: Partial<PlayerProps>) {
+  async function walkThrough(
+    sample: SampleStep,
+    step?: Step,
+    props?: Partial<PlayerProps>,
+  ) {
     const { look, isOpen } = await openHint(sample, step, props);
     expect(isOpen).toBe(true);
     look("frame 1");
@@ -590,11 +680,16 @@ describe("a hint says nothing but the words of its host", () => {
     ["three hands", threeHandSampleSteps.threeLineFit],
   ])("beside the board, with %s", async (_, sample) => {
     await walkThrough(sample, sample.step, { hintPlacement: "beside" });
-    expect(document.querySelector(".guchopa-stage[data-hint=beside]")).not.toBeNull();
+    expect(
+      document.querySelector(".guchopa-stage[data-hint=beside]"),
+    ).not.toBeNull();
   });
 
   /** A what-if whose chain is the one deduction of a sample. Nothing else about it proves a thing. */
-  function insideWhatIf({ cells, step: { actions, reason } }: SampleStep): Step {
+  function insideWhatIf({
+    cells,
+    step: { actions, reason },
+  }: SampleStep): Step {
     const filled = new Set(actions.map(({ cell }) => cellKey(cell)));
     const cell = cells
       .flatMap((hands, row) => hands.map((hand, col) => ({ hand, row, col })))
@@ -611,7 +706,12 @@ describe("a hint says nothing but the words of its host", () => {
         chain: actions.map((action) => ({ round: 1, action, reason })),
         contradiction: {
           kind: "rule",
-          violation: { kind: "quota", line: { row }, hand: 1, count: cells.length },
+          violation: {
+            kind: "quota",
+            line: { row },
+            hand: 1,
+            count: cells.length,
+          },
         },
       },
     };
@@ -619,10 +719,16 @@ describe("a hint says nothing but the words of its host", () => {
 
   // The chain of an engine has none of these, so no sample has one either, but the frames tell
   // what they are given.
-  const unchained: Reason["kind"][] = ["group-count", "balanced-block", "line-enumeration"];
+  const unchained: Reason["kind"][] = [
+    "group-count",
+    "balanced-block",
+    "line-enumeration",
+  ];
 
   it.each(
-    Object.entries(sampleSteps).filter(([, { step }]) => unchained.includes(step.reason.kind)),
+    Object.entries(sampleSteps).filter(([, { step }]) =>
+      unchained.includes(step.reason.kind),
+    ),
   )("in the frame of %s inside a what-if", async (_, sample) => {
     await walkThrough(sample, insideWhatIf(sample));
   });
@@ -635,7 +741,9 @@ describe("a hint says nothing but the words of its host", () => {
     const reason = { kind: "unheard-of" } as unknown as Reason;
     const { look, isOpen } = await openHint(sample, { ...sample.step, reason });
     expect(isOpen).toBe(false);
-    expect(find(".guchopa-status").textContent).toBe(defaultMessages.hints.unsupported);
+    expect(find(".guchopa-status").textContent).toBe(
+      defaultMessages.hints.unsupported,
+    );
     look("no hint");
   });
 
@@ -643,7 +751,8 @@ describe("a hint says nothing but the words of its host", () => {
     // No sample has one hand that is out for a reason of its own and is passed by another one.
     const sample = threeHandSampleSteps.threeLineFit;
     const { reason } = sample.step;
-    if (reason.kind !== "line-fit") throw new Error(`the sample has a ${reason.kind}`);
+    if (reason.kind !== "line-fit")
+      throw new Error(`the sample has a ${reason.kind}`);
     const why = { kind: "noted" } as const;
     const [first, second] = [
       { row: 0, col: 4 },
@@ -651,10 +760,17 @@ describe("a hint says nothing but the words of its host", () => {
     ];
     const edge = { ...first, dir: "down" } as const;
     const excluded: typeof reason.excluded = [
-      { cell: first, hand: 1, why: { kind: "linked", edge, via: second, hand: 1, why } },
+      {
+        cell: first,
+        hand: 1,
+        why: { kind: "linked", edge, via: second, hand: 1, why },
+      },
       { cell: second, hand: 1, why },
     ];
-    await walkThrough(sample, { ...sample.step, reason: { ...reason, excluded } });
+    await walkThrough(sample, {
+      ...sample.step,
+      reason: { ...reason, excluded },
+    });
   });
 
   it("in the frame of a line whose empty cells all take the hand", async () => {
@@ -676,14 +792,24 @@ describe("a hint says nothing but the words of its host", () => {
     // That of the samples does. Nothing else of the step belongs to the other sign.
     const sample = threeHandSampleSteps.threeWhatIfSign;
     const { reason } = sample.step;
-    if (reason.kind !== "what-if") throw new Error(`the sample has a ${reason.kind}`);
+    if (reason.kind !== "what-if")
+      throw new Error(`the sample has a ${reason.kind}`);
     const { right } = sample.fixture.puzzle.signs;
     const [edge] = right.flatMap((signs, row) =>
-      signs.flatMap((sign, col) => (sign === "same" ? [{ row, col, dir: "right" as const }] : [])),
+      signs.flatMap((sign, col) =>
+        sign === "same" ? [{ row, col, dir: "right" as const }] : [],
+      ),
     );
-    if (edge === undefined) throw new Error("the puzzle has no = sign in a row");
-    const contradiction = { kind: "rule", violation: { kind: "sign", edge } } as const;
-    await walkThrough(sample, { ...sample.step, reason: { ...reason, contradiction } });
+    if (edge === undefined)
+      throw new Error("the puzzle has no = sign in a row");
+    const contradiction = {
+      kind: "rule",
+      violation: { kind: "sign", edge },
+    } as const;
+    await walkThrough(sample, {
+      ...sample.step,
+      reason: { ...reason, contradiction },
+    });
   });
 
   it("while the engine works on it, and when it finds none", async () => {
@@ -714,7 +840,9 @@ describe("a hint says nothing but the words of its host", () => {
     press("Hint");
     await wait(0);
     look("no mistake after all");
-    for (const [index, { row, col, hand }] of openCells(easy6).slice(0, 2).entries()) {
+    for (const [index, { row, col, hand }] of openCells(easy6)
+      .slice(0, 2)
+      .entries()) {
       select(row, col);
       type(hand === 0 ? "2" : "1");
       press("Hint");
@@ -723,16 +851,19 @@ describe("a hint says nothing but the words of its host", () => {
     }
   });
 
-  it.each(["unsupported", "internal"] as const)("when the engine fails: %s", async (code) => {
-    const engine = answering(() => {
-      throw createEngineError(code, "a message for developers");
-    });
-    const { look } = mountPlayer(easy6, { engine });
-    press("Hint");
-    await wait(0);
-    expect(find(".guchopa-status").textContent).not.toBe("");
-    look(code);
-  });
+  it.each(["unsupported", "internal"] as const)(
+    "when the engine fails: %s",
+    async (code) => {
+      const engine = answering(() => {
+        throw createEngineError(code, "a message for developers");
+      });
+      const { look } = mountPlayer(easy6, { engine });
+      press("Hint");
+      await wait(0);
+      expect(find(".guchopa-status").textContent).not.toBe("");
+      look(code);
+    },
+  );
 });
 
 describe("the app says nothing but the words of its host", () => {
@@ -777,7 +908,9 @@ describe("the app says nothing but the words of its host", () => {
 
   function mountApp(parts: Partial<Engine>, props?: Partial<PuzzleAppProps>) {
     const engine = engineWith(parts);
-    return mount((words) => <PuzzleApp engine={engine} {...props} {...words} />);
+    return mount((words) => (
+      <PuzzleApp engine={engine} {...props} {...words} />
+    ));
   }
 
   /** Chooses an option by its label in the default words. */
@@ -786,7 +919,8 @@ describe("the app says nothing but the words of its host", () => {
       ({ textContent }) => textContent.replaceAll("\u00a0", " ") === name,
     );
     const input = label?.querySelector("input");
-    if (input == null) throw new Error(`nothing to choose has the name ${name}`);
+    if (input == null)
+      throw new Error(`nothing to choose has the name ${name}`);
     fireEvent.click(input);
   }
 
@@ -794,14 +928,21 @@ describe("the app says nothing but the words of its host", () => {
     fireEvent.change(find(".guchopa-input"), { target: { value } });
   }
 
-  const request: GenerateRequest = { rules: { hands: 2 }, size: 6, style: "mixed", seed: "5" };
+  const request: GenerateRequest = {
+    rules: { hands: 2 },
+    size: 6,
+    style: "mixed",
+    seed: "5",
+  };
 
   it("while it waits for the engine, and when that fails", async () => {
     let attempts = 0;
     const { look } = mountApp({
       info: () => {
         attempts += 1;
-        return attempts < 3 ? never() : Promise.reject(new Error("a message for developers"));
+        return attempts < 3
+          ? never()
+          : Promise.reject(new Error("a message for developers"));
       },
     });
     look("loading");
@@ -825,7 +966,9 @@ describe("the app says nothing but the words of its host", () => {
   });
 
   it("when the engine offers nothing", async () => {
-    const { look } = mountApp({ info: () => Promise.resolve({ ...everything, games: [] }) });
+    const { look } = mountApp({
+      info: () => Promise.resolve({ ...everything, games: [] }),
+    });
     await wait(0);
     look("nothing offered");
   });
@@ -867,10 +1010,14 @@ describe("the app says nothing but the words of its host", () => {
 
   it.each(codes)("when no puzzle comes of a request: %s", async (code) => {
     const { look } = mountApp({
-      generate: () => Promise.reject(createEngineError(code, "a message for developers")),
+      generate: () =>
+        Promise.reject(createEngineError(code, "a message for developers")),
     });
     await wait(0);
-    for (const difficulty of ["Any", ...Object.values(defaultMessages.difficulty)]) {
+    for (const difficulty of [
+      "Any",
+      ...Object.values(defaultMessages.difficulty),
+    ]) {
       choose(difficulty);
       for (const seed of ["", "5"]) {
         enterSeed(seed);
@@ -883,7 +1030,9 @@ describe("the app says nothing but the words of its host", () => {
   });
 
   it.each(
-    ([2, 3] as const).flatMap((hands) => STYLES.map((style) => [`${hands} hands`, style, hands])),
+    ([2, 3] as const).flatMap((hands) =>
+      STYLES.map((style) => [`${hands} hands`, style, hands]),
+    ),
   )("around a puzzle with %s in the style %s", async (_, style, hands) => {
     for (const difficulty of [undefined, ...DIFFICULTIES]) {
       const { look, unmount } = mountApp(
@@ -906,13 +1055,20 @@ describe("the app says nothing but the words of its host", () => {
 });
 
 describe("the messages", () => {
-  it("have no text and are told no code that these tests have left out", ({ task, skip }) => {
-    const others = task.file.tasks.flatMap(testsIn).filter((test) => test !== task);
+  it("have no text and are told no code that these tests have left out", ({
+    task,
+    skip,
+  }) => {
+    const others = task.file.tasks
+      .flatMap(testsIn)
+      .filter((test) => test !== task);
     skip(
       others.some(({ result }) => result?.state !== "pass"),
       "not every other test of this file has passed",
     );
-    expect(membersOf(defaultMessages).filter((name) => !read.has(name))).toEqual([]);
+    expect(
+      membersOf(defaultMessages).filter((name) => !read.has(name)),
+    ).toEqual([]);
     const codes = Object.entries(CODES).flatMap(([field, all]) =>
       Object.keys(all).map((code) => `${field} ${code}`),
     );

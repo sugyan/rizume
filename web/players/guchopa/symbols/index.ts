@@ -1,3 +1,3 @@
-export type { HandSymbol, SymbolSet } from "./types.js";
-export { handSymbols } from "./hands.js";
-export { letterSymbols } from "./letters.js";
+export type { HandSymbol, SymbolSet } from "./types";
+export { handSymbols } from "./hands";
+export { letterSymbols } from "./letters";

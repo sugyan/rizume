@@ -1,5 +1,5 @@
-import type { Hand, Rules } from "../engine/types.js";
-import type { GameAction } from "../state/types.js";
+import type { Hand, Rules } from "../engine/types";
+import type { GameAction } from "../state/types";
 
 /** The parts of a keyboard event that decide what a key does. */
 export interface KeyStroke {
@@ -24,7 +24,14 @@ export interface KeyCommand {
   onBoard: boolean;
 }
 
-const HAND_KEYS: Partial<Record<string, Hand>> = { 1: 0, r: 0, 2: 1, p: 1, 3: 2, s: 2 };
+const HAND_KEYS: Partial<Record<string, Hand>> = {
+  1: 0,
+  r: 0,
+  2: 1,
+  p: 1,
+  3: 2,
+  s: 2,
+};
 
 function onBoard(action: GameAction): KeyCommand {
   return { action, onBoard: true };
@@ -60,7 +67,10 @@ export function keyCommand(
 
   if (stroke.ctrlKey || stroke.metaKey) {
     if (key === "z") {
-      return { action: { type: stroke.shiftKey ? "redo" : "undo" }, onBoard: false };
+      return {
+        action: { type: stroke.shiftKey ? "redo" : "undo" },
+        onBoard: false,
+      };
     }
     if (key === "y" && !stroke.metaKey && !stroke.shiftKey) {
       return { action: { type: "redo" }, onBoard: false };
@@ -87,7 +97,9 @@ export function keyCommand(
     case "h":
       return { action: { type: "hint" }, onBoard: false };
     case "n":
-      return rules.hands === 3 ? { action: { type: "notes" }, onBoard: false } : null;
+      return rules.hands === 3
+        ? { action: { type: "notes" }, onBoard: false }
+        : null;
     case "Escape":
       return { action: { type: "select", cell: null }, onBoard: false };
   }

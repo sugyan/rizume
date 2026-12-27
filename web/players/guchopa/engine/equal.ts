@@ -6,7 +6,13 @@
  */
 export function sameValue(a: unknown, b: unknown): boolean {
   if (a === b) return true;
-  if (typeof a !== "object" || typeof b !== "object" || a === null || b === null) return false;
+  if (
+    typeof a !== "object" ||
+    typeof b !== "object" ||
+    a === null ||
+    b === null
+  )
+    return false;
   if (Array.isArray(a) || Array.isArray(b)) {
     return (
       Array.isArray(a) &&
@@ -19,6 +25,8 @@ export function sameValue(a: unknown, b: unknown): boolean {
   const second = new Map(Object.entries(b));
   return (
     first.length === second.size &&
-    first.every(([key, value]) => second.has(key) && sameValue(value, second.get(key)))
+    first.every(
+      ([key, value]) => second.has(key) && sameValue(value, second.get(key)),
+    )
   );
 }

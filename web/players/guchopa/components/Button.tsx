@@ -1,5 +1,5 @@
 import { useId, type ReactNode, type Ref } from "react";
-import { tapHandlers } from "./tap.js";
+import { tapHandlers } from "./tap";
 
 /** The properties of `Button`. */
 export interface ButtonProps {

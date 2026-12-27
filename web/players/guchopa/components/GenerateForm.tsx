@@ -1,10 +1,10 @@
 import { useId, type ReactNode, type Ref } from "react";
-import type { Options, Settings } from "../app/options.js";
-import type { Difficulty, Hand } from "../engine/types.js";
-import type { Messages } from "../messages.js";
-import { handsInPlay } from "../state/rules.js";
-import type { SymbolSet } from "../symbols/types.js";
-import { Button } from "./Button.js";
+import type { Options, Settings } from "../app/options";
+import type { Difficulty, Hand } from "../engine/types";
+import type { Messages } from "../messages";
+import { handsInPlay } from "../state/rules";
+import type { SymbolSet } from "../symbols/types";
+import { Button } from "./Button";
 
 /** The properties of `GenerateForm`. */
 export interface GenerateFormProps {
@@ -104,7 +104,9 @@ function Choice<T extends string | number>({
                 option.label
               ) : (
                 <>
-                  <span className="guchopa-visually-hidden">{option.label}</span>
+                  <span className="guchopa-visually-hidden">
+                    {option.label}
+                  </span>
                   {option.picture}
                 </>
               )}
@@ -117,7 +119,13 @@ function Choice<T extends string | number>({
 }
 
 /** The hands of a game side by side, in the colour of the text around them. */
-function HandRow({ hands, symbols }: { hands: readonly Hand[]; symbols: SymbolSet }) {
+function HandRow({
+  hands,
+  symbols,
+}: {
+  hands: readonly Hand[];
+  symbols: SymbolSet;
+}) {
   return (
     <span className="guchopa-chip-hands" aria-hidden="true">
       {hands.map((hand) => (
@@ -210,7 +218,10 @@ export function GenerateForm({
       <Choice
         legend={app.size}
         name={`${id}-size`}
-        options={options.sizes.map((size) => ({ value: size, label: app.sizeName(size) }))}
+        options={options.sizes.map((size) => ({
+          value: size,
+          label: app.sizeName(size),
+        }))}
         value={settings.size}
         dense={options.sizes.length > ROOMY_SIZES}
         onChange={(size) => {
@@ -220,7 +231,10 @@ export function GenerateForm({
       <Choice
         legend={app.style}
         name={`${id}-style`}
-        options={options.styles.map((style) => ({ value: style, label: app.styleName[style] }))}
+        options={options.styles.map((style) => ({
+          value: style,
+          label: app.styleName[style],
+        }))}
         value={settings.style}
         onChange={(style) => {
           onSettingsChange({ style });
@@ -238,7 +252,9 @@ export function GenerateForm({
         ]}
         value={settings.difficulty ?? ANY}
         onChange={(difficulty) => {
-          onSettingsChange({ difficulty: difficulty === ANY ? null : difficulty });
+          onSettingsChange({
+            difficulty: difficulty === ANY ? null : difficulty,
+          });
         }}
       />
       <div className="guchopa-field">
@@ -284,7 +300,12 @@ export function GenerateForm({
         )}
       </div>
       <div className="guchopa-form-actions">
-        <Button ref={generateRef} variant="primary" busy={busy} onPress={onGenerate}>
+        <Button
+          ref={generateRef}
+          variant="primary"
+          busy={busy}
+          onPress={onGenerate}
+        >
           {busy ? app.generating : app.generate}
         </Button>
         {busy && <Button onPress={onCancel}>{messages.cancel}</Button>}

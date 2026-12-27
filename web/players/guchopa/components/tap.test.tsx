@@ -1,6 +1,8 @@
+// @vitest-environment happy-dom
 import { fireEvent, render, screen } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { tapHandlers } from "./tap.js";
+import { tapHandlers } from "./tap";
+import "../test-setup";
 
 function Pad({ onTap }: { onTap: (name: string) => void }) {
   const handlers = tapHandlers(
@@ -19,7 +21,10 @@ function Pad({ onTap }: { onTap: (name: string) => void }) {
 }
 
 function touch(element: Element, pointerId: number, x = 0, y = 0) {
-  return { target: element, init: { pointerId, pointerType: "touch", clientX: x, clientY: y } };
+  return {
+    target: element,
+    init: { pointerId, pointerType: "touch", clientX: x, clientY: y },
+  };
 }
 
 function down(element: Element, pointerId = 1, x = 0, y = 0) {

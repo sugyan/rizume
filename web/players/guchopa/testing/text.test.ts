@@ -1,5 +1,5 @@
 import { describe, expect, test } from "vitest";
-import { parseGrid, parsePuzzle, parseSolution } from "./text.js";
+import { parseGrid, parsePuzzle, parseSolution } from "./text";
 
 describe("parseGrid", () => {
   test("reads rows separated by slashes or line breaks", () => {
@@ -89,9 +89,29 @@ describe("parsePuzzle", () => {
     expect(puzzle.givens[5]).toEqual([0, null, null, null, 2, null]);
     expect(puzzle.signs.right[0]).toEqual([null, null, "same", null, null]);
     expect(puzzle.signs.right[3]).toEqual([null, null, null, "differ", null]);
-    expect(puzzle.signs.right[5]).toEqual(["first-wins", null, "second-wins", null, null]);
-    expect(puzzle.signs.down[0]).toEqual([null, null, "second-wins", null, null, null]);
-    expect(puzzle.signs.down[1]).toEqual([null, null, null, "first-wins", null, "same"]);
+    expect(puzzle.signs.right[5]).toEqual([
+      "first-wins",
+      null,
+      "second-wins",
+      null,
+      null,
+    ]);
+    expect(puzzle.signs.down[0]).toEqual([
+      null,
+      null,
+      "second-wins",
+      null,
+      null,
+      null,
+    ]);
+    expect(puzzle.signs.down[1]).toEqual([
+      null,
+      null,
+      null,
+      "first-wins",
+      null,
+      "same",
+    ]);
     expect(puzzle.signs.down[4]).toEqual([null, null, null, null, null, null]);
   });
 
@@ -110,27 +130,41 @@ describe("parsePuzzle", () => {
 
   test("rejects malformed text", () => {
     const board = (lines: string[]) => lines.join("\n");
-    expect(() => parsePuzzle("hands=4\n+---+\n| . |\n+---+")).toThrow(/unknown header/);
-    expect(() => parsePuzzle(board(["+-----+", "| . . |", "| . . |", "+-----+"]))).toThrow(
-      /expected a border/,
+    expect(() => parsePuzzle("hands=4\n+---+\n| . |\n+---+")).toThrow(
+      /unknown header/,
     );
     expect(() =>
-      parsePuzzle(board(["+-----+", "| . . |", "|     |", "| . . |", "+----+"])),
+      parsePuzzle(board(["+-----+", "| . . |", "| . . |", "+-----+"])),
+    ).toThrow(/expected a border/);
+    expect(() =>
+      parsePuzzle(
+        board(["+-----+", "| . . |", "|     |", "| . . |", "+----+"]),
+      ),
     ).toThrow(/expected the border/);
     expect(() =>
-      parsePuzzle(board(["+-----+", "| . .  |", "|     |", "| . . |", "+-----+"])),
+      parsePuzzle(
+        board(["+-----+", "| . .  |", "|     |", "| . . |", "+-----+"]),
+      ),
     ).toThrow(/does not fit/);
     expect(() =>
-      parsePuzzle(board(["+-----+", "| . Q |", "|     |", "| . . |", "+-----+"])),
+      parsePuzzle(
+        board(["+-----+", "| . Q |", "|     |", "| . . |", "+-----+"]),
+      ),
     ).toThrow(/unexpected cell "Q"/);
     expect(() =>
-      parsePuzzle(board(["+-----+", "| .v. |", "|     |", "| . . |", "+-----+"])),
+      parsePuzzle(
+        board(["+-----+", "| .v. |", "|     |", "| . . |", "+-----+"]),
+      ),
     ).toThrow(/unexpected sign in a row "v"/);
     expect(() =>
-      parsePuzzle(board(["+-----+", "| . . |", "| >   |", "| . . |", "+-----+"])),
+      parsePuzzle(
+        board(["+-----+", "| . . |", "| >   |", "| . . |", "+-----+"]),
+      ),
     ).toThrow(/unexpected sign between rows ">"/);
     expect(() =>
-      parsePuzzle(board(["+-----+", "| . . |", "|  =  |", "| . . |", "+-----+"])),
+      parsePuzzle(
+        board(["+-----+", "| . . |", "|  =  |", "| . . |", "+-----+"]),
+      ),
     ).toThrow(/misplaced sign/);
   });
 });

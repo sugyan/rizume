@@ -254,7 +254,11 @@
 
   @media (hover: hover) {
     .guchopa-player .guchopa-chip input:not(:checked):hover + span {
-      background: color-mix(in srgb, var(--guchopa-color-text) 9%, var(--guchopa-color-bg));
+      background: color-mix(
+        in srgb,
+        var(--guchopa-color-text) 9%,
+        var(--guchopa-color-bg)
+      );
     }
   }
 
@@ -312,7 +316,9 @@
   }
 
   /* The button that sends the form is as wide as the form allows. */
-  .guchopa-player .guchopa-form-actions .guchopa-button[data-variant="primary"] {
+  .guchopa-player
+    .guchopa-form-actions
+    .guchopa-button[data-variant="primary"] {
     flex: 1;
     min-height: 3rem;
     font-size: 1rem;

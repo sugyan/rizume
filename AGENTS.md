@@ -39,8 +39,8 @@ origin (see "Origin and OAuth client id" below).
   [sugyan/skyscrapers](https://github.com/sugyan/skyscrapers),
   [sugyan/guchopa](https://github.com/sugyan/guchopa) and
   [sugyan/zebra-loop](https://github.com/sugyan/zebra-loop). Its React player
-  belongs here, in `web/players/`: Skyscrapers' is there, and the other two
-  still come from those repositories (docs/design.md, 3.2).
+  belongs here, in `web/players/`: Skyscrapers' and guchopa's are there, and
+  Zebra Loop's still comes from its repository (docs/design.md, 3.2).
 - Players log in with Bluesky through
   [atrium-oauth](https://github.com/atrium-rs/atrium). Using atrium here is
   intentional dogfooding.
@@ -276,17 +276,14 @@ date.
   browser use the same generator and solver. When the engine needs a change,
   make it upstream instead of copying code into this repository. The design
   doc's "Upstream changes" section tracks pending work.
-- **sugyan/guchopa** provides the same for guchopa, under the same rules: the
-  `rev` of its crates in the workspace `Cargo.toml`, from which the script
-  builds `guchopa-wasm`. It still has the player as well, `guchopa-player` in
-  `web/package.json`, by the `player-dist-…` tag that names the first 8 digits
-  of that `rev`. The player comes with its own stylesheet, without Tailwind;
-  `web/src/index.css` fits it to the site.
-- **sugyan/zebra-loop** provides the same for Zebra Loop, pinned as guchopa is:
-  a `rev` for `zebra-loop-wasm`, and the `player-dist-…` tag of the same commit
-  for `zebra-loop-player`. Not every commit has a build of the player, so pick
-  the tag first. The player ships its TypeScript and a Tailwind source
-  stylesheet, which the site's own build takes in.
+- **sugyan/guchopa** provides the generator and the solver of guchopa, under the
+  same rules. The script builds `guchopa-wasm`.
+- **sugyan/zebra-loop** provides the same for Zebra Loop, and the script builds
+  `zebra-loop-wasm`. It still has the player as well, `zebra-loop-player` in
+  `web/package.json`, by the `player-dist-…` tag of the same commit as the
+  `rev`. Not every commit has a build of the player, so pick the tag first. The
+  player ships its TypeScript and a Tailwind source stylesheet, which the site's
+  own build takes in.
 - **atrium-rs/atrium** provides the OAuth client. When atrium gets in the way,
   prefer an upstream issue or PR over a silent workaround, and link it from the
   workaround.

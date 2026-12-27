@@ -1,4 +1,4 @@
-import type { Action, Cell, Hand, Puzzle } from "../engine/types.js";
+import type { Action, Cell, Hand, Puzzle } from "../engine/types";
 
 /** What undo and redo restore: the hands and the notes of every cell. */
 export interface Snapshot {

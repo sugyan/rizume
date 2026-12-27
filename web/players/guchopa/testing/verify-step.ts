@@ -11,11 +11,21 @@ import type {
   Sign,
   Step,
   TwoHandTechnique,
-} from "../engine/types.js";
-import { sameValue } from "../engine/equal.js";
-import { cellKey, edgeEnds, handAt, lineCells, sameCell, type Grid } from "../state/geometry.js";
-import { quota, signAt, violations } from "../state/rules.js";
-import { verifyThreeHandImplication, verifyThreeHandStep } from "./verify-three-hands.js";
+} from "../engine/types";
+import { sameValue } from "../engine/equal";
+import {
+  cellKey,
+  edgeEnds,
+  handAt,
+  lineCells,
+  sameCell,
+  type Grid,
+} from "../state/geometry";
+import { quota, signAt, violations } from "../state/rules";
+import {
+  verifyThreeHandImplication,
+  verifyThreeHandStep,
+} from "./verify-three-hands";
 
 /** The reason kind that every technique of the two-hand game gives. */
 const REASON_KINDS: Record<TwoHandTechnique, Reason["kind"]> = {
@@ -59,7 +69,10 @@ interface LineView {
 
 function viewOf(puzzle: Puzzle, grid: Grid, line: Line): LineView {
   const index = "row" in line ? line.row : line.col;
-  demand(Number.isInteger(index) && index >= 0 && index < puzzle.size, "the line is off the board");
+  demand(
+    Number.isInteger(index) && index >= 0 && index < puzzle.size,
+    "the line is off the board",
+  );
   const cells = lineCells(line, puzzle.size);
   const dir = "row" in line ? "right" : "down";
   return {
@@ -80,18 +93,27 @@ function positionOf(view: LineView, cell: Cell): number {
 
 /** The position of the first end of an edge that lies in the line. */
 function slotOf(view: LineView, edge: Edge): number {
-  demand(edge.dir === ("row" in view.line ? "right" : "down"), "an edge does not lie in the line");
+  demand(
+    edge.dir === ("row" in view.line ? "right" : "down"),
+    "an edge does not lie in the line",
+  );
   const slot = positionOf(view, edge);
   demand(slot + 1 < view.cells.length, "an edge leaves the board");
   return slot;
 }
 
 function emptyPositions(view: LineView): number[] {
-  return view.hands.flatMap((hand, position) => (hand === null ? [position] : []));
+  return view.hands.flatMap((hand, position) =>
+    hand === null ? [position] : [],
+  );
 }
 
 /** Placements of one hand into the empty cells among the given positions, in line order. */
-function fill(view: LineView, positions: readonly number[], hand: Hand): Action[] {
+function fill(
+  view: LineView,
+  positions: readonly number[],
+  hand: Hand,
+): Action[] {
   return [...positions]
     .sort((a, b) => a - b)
     .flatMap((position): Action[] => {
@@ -103,7 +125,10 @@ function fill(view: LineView, positions: readonly number[], hand: Hand): Action[
 }
 
 /** The positions of two cells of the line, the earlier one first. */
-function positionsOf(view: LineView, cells: readonly [Cell, Cell]): [number, number] {
+function positionsOf(
+  view: LineView,
+  cells: readonly [Cell, Cell],
+): [number, number] {
   const first = positionOf(view, cells[0]);
   const second = positionOf(view, cells[1]);
   return first < second ? [first, second] : [second, first];
@@ -114,7 +139,9 @@ function positionsOf(view: LineView, cells: readonly [Cell, Cell]): [number, num
  * any order, and counts them.
  */
 function counted(view: LineView, hand: Hand, cells: readonly Cell[]): number {
-  const holding = view.cells.filter((_, position) => view.hands[position] === hand);
+  const holding = view.cells.filter(
+    (_, position) => view.hands[position] === hand,
+  );
   demand(
     cells.length === holding.length &&
       holding.every((cell) => cells.some((item) => sameCell(item, cell))),
@@ -127,7 +154,10 @@ function counted(view: LineView, hand: Hand, cells: readonly Cell[]): number {
 function emptyPair(view: LineView, edge: Edge, sign: Sign): number {
   const slot = slotOf(view, edge);
   demand(view.signs[slot] === sign, "a pair does not carry the stated sign");
-  demand(view.hands[slot] === null && view.hands[slot + 1] === null, "a pair is not empty");
+  demand(
+    view.hands[slot] === null && view.hands[slot + 1] === null,
+    "a pair is not empty",
+  );
   return slot;
 }
 
@@ -140,10 +170,19 @@ function claim(used: Set<number>, positions: readonly number[]): void {
 }
 
 /** The position of the first of three cells that have to lie side by side in the line. */
-function tripleStart(view: LineView, cells: readonly Cell[], what: string): number {
-  const [start, middle, end] = cells.map((cell) => positionOf(view, cell)).sort((a, b) => a - b);
+function tripleStart(
+  view: LineView,
+  cells: readonly Cell[],
+  what: string,
+): number {
+  const [start, middle, end] = cells
+    .map((cell) => positionOf(view, cell))
+    .sort((a, b) => a - b);
   demand(
-    cells.length === 3 && start !== undefined && middle === start + 1 && end === start + 2,
+    cells.length === 3 &&
+      start !== undefined &&
+      middle === start + 1 &&
+      end === start + 2,
     `${what} is not three cells in a row`,
   );
   return start;
@@ -153,14 +192,22 @@ function tripleStart(view: LineView, cells: readonly Cell[], what: string): numb
  * What is wrong with a full line: the starts of its triples and the slots of
  * its broken signs, each in ascending order.
  */
-function flaws(view: LineView, hands: readonly Hand[]): { triples: number[]; signs: number[] } {
+function flaws(
+  view: LineView,
+  hands: readonly Hand[],
+): { triples: number[]; signs: number[] } {
   const triples: number[] = [];
   const signs: number[] = [];
   hands.forEach((hand, position) => {
-    if (hand === hands[position + 1] && hand === hands[position + 2]) triples.push(position);
+    if (hand === hands[position + 1] && hand === hands[position + 2])
+      triples.push(position);
     const sign = view.signs[position];
     const next = hands[position + 1];
-    if (sign != null && next !== undefined && (sign === "same") !== (hand === next)) {
+    if (
+      sign != null &&
+      next !== undefined &&
+      (sign === "same") !== (hand === next)
+    ) {
       signs.push(position);
     }
   });
@@ -176,10 +223,13 @@ function completions(view: LineView): Hand[][] {
       { length: size },
       (_, position): Hand => ((bits >> position) & 1) as Hand,
     );
-    const fits = hands.every((hand, position) => (view.hands[position] ?? hand) === hand);
+    const fits = hands.every(
+      (hand, position) => (view.hands[position] ?? hand) === hand,
+    );
     const balanced = hands.filter((hand) => hand === 0).length === view.half;
     const { triples, signs } = flaws(view, hands);
-    if (fits && balanced && triples.length === 0 && signs.length === 0) found.push(hands);
+    if (fits && balanced && triples.length === 0 && signs.length === 0)
+      found.push(hands);
   }
   return found;
 }
@@ -190,7 +240,12 @@ function completions(view: LineView): Hand[][] {
  * chain, where only the first nine kinds are allowed: the kinds down to
  * `last-pair`.
  */
-function follows(puzzle: Puzzle, grid: Grid, reason: Reason, nested: boolean): Action[] {
+function follows(
+  puzzle: Puzzle,
+  grid: Grid,
+  reason: Reason,
+  nested: boolean,
+): Action[] {
   switch (reason.kind) {
     case "pair": {
       const view = viewOf(puzzle, grid, reason.line);
@@ -205,40 +260,65 @@ function follows(puzzle: Puzzle, grid: Grid, reason: Reason, nested: boolean): A
     case "sandwich": {
       const view = viewOf(puzzle, grid, reason.line);
       const [first, second] = positionsOf(view, reason.cells);
-      demand(second === first + 2, "the cells of a sandwich are not one cell apart");
+      demand(
+        second === first + 2,
+        "the cells of a sandwich are not one cell apart",
+      );
       demand(
         view.hands[first] === reason.hand && view.hands[second] === reason.hand,
         "the cells of a sandwich do not hold the hand",
       );
-      demand(view.hands[first + 1] === null, "the middle of a sandwich is not empty");
+      demand(
+        view.hands[first + 1] === null,
+        "the middle of a sandwich is not empty",
+      );
       return fill(view, [first + 1], other(reason.hand));
     }
     case "sign": {
       const sign = signAt(puzzle, reason.edge);
       demand(sign === reason.sign, "the edge does not carry the stated sign");
-      demand(sign === "same" || sign === "differ", "win signs belong to the three-hand game");
+      demand(
+        sign === "same" || sign === "differ",
+        "win signs belong to the three-hand game",
+      );
       const ends = edgeEnds(reason.edge);
       const to = ends.find((cell) => !sameCell(cell, reason.from));
       demand(
         to !== undefined && ends.some((cell) => sameCell(cell, reason.from)),
         "the placed end is not an end of the edge",
       );
-      demand(handAt(grid, reason.from) === reason.hand, "the placed end does not hold the hand");
-      demand(handAt(grid, to) === null, "the other end of the sign is not empty");
+      demand(
+        handAt(grid, reason.from) === reason.hand,
+        "the placed end does not hold the hand",
+      );
+      demand(
+        handAt(grid, to) === null,
+        "the other end of the sign is not empty",
+      );
       return [
-        { kind: "place", cell: to, hand: sign === "same" ? reason.hand : other(reason.hand) },
+        {
+          kind: "place",
+          cell: to,
+          hand: sign === "same" ? reason.hand : other(reason.hand),
+        },
       ];
     }
     case "quota-full": {
       const view = viewOf(puzzle, grid, reason.line);
-      demand(counted(view, reason.hand, reason.cells) === view.half, "the quota is not used up");
+      demand(
+        counted(view, reason.hand, reason.cells) === view.half,
+        "the quota is not used up",
+      );
       return fill(view, emptyPositions(view), other(reason.hand));
     }
     case "equal-pair-capped": {
       const view = viewOf(puzzle, grid, reason.line);
       const slot = emptyPair(view, reason.edge, "same");
       const cap = positionOf(view, reason.cap);
-      demand(cap === slot - 1 || cap === slot + 2, "the cap is not next to the pair");
+      demand(
+        cap === slot - 1 || cap === slot + 2,
+        "the cap is not next to the pair",
+      );
       demand(view.hands[cap] === reason.hand, "the cap does not hold the hand");
       return fill(view, [slot, slot + 1], other(reason.hand));
     }
@@ -253,16 +333,25 @@ function follows(puzzle: Puzzle, grid: Grid, reason: Reason, nested: boolean): A
     }
     case "cross-pair-count":
     case "balanced-block": {
-      demand(!nested || reason.kind !== "balanced-block", "a what-if chain uses a balanced block");
+      demand(
+        !nested || reason.kind !== "balanced-block",
+        "a what-if chain uses a balanced block",
+      );
       const view = viewOf(puzzle, grid, reason.line);
       const used = new Set<number>();
       const blocks = reason.kind === "balanced-block" ? reason.blocks : [];
-      demand(reason.kind === "cross-pair-count" || blocks.length > 0, "there is no block");
+      demand(
+        reason.kind === "cross-pair-count" || blocks.length > 0,
+        "there is no block",
+      );
       for (const edge of blocks) {
         const slot = emptyPair(view, edge, "same");
         const cells = [slot - 1, slot, slot + 1, slot + 2];
         demand(
-          cells.every((position) => position in view.hands && view.hands[position] === null),
+          cells.every(
+            (position) =>
+              position in view.hands && view.hands[position] === null,
+          ),
           "a block is not four empty cells",
         );
         claim(used, cells);
@@ -273,7 +362,9 @@ function follows(puzzle: Puzzle, grid: Grid, reason: Reason, nested: boolean): A
         claim(used, [slot, slot + 1]);
       }
       demand(
-        counted(view, reason.hand, reason.cells) + 2 * blocks.length + reason.pairs.length ===
+        counted(view, reason.hand, reason.cells) +
+          2 * blocks.length +
+          reason.pairs.length ===
           view.half,
         "the groups do not use up the quota",
       );
@@ -302,7 +393,8 @@ function follows(puzzle: Puzzle, grid: Grid, reason: Reason, nested: boolean): A
       );
       for (const position of empty) {
         const filled = view.hands.map(
-          (hand, at) => hand ?? (at === position ? reason.hand : other(reason.hand)),
+          (hand, at) =>
+            hand ?? (at === position ? reason.hand : other(reason.hand)),
         );
         const { triples, signs } = flaws(view, filled);
         const witness = reason.blocked[blocked.indexOf(position)]?.witness;
@@ -321,7 +413,10 @@ function follows(puzzle: Puzzle, grid: Grid, reason: Reason, nested: boolean): A
             "a witness is not three equal hands in a row",
           );
         } else {
-          demand(signs.includes(slotOf(view, witness.edge)), "a witness sign is not broken");
+          demand(
+            signs.includes(slotOf(view, witness.edge)),
+            "a witness sign is not broken",
+          );
         }
       }
       return [
@@ -338,7 +433,9 @@ function follows(puzzle: Puzzle, grid: Grid, reason: Reason, nested: boolean): A
       const slot = emptyPair(view, reason.edge, "same");
       // The hand in both ends of the pair and the other hand in every other empty cell.
       const filled = view.hands.map(
-        (hand, at) => hand ?? (at === slot || at === slot + 1 ? reason.hand : other(reason.hand)),
+        (hand, at) =>
+          hand ??
+          (at === slot || at === slot + 1 ? reason.hand : other(reason.hand)),
       );
       const { triples, signs } = flaws(view, filled);
       const { witness } = reason;
@@ -349,10 +446,16 @@ function follows(puzzle: Puzzle, grid: Grid, reason: Reason, nested: boolean): A
           triples.includes(start) && filled[start] === witness.hand,
           "the witness is no flaw of the completion",
         );
-        demand(triples[0] === start, "the witness is not the first flaw of the completion");
+        demand(
+          triples[0] === start,
+          "the witness is not the first flaw of the completion",
+        );
       } else {
         const broken = slotOf(view, witness.edge);
-        demand(signs.includes(broken), "the witness is no flaw of the completion");
+        demand(
+          signs.includes(broken),
+          "the witness is no flaw of the completion",
+        );
         demand(
           triples.length === 0 && signs[0] === broken,
           "the witness is not the first flaw of the completion",
@@ -371,15 +474,24 @@ function follows(puzzle: Puzzle, grid: Grid, reason: Reason, nested: boolean): A
       }
       for (const { cells, cap } of reason.capped) {
         const [first, second] = positionsOf(view, cells);
-        demand(second === first + 1, "the cells of a capped pair are not adjacent");
+        demand(
+          second === first + 1,
+          "the cells of a capped pair are not adjacent",
+        );
         demand(
           view.hands[first] === null && view.hands[second] === null,
           "a capped pair is not empty",
         );
         const at = positionOf(view, cap);
-        demand(at === first - 1 || at === second + 1, "a cap is not next to its pair");
+        demand(
+          at === first - 1 || at === second + 1,
+          "a cap is not next to its pair",
+        );
         demand(view.hands[at] !== null, "a cap is empty");
-        demand(view.hands[at] === other(reason.hand), "a cap does not hold the other hand");
+        demand(
+          view.hands[at] === other(reason.hand),
+          "a cap does not hold the other hand",
+        );
         claim(used, [first, second]);
       }
       for (const cells of reason.triples) {
@@ -395,8 +507,12 @@ function follows(puzzle: Puzzle, grid: Grid, reason: Reason, nested: boolean): A
         reason.capped.length + reason.triples.length > 0,
         "there is no capped pair and no triple",
       );
-      const groups = reason.pairs.length + reason.capped.length + reason.triples.length;
-      demand(placed + groups === view.half, "the groups do not use up the quota");
+      const groups =
+        reason.pairs.length + reason.capped.length + reason.triples.length;
+      demand(
+        placed + groups === view.half,
+        "the groups do not use up the quota",
+      );
       return fill(
         view,
         emptyPositions(view).filter((position) => !used.has(position)),
@@ -408,13 +524,24 @@ function follows(puzzle: Puzzle, grid: Grid, reason: Reason, nested: boolean): A
       const view = viewOf(puzzle, grid, reason.line);
       const all = completions(view);
       demand(all.length > 0, "the line has no completion");
-      demand(all.length <= MAX_COMPLETIONS, "the line has too many completions for an enumeration");
-      demand(reason.total === all.length, "the total is not the number of completions");
-      const sorted = (list: Hand[][]) => list.map((hands) => hands.join("")).sort();
-      demand(sameValue(sorted(reason.completions), sorted(all)), "the completions are not all");
+      demand(
+        all.length <= MAX_COMPLETIONS,
+        "the line has too many completions for an enumeration",
+      );
+      demand(
+        reason.total === all.length,
+        "the total is not the number of completions",
+      );
+      const sorted = (list: Hand[][]) =>
+        list.map((hands) => hands.join("")).sort();
+      demand(
+        sameValue(sorted(reason.completions), sorted(all)),
+        "the completions are not all",
+      );
       return emptyPositions(view).flatMap((position) => {
         const hand = all[0]?.[position];
-        return hand !== undefined && all.every((hands) => hands[position] === hand)
+        return hand !== undefined &&
+          all.every((hands) => hands[position] === hand)
           ? fill(view, [position], hand)
           : [];
       });
@@ -424,11 +551,19 @@ function follows(puzzle: Puzzle, grid: Grid, reason: Reason, nested: boolean): A
     case "line-count":
     case "hand-fit":
     case "line-fit":
-      throw new Error(`hint step: a ${reason.kind} belongs to the three-hand game`);
+      throw new Error(
+        `hint step: a ${reason.kind} belongs to the three-hand game`,
+      );
     case "what-if": {
       demand(!nested, "a what-if chain uses a what-if");
-      demand(handAt(grid, reason.cell) === null, "the assumed cell is not empty");
-      demand(reason.assumed === 0 || reason.assumed === 1, "the assumed hand is not in play");
+      demand(
+        handAt(grid, reason.cell) === null,
+        "the assumed cell is not empty",
+      );
+      demand(
+        reason.assumed === 0 || reason.assumed === 1,
+        "the assumed hand is not in play",
+      );
       const state = grid.map((row) => [...row]);
       const put = (cell: Cell, hand: Hand) => {
         const row = state[cell.row];
@@ -442,14 +577,22 @@ function follows(puzzle: Puzzle, grid: Grid, reason: Reason, nested: boolean): A
       let conflicts = new Set<string>();
       for (let round = 1; round <= last; round++) {
         demand(conflicts.size === 0, "the chain goes on after a conflict");
-        const implications = reason.chain.filter((item) => item.round === round);
+        const implications = reason.chain.filter(
+          (item) => item.round === round,
+        );
         demand(implications.length > 0, `round ${round} is empty`);
         const hands = new Map<string, { cell: Cell; hands: Hand[] }>();
         for (const implication of implications) {
           const { action } = implication;
           implied(puzzle, state, implication);
-          const entry = hands.get(cellKey(action.cell)) ?? { cell: action.cell, hands: [] };
-          demand(!entry.hands.includes(action.hand), "an implication is listed twice");
+          const entry = hands.get(cellKey(action.cell)) ?? {
+            cell: action.cell,
+            hands: [],
+          };
+          demand(
+            !entry.hands.includes(action.hand),
+            "an implication is listed twice",
+          );
           entry.hands.push(action.hand);
           hands.set(cellKey(action.cell), entry);
         }
@@ -466,11 +609,15 @@ function follows(puzzle: Puzzle, grid: Grid, reason: Reason, nested: boolean): A
         }
       }
       demand(
-        reason.chain.every((item, at) => (reason.chain[at - 1]?.round ?? 1) <= item.round),
+        reason.chain.every(
+          (item, at) => (reason.chain[at - 1]?.round ?? 1) <= item.round,
+        ),
         "the chain is not sorted by round",
       );
       demand(
-        reason.chain.every((item) => Number.isInteger(item.round) && item.round >= 1),
+        reason.chain.every(
+          (item) => Number.isInteger(item.round) && item.round >= 1,
+        ),
         "a round is not a positive number",
       );
 
@@ -490,15 +637,24 @@ function follows(puzzle: Puzzle, grid: Grid, reason: Reason, nested: boolean): A
           "the chain does not break the stated rule",
         );
       }
-      return [{ kind: "place", cell: reason.cell, hand: other(reason.assumed) }];
+      return [
+        { kind: "place", cell: reason.cell, hand: other(reason.assumed) },
+      ];
     }
   }
 }
 
 /** One move of a chain on the board it starts from: the reason holds and gives the action. */
-function implied(puzzle: Puzzle, grid: Grid, { round, action, reason }: Implication): void {
+function implied(
+  puzzle: Puzzle,
+  grid: Grid,
+  { round, action, reason }: Implication,
+): void {
   demand(action.kind === "place", "an implication does not place a hand");
-  demand(handAt(grid, action.cell) === null, "an implication fills a cell that is filled");
+  demand(
+    handAt(grid, action.cell) === null,
+    "an implication fills a cell that is filled",
+  );
   demand(
     follows(puzzle, grid, reason, true).some((item) => sameValue(item, action)),
     `the ${reason.kind} of round ${round} does not give its action`,
@@ -523,7 +679,8 @@ export function verifyImplication(
   implication: Implication,
   notes?: Board["notes"],
 ): void {
-  if (puzzle.rules.hands === 3) verifyThreeHandImplication(puzzle, cells, notes, implication);
+  if (puzzle.rules.hands === 3)
+    verifyThreeHandImplication(puzzle, cells, notes, implication);
   else implied(puzzle, cells, implication);
 }
 
@@ -561,7 +718,12 @@ export function verifyImplication(
  *
  * Throws an error that names the first flaw it finds.
  */
-export function verifyStep(puzzle: Puzzle, cells: Grid, step: Step, notes?: Board["notes"]): void {
+export function verifyStep(
+  puzzle: Puzzle,
+  cells: Grid,
+  step: Step,
+  notes?: Board["notes"],
+): void {
   if (puzzle.rules.hands === 3) {
     verifyThreeHandStep(puzzle, cells, notes, step);
     return;
@@ -575,7 +737,9 @@ export function verifyStep(puzzle: Puzzle, cells: Grid, step: Step, notes?: Boar
   demand(expected.length > 0, "nothing follows from the reason");
   demand(
     step.actions.length === expected.length &&
-      expected.every((action) => step.actions.some((item) => sameValue(item, action))),
+      expected.every((action) =>
+        step.actions.some((item) => sameValue(item, action)),
+      ),
     `the actions are not what follows: expected ${JSON.stringify(expected)}`,
   );
 }

@@ -29,9 +29,9 @@
  *   `no-hand` and `no-place` are told in the same way, and a `conflict` draws
  *   both hands that the chain wants in its cell.
  */
-import type { BoardHighlight, CellCandidates } from "../components/Board.js";
-import { deductionsOf } from "../engine/deductions.js";
-import { sameValue } from "../engine/equal.js";
+import type { BoardHighlight, CellCandidates } from "../components/Board";
+import { deductionsOf } from "../engine/deductions";
+import { sameValue } from "../engine/equal";
 import type {
   Action,
   Cell,
@@ -45,7 +45,7 @@ import type {
   ThreeHandReason,
   Unit,
   UnitState,
-} from "../engine/types.js";
+} from "../engine/types";
 import type {
   CellPair,
   HandCount,
@@ -54,10 +54,23 @@ import type {
   HintLink,
   HintPlacement,
   SignRelation,
-} from "../messages.js";
-import { cellKey, edgeEnds, handAt, lineCells, sameCell, type Grid } from "../state/geometry.js";
-import { handsInPlay, quota, signAt, violationMarks, type ViolationMarks } from "../state/rules.js";
-import { tellMoves, type Move } from "./chain.js";
+} from "../messages";
+import {
+  cellKey,
+  edgeEnds,
+  handAt,
+  lineCells,
+  sameCell,
+  type Grid,
+} from "../state/geometry";
+import {
+  handsInPlay,
+  quota,
+  signAt,
+  violationMarks,
+  type ViolationMarks,
+} from "../state/rules";
+import { tellMoves, type Move } from "./chain";
 import {
   described,
   inOrder,
@@ -72,7 +85,7 @@ import {
   type HintUnitWay,
   type ReasonOf,
   type Stage,
-} from "./frame.js";
+} from "./frame";
 
 /** A reason of a simple step of the three-hand game. */
 type SimpleReason = ReasonOf<"sign"> | ThreeHandReason;
@@ -110,11 +123,15 @@ function chainReason(reason: Reason): ChainReason {
     case "last-place":
       return reason;
     default:
-      return unsupported(`a ${reason.kind} inside a what-if of the three-hand game`);
+      return unsupported(
+        `a ${reason.kind} inside a what-if of the three-hand game`,
+      );
   }
 }
 
-function simpleReason(reason: Exclude<Reason, { kind: "what-if" }>): SimpleReason {
+function simpleReason(
+  reason: Exclude<Reason, { kind: "what-if" }>,
+): SimpleReason {
   switch (reason.kind) {
     case "line-count":
     case "hand-fit":
@@ -129,7 +146,11 @@ function simpleReason(reason: Exclude<Reason, { kind: "what-if" }>): SimpleReaso
 function liesOnWay(item: Excluded, other: Excluded): boolean {
   let { why } = other;
   while (why.kind === "linked") {
-    if (sameCell(why.via, item.cell) && why.hand === item.hand && sameValue(why.why, item.why)) {
+    if (
+      sameCell(why.via, item.cell) &&
+      why.hand === item.hand &&
+      sameValue(why.why, item.why)
+    ) {
       return true;
     }
     ({ why } = why);
@@ -157,7 +178,10 @@ function disturbs(reason: ChainReason, { cell, hand }: Action): boolean {
       case "pair-capped":
         return edgeEnds(why.edge).some((end) => sameCell(end, cell));
       case "linked":
-        return sameCell(why.via, cell) || touches({ cell: why.via, hand: why.hand, why: why.why });
+        return (
+          sameCell(why.via, cell) ||
+          touches({ cell: why.via, hand: why.hand, why: why.why })
+        );
     }
   };
   switch (reason.kind) {
@@ -180,21 +204,31 @@ function draw(
   out: readonly Entry[],
 ): CellCandidates[] {
   const cells = new Map(
-    base.map(({ cell, hands }) => [cellKey(cell), { cell, hands, struck: [] as Hand[] }]),
+    base.map(({ cell, hands }) => [
+      cellKey(cell),
+      { cell, hands, struck: [] as Hand[] },
+    ]),
   );
   for (const { cell, hand } of out) {
     const known = cells.get(cellKey(cell)) ?? { cell, hands: [], struck: [] };
     cells.set(cellKey(cell), {
       cell,
       hands: known.hands.filter((item) => item !== hand),
-      struck: [...known.struck.filter((item) => item !== hand), hand].sort((a, b) => a - b),
+      struck: [...known.struck.filter((item) => item !== hand), hand].sort(
+        (a, b) => a - b,
+      ),
     });
   }
   return [...cells.values()];
 }
 
 /** The builders of the frames of one hint. */
-function frameBuilders({ puzzle, cells: boardCells, symbols, messages }: HintContext) {
+function frameBuilders({
+  puzzle,
+  cells: boardCells,
+  symbols,
+  messages,
+}: HintContext) {
   const { hints } = messages;
   const { threeHands } = hints;
   const each = quota(puzzle.rules, puzzle.size);
@@ -204,12 +238,17 @@ function frameBuilders({ puzzle, cells: boardCells, symbols, messages }: HintCon
   }
 
   const text = (item: string): HintPiece => ({ kind: "text", text: item });
-  const concluded = (item: string): HintPiece => ({ kind: "conclusion", text: item });
+  const concluded = (item: string): HintPiece => ({
+    kind: "conclusion",
+    text: item,
+  });
   /** One text as a paragraph, several as a list, none as nothing. */
   const texts = (items: readonly string[]): HintPiece[] => {
     const [only] = items;
     if (only === undefined) return [];
-    return items.length === 1 ? [text(only)] : [{ kind: "list", items: [...items] }];
+    return items.length === 1
+      ? [text(only)]
+      : [{ kind: "list", items: [...items] }];
   };
 
   function handCount(line: Line, hand: Hand, count: number): HandCount {
@@ -217,17 +256,26 @@ function frameBuilders({ puzzle, cells: boardCells, symbols, messages }: HintCon
   }
 
   function emptyCells(line: Line, board: Grid): Cell[] {
-    return lineCells(line, puzzle.size).filter((cell) => handAt(board, cell) === null);
+    return lineCells(line, puzzle.size).filter(
+      (cell) => handAt(board, cell) === null,
+    );
   }
 
   /** The other end of an edge and where it lies, seen from one of its ends. */
-  function acrossFrom(edge: Edge, cell: Cell): { other: Cell; side: SignRelation["neighbour"] } {
+  function acrossFrom(
+    edge: Edge,
+    cell: Cell,
+  ): { other: Cell; side: SignRelation["neighbour"] } {
     const [first, second] = edgeEnds(edge);
     const isFirst = sameCell(first, cell);
     if (edge.dir === "right") {
-      return isFirst ? { other: second, side: "right" } : { other: first, side: "left" };
+      return isFirst
+        ? { other: second, side: "right" }
+        : { other: first, side: "left" };
     }
-    return isFirst ? { other: second, side: "below" } : { other: first, side: "above" };
+    return isFirst
+      ? { other: second, side: "below" }
+      : { other: first, side: "above" };
   }
 
   /** What the cell behind a sign has to do with the hand of a cell. */
@@ -238,7 +286,9 @@ function frameBuilders({ puzzle, cells: boardCells, symbols, messages }: HintCon
         return "same";
       case "first-wins":
       case "second-wins":
-        return (sign === "first-wins") === sameCell(edgeEnds(edge)[0], cell) ? "loses" : "beats";
+        return (sign === "first-wins") === sameCell(edgeEnds(edge)[0], cell)
+          ? "loses"
+          : "beats";
       default:
         return unsupported("a link without a sign that fixes a hand");
     }
@@ -276,18 +326,27 @@ function frameBuilders({ puzzle, cells: boardCells, symbols, messages }: HintCon
       case "quota":
         return {
           ...found,
-          bar: { kind: "quota", ...handCount(why.line, hand, why.cells.length) },
+          bar: {
+            kind: "quota",
+            ...handCount(why.line, hand, why.cells.length),
+          },
           lines: [why.line],
           cells: [...cells, ...why.cells],
           edges,
         };
       case "triple": {
         const [one, two] = why.cells;
-        const line: Line = one.row === two.row ? { row: one.row } : { col: one.col };
+        const line: Line =
+          one.row === two.row ? { row: one.row } : { col: one.col };
         const [first = one, second = two] = inOrder(line, why.cells);
         return {
           ...found,
-          bar: { kind: "triple", line, cells: [first, second], hand: name(hand) },
+          bar: {
+            kind: "triple",
+            line,
+            cells: [first, second],
+            hand: name(hand),
+          },
           lines: [line],
           cells: [...cells, first, second],
           edges,
@@ -297,7 +356,11 @@ function frameBuilders({ puzzle, cells: boardCells, symbols, messages }: HintCon
         const { other, side } = acrossFrom(why.edge, cell);
         return {
           ...found,
-          bar: { kind: "differ", neighbour: { cell: other, side }, hand: name(hand) },
+          bar: {
+            kind: "differ",
+            neighbour: { cell: other, side },
+            hand: name(hand),
+          },
           lines: [],
           cells: [...cells, other],
           edges: [...edges, why.edge],
@@ -313,8 +376,18 @@ function frameBuilders({ puzzle, cells: boardCells, symbols, messages }: HintCon
           ...found,
           bar:
             why.kind === "pair-quota"
-              ? { kind: "pair-quota", neighbour, ...handCount(line, hand, why.cells.length) }
-              : { kind: "pair-capped", neighbour, line, cap: why.cap, hand: name(hand) },
+              ? {
+                  kind: "pair-quota",
+                  neighbour,
+                  ...handCount(line, hand, why.cells.length),
+                }
+              : {
+                  kind: "pair-capped",
+                  neighbour,
+                  line,
+                  cap: why.cap,
+                  hand: name(hand),
+                },
           out: [...out, { cell: other, hand }],
           lines: [line],
           cells: [...cells, other, ...placed],
@@ -340,12 +413,20 @@ function frameBuilders({ puzzle, cells: boardCells, symbols, messages }: HintCon
     if (links.length < 2) return [text(threeHands.excluded(parts))];
     return threeHands
       .excludedAlong(parts)
-      .map((item) => (typeof item === "string" ? text(item) : { kind: "list", items: [...item] }));
+      .map((item) =>
+        typeof item === "string"
+          ? text(item)
+          : { kind: "list", items: [...item] },
+      );
   }
 
   /** Whether an exclusion looks at the cell alone and through no sign. */
   function isNear({ links, bar }: Certificate): boolean {
-    return links.length === 0 && bar.kind !== "pair-quota" && bar.kind !== "pair-capped";
+    return (
+      links.length === 0 &&
+      bar.kind !== "pair-quota" &&
+      bar.kind !== "pair-capped"
+    );
   }
 
   /**
@@ -353,12 +434,19 @@ function frameBuilders({ puzzle, cells: boardCells, symbols, messages }: HintCon
    * together, each of the others by itself. With `joined`, the first of
    * the others comes into the frame of the near ones, for a move of a what-if.
    */
-  function framed(certificates: readonly Certificate[], joined: boolean): Certificate[][] {
+  function framed(
+    certificates: readonly Certificate[],
+    joined: boolean,
+  ): Certificate[][] {
     const near = certificates.filter(isNear);
-    const far = certificates.filter((item) => !isNear(item)).map((item) => [item]);
+    const far = certificates
+      .filter((item) => !isNear(item))
+      .map((item) => [item]);
     if (near.length === 0) return far;
     const [first, ...others] = far;
-    return joined && first !== undefined ? [[...near, ...first], ...others] : [near, ...far];
+    return joined && first !== undefined
+      ? [[...near, ...first], ...others]
+      : [near, ...far];
   }
 
   /** Exclusions that say the same of several cells, together. */
@@ -366,7 +454,8 @@ function frameBuilders({ puzzle, cells: boardCells, symbols, messages }: HintCon
     const groups: Certificate[][] = [];
     for (const item of certificates) {
       const known = groups.find(
-        ([first]) => first !== undefined && isNear(item) && sameValue(first.bar, item.bar),
+        ([first]) =>
+          first !== undefined && isNear(item) && sameValue(first.bar, item.bar),
       );
       if (known === undefined) groups.push([item]);
       else known.push(item);
@@ -375,7 +464,10 @@ function frameBuilders({ puzzle, cells: boardCells, symbols, messages }: HintCon
   }
 
   /** The texts of the exclusions of one frame: the near ones as one list, then the far one. */
-  function toldTogether(group: readonly Certificate[], about: HintExclusion["about"]): HintPiece[] {
+  function toldTogether(
+    group: readonly Certificate[],
+    about: HintExclusion["about"],
+  ): HintPiece[] {
     const near = alike(group.filter(isNear)).flatMap((items) => {
       const [first] = items;
       return first === undefined
@@ -387,13 +479,19 @@ function frameBuilders({ puzzle, cells: boardCells, symbols, messages }: HintCon
           );
     });
     return [
-      ...texts(near.flatMap((piece) => (piece.kind === "text" ? [piece.text] : []))),
-      ...group.filter((item) => !isNear(item)).flatMap((item) => toldAs(item, about)),
+      ...texts(
+        near.flatMap((piece) => (piece.kind === "text" ? [piece.text] : [])),
+      ),
+      ...group
+        .filter((item) => !isNear(item))
+        .flatMap((item) => toldAs(item, about)),
     ];
   }
 
   /** What the frame of some exclusions marks besides the hands that it draws. */
-  function marksOf(group: readonly Certificate[]): Pick<BoardHighlight, "cells" | "edges"> {
+  function marksOf(
+    group: readonly Certificate[],
+  ): Pick<BoardHighlight, "cells" | "edges"> {
     const edges = group.flatMap((item) => item.edges);
     return {
       cells: group.flatMap(({ item, cells }) => [item.cell, ...cells]),
@@ -406,11 +504,17 @@ function frameBuilders({ puzzle, cells: boardCells, symbols, messages }: HintCon
    * of exclusions, with the hands of the cell and more of them crossed out
    * from frame to frame.
    */
-  function handStages(cell: Cell, excluded: readonly Excluded[], joined: boolean): OpenStage[] {
+  function handStages(
+    cell: Cell,
+    excluded: readonly Excluded[],
+    joined: boolean,
+  ): OpenStage[] {
     const sorted = [...excluded].sort((a, b) => a.hand - b.hand);
     const told: Entry[] = [];
     return framed(sorted.map(certificateOf), joined).map((group): OpenStage => {
-      told.push(...group.map(({ item }) => ({ cell: item.cell, hand: item.hand })));
+      told.push(
+        ...group.map(({ item }) => ({ cell: item.cell, hand: item.hand })),
+      );
       return {
         pieces: toldTogether(group, { kind: "cell" }),
         highlight: {
@@ -433,31 +537,43 @@ function frameBuilders({ puzzle, cells: boardCells, symbols, messages }: HintCon
    * the only frame of a move has to say.
    */
   function placeStages(
-    { line, hand, blocked }: Pick<ReasonOf<"last-place">, "line" | "hand" | "blocked">,
+    {
+      line,
+      hand,
+      blocked,
+    }: Pick<ReasonOf<"last-place">, "line" | "hand" | "blocked">,
     board: Grid,
     joined: boolean,
   ): OpenStage[] {
-    const sorted = [...blocked].sort((a, b) => positionIn(line, a.cell) - positionIn(line, b.cell));
+    const sorted = [...blocked].sort(
+      (a, b) => positionIn(line, a.cell) - positionIn(line, b.cell),
+    );
     const told: Entry[] = [];
     const groups = framed(sorted.map(certificateOf), joined);
-    return (groups.length === 0 && joined ? [[]] : groups).map((group): OpenStage => {
-      told.push(...group.map(({ item }) => ({ cell: item.cell, hand })));
-      return {
-        pieces: toldTogether(group, { kind: "place", line }),
-        highlight: {
-          lines: [line],
-          ...marksOf(group),
-          candidates: draw(
-            emptyCells(line, board).map((cell) => ({ cell, hands: [hand] })),
-            [...told, ...group.flatMap((item) => item.out)],
-          ),
-        },
-      };
-    });
+    return (groups.length === 0 && joined ? [[]] : groups).map(
+      (group): OpenStage => {
+        told.push(...group.map(({ item }) => ({ cell: item.cell, hand })));
+        return {
+          pieces: toldTogether(group, { kind: "place", line }),
+          highlight: {
+            lines: [line],
+            ...marksOf(group),
+            candidates: draw(
+              emptyCells(line, board).map((cell) => ({ cell, hands: [hand] })),
+              [...told, ...group.flatMap((item) => item.out)],
+            ),
+          },
+        };
+      },
+    );
   }
 
   /** The empty cells of a line that a list of blocked ones leaves. */
-  function freeCells(line: Line, blocked: readonly Excluded[], board: Grid): Cell[] {
+  function freeCells(
+    line: Line,
+    blocked: readonly Excluded[],
+    board: Grid,
+  ): Cell[] {
     const out = new Set(blocked.map(({ cell }) => cellKey(cell)));
     return emptyCells(line, board).filter((cell) => !out.has(cellKey(cell)));
   }
@@ -483,13 +599,19 @@ function frameBuilders({ puzzle, cells: boardCells, symbols, messages }: HintCon
   }
 
   /** Actions of one kind grouped by hand, the cells of a group and the groups in the order of the line. */
-  function byHand(line: Line, actions: readonly Action[], kind: Action["kind"]): HintPlacement[] {
+  function byHand(
+    line: Line,
+    actions: readonly Action[],
+    kind: Action["kind"],
+  ): HintPlacement[] {
     const sorted = actions
       .filter((action) => action.kind === kind)
       .sort((a, b) => positionIn(line, a.cell) - positionIn(line, b.cell));
     return [...new Set(sorted.map(({ hand }) => hand))].map((hand) => ({
       hand: name(hand),
-      cells: sorted.filter((action) => action.hand === hand).map(({ cell }) => cell),
+      cells: sorted
+        .filter((action) => action.hand === hand)
+        .map(({ cell }) => cell),
     }));
   }
 
@@ -511,12 +633,19 @@ function frameBuilders({ puzzle, cells: boardCells, symbols, messages }: HintCon
   ): OpenStage {
     return {
       pieces,
-      highlight: { ...highlight, targets: actions.map(({ cell }) => cell), ghosts: actions },
+      highlight: {
+        ...highlight,
+        targets: actions.map(({ cell }) => cell),
+        ghosts: actions,
+      },
     };
   }
 
   /** The text of a sign with one filled end. */
-  function signText({ edge, sign, from, hand }: ReasonOf<"sign">, to: Hand): string {
+  function signText(
+    { edge, sign, from, hand }: ReasonOf<"sign">,
+    to: Hand,
+  ): string {
     const line = lineOfEdge(edge);
     const cells: CellPair = edgeEnds(edge);
     switch (sign) {
@@ -537,23 +666,38 @@ function frameBuilders({ puzzle, cells: boardCells, symbols, messages }: HintCon
     }
   }
 
-  function signStage(reason: ReasonOf<"sign">, actions: readonly Action[]): OpenStage {
+  function signStage(
+    reason: ReasonOf<"sign">,
+    actions: readonly Action[],
+  ): OpenStage {
     const [action] = actions;
     if (action === undefined) return unsupported("a sign that fills no cell");
     const line = lineOfEdge(reason.edge);
-    return ending([text(signText(reason, action.hand)), conclusionOf(line, actions)], actions, {
-      lines: [line],
-      cells: [reason.from],
-      edges: [reason.edge],
-    });
+    return ending(
+      [text(signText(reason, action.hand)), conclusionOf(line, actions)],
+      actions,
+      {
+        lines: [line],
+        cells: [reason.from],
+        edges: [reason.edge],
+      },
+    );
   }
 
-  function lastHandStages(reason: ReasonOf<"last-hand">, actions: readonly Action[]): OpenStage[] {
+  function lastHandStages(
+    reason: ReasonOf<"last-hand">,
+    actions: readonly Action[],
+  ): OpenStage[] {
     const { cell, hand, excluded } = reason;
     const [first, second] = HANDS.filter((item) => item !== hand).map(name);
-    if (first === undefined || second === undefined) return unsupported("a cell of one hand");
+    if (first === undefined || second === undefined)
+      return unsupported("a cell of one hand");
     return [
-      ...ledBy(handStages(cell, excluded, false), [threeHands.handsOf(cell)], []),
+      ...ledBy(
+        handStages(cell, excluded, false),
+        [threeHands.handsOf(cell)],
+        [],
+      ),
       ending(
         [
           text(threeHands.handLeft({ out: [first, second] })),
@@ -566,7 +710,10 @@ function frameBuilders({ puzzle, cells: boardCells, symbols, messages }: HintCon
 
   /** How many of a hand a line holds and needs. */
   function needsText(line: Line, hand: Hand, count: number): string {
-    return threeHands.needs({ ...handCount(line, hand, count), need: each - count });
+    return threeHands.needs({
+      ...handCount(line, hand, count),
+      need: each - count,
+    });
   }
 
   function lastPlaceStages(
@@ -646,7 +793,11 @@ function frameBuilders({ puzzle, cells: boardCells, symbols, messages }: HintCon
 
   /** Whether a state is possible after the step, was out before it, or is ruled out by it. */
   function statusOf({ status }: UnitState): HintUnitWay["status"] {
-    return status === "kept" ? "possible" : status === "dead" ? "out" : "refuted";
+    return status === "kept"
+      ? "possible"
+      : status === "dead"
+        ? "out"
+        : "refuted";
   }
 
   /**
@@ -669,34 +820,52 @@ function frameBuilders({ puzzle, cells: boardCells, symbols, messages }: HintCon
   }
 
   /** The ways that a count rules out, each with its numbers. */
-  function miscountedTexts({ line, hand, need, units }: ReasonOf<"line-count">): string[] {
+  function miscountedTexts({
+    line,
+    hand,
+    need,
+    units,
+  }: ReasonOf<"line-count">): string[] {
     const counts = units.map(({ states }) =>
-      states.filter(({ status }) => status !== "dead").map(({ count }) => count),
+      states
+        .filter(({ status }) => status !== "dead")
+        .map(({ count }) => count),
     );
     const others = (unit: Unit, pick: (...counts: number[]) => number) =>
-      counts.reduce((sum, items, at) => (units[at] === unit ? sum : sum + pick(...items)), 0);
-    return refutedStates(units, ({ count }) => `${count}`).map(({ unit, states }) => {
-      const count = states[0]?.count ?? 0;
-      const least = others(unit, Math.min);
-      const excess = count + least > need;
-      return threeHands.miscounted({
-        line,
-        cells: unit.cells,
-        ways: states.map(named),
-        hand: name(hand),
-        count,
-        rest: excess ? least : others(unit, Math.max),
-        need,
-        excess,
-        alone: units.length === 1,
-      });
-    });
+      counts.reduce(
+        (sum, items, at) => (units[at] === unit ? sum : sum + pick(...items)),
+        0,
+      );
+    return refutedStates(units, ({ count }) => `${count}`).map(
+      ({ unit, states }) => {
+        const count = states[0]?.count ?? 0;
+        const least = others(unit, Math.min);
+        const excess = count + least > need;
+        return threeHands.miscounted({
+          line,
+          cells: unit.cells,
+          ways: states.map(named),
+          hand: name(hand),
+          count,
+          rest: excess ? least : others(unit, Math.max),
+          need,
+          excess,
+          alone: units.length === 1,
+        });
+      },
+    );
   }
 
   /** The ways that go with none of the fits. */
-  function unfittingTexts({ line, hand, units, fits }: ReasonOf<"hand-fit">): string[] {
+  function unfittingTexts({
+    line,
+    hand,
+    units,
+    fits,
+  }: ReasonOf<"hand-fit">): string[] {
     const total = fits.length;
-    const holds = ({ hands }: UnitState) => hands.map((item) => item === hand).join();
+    const holds = ({ hands }: UnitState) =>
+      hands.map((item) => item === hand).join();
     const refuted = refutedStates(units, holds);
     /** The cells that stand alone and always or never hold the hand. */
     const alone = (count: number) =>
@@ -708,11 +877,22 @@ function frameBuilders({ puzzle, cells: boardCells, symbols, messages }: HintCon
     return [
       ...refuted.flatMap(({ unit: { cells }, states }) =>
         cells.length > 1
-          ? [threeHands.unfitting({ line, cells, ways: states.map(named), total })]
+          ? [
+              threeHands.unfitting({
+                line,
+                cells,
+                ways: states.map(named),
+                total,
+              }),
+            ]
           : [],
       ),
-      ...(always.length > 0 ? [threeHands.alwaysThere({ ...parts, cells: always })] : []),
-      ...(never.length > 0 ? [threeHands.neverThere({ ...parts, cells: never })] : []),
+      ...(always.length > 0
+        ? [threeHands.alwaysThere({ ...parts, cells: always })]
+        : []),
+      ...(never.length > 0
+        ? [threeHands.neverThere({ ...parts, cells: never })]
+        : []),
     ];
   }
 
@@ -732,7 +912,9 @@ function frameBuilders({ puzzle, cells: boardCells, symbols, messages }: HintCon
       kind: "fits",
       rows: positions.map((cells) => ({
         hands: along.map(
-          (cell, at) => placed[at] ?? (cells.some((item) => sameCell(item, cell)) ? hand : null),
+          (cell, at) =>
+            placed[at] ??
+            (cells.some((item) => sameCell(item, cell)) ? hand : null),
         ),
         label: threeHands.fit({ line, cells, hand: name(hand) }),
       })),
@@ -751,7 +933,9 @@ function frameBuilders({ puzzle, cells: boardCells, symbols, messages }: HintCon
         Math.min(...b.cells.map((cell) => positionIn(line, cell))),
     );
     const sorted = { ...reason, units };
-    const base = units.flatMap(({ cells }) => cells.map((cell) => ({ cell, hands: HANDS })));
+    const base = units.flatMap(({ cells }) =>
+      cells.map((cell) => ({ cell, hands: HANDS })),
+    );
     const ties = units.flatMap(({ cells }) =>
       cells.slice(1).map((cell, index): Edge => {
         const before = cells[index] ?? cell;
@@ -765,20 +949,30 @@ function frameBuilders({ puzzle, cells: boardCells, symbols, messages }: HintCon
 
     // Why some ways are out before anything is counted.
     const dead = units.flatMap((unit) =>
-      unit.states.flatMap((state) => (state.status === "dead" ? [{ unit, state }] : [])),
+      unit.states.flatMap((state) =>
+        state.status === "dead" ? [{ unit, state }] : [],
+      ),
     );
     const out: Entry[] = [];
     const deadStages = framed(
       dead.map(({ state }) => certificateOf(state.dead)),
       false,
     ).map((group): OpenStage => {
-      const ways = group.flatMap(({ item }) => dead.filter(({ state }) => state.dead === item));
+      const ways = group.flatMap(({ item }) =>
+        dead.filter(({ state }) => state.dead === item),
+      );
       out.push(...ways.flatMap(({ unit, state }) => entriesOf(unit, state)));
       const about = { kind: "both", line } as const;
       // The hand of one cell is out, and with it the way of its whole group.
       const falls = ways.flatMap(({ unit, state }) =>
         unit.cells.length > 1
-          ? [threeHands.wayOut({ line, cells: unit.cells, hands: named(state) })]
+          ? [
+              threeHands.wayOut({
+                line,
+                cells: unit.cells,
+                hands: named(state),
+              }),
+            ]
           : [],
       );
       return {
@@ -786,13 +980,18 @@ function frameBuilders({ puzzle, cells: boardCells, symbols, messages }: HintCon
         highlight: {
           ...shared,
           ...marksOf(group),
-          candidates: draw(base, [...out, ...group.flatMap((item) => item.out)]),
+          candidates: draw(base, [
+            ...out,
+            ...group.flatMap((item) => item.out),
+          ]),
         },
       };
     });
 
     const refuted = units.flatMap((unit) =>
-      unit.states.flatMap((state) => (state.status === "refuted" ? entriesOf(unit, state) : [])),
+      unit.states.flatMap((state) =>
+        state.status === "refuted" ? entriesOf(unit, state) : [],
+      ),
     );
     const ruling: HintPiece[] =
       sorted.kind === "line-count"
@@ -833,7 +1032,9 @@ function frameBuilders({ puzzle, cells: boardCells, symbols, messages }: HintCon
     const counted = inOrder(line, reason.cells);
     // Where every cell stands alone, its ways are its hands, which the board shows.
     const grouped = ties.length > 0;
-    const joined = units.map(({ cells }) => cells).filter((cells) => cells.length > 1);
+    const joined = units
+      .map(({ cells }) => cells)
+      .filter((cells) => cells.length > 1);
     const intro: OpenStage = {
       pieces: [
         text(needed),
@@ -847,7 +1048,12 @@ function frameBuilders({ puzzle, cells: boardCells, symbols, messages }: HintCon
         ),
         unitsPiece(sorted, units, () => "possible"),
       ],
-      highlight: { ...shared, cells: counted, edges: ties, candidates: draw(base, []) },
+      highlight: {
+        ...shared,
+        cells: counted,
+        edges: ties,
+        candidates: draw(base, []),
+      },
     };
 
     return [
@@ -867,54 +1073,76 @@ function frameBuilders({ puzzle, cells: boardCells, symbols, messages }: HintCon
     ];
   }
 
-  function lineFitStages(reason: ReasonOf<"line-fit">, actions: readonly Action[]): OpenStage[] {
+  function lineFitStages(
+    reason: ReasonOf<"line-fit">,
+    actions: readonly Action[],
+  ): OpenStage[] {
     const { line, total, completions } = reason;
     const excluded = [...reason.excluded].sort(
-      (a, b) => positionIn(line, a.cell) - positionIn(line, b.cell) || a.hand - b.hand,
+      (a, b) =>
+        positionIn(line, a.cell) - positionIn(line, b.cell) || a.hand - b.hand,
     );
     const along = lineCells(line, puzzle.size);
     const empty = emptyCells(line, boardCells);
     const base = empty.map((cell) => ({ cell, hands: HANDS }));
-    const main = excluded.filter((item) => !excluded.some((other) => liesOnWay(item, other)));
+    const main = excluded.filter(
+      (item) => !excluded.some((other) => liesOnWay(item, other)),
+    );
     const out: Entry[] = [];
-    const stages = framed(main.map(certificateOf), false).map((group): OpenStage => {
-      const too = excluded.filter((item) =>
-        group.some((other) => other.item !== item && liesOnWay(item, other.item)),
-      );
-      out.push(...group.map(({ item }) => item), ...too);
-      return {
-        pieces: [
-          ...toldTogether(group, { kind: "both", line }),
-          ...(too.length > 0
-            ? [
-                text(
-                  threeHands.excludedToo({
-                    line,
-                    items: too.map(({ cell, hand }) => ({ cell, hand: name(hand) })),
-                  }),
-                ),
-              ]
-            : []),
-        ],
-        highlight: {
-          lines: [line],
-          ...marksOf(group),
-          candidates: draw(base, [...out, ...group.flatMap((item) => item.out)]),
-        },
-      };
-    });
+    const stages = framed(main.map(certificateOf), false).map(
+      (group): OpenStage => {
+        const too = excluded.filter((item) =>
+          group.some(
+            (other) => other.item !== item && liesOnWay(item, other.item),
+          ),
+        );
+        out.push(...group.map(({ item }) => item), ...too);
+        return {
+          pieces: [
+            ...toldTogether(group, { kind: "both", line }),
+            ...(too.length > 0
+              ? [
+                  text(
+                    threeHands.excludedToo({
+                      line,
+                      items: too.map(({ cell, hand }) => ({
+                        cell,
+                        hand: name(hand),
+                      })),
+                    }),
+                  ),
+                ]
+              : []),
+          ],
+          highlight: {
+            lines: [line],
+            ...marksOf(group),
+            candidates: draw(base, [
+              ...out,
+              ...group.flatMap((item) => item.out),
+            ]),
+          },
+        };
+      },
+    );
 
     const signs = along.slice(1).flatMap((cell, index): Edge[] => {
       const before = along[index] ?? cell;
       const edge: Edge = { ...before, dir: "row" in line ? "right" : "down" };
-      const open = [before, cell].some((end) => handAt(boardCells, end) === null);
+      const open = [before, cell].some(
+        (end) => handAt(boardCells, end) === null,
+      );
       return open && signAt(puzzle, edge) !== null ? [edge] : [];
     });
     const placed = new Set(
-      actions.filter(({ kind }) => kind === "place").map(({ cell }) => cellKey(cell)),
+      actions
+        .filter(({ kind }) => kind === "place")
+        .map(({ cell }) => cellKey(cell)),
     );
     const losing = new Set(
-      actions.filter(({ kind }) => kind === "eliminate").map(({ cell }) => cellKey(cell)),
+      actions
+        .filter(({ kind }) => kind === "eliminate")
+        .map(({ cell }) => cellKey(cell)),
     );
     const positions = (wanted: (cell: Cell) => boolean) =>
       along.flatMap((cell, position) => (wanted(cell) ? [position] : []));
@@ -928,7 +1156,10 @@ function frameBuilders({ puzzle, cells: boardCells, symbols, messages }: HintCon
               total,
               needs: HANDS.map((hand) => ({
                 hand: name(hand),
-                count: each - along.filter((cell) => handAt(boardCells, cell) === hand).length,
+                count:
+                  each -
+                  along.filter((cell) => handAt(boardCells, cell) === hand)
+                    .length,
               })).filter(({ count }) => count > 0),
               signs: signs.length > 0,
               out: excluded.length > 0,
@@ -940,7 +1171,10 @@ function frameBuilders({ puzzle, cells: boardCells, symbols, messages }: HintCon
             kind: "completions",
             rows: [...completions]
               .sort((a, b) => a.join("").localeCompare(b.join("")))
-              .map((hands) => ({ hands, label: hints.completion(hands.map(name)) })),
+              .map((hands) => ({
+                hands,
+                label: hints.completion(hands.map(name)),
+              })),
             placed: positions((cell) => handAt(boardCells, cell) !== null),
             agreeing: positions((cell) => placed.has(cellKey(cell))),
           },
@@ -951,13 +1185,18 @@ function frameBuilders({ puzzle, cells: boardCells, symbols, messages }: HintCon
           lines: [line],
           ...(signs.length > 0 ? { edges: signs } : {}),
           // A cell that the step fills shows its new hand.
-          candidates: draw(base, excluded).filter(({ cell }) => !placed.has(cellKey(cell))),
+          candidates: draw(base, excluded).filter(
+            ({ cell }) => !placed.has(cellKey(cell)),
+          ),
         },
       ),
     ];
   }
 
-  function stagesOf(reason: SimpleReason, actions: readonly Action[]): OpenStage[] {
+  function stagesOf(
+    reason: SimpleReason,
+    actions: readonly Action[],
+  ): OpenStage[] {
     switch (reason.kind) {
       case "sign":
         return [signStage(reason, actions)];
@@ -974,7 +1213,10 @@ function frameBuilders({ puzzle, cells: boardCells, symbols, messages }: HintCon
   }
 
   /** Where to look for a simple step: the text, and what the board marks with it. */
-  function nudgeOf(reason: SimpleReason): { text: string; highlight: BoardHighlight } {
+  function nudgeOf(reason: SimpleReason): {
+    text: string;
+    highlight: BoardHighlight;
+  } {
     switch (reason.kind) {
       case "sign": {
         const line = lineOfEdge(reason.edge);
@@ -988,7 +1230,11 @@ function frameBuilders({ puzzle, cells: boardCells, symbols, messages }: HintCon
       case "last-place": {
         const { line, hand, cells } = reason;
         return {
-          text: threeHands.lookForPlaces({ line, hand: name(hand), need: each - cells.length }),
+          text: threeHands.lookForPlaces({
+            line,
+            hand: name(hand),
+            need: each - cells.length,
+          }),
           highlight: { lines: [line] },
         };
       }
@@ -1001,7 +1247,10 @@ function frameBuilders({ puzzle, cells: boardCells, symbols, messages }: HintCon
         };
       }
       case "line-fit":
-        return { text: hints.lookAtLine(reason.line), highlight: { lines: [reason.line] } };
+        return {
+          text: hints.lookAtLine(reason.line),
+          highlight: { lines: [reason.line] },
+        };
     }
   }
 
@@ -1043,7 +1292,11 @@ function frameBuilders({ puzzle, cells: boardCells, symbols, messages }: HintCon
           [threeHands.handsOf(cell)],
           [],
         );
-        return endedBy(stages, [concluded(threeHands.mustBe({ cell, hand: name(hand) }))], actions);
+        return endedBy(
+          stages,
+          [concluded(threeHands.mustBe({ cell, hand: name(hand) }))],
+          actions,
+        );
       }
       case "last-place": {
         const { line, hand, cells, blocked } = reason;
@@ -1054,12 +1307,24 @@ function frameBuilders({ puzzle, cells: boardCells, symbols, messages }: HintCon
         const rest = free.filter(
           (cell) => !taken.has(cellKey(cell)) && !chained.has(cellKey(cell)),
         );
-        const led = ledBy(placeStages(reason, board, true), [lead], inOrder(line, cells));
+        const led = ledBy(
+          placeStages(reason, board, true),
+          [lead],
+          inOrder(line, cells),
+        );
         const pieces = [
           text(threeHands.placesLeft({ line, cells: free, hand: name(hand) })),
           conclusionOf(line, actions),
           ...(rest.length > 0
-            ? [text(threeHands.placesRest({ line, cells: rest, hand: name(hand) }))]
+            ? [
+                text(
+                  threeHands.placesRest({
+                    line,
+                    cells: rest,
+                    hand: name(hand),
+                  }),
+                ),
+              ]
             : []),
         ];
         // The cells that the move fills show its hand as a ghost.
@@ -1094,7 +1359,10 @@ function frameBuilders({ puzzle, cells: boardCells, symbols, messages }: HintCon
             pieces: [...stage.pieces, ...pieces],
             highlight: {
               ...stage.highlight,
-              targets: [...(stage.highlight.targets ?? []), ...actions.map(({ cell }) => cell)],
+              targets: [
+                ...(stage.highlight.targets ?? []),
+                ...actions.map(({ cell }) => cell),
+              ],
               ghosts: actions,
             },
           },
@@ -1118,7 +1386,11 @@ function frameBuilders({ puzzle, cells: boardCells, symbols, messages }: HintCon
         }
         return [
           {
-            pieces: [text(hints.conflict({ cell, hands: [name(first), name(second)] }))],
+            pieces: [
+              text(
+                hints.conflict({ cell, hands: [name(first), name(second)] }),
+              ),
+            ],
             // The cell stays empty, and shows the two hands that it would need.
             highlight: { candidates: [{ cell, hands: [first, second] }] },
             marks: { cells: [cell], edges: [] },
@@ -1127,17 +1399,27 @@ function frameBuilders({ puzzle, cells: boardCells, symbols, messages }: HintCon
       }
       case "no-hand": {
         const { cell, excluded } = contradiction;
-        const stages = ledBy(handStages(cell, excluded, true), [threeHands.noHandLead(cell)], []);
-        return endedBy(stages, [text(threeHands.noHand(cell))], []).map((stage) => ({
-          ...stage,
-          marks: { cells: [cell], edges: [] },
-        }));
+        const stages = ledBy(
+          handStages(cell, excluded, true),
+          [threeHands.noHandLead(cell)],
+          [],
+        );
+        return endedBy(stages, [text(threeHands.noHand(cell))], []).map(
+          (stage) => ({
+            ...stage,
+            marks: { cells: [cell], edges: [] },
+          }),
+        );
       }
       case "no-place": {
         const { line, hand, cells, blocked } = contradiction;
         const free = freeCells(line, blocked, board);
         const lead = needsText(line, hand, cells.length);
-        const stages = ledBy(placeStages(contradiction, board, true), [lead], inOrder(line, cells));
+        const stages = ledBy(
+          placeStages(contradiction, board, true),
+          [lead],
+          inOrder(line, cells),
+        );
         const last = threeHands.noPlace({
           line,
           hand: name(hand),
@@ -1160,7 +1442,15 @@ function frameBuilders({ puzzle, cells: boardCells, symbols, messages }: HintCon
       case "triple": {
         const { line, hand } = violation;
         return {
-          pieces: [text(hints.brokenTriple({ line, cells: marks.cells, hand: name(hand) }))],
+          pieces: [
+            text(
+              hints.brokenTriple({
+                line,
+                cells: marks.cells,
+                hand: name(hand),
+              }),
+            ),
+          ],
           highlight: {},
           marks,
         };
@@ -1179,9 +1469,12 @@ function frameBuilders({ puzzle, cells: boardCells, symbols, messages }: HintCon
         const pair = edgeEnds(edge);
         const sign = signAt(puzzle, edge);
         const broken = (): string => {
-          if (sign === null) return unsupported("a broken sign that is not there");
-          if (sign === "same" || sign === "differ") return hints.brokenSign({ line, sign, pair });
-          const [winner, loser] = sign === "first-wins" ? pair : [pair[1], pair[0]];
+          if (sign === null)
+            return unsupported("a broken sign that is not there");
+          if (sign === "same" || sign === "differ")
+            return hints.brokenSign({ line, sign, pair });
+          const [winner, loser] =
+            sign === "first-wins" ? pair : [pair[1], pair[0]];
           const [first, second] = [handAt(board, winner), handAt(board, loser)];
           if (first === null || second === null)
             return unsupported("a broken sign with an open end");
@@ -1238,7 +1531,9 @@ function frameBuilders({ puzzle, cells: boardCells, symbols, messages }: HintCon
 
     // The board at the end of the chain. A cell with two demands stays empty.
     const settled = [assumption, ...chain.map(({ action }) => action)].filter(
-      (ghost) => contradiction.kind !== "conflict" || !sameCell(ghost.cell, contradiction.cell),
+      (ghost) =>
+        contradiction.kind !== "conflict" ||
+        !sameCell(ghost.cell, contradiction.cell),
     );
     return [
       {
@@ -1280,5 +1575,7 @@ function frameBuilders({ puzzle, cells: boardCells, symbols, messages }: HintCon
 export function threeHandFrames(step: Step, context: HintContext): HintFrame[] {
   const { simple, whatIf } = frameBuilders(context);
   const { reason } = step;
-  return reason.kind === "what-if" ? whatIf(step, reason) : simple(step, simpleReason(reason));
+  return reason.kind === "what-if"
+    ? whatIf(step, reason)
+    : simple(step, simpleReason(reason));
 }

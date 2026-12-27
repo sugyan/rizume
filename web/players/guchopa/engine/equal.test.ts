@@ -1,5 +1,5 @@
 import { describe, expect, test } from "vitest";
-import { sameValue } from "./equal.js";
+import { sameValue } from "./equal";
 
 describe("sameValue", () => {
   test("compares plain values", () => {

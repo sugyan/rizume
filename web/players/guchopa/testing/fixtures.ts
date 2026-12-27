@@ -1,6 +1,6 @@
-import type { Difficulty, Hand, Puzzle, Step, Style } from "../engine/types.js";
-import { parsePuzzle, parseSolution } from "./text.js";
-import { threeHandFixtures } from "./three-hands.js";
+import type { Difficulty, Hand, Puzzle, Step, Style } from "../engine/types";
+import { parsePuzzle, parseSolution } from "./text";
+import { threeHandFixtures } from "./three-hands";
 
 /** A canned puzzle with its unique solution. */
 export interface Fixture {
@@ -13,9 +13,9 @@ export interface Fixture {
    * `guchopa rate` of the command-line tool prints it. With two hands, `easy`
    * means that the four easy techniques (pair, sandwich, sign, full quota)
    * solve the puzzle, which the tests of this module verify. The ratings
-   * above that need the engine: the tests of the web app hold them to the
-   * module. A three-hand puzzle has the rating of its `steps`. `generate` of
-   * the fixture engine never serves a fixture without a difficulty.
+   * above that need the engine: src/engine/guchopa.test.ts holds them to it.
+   * A three-hand puzzle has the rating of its `steps`. `generate` of the
+   * fixture engine never serves a fixture without a difficulty.
    */
   difficulty?: Difficulty;
   /** The style that the puzzle is served as. Omitted = "mixed". */
@@ -65,7 +65,9 @@ const easy6: Fixture = {
     | P . . .x. . |
     +-------------+
   `),
-  solution: parseSolution("RRPRPP / PRRPRP / RPRPPR / RPPRPR / PRPRRP / PPRPRR"),
+  solution: parseSolution(
+    "RRPRPP / PRRPRP / RPRPPR / RPPRPR / PRPRRP / PPRPRR",
+  ),
 };
 
 /** A sparse 6x6 puzzle that needs more than the easy techniques. */
@@ -87,7 +89,9 @@ const medium6: Fixture = {
     | R . . P . . |
     +-------------+
   `),
-  solution: parseSolution("PRRPRP / RPPRPR / RPRPRP / PRPRPR / PPRRPR / RRPPRP"),
+  solution: parseSolution(
+    "PRRPRP / RPPRPR / RPRPRP / PRPRPR / PPRRPR / RRPPRP",
+  ),
 };
 
 /**
@@ -114,7 +118,9 @@ const master6: Fixture = {
     | . . . . .=. |
     +-------------+
   `),
-  solution: parseSolution("PRRPRP / PPRRPR / RPPRPR / RRPPRP / PPRPRR / RRPRPP"),
+  solution: parseSolution(
+    "PRRPRP / PPRRPR / RPPRPR / RRPPRP / PPRPRR / RRPRPP",
+  ),
 };
 
 /**
@@ -142,7 +148,9 @@ const lastPair6: Fixture = {
     | .=. . . . . |
     +-------------+
   `),
-  solution: parseSolution("RRPPRP / RPPRPR / PRRPRP / RRPPRP / PPRRPR / PPRRPR"),
+  solution: parseSolution(
+    "RRPPRP / RPPRPR / PRRPRP / RRPPRP / PPRRPR / PPRRPR",
+  ),
 };
 
 /** An 8x8 puzzle. */

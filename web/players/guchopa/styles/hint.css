@@ -26,7 +26,8 @@
     width: 0;
     min-width: 100%;
     padding: 0.75rem 0.875rem;
-    border: 1px solid color-mix(in srgb, var(--guchopa-color-hint) 45%, transparent);
+    border: 1px solid
+      color-mix(in srgb, var(--guchopa-color-hint) 45%, transparent);
     border-radius: var(--guchopa-radius);
     background: var(--guchopa-hint-surface);
     color: var(--guchopa-color-text);
@@ -82,14 +83,20 @@
 
   /* Where a text that scrolls goes on beyond an edge, a shadow lies on that edge. */
   .guchopa-player .guchopa-hint-text[data-scrolls] {
-    --guchopa-hint-shade: color-mix(in srgb, var(--guchopa-color-text) 22%, transparent);
+    --guchopa-hint-shade: color-mix(
+      in srgb,
+      var(--guchopa-color-text) 22%,
+      transparent
+    );
     background:
-      linear-gradient(var(--guchopa-hint-surface) 40%, transparent) top / 100% 1.25rem no-repeat
-        local,
-      linear-gradient(transparent, var(--guchopa-hint-surface) 60%) bottom / 100% 1.25rem no-repeat
-        local,
-      linear-gradient(var(--guchopa-hint-shade), transparent) top / 100% 0.5rem no-repeat scroll,
-      linear-gradient(transparent, var(--guchopa-hint-shade)) bottom / 100% 0.5rem no-repeat scroll;
+      linear-gradient(var(--guchopa-hint-surface) 40%, transparent) top / 100%
+        1.25rem no-repeat local,
+      linear-gradient(transparent, var(--guchopa-hint-surface) 60%) bottom /
+        100% 1.25rem no-repeat local,
+      linear-gradient(var(--guchopa-hint-shade), transparent) top / 100% 0.5rem
+        no-repeat scroll,
+      linear-gradient(transparent, var(--guchopa-hint-shade)) bottom / 100%
+        0.5rem no-repeat scroll;
   }
 
   .guchopa-player .guchopa-hint-text:focus-visible {
@@ -116,7 +123,9 @@
    * it lies outside the column of the player and does not move the board.
    */
   @media (min-width: 80rem) {
-    .guchopa-player .guchopa-stage[data-hint="beside"] > .guchopa-hint[data-open] {
+    .guchopa-player
+      .guchopa-stage[data-hint="beside"]
+      > .guchopa-hint[data-open] {
       position: absolute;
       inset-block-start: 0;
       inset-inline-start: calc(100% + 1rem);

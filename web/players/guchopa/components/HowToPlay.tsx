@@ -1,14 +1,15 @@
 import { useId, useRef } from "react";
-import type { Rules } from "../engine/types.js";
-import { helpRules } from "../help/rules.js";
-import { defaultMessages, type Messages } from "../messages.js";
-import { handsInPlay } from "../state/rules.js";
-import { handSymbols } from "../symbols/hands.js";
-import type { SymbolSet } from "../symbols/types.js";
-import { Board } from "./Board.js";
-import { Button } from "./Button.js";
-import { Modal, type ModalHandle } from "./Modal.js";
-import { classNames, Root, type Theme } from "./root.js";
+import type { Rules } from "../engine/types";
+import { helpRules } from "../help/rules";
+import { defaultMessages, type Messages } from "../messages";
+import { handsInPlay } from "../state/rules";
+import { handSymbols } from "../symbols/hands";
+import type { SymbolSet } from "../symbols/types";
+import { Board } from "./Board";
+import { Button } from "./Button";
+import { classNames } from "./css";
+import { Modal, type ModalHandle } from "./Modal";
+import { Root, type Theme } from "./root";
 
 /** The properties of `HowToPlay`. */
 export interface HowToPlayProps {
@@ -58,7 +59,10 @@ export function HowToPlay({
     <Root theme={theme} className="guchopa-help-root">
       <Modal
         ref={modal}
-        className={classNames("guchopa-help", threeHands && "guchopa-help-three")}
+        className={classNames(
+          "guchopa-help",
+          threeHands && "guchopa-help-three",
+        )}
         labelledBy={titleId}
         // The text takes the focus, so that the keyboard can scroll it.
         initialFocus={body}
@@ -71,25 +75,29 @@ export function HowToPlay({
           <p>{help.goal(hands)}</p>
           <h3 className="guchopa-help-heading">{help.rulesTitle}</h3>
           <ol className="guchopa-help-rules">
-            {helpRules(rules, symbols, messages).map(({ id, text, picture }) => (
-              <li key={id} className="guchopa-help-rule">
-                <p>{text}</p>
-                <figure className="guchopa-help-picture">
-                  <Board
-                    className="guchopa-help-board"
-                    puzzle={picture.puzzle}
-                    cells={picture.cells}
-                    marks={picture.marks}
-                    interactive={false}
-                    // The caption is the name of the picture, so it is not read a second time.
-                    label={picture.caption}
-                    symbols={symbols}
-                    messages={messages}
-                  />
-                  <figcaption aria-hidden="true">{picture.caption}</figcaption>
-                </figure>
-              </li>
-            ))}
+            {helpRules(rules, symbols, messages).map(
+              ({ id, text, picture }) => (
+                <li key={id} className="guchopa-help-rule">
+                  <p>{text}</p>
+                  <figure className="guchopa-help-picture">
+                    <Board
+                      className="guchopa-help-board"
+                      puzzle={picture.puzzle}
+                      cells={picture.cells}
+                      marks={picture.marks}
+                      interactive={false}
+                      // The caption is the name of the picture, so it is not read a second time.
+                      label={picture.caption}
+                      symbols={symbols}
+                      messages={messages}
+                    />
+                    <figcaption aria-hidden="true">
+                      {picture.caption}
+                    </figcaption>
+                  </figure>
+                </li>
+              ),
+            )}
           </ol>
           <h3 className="guchopa-help-heading">{help.playTitle}</h3>
           <p>{threeHands ? help.select : help.tap(hands)}</p>

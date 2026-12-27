@@ -43,15 +43,13 @@ sha2 = "0.10"
 toml = "1"
 worker = "0.9"
 # The Skyscrapers engine, pinned by commit. scripts/build-engine-wasm.sh builds
-# the browser's generator WebAssembly from this same rev, and web/package.json
-# pins the player-dist commit built from it, so daily-gen, the browser and the
-# player agree. Change them all together; the three crates here share the rev.
+# the browser's WebAssembly from this same rev, so daily-gen and the browser
+# agree. The three crates here share the rev.
 skyscrapers-generator = { git = "https://github.com/sugyan/skyscrapers", rev = "635d2cbc591fb4cdca1020e1fedc2d372ffe1459" }
 skyscrapers-core = { git = "https://github.com/sugyan/skyscrapers", rev = "635d2cbc591fb4cdca1020e1fedc2d372ffe1459" }
 skyscrapers-solver = { git = "https://github.com/sugyan/skyscrapers", rev = "635d2cbc591fb4cdca1020e1fedc2d372ffe1459" }
-# The guchopa engine, pinned in the same way: one rev for the three crates here
-# and the browser's WebAssembly, the player-dist build of the same commit in
-# web/package.json, and its rand_chacha 0.10 in Cargo.lock.
+# The guchopa engine, pinned in the same way, with its rand_chacha 0.10 in
+# Cargo.lock.
 guchopa-generator = { git = "https://github.com/sugyan/guchopa", rev = "7d8b02d55e31a7c63c71b1f2fa93a18ccaec4497" }
 guchopa-core = { git = "https://github.com/sugyan/guchopa", rev = "7d8b02d55e31a7c63c71b1f2fa93a18ccaec4497" }
 guchopa-solver = { git = "https://github.com/sugyan/guchopa", rev = "7d8b02d55e31a7c63c71b1f2fa93a18ccaec4497" }

@@ -1,12 +1,19 @@
 import { describe, expect, it } from "vitest";
-import type { Rules } from "../engine/types.js";
-import { keyCommand, type KeyStroke } from "./keyboard.js";
+import type { Rules } from "../engine/types";
+import { keyCommand, type KeyStroke } from "./keyboard";
 
 const TWO: Rules = { hands: 2 };
 const THREE: Rules = { hands: 3 };
 
 function stroke(key: string, modifiers: Partial<KeyStroke> = {}): KeyStroke {
-  return { key, ctrlKey: false, metaKey: false, shiftKey: false, altKey: false, ...modifiers };
+  return {
+    key,
+    ctrlKey: false,
+    metaKey: false,
+    shiftKey: false,
+    altKey: false,
+    ...modifiers,
+  };
 }
 
 function action(key: string, modifiers: Partial<KeyStroke> = {}, rules = TWO) {
@@ -27,8 +34,10 @@ describe("keyCommand", () => {
   });
 
   it("places hands with digits and letters, in either case", () => {
-    for (const key of ["1", "r", "R"]) expect(action(key)).toEqual({ type: "place", hand: 0 });
-    for (const key of ["2", "p", "P"]) expect(action(key)).toEqual({ type: "place", hand: 1 });
+    for (const key of ["1", "r", "R"])
+      expect(action(key)).toEqual({ type: "place", hand: 0 });
+    for (const key of ["2", "p", "P"])
+      expect(action(key)).toEqual({ type: "place", hand: 1 });
   });
 
   it("knows scissors only when three hands are in play", () => {
@@ -65,7 +74,8 @@ describe("keyCommand", () => {
   });
 
   it("empties the cell", () => {
-    for (const key of ["0", "Backspace", "Delete"]) expect(action(key)).toEqual({ type: "clear" });
+    for (const key of ["0", "Backspace", "Delete"])
+      expect(action(key)).toEqual({ type: "clear" });
   });
 
   it("cycles the cell with the time of the key press", () => {
@@ -76,8 +86,12 @@ describe("keyCommand", () => {
   it("undoes and redoes", () => {
     expect(action("z", { ctrlKey: true })).toEqual({ type: "undo" });
     expect(action("z", { metaKey: true })).toEqual({ type: "undo" });
-    expect(action("Z", { ctrlKey: true, shiftKey: true })).toEqual({ type: "redo" });
-    expect(action("Z", { metaKey: true, shiftKey: true })).toEqual({ type: "redo" });
+    expect(action("Z", { ctrlKey: true, shiftKey: true })).toEqual({
+      type: "redo",
+    });
+    expect(action("Z", { metaKey: true, shiftKey: true })).toEqual({
+      type: "redo",
+    });
     expect(action("y", { ctrlKey: true })).toEqual({ type: "redo" });
     expect(action("y", { metaKey: true })).toBeNull();
   });

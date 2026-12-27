@@ -3,8 +3,8 @@ import {
   stuckFrame,
   type CellDescription,
   type HintPiece,
-} from "guchopa-player";
-import { allSampleSteps } from "guchopa-player/testing";
+} from "../../../players/guchopa";
+import { allSampleSteps } from "../../../players/guchopa/testing";
 import { describe, expect, it } from "vitest";
 import { english } from "../texts";
 import { translated } from "../translation";

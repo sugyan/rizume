@@ -1,8 +1,10 @@
+// @vitest-environment happy-dom
 import { cleanup, fireEvent, render, screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { StrictMode } from "react";
 import { afterEach, describe, expect, it, vi } from "vitest";
-import { ConfirmDialog, type ConfirmDialogProps } from "./ConfirmDialog.js";
+import { ConfirmDialog, type ConfirmDialogProps } from "./ConfirmDialog";
+import "../test-setup";
 
 function setup(overrides: Partial<ConfirmDialogProps> = {}, strict = false) {
   const props = {
@@ -22,9 +24,13 @@ function setup(overrides: Partial<ConfirmDialogProps> = {}, strict = false) {
 describe("ConfirmDialog", () => {
   it("opens as a modal dialog that is named and described by its text", () => {
     setup();
-    const dialog = screen.getByRole<HTMLDialogElement>("dialog", { name: "Reset the puzzle?" });
+    const dialog = screen.getByRole<HTMLDialogElement>("dialog", {
+      name: "Reset the puzzle?",
+    });
     expect(dialog.open).toBe(true);
-    expect(dialog).toHaveAccessibleDescription("All your entries will be removed.");
+    expect(dialog).toHaveAccessibleDescription(
+      "All your entries will be removed.",
+    );
   });
 
   it("confirms", async () => {
@@ -84,7 +90,8 @@ describe("ConfirmDialog", () => {
   it("leaves every other key alone, and an Escape that something else has used", () => {
     const props = setup();
     const dialog = screen.getByRole<HTMLDialogElement>("dialog");
-    for (const key of ["Enter", "Tab", "a"]) expect(marks(dialog, key)).toBe(false);
+    for (const key of ["Enter", "Tab", "a"])
+      expect(marks(dialog, key)).toBe(false);
     const use = (event: Event) => {
       event.preventDefault();
     };
@@ -104,8 +111,11 @@ describe("ConfirmDialog", () => {
   describe("while nothing has the focus and the host has a modal dialog as well", () => {
     /** The tests have no browser that tells which dialogs are modal. Here all that are open are. */
     function knowModals() {
-      vi.spyOn(document, "querySelectorAll").mockImplementation((selector: string) =>
-        document.documentElement.querySelectorAll(selector.replace(":modal", "[open]")),
+      vi.spyOn(document, "querySelectorAll").mockImplementation(
+        (selector: string) =>
+          document.documentElement.querySelectorAll(
+            selector.replace(":modal", "[open]"),
+          ),
       );
     }
 
@@ -175,10 +185,13 @@ describe("ConfirmDialog", () => {
     });
 
     it("cancels on Escape in a browser that does not know which dialogs are modal", () => {
-      const spy = vi.spyOn(document, "querySelectorAll").mockImplementation((selector: string) => {
-        if (selector.includes(":modal")) throw new SyntaxError("not a valid selector");
-        return document.documentElement.querySelectorAll(selector);
-      });
+      const spy = vi
+        .spyOn(document, "querySelectorAll")
+        .mockImplementation((selector: string) => {
+          if (selector.includes(":modal"))
+            throw new SyntaxError("not a valid selector");
+          return document.documentElement.querySelectorAll(selector);
+        });
       const props = setup();
       openIn(document.body);
       expect(marks(document.body, "Escape")).toBe(true);
@@ -210,7 +223,9 @@ describe("ConfirmDialog", () => {
   it("stays open on a click whose press began inside", () => {
     const props = setup();
     // The pointer goes down on the text and is released over the backdrop.
-    fireEvent.pointerDown(screen.getByText("All your entries will be removed."));
+    fireEvent.pointerDown(
+      screen.getByText("All your entries will be removed."),
+    );
     fireEvent.click(screen.getByRole("dialog"));
     expect(props.onCancel).not.toHaveBeenCalled();
     // A press on the backdrop that is released inside does not count for a later click.

@@ -1,9 +1,16 @@
 import { describe, expect, test } from "vitest";
-import { isSeed, MAX_SEED, parseSeed, randomSeed } from "./seed.js";
+import { isSeed, MAX_SEED, parseSeed, randomSeed } from "./seed";
 
 describe("isSeed", () => {
   test("accepts every u64 in canonical decimal form", () => {
-    for (const seed of ["0", "7", "42", "9999999999999999999", "18446744073709551614", MAX_SEED]) {
+    for (const seed of [
+      "0",
+      "7",
+      "42",
+      "9999999999999999999",
+      "18446744073709551614",
+      MAX_SEED,
+    ]) {
       expect(isSeed(seed), seed).toBe(true);
     }
   });
@@ -42,7 +49,15 @@ describe("parseSeed", () => {
   });
 
   test("returns null for text that is not a u64", () => {
-    for (const text of ["", "   ", "-3", "4 2", "seed", "1.5", "18446744073709551616"]) {
+    for (const text of [
+      "",
+      "   ",
+      "-3",
+      "4 2",
+      "seed",
+      "1.5",
+      "18446744073709551616",
+    ]) {
       expect(parseSeed(text), JSON.stringify(text)).toBeNull();
     }
   });

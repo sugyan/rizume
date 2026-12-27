@@ -1,16 +1,29 @@
 import { describe, expect, test } from "vitest";
-import type { Edge, Hand, Puzzle, Sign } from "../engine/types.js";
-import { parseGrid } from "../testing/text.js";
-import { handsInPlay, quota, signAllows, signAt, violationMarks, violations } from "./rules.js";
+import type { Edge, Hand, Puzzle, Sign } from "../engine/types";
+import { parseGrid } from "../testing/text";
+import {
+  handsInPlay,
+  quota,
+  signAllows,
+  signAt,
+  violationMarks,
+  violations,
+} from "./rules";
 
 const R: Hand = 0;
 const P: Hand = 1;
 const S: Hand = 2;
 
 /** A puzzle without givens that carries the listed signs. */
-function puzzle(hands: 2 | 3, size: number, signs: [Edge, Sign][] = []): Puzzle {
+function puzzle(
+  hands: 2 | 3,
+  size: number,
+  signs: [Edge, Sign][] = [],
+): Puzzle {
   const grid = <T>(rows: number, cols: number): (T | null)[][] =>
-    Array.from({ length: rows }, () => Array.from({ length: cols }, () => null));
+    Array.from({ length: rows }, () =>
+      Array.from({ length: cols }, () => null),
+    );
   const result: Puzzle = {
     rules: { hands },
     size,
@@ -18,7 +31,9 @@ function puzzle(hands: 2 | 3, size: number, signs: [Edge, Sign][] = []): Puzzle 
     signs: { right: grid(size, size - 1), down: grid(size - 1, size) },
   };
   for (const [edge, sign] of signs) {
-    const row = (edge.dir === "right" ? result.signs.right : result.signs.down)[edge.row];
+    const row = (edge.dir === "right" ? result.signs.right : result.signs.down)[
+      edge.row
+    ];
     if (row) row[edge.col] = sign;
   }
   return result;
@@ -47,7 +62,8 @@ describe("signAllows", () => {
     const pairs: [Hand, Hand][] = [];
     for (const first of handsInPlay({ hands })) {
       for (const second of handsInPlay({ hands })) {
-        if (signAllows(sign, first, second, { hands })) pairs.push([first, second]);
+        if (signAllows(sign, first, second, { hands }))
+          pairs.push([first, second]);
       }
     }
     return pairs;
@@ -115,22 +131,24 @@ describe("violations with two hands", () => {
   });
 
   test("three equal hands in a row are a triple", () => {
-    expect(check(2, "RRR... / ...... / ...... / ...... / ...... / ......")).toEqual([
-      { kind: "triple", line: { row: 0 }, start: 0, hand: R },
-    ]);
-    expect(check(2, "...... / ...... / ..PPP. / ...... / ...... / ......")).toEqual([
-      { kind: "triple", line: { row: 2 }, start: 2, hand: P },
-    ]);
+    expect(
+      check(2, "RRR... / ...... / ...... / ...... / ...... / ......"),
+    ).toEqual([{ kind: "triple", line: { row: 0 }, start: 0, hand: R }]);
+    expect(
+      check(2, "...... / ...... / ..PPP. / ...... / ...... / ......"),
+    ).toEqual([{ kind: "triple", line: { row: 2 }, start: 2, hand: P }]);
   });
 
   test("three equal hands in a column are a triple", () => {
-    expect(check(2, "...... / ....P. / ....P. / ....P. / ...... / ......")).toEqual([
-      { kind: "triple", line: { col: 4 }, start: 1, hand: P },
-    ]);
+    expect(
+      check(2, "...... / ....P. / ....P. / ....P. / ...... / ......"),
+    ).toEqual([{ kind: "triple", line: { col: 4 }, start: 1, hand: P }]);
   });
 
   test("a run of four holds two triples and exceeds the quota", () => {
-    expect(check(2, "...... / .RRRR. / ...... / ...... / ...... / ......")).toEqual([
+    expect(
+      check(2, "...... / .RRRR. / ...... / ...... / ...... / ......"),
+    ).toEqual([
       { kind: "triple", line: { row: 1 }, start: 1, hand: R },
       { kind: "triple", line: { row: 1 }, start: 2, hand: R },
       { kind: "quota", line: { row: 1 }, hand: R, count: 4 },
@@ -138,18 +156,22 @@ describe("violations with two hands", () => {
   });
 
   test("hands separated by an empty cell or another hand are no triple", () => {
-    expect(check(2, "RR.R.. / RPRPRP / ...... / ...... / ...... / ......")).toEqual([]);
+    expect(
+      check(2, "RR.R.. / RPRPRP / ...... / ...... / ...... / ......"),
+    ).toEqual([]);
   });
 
   test("a hand that occurs more often than half the line exceeds the quota", () => {
-    expect(check(2, "R.RR.R / ...... / ...... / ...... / ...... / ......")).toEqual([
-      { kind: "quota", line: { row: 0 }, hand: R, count: 4 },
-    ]);
+    expect(
+      check(2, "R.RR.R / ...... / ...... / ...... / ...... / ......"),
+    ).toEqual([{ kind: "quota", line: { row: 0 }, hand: R, count: 4 }]);
     expect(check(2, "P... / .... / P... / P...")).toEqual([
       { kind: "quota", line: { col: 0 }, hand: P, count: 3 },
     ]);
     // Exactly the quota is fine.
-    expect(check(2, "R.RR.. / ...... / ...... / ...... / ...... / ......")).toEqual([]);
+    expect(
+      check(2, "R.RR.. / ...... / ...... / ...... / ...... / ......"),
+    ).toEqual([]);
   });
 
   test("scissors are not in play and have a quota of zero", () => {
@@ -166,8 +188,12 @@ describe("violations with two hands", () => {
       [down(2, 3), "same"],
       [down(0, 2), "differ"],
     ]);
-    expect(violations(signed, parseGrid("R... / .P.. / ...R / ...."))).toEqual([]);
-    expect(violations(signed, parseGrid("RR.. / .PR. / ..PR / ..RR"))).toEqual([]);
+    expect(violations(signed, parseGrid("R... / .P.. / ...R / ...."))).toEqual(
+      [],
+    );
+    expect(violations(signed, parseGrid("RR.. / .PR. / ..PR / ..RR"))).toEqual(
+      [],
+    );
     expect(violations(signed, parseGrid("RP.. / .PP. / ...R / ...P"))).toEqual([
       { kind: "sign", edge: right(0, 0) },
       { kind: "sign", edge: right(1, 1) },
@@ -188,30 +214,43 @@ describe("violations with two hands", () => {
 
 describe("violations with three hands", () => {
   test("an empty board and a solved board break nothing", () => {
-    expect(check(3, "...... / ...... / ...... / ...... / ...... / ......")).toEqual([]);
-    expect(check(3, "RPSRPS / PSRPSR / SRPSRP / RPSRPS / PSRPSR / SRPSRP")).toEqual([]);
+    expect(
+      check(3, "...... / ...... / ...... / ...... / ...... / ......"),
+    ).toEqual([]);
+    expect(
+      check(3, "RPSRPS / PSRPSR / SRPSRP / RPSRPS / PSRPSR / SRPSRP"),
+    ).toEqual([]);
   });
 
   test("a triple always exceeds the quota of a third", () => {
-    expect(check(3, "...... / ...SSS / ...... / ...... / ...... / ......")).toEqual([
+    expect(
+      check(3, "...... / ...SSS / ...... / ...... / ...... / ......"),
+    ).toEqual([
       { kind: "triple", line: { row: 1 }, start: 3, hand: S },
       { kind: "quota", line: { row: 1 }, hand: S, count: 3 },
     ]);
   });
 
   test("a hand that occurs more often than a third of the line exceeds the quota", () => {
-    expect(check(3, "P.P..P / ...... / ...... / ...... / ...... / ......")).toEqual([
-      { kind: "quota", line: { row: 0 }, hand: P, count: 3 },
-    ]);
-    expect(check(3, "..S... / ..S... / ...... / ..S... / ...... / ......")).toEqual([
-      { kind: "quota", line: { col: 2 }, hand: S, count: 3 },
-    ]);
-    expect(check(3, "RRPPSS / ...... / ...... / ...... / ...... / ......")).toEqual([]);
+    expect(
+      check(3, "P.P..P / ...... / ...... / ...... / ...... / ......"),
+    ).toEqual([{ kind: "quota", line: { row: 0 }, hand: P, count: 3 }]);
+    expect(
+      check(3, "..S... / ..S... / ...... / ..S... / ...... / ......"),
+    ).toEqual([{ kind: "quota", line: { col: 2 }, hand: S, count: 3 }]);
+    expect(
+      check(3, "RRPPSS / ...... / ...... / ...... / ...... / ......"),
+    ).toEqual([]);
   });
 
   test("on a larger board a triple can stay within the quota", () => {
-    const rows = ["RRR......", ...Array.from({ length: 8 }, () => ".........")].join("/");
-    expect(check(3, rows)).toEqual([{ kind: "triple", line: { row: 0 }, start: 0, hand: R }]);
+    const rows = [
+      "RRR......",
+      ...Array.from({ length: 8 }, () => "........."),
+    ].join("/");
+    expect(check(3, rows)).toEqual([
+      { kind: "triple", line: { row: 0 }, start: 0, hand: R },
+    ]);
   });
 
   test("win signs name the end that beats the other", () => {
@@ -224,12 +263,18 @@ describe("violations with three hands", () => {
     // Rock beats scissors and paper beats rock from the first end; paper
     // beats rock and scissors beat paper from the second end.
     expect(
-      violations(signed, parseGrid("RS.RP. / P....P / R....S / ...... / ...... / ......")),
+      violations(
+        signed,
+        parseGrid("RS.RP. / P....P / R....S / ...... / ...... / ......"),
+      ),
     ).toEqual([]);
     // The wrong end wins twice, one pair ties, and the last one is won by
     // the first end although the second end should win.
     expect(
-      violations(signed, parseGrid("SR.PR. / P....S / P....P / ...... / ...... / ......")),
+      violations(
+        signed,
+        parseGrid("SR.PR. / P....S / P....P / ...... / ...... / ......"),
+      ),
     ).toEqual([
       { kind: "sign", edge: right(0, 0) },
       { kind: "sign", edge: right(0, 3) },
@@ -244,10 +289,16 @@ describe("violations with three hands", () => {
       [right(0, 3), "differ"],
     ]);
     expect(
-      violations(signed, parseGrid("SS.RP. / ...... / ...... / ...... / ...... / ......")),
+      violations(
+        signed,
+        parseGrid("SS.RP. / ...... / ...... / ...... / ...... / ......"),
+      ),
     ).toEqual([]);
     expect(
-      violations(signed, parseGrid("SR.PP. / ...... / ...... / ...... / ...... / ......")),
+      violations(
+        signed,
+        parseGrid("SR.PP. / ...... / ...... / ...... / ...... / ......"),
+      ),
     ).toEqual([
       { kind: "sign", edge: right(0, 0) },
       { kind: "sign", edge: right(0, 3) },
@@ -278,7 +329,9 @@ describe("the order of violations", () => {
 
 describe("violationMarks", () => {
   test("marks the three cells of a triple", () => {
-    const cells = parseGrid("...... / ...... / ..PPP. / ...... / ...... / ......");
+    const cells = parseGrid(
+      "...... / ...... / ..PPP. / ...... / ...... / ......",
+    );
     expect(violationMarks(violations(puzzle(2, 6), cells), cells)).toEqual({
       cells: [
         { row: 2, col: 2 },
@@ -290,7 +343,9 @@ describe("violationMarks", () => {
   });
 
   test("marks every cell of the line that holds the hand exceeding its quota", () => {
-    const cells = parseGrid("...R.. / ...P.. / ...R.. / ...R.. / ...P.. / ...R..");
+    const cells = parseGrid(
+      "...R.. / ...P.. / ...R.. / ...R.. / ...P.. / ...R..",
+    );
     expect(violationMarks(violations(puzzle(2, 6), cells), cells)).toEqual({
       cells: [
         { row: 0, col: 3 },
@@ -334,6 +389,9 @@ describe("violationMarks", () => {
   });
 
   test("marks nothing when nothing is broken", () => {
-    expect(violationMarks([], parseGrid("RP / PR"))).toEqual({ cells: [], edges: [] });
+    expect(violationMarks([], parseGrid("RP / PR"))).toEqual({
+      cells: [],
+      edges: [],
+    });
   });
 });

@@ -1,15 +1,21 @@
+// @vitest-environment happy-dom
 import { render, screen, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { Activity, createRef, useRef, useState } from "react";
 import { afterEach, describe, expect, it, vi } from "vitest";
-import type { HintFrame } from "../hint/frame.js";
-import { hintFrames, stuckFrame } from "../hint/frames.js";
-import { defaultMessages } from "../messages.js";
-import { handSymbols } from "../symbols/hands.js";
-import { letterSymbols } from "../symbols/letters.js";
-import { sampleSteps, type SampleStep } from "../testing/steps.js";
-import { threeHandSampleSteps } from "../testing/three-hand-samples.js";
-import { HintPanel, type HintPanelHandle, type HintPanelProps } from "./HintPanel.js";
+import type { HintFrame } from "../hint/frame";
+import { hintFrames, stuckFrame } from "../hint/frames";
+import { defaultMessages } from "../messages";
+import { handSymbols } from "../symbols/hands";
+import { letterSymbols } from "../symbols/letters";
+import { sampleSteps, type SampleStep } from "../testing/steps";
+import { threeHandSampleSteps } from "../testing/three-hand-samples";
+import {
+  HintPanel,
+  type HintPanelHandle,
+  type HintPanelProps,
+} from "./HintPanel";
+import "../test-setup";
 
 function framesOf({ fixture, cells, step }: SampleStep): HintFrame[] {
   return hintFrames(step, {
@@ -21,7 +27,9 @@ function framesOf({ fixture, cells, step }: SampleStep): HintFrame[] {
 }
 
 /** A panel that steps through its frames by itself, as a host makes it. */
-function Stepping(props: Partial<HintPanelProps> & Pick<HintPanelProps, "frames">) {
+function Stepping(
+  props: Partial<HintPanelProps> & Pick<HintPanelProps, "frames">,
+) {
   const [index, setIndex] = useState(props.index ?? 0);
   return (
     <HintPanel
@@ -39,7 +47,12 @@ function setup(sample: SampleStep, props: Partial<HintPanelProps> = {}) {
   const onApply = vi.fn<() => void>();
   const onClose = vi.fn<() => void>();
   const view = render(
-    <Stepping frames={framesOf(sample)} onApply={onApply} onClose={onClose} {...props} />,
+    <Stepping
+      frames={framesOf(sample)}
+      onApply={onApply}
+      onClose={onClose}
+      {...props}
+    />,
   );
   return { user, onApply, onClose, ...view };
 }
@@ -78,7 +91,9 @@ describe("HintPanel", () => {
     const { user, onApply } = setup(sampleSteps.pair);
     await user.click(button("Next"));
     expect(screen.getByText("Step 2 of 2")).toBeInTheDocument();
-    expect(screen.getByText("So the cells in columns 3 and 6 must be rock.")).toBeInTheDocument();
+    expect(
+      screen.getByText("So the cells in columns 3 and 6 must be rock."),
+    ).toBeInTheDocument();
     expect(screen.queryByText("Look at row 3.")).not.toBeInTheDocument();
     expect(names()).toEqual(["Back", "Apply", "Close"]);
     expect(onApply).not.toHaveBeenCalled();
@@ -113,13 +128,17 @@ describe("HintPanel", () => {
     const region = live(container);
     expect(region).toHaveAttribute("aria-live", "polite");
     expect(region).toHaveAttribute("aria-atomic", "true");
-    expect(region).toHaveTextContent(/^PairStep 1 of 2Two equal hands .*Look at row 3\.$/);
+    expect(region).toHaveTextContent(
+      /^PairStep 1 of 2Two equal hands .*Look at row 3\.$/,
+    );
     // The buttons are not read out with the frame.
     expect(within(region).queryByRole("button")).not.toBeInTheDocument();
 
     await user.click(button("Next"));
     expect(live(container)).toBe(region);
-    expect(region).toHaveTextContent(/^PairStep 2 of 2In row 3, .* must be rock\.$/);
+    expect(region).toHaveTextContent(
+      /^PairStep 2 of 2In row 3, .* must be rock\.$/,
+    );
 
     // A closed panel keeps the region, empty, for the next hint.
     rerender(<Stepping frames={null} />);
@@ -163,28 +182,43 @@ describe("HintPanel", () => {
      * the title of the frame, at least as high as it is told to be and at
      * most as high as the window has room for.
      */
-    function layOut(natural: Record<string, number>, room = { height: Infinity }) {
+    function layOut(
+      natural: Record<string, number>,
+      room = { height: Infinity },
+    ) {
       const needed = (element: Element) =>
-        natural[element.querySelector(".guchopa-hint-title")?.textContent ?? ""] ?? NaN;
+        natural[
+          element.querySelector(".guchopa-hint-title")?.textContent ?? ""
+        ] ?? NaN;
       const height = (element: Element): number | null => {
         if (element.classList.contains("guchopa-hint")) {
-          return Math.min(Math.max(needed(element), kept(element) ?? 0), room.height);
+          return Math.min(
+            Math.max(needed(element), kept(element) ?? 0),
+            room.height,
+          );
         }
         // A frame is as high as its text, whatever the panel shows of it.
-        if (element.classList.contains("guchopa-hint-frame")) return needed(element) - AROUND;
-        const panel = element.classList.contains("guchopa-hint-text") && element.parentElement;
+        if (element.classList.contains("guchopa-hint-frame"))
+          return needed(element) - AROUND;
+        const panel =
+          element.classList.contains("guchopa-hint-text") &&
+          element.parentElement;
         return panel ? (height(panel) ?? NaN) - AROUND : null;
       };
       const original = window.getComputedStyle.bind(window);
-      vi.spyOn(window, "getComputedStyle").mockImplementation((element, pseudo) => {
-        const style = original(element, pseudo);
-        const given = height(element);
-        if (given === null) return style;
-        return new Proxy(style, {
-          get: (target, name) =>
-            name === "height" ? `${given}px` : (Reflect.get(target, name) as unknown),
-        });
-      });
+      vi.spyOn(window, "getComputedStyle").mockImplementation(
+        (element, pseudo) => {
+          const style = original(element, pseudo);
+          const given = height(element);
+          if (given === null) return style;
+          return new Proxy(style, {
+            get: (target, name) =>
+              name === "height"
+                ? `${given}px`
+                : (Reflect.get(target, name) as unknown),
+          });
+        },
+      );
       vi.stubGlobal(
         "ResizeObserver",
         class {
@@ -241,7 +275,9 @@ describe("HintPanel", () => {
     it("gives the height up when another hint takes its place, and when it closes", async () => {
       layOut({ ...HEIGHTS, Pair: 150 });
       const pair = framesOf(sampleSteps.pair);
-      const { user, container, rerender } = setup(sampleSteps.pair, { frames: pair });
+      const { user, container, rerender } = setup(sampleSteps.pair, {
+        frames: pair,
+      });
       const panel = panelOf(container);
       expect(kept(panel)).toBe(150);
       // The same hint, drawn once more.
@@ -262,10 +298,16 @@ describe("HintPanel", () => {
     it("tells the height that its longest frame asks for, from the first frame on", async () => {
       // A closed panel is not without a height: it keeps its live region.
       const closed = { "": 1 };
-      layOut({ ...HEIGHTS, ...closed, "Then… (1 of 2)": 180, Pair: 150 }, { height: 200 });
+      layOut(
+        { ...HEIGHTS, ...closed, "Then… (1 of 2)": 180, Pair: 150 },
+        { height: 200 },
+      );
       const ref = createRef<HintPanelHandle>();
       const frames = framesOf(sampleSteps.whatIfConflict);
-      const { user, container, rerender } = setup(sampleSteps.whatIfConflict, { frames, ref });
+      const { user, container, rerender } = setup(sampleSteps.whatIfConflict, {
+        frames,
+        ref,
+      });
       const full = () => ref.current?.fullHeight();
       // The contradiction is the longest, and higher than the room of the panel.
       expect(full()).toBe(210.25);
@@ -273,7 +315,8 @@ describe("HintPanel", () => {
       // The frames that were laid out for that are gone.
       expect(container.querySelectorAll(".guchopa-hint-frame")).toHaveLength(1);
       expect(live(container)).toHaveTextContent(/^What if\?/);
-      for (let frame = 2; frame <= 5; frame += 1) await user.click(button("Next"));
+      for (let frame = 2; frame <= 5; frame += 1)
+        await user.click(button("Next"));
       expect(full()).toBe(210.25);
 
       rerender(<Stepping ref={ref} frames={framesOf(sampleSteps.pair)} />);
@@ -289,7 +332,9 @@ describe("HintPanel", () => {
       ] as const) {
         rerender(<Stepping ref={ref} frames={longest} />);
         expect(full()).toBe(height);
-        expect(container.querySelectorAll(".guchopa-hint-frame")).toHaveLength(longest ? 1 : 0);
+        expect(container.querySelectorAll(".guchopa-hint-frame")).toHaveLength(
+          longest ? 1 : 0,
+        );
         vi.restoreAllMocks();
         layOut({ ...HEIGHTS, ...closed, "Then… (1 of 2)": 260 });
       }
@@ -299,7 +344,9 @@ describe("HintPanel", () => {
       layOut({ ...HEIGHTS, "Then… (1 of 2)": 180 });
       const ref = createRef<HintPanelHandle>();
       const frames = framesOf(sampleSteps.whatIfConflict);
-      const { container, rerender } = render(<Stepping ref={ref} frames={frames} />);
+      const { container, rerender } = render(
+        <Stepping ref={ref} frames={frames} />,
+      );
       const show = (mode: "visible" | "hidden") => {
         rerender(
           <Activity mode={mode}>
@@ -315,10 +362,15 @@ describe("HintPanel", () => {
     });
 
     it("keeps the height while the window changes", async () => {
-      const natural: Record<string, number> = { ...HEIGHTS, "Then… (1 of 2)": 240 };
+      const natural: Record<string, number> = {
+        ...HEIGHTS,
+        "Then… (1 of 2)": 240,
+      };
       const room = { height: 300 };
       layOut(natural, room);
-      const { user, container } = setup(sampleSteps.whatIfConflict, { index: 2 });
+      const { user, container } = setup(sampleSteps.whatIfConflict, {
+        index: 2,
+      });
       const panel = panelOf(container);
       expect(kept(panel)).toBe(240);
       // The bar of the browser comes and takes some of the room, and goes again.
@@ -340,7 +392,9 @@ describe("HintPanel", () => {
 
   it("lets the keyboard reach a text that is longer than its room", async () => {
     // Nothing is laid out here: the heights of the text are given by hand.
-    const content = vi.spyOn(Element.prototype, "scrollHeight", "get").mockReturnValue(300);
+    const content = vi
+      .spyOn(Element.prototype, "scrollHeight", "get")
+      .mockReturnValue(300);
     vi.spyOn(HTMLElement.prototype, "clientHeight", "get").mockReturnValue(120);
     const { user, container } = setup(sampleSteps.pair);
     const region = live(container);
@@ -366,7 +420,9 @@ describe("HintPanel", () => {
 
   it("lists what blocks the other cells", () => {
     setup(sampleSteps.lastOne, { index: 1 });
-    const items = screen.getAllByRole("listitem").map((item) => item.textContent);
+    const items = screen
+      .getAllByRole("listitem")
+      .map((item) => item.textContent);
     expect(items).toEqual([
       "Not in row 1: that would break the =\u00a0sign between rows 2 and 3.",
       "Not in row 4: rows 3 to 5 would then be paper three times in a row.",
@@ -375,16 +431,23 @@ describe("HintPanel", () => {
   });
 
   it("draws the completions of a line as rows of hands and marks where they agree", () => {
-    const { container } = setup(sampleSteps.lineEnumeration, { index: 1, symbols: letterSymbols });
+    const { container } = setup(sampleSteps.lineEnumeration, {
+      index: 1,
+      symbols: letterSymbols,
+    });
     const rows = screen.getAllByRole("img");
     expect(rows).toHaveLength(3);
-    expect(rows[0]).toHaveAccessibleName("paper, rock, rock, paper, rock, rock, paper, paper");
+    expect(rows[0]).toHaveAccessibleName(
+      "paper, rock, rock, paper, rock, rock, paper, paper",
+    );
     expect(rows[0]).toHaveTextContent("PRRPRRPP");
     for (const row of rows) {
       const slots = [...row.children];
       expect(slots).toHaveLength(8);
       const marked = (attribute: string) =>
-        slots.flatMap((slot, position) => (slot.hasAttribute(attribute) ? [position] : []));
+        slots.flatMap((slot, position) =>
+          slot.hasAttribute(attribute) ? [position] : [],
+        );
       expect(marked("data-placed")).toEqual([1, 4]);
       expect(marked("data-agreeing")).toEqual([0, 2, 3]);
     }
@@ -394,7 +457,10 @@ describe("HintPanel", () => {
   });
 
   it("draws the ways to place a hand, with the cells that stay open", () => {
-    setup(threeHandSampleSteps.threeHandFitThree, { index: 2, symbols: letterSymbols });
+    setup(threeHandSampleSteps.threeHandFitThree, {
+      index: 2,
+      symbols: letterSymbols,
+    });
     const rows = screen.getAllByRole("img");
     expect(rows.map((item) => item.getAttribute("aria-label"))).toEqual([
       "rock in rows 3, 4 and 9",
@@ -407,9 +473,11 @@ describe("HintPanel", () => {
     expect(slots).toHaveLength(9);
     // The fifth cell of the column holds no rock this way.
     expect(slots[4]).toBeEmptyDOMElement();
-    expect(slots.flatMap((slot, at) => (slot.hasAttribute("data-placed") ? [at] : []))).toEqual([
-      0, 1, 5, 6, 7,
-    ]);
+    expect(
+      slots.flatMap((slot, at) =>
+        slot.hasAttribute("data-placed") ? [at] : [],
+      ),
+    ).toEqual([0, 1, 5, 6, 7]);
   });
 
   it("draws the groups of a line with their ways, the counts and what became of each", () => {
@@ -427,7 +495,9 @@ describe("HintPanel", () => {
     const [, pair] = groups;
     if (pair === undefined) throw new Error("there is no second group");
     const ways = within(pair).getAllByRole("img");
-    expect(ways.map((way) => [way.getAttribute("data-status"), way.textContent])).toEqual([
+    expect(
+      ways.map((way) => [way.getAttribute("data-status"), way.textContent]),
+    ).toEqual([
       ["refuted", "RR0"],
       ["out", "PP0"],
       ["possible", "SS2"],
@@ -439,7 +509,9 @@ describe("HintPanel", () => {
       "scissors, scissors: 2 scissors, possible",
     ]);
     // The hand that is counted stands out from the others.
-    const slots = [...container.querySelectorAll(".guchopa-hint-way > .guchopa-hint-slot")];
+    const slots = [
+      ...container.querySelectorAll(".guchopa-hint-way > .guchopa-hint-slot"),
+    ];
     for (const slot of slots) {
       expect(slot.hasAttribute("data-placed")).toBe(slot.textContent !== "S");
     }
@@ -452,7 +524,9 @@ describe("HintPanel", () => {
     for (;;) {
       const frame = container.querySelector(".guchopa-hint-frame");
       kinds.push(frame?.getAttribute("data-kind") ?? null);
-      titles.push(container.querySelector(".guchopa-hint-title")?.textContent ?? null);
+      titles.push(
+        container.querySelector(".guchopa-hint-title")?.textContent ?? null,
+      );
       if (screen.queryByRole("button", { name: "Next" }) === null) break;
       await user.click(button("Next"));
     }
@@ -516,8 +590,15 @@ describe("HintPanel", () => {
   });
 
   it("is a themed root on its own and passes on its class", () => {
-    const { container } = setup(sampleSteps.pair, { theme: "dark", className: "mine" });
-    expect(container.firstElementChild).toHaveClass("guchopa-player", "guchopa-hint", "mine");
+    const { container } = setup(sampleSteps.pair, {
+      theme: "dark",
+      className: "mine",
+    });
+    expect(container.firstElementChild).toHaveClass(
+      "guchopa-player",
+      "guchopa-hint",
+      "mine",
+    );
     expect(container.firstElementChild).toHaveAttribute("data-theme", "dark");
     expect(container.firstElementChild).toHaveAttribute("data-open");
   });
@@ -533,7 +614,9 @@ describe("HintPanel", () => {
             onClick={() => {
               const before = panel.current?.hasFocus() ?? false;
               panel.current?.focus();
-              setAnswer(`${String(before)} ${String(panel.current?.hasFocus() ?? false)}`);
+              setAnswer(
+                `${String(before)} ${String(panel.current?.hasFocus() ?? false)}`,
+              );
             }}
           >
             ask

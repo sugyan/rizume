@@ -1,6 +1,6 @@
 import { memo } from "react";
-import type { Edge, Sign } from "../engine/types.js";
-import { customProperties } from "./root.js";
+import type { Edge, Sign } from "../engine/types";
+import { customProperties } from "./css";
 
 /**
  * The strokes of every sign in a 16 by 16 box. The win signs open towards the

@@ -1,4 +1,4 @@
-import type { Grid, Puzzle } from "guchopa-player";
+import type { Grid, Puzzle } from "../../players/guchopa";
 
 /**
  * The guchopa puzzle that the top page draws: the easy 4×4 that guchopa's own

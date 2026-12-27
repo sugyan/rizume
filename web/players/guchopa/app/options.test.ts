@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
-import type { EngineInfo, GameInfo, GenerateRequest } from "../engine/types.js";
-import { nearestRequest, requestFor, settingsOf, settle } from "./options.js";
+import type { EngineInfo, GameInfo, GenerateRequest } from "../engine/types";
+import { nearestRequest, requestFor, settingsOf, settle } from "./options";
 
 function info(...games: GameInfo[]): EngineInfo {
   return { engineVersion: "0.0.0", generatorVersion: 1, techniques: [], games };
@@ -47,7 +47,12 @@ describe("settle", () => {
   });
 
   it("keeps what is wanted and offered", () => {
-    const wanted = { hands: 2, size: 6, style: "classic", difficulty: "expert" } as const;
+    const wanted = {
+      hands: 2,
+      size: 6,
+      style: "classic",
+      difficulty: "expert",
+    } as const;
     const settled = settle(info(twoHands), wanted);
     expect(settled?.settings).toEqual(wanted);
     expect(settled?.options.difficulties).toEqual(["medium", "hard", "expert"]);
@@ -56,50 +61,91 @@ describe("settle", () => {
   it("starts with the easiest difficulty that the size and style offer, whatever that is", () => {
     const offer = info(twoHands);
     // The classic puzzles of this engine start at medium.
-    expect(settle(offer, { style: "classic" })?.settings.difficulty).toBe("medium");
+    expect(settle(offer, { style: "classic" })?.settings.difficulty).toBe(
+      "medium",
+    );
     expect(settle(offer, { size: 4 })?.settings.difficulty).toBe("easy");
     // Also for an engine that does not list the easiest one first.
     const unsorted: GameInfo = {
       rules: { hands: 2 },
-      sizes: [{ size: 6, styles: [{ style: "mixed", difficulties: ["expert", "medium"] }] }],
+      sizes: [
+        {
+          size: 6,
+          styles: [{ style: "mixed", difficulties: ["expert", "medium"] }],
+        },
+      ],
     };
     expect(settle(info(unsorted), {})?.settings.difficulty).toBe("medium");
   });
 
   it("takes any difficulty where that is wanted, and only there", () => {
-    const any = { hands: 2, size: 6, style: "mixed", difficulty: null } as const;
+    const any = {
+      hands: 2,
+      size: 6,
+      style: "mixed",
+      difficulty: null,
+    } as const;
     expect(settle(info(twoHands), any)?.settings).toEqual(any);
-    expect(settle(info(twoHands), { ...any, size: 4 })?.settings.difficulty).toBeNull();
-    expect(settle(info(twoHands), { ...any, style: "classic" })?.settings.difficulty).toBeNull();
+    expect(
+      settle(info(twoHands), { ...any, size: 4 })?.settings.difficulty,
+    ).toBeNull();
+    expect(
+      settle(info(twoHands), { ...any, style: "classic" })?.settings.difficulty,
+    ).toBeNull();
   });
 
   it("takes the hardest difficulty below one that the size and style do not offer", () => {
-    const hard = { hands: 2, size: 6, style: "mixed", difficulty: "hard" } as const;
+    const hard = {
+      hands: 2,
+      size: 6,
+      style: "mixed",
+      difficulty: "hard",
+    } as const;
     expect(settle(info(twoHands), hard)?.settings.difficulty).toBe("hard");
-    expect(settle(info(twoHands), { ...hard, style: "sign-heavy" })?.settings).toEqual({
+    expect(
+      settle(info(twoHands), { ...hard, style: "sign-heavy" })?.settings,
+    ).toEqual({
       ...hard,
       style: "sign-heavy",
       difficulty: "medium",
     });
-    expect(settle(info(twoHands), { ...hard, size: 4 })?.settings.difficulty).toBe("easy");
+    expect(
+      settle(info(twoHands), { ...hard, size: 4 })?.settings.difficulty,
+    ).toBe("easy");
     // A gap in what is offered: easy and hard, but no medium.
     const gap = { hands: 2, size: 10, style: "sign-heavy" } as const;
-    expect(settle(info(twoHands), { ...gap, difficulty: "medium" })?.settings.difficulty).toBe(
-      "easy",
-    );
-    expect(settle(info(twoHands), { ...gap, difficulty: "master" })?.settings.difficulty).toBe(
-      "hard",
-    );
+    expect(
+      settle(info(twoHands), { ...gap, difficulty: "medium" })?.settings
+        .difficulty,
+    ).toBe("easy");
+    expect(
+      settle(info(twoHands), { ...gap, difficulty: "master" })?.settings
+        .difficulty,
+    ).toBe("hard");
   });
 
   it("takes the easiest difficulty where none below the wanted one is offered", () => {
-    const easy = { hands: 2, size: 6, style: "classic", difficulty: "easy" } as const;
+    const easy = {
+      hands: 2,
+      size: 6,
+      style: "classic",
+      difficulty: "easy",
+    } as const;
     expect(settle(info(twoHands), easy)?.settings.difficulty).toBe("medium");
   });
 
   it("replaces a style that the size does not offer by the first one it does", () => {
-    const settled = settle(info(twoHands), { size: 10, style: "mixed", difficulty: "easy" });
-    expect(settled?.settings).toEqual({ hands: 2, size: 10, style: "classic", difficulty: "easy" });
+    const settled = settle(info(twoHands), {
+      size: 10,
+      style: "mixed",
+      difficulty: "easy",
+    });
+    expect(settled?.settings).toEqual({
+      hands: 2,
+      size: 10,
+      style: "classic",
+      difficulty: "easy",
+    });
     expect(settled?.options.styles).toEqual(["classic", "sign-heavy"]);
   });
 
@@ -111,10 +157,20 @@ describe("settle", () => {
   });
 
   it("switches the game and adapts everything below it", () => {
-    const wanted = { hands: 3, size: 6, style: "classic", difficulty: "hard" } as const;
+    const wanted = {
+      hands: 3,
+      size: 6,
+      style: "classic",
+      difficulty: "hard",
+    } as const;
     expect(settle(info(twoHands, threeHands), wanted)).toEqual({
       settings: { hands: 3, size: 9, style: "mixed", difficulty: "easy" },
-      options: { games: [2, 3], sizes: [9], styles: ["mixed"], difficulties: ["easy"] },
+      options: {
+        games: [2, 3],
+        sizes: [9],
+        styles: ["mixed"],
+        difficulties: ["easy"],
+      },
     });
     // A game that is not offered gives way to the first one.
     expect(settle(info(twoHands), wanted)?.settings.hands).toBe(2);
@@ -134,22 +190,37 @@ describe("settle", () => {
         },
       ],
     };
-    const empty: GameInfo = { rules: { hands: 3 }, sizes: [{ size: 6, styles: [] }] };
+    const empty: GameInfo = {
+      rules: { hands: 3 },
+      sizes: [{ size: 6, styles: [] }],
+    };
     expect(settle(info(empty, sparse), {})).toEqual({
       settings: { hands: 2, size: 8, style: "classic", difficulty: "easy" },
-      options: { games: [2], sizes: [8], styles: ["classic"], difficulties: ["easy"] },
+      options: {
+        games: [2],
+        sizes: [8],
+        styles: ["classic"],
+        difficulties: ["easy"],
+      },
     });
   });
 
   it("has nothing to settle on when the engine offers nothing", () => {
     expect(settle(info(), {})).toBeNull();
-    expect(settle(info({ rules: { hands: 2 }, sizes: [] }), { size: 6 })).toBeNull();
+    expect(
+      settle(info({ rules: { hands: 2 }, sizes: [] }), { size: 6 }),
+    ).toBeNull();
   });
 });
 
 describe("requests", () => {
   it("carry the settings and the seed, and no difficulty for any difficulty", () => {
-    const settings = { hands: 2, size: 8, style: "classic", difficulty: null } as const;
+    const settings = {
+      hands: 2,
+      size: 8,
+      style: "classic",
+      difficulty: null,
+    } as const;
     expect(requestFor(settings, "42")).toEqual({
       rules: { hands: 2 },
       size: 8,
@@ -172,7 +243,12 @@ describe("requests", () => {
       style: "mixed",
       difficulty: null,
     });
-    const settings = { hands: 3, size: 9, style: "sign-heavy", difficulty: "master" } as const;
+    const settings = {
+      hands: 3,
+      size: 9,
+      style: "sign-heavy",
+      difficulty: "master",
+    } as const;
     expect(settingsOf(requestFor(settings, "7"))).toEqual(settings);
   });
 });
@@ -191,15 +267,32 @@ describe("nearestRequest", () => {
       difficulty: "expert",
     };
     expect(nearestRequest(offer, full)).toBe(full);
-    const other: GenerateRequest = { rules: { hands: 3 }, size: 9, seed: "9", difficulty: "easy" };
+    const other: GenerateRequest = {
+      rules: { hands: 3 },
+      size: 9,
+      seed: "9",
+      difficulty: "easy",
+    };
     expect(nearestRequest(offer, other)).toBe(other);
   });
 
   it("takes the nearest size and keeps the seed and what is still offered", () => {
     expect(
-      nearestRequest(offer, { rules: { hands: 2 }, size: 12, seed: "5", style: "sign-heavy" }),
-    ).toEqual({ rules: { hands: 2 }, size: 10, seed: "5", style: "sign-heavy" });
-    expect(nearestRequest(offer, { rules: { hands: 2 }, size: 7, seed: "5" })).toEqual({
+      nearestRequest(offer, {
+        rules: { hands: 2 },
+        size: 12,
+        seed: "5",
+        style: "sign-heavy",
+      }),
+    ).toEqual({
+      rules: { hands: 2 },
+      size: 10,
+      seed: "5",
+      style: "sign-heavy",
+    });
+    expect(
+      nearestRequest(offer, { rules: { hands: 2 }, size: 7, seed: "5" }),
+    ).toEqual({
       rules: { hands: 2 },
       size: 6,
       seed: "5",
@@ -209,15 +302,33 @@ describe("nearestRequest", () => {
 
   it("takes the nearest difficulty for one that the size and the style do not offer", () => {
     expect(
-      nearestRequest(offer, { rules: { hands: 2 }, size: 4, seed: "1", difficulty: "hard" }),
-    ).toEqual({ rules: { hands: 2 }, size: 4, seed: "1", style: "mixed", difficulty: "easy" });
+      nearestRequest(offer, {
+        rules: { hands: 2 },
+        size: 4,
+        seed: "1",
+        difficulty: "hard",
+      }),
+    ).toEqual({
+      rules: { hands: 2 },
+      size: 4,
+      seed: "1",
+      style: "mixed",
+      difficulty: "easy",
+    });
   });
 
   it("asks for no difficulty where the request names none, whatever else gives way", () => {
     // An old link has to lead to the puzzle that it always led to.
-    const old: GenerateRequest = { rules: { hands: 2 }, size: 6, seed: "4", style: "mixed" };
+    const old: GenerateRequest = {
+      rules: { hands: 2 },
+      size: 6,
+      seed: "4",
+      style: "mixed",
+    };
     expect(nearestRequest(offer, old)).toBe(old);
-    expect(nearestRequest(offer, { ...old, size: 5 })).not.toHaveProperty("difficulty");
+    expect(nearestRequest(offer, { ...old, size: 5 })).not.toHaveProperty(
+      "difficulty",
+    );
   });
 
   it("takes another style where the size does not have the wanted one", () => {
@@ -229,9 +340,17 @@ describe("nearestRequest", () => {
         style: "classic",
         difficulty: "easy",
       }),
-    ).toEqual({ rules: { hands: 2 }, size: 4, seed: "1", style: "mixed", difficulty: "easy" });
+    ).toEqual({
+      rules: { hands: 2 },
+      size: 4,
+      seed: "1",
+      style: "mixed",
+      difficulty: "easy",
+    });
     // A request without a style asks for mixed clues.
-    expect(nearestRequest(offer, { rules: { hands: 2 }, size: 10, seed: "1" })).toEqual({
+    expect(
+      nearestRequest(offer, { rules: { hands: 2 }, size: 10, seed: "1" }),
+    ).toEqual({
       rules: { hands: 2 },
       size: 10,
       seed: "1",
@@ -240,7 +359,13 @@ describe("nearestRequest", () => {
   });
 
   it("takes the first game in place of one that is not offered", () => {
-    expect(nearestRequest(info(twoHands), { rules: { hands: 3 }, size: 9, seed: "3" })).toEqual({
+    expect(
+      nearestRequest(info(twoHands), {
+        rules: { hands: 3 },
+        size: 9,
+        seed: "3",
+      }),
+    ).toEqual({
       rules: { hands: 2 },
       size: 10,
       seed: "3",
@@ -249,6 +374,8 @@ describe("nearestRequest", () => {
   });
 
   it("is nothing when the engine offers nothing", () => {
-    expect(nearestRequest(info(), { rules: { hands: 2 }, size: 6, seed: "1" })).toBeNull();
+    expect(
+      nearestRequest(info(), { rules: { hands: 2 }, size: 6, seed: "1" }),
+    ).toBeNull();
   });
 });

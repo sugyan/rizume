@@ -4,8 +4,8 @@
  * leave no mark on anything else: what a component writes by itself, and what
  * it puts together from several texts.
  */
-import type { Messages } from "../messages.js";
-import type { SymbolSet } from "../symbols/types.js";
+import type { Messages } from "../messages";
+import type { SymbolSet } from "../symbols/types";
 
 const OPENING = "⟦⟪";
 const CLOSING = "⟧⟫";
@@ -17,7 +17,9 @@ function markedValue(value: unknown): unknown {
   }
   if (Array.isArray(value)) return value.map(markedValue);
   if (typeof value === "object" && value !== null) {
-    return Object.fromEntries(Object.entries(value).map(([key, text]) => [key, markedValue(text)]));
+    return Object.fromEntries(
+      Object.entries(value).map(([key, text]) => [key, markedValue(text)]),
+    );
   }
   return typeof value === "string" ? `⟦${value}⟧` : value;
 }
@@ -32,7 +34,9 @@ export function markedMessages(messages: Messages): Messages {
 }
 
 /** The same drawings, with the name of every hand between two marks of its own, `⟪rock⟫`. */
-export function markedSymbols({ hands: [rock, paper, scissors] }: SymbolSet): SymbolSet {
+export function markedSymbols({
+  hands: [rock, paper, scissors],
+}: SymbolSet): SymbolSet {
   return {
     hands: [
       { ...rock, label: `⟪${rock.label}⟫` },
@@ -130,12 +134,18 @@ function textsIn(container: Element): ReadText[] {
 
   const visit = (element: Element, above: string, before: number) => {
     if (SILENT.has(element.nodeName.toUpperCase())) return;
-    const place = above === "" ? nameOf(element) : `${above} > ${nameOf(element)}`;
+    const place =
+      above === "" ? nameOf(element) : `${above} > ${nameOf(element)}`;
     for (const name of TEXT_ATTRIBUTES) {
       const text = element.getAttribute(name);
       if (text === null) continue;
       const { rest, open } = outside(text, 0);
-      found.push({ text, place: `${place} [${name}]`, rest, cutOff: open !== 0 });
+      found.push({
+        text,
+        place: `${place} [${name}]`,
+        rest,
+        cutOff: open !== 0,
+      });
     }
 
     let open = before;
@@ -185,7 +195,10 @@ export function unmarkedTexts(container: Element): UnmarkedText[] {
  * between the marks of `markedMessages` as a whole: a message tells the name
  * that it is given, and that can come from another set than the one of the host.
  */
-export function unmarkedNames(container: Element, { hands }: SymbolSet): UnmarkedText[] {
+export function unmarkedNames(
+  container: Element,
+  { hands }: SymbolSet,
+): UnmarkedText[] {
   const names = hands.map(({ label }) => label.toLowerCase());
   return textsIn(container)
     .filter(({ text }) => {

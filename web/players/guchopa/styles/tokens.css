@@ -9,7 +9,8 @@
 @layer guchopa {
   .guchopa-player {
     --guchopa-font:
-      system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", "Noto Sans", Arial, sans-serif;
+      system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue",
+      "Noto Sans", Arial, sans-serif;
     --guchopa-radius: 0.625rem;
 
     /* The largest and the smallest side of a cell, and the widest board. */

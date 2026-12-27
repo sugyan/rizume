@@ -28,7 +28,8 @@
     }
 
     .guchopa-player .guchopa-board[data-celebrating] .guchopa-glyph {
-      animation: guchopa-cheer 520ms ease-in-out calc(var(--guchopa-wave) * 45ms);
+      animation: guchopa-cheer 520ms ease-in-out
+        calc(var(--guchopa-wave) * 45ms);
     }
 
     .guchopa-player .guchopa-banner {

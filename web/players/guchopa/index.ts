@@ -1,25 +1,29 @@
 // The whole app around an engine, and the player and its parts.
-export { PuzzleApp } from "./components/PuzzleApp.js";
-export type { PuzzleAppProps } from "./components/PuzzleApp.js";
-export { Player } from "./components/Player.js";
-export type { PlayerProps, RuleFeedback, SolveResult } from "./components/Player.js";
-export { Board } from "./components/Board.js";
+export { PuzzleApp } from "./components/PuzzleApp";
+export type { PuzzleAppProps } from "./components/PuzzleApp";
+export { Player } from "./components/Player";
+export type {
+  PlayerProps,
+  RuleFeedback,
+  SolveResult,
+} from "./components/Player";
+export { Board } from "./components/Board";
 export type {
   BoardHandle,
   BoardHighlight,
   BoardProps,
   CellCandidates,
-} from "./components/Board.js";
-export { HintPanel } from "./components/HintPanel.js";
-export type { HintPanelHandle, HintPanelProps } from "./components/HintPanel.js";
-export { HowToPlay } from "./components/HowToPlay.js";
-export type { HowToPlayProps } from "./components/HowToPlay.js";
-export type { Theme } from "./components/root.js";
+} from "./components/Board";
+export { HintPanel } from "./components/HintPanel";
+export type { HintPanelHandle, HintPanelProps } from "./components/HintPanel";
+export { HowToPlay } from "./components/HowToPlay";
+export type { HowToPlayProps } from "./components/HowToPlay";
+export type { Theme } from "./components/root";
 
 // How the hands look and what the user interface says.
-export { handSymbols, letterSymbols } from "./symbols/index.js";
-export type { HandSymbol, SymbolSet } from "./symbols/index.js";
-export { defaultMessages } from "./messages.js";
+export { handSymbols, letterSymbols } from "./symbols/index";
+export type { HandSymbol, SymbolSet } from "./symbols/index";
+export { defaultMessages } from "./messages";
 export type {
   AppMessages,
   CellDescription,
@@ -41,10 +45,10 @@ export type {
   PaletteMessages,
   SignRelation,
   ThreeHandHintMessages,
-} from "./messages.js";
+} from "./messages";
 
 // Hints: a step of the engine as frames for staged disclosure.
-export { hintFrames, stuckFrame } from "./hint/frames.js";
+export { hintFrames, stuckFrame } from "./hint/frames";
 export type {
   HintCompletion,
   HintContext,
@@ -54,7 +58,7 @@ export type {
   HintPiece,
   HintUnit,
   HintUnitWay,
-} from "./hint/frame.js";
+} from "./hint/frame";
 
 // The game state, for hosts that build their own player around the board and for
 // those that replay a game from what `Player` reports through `onAction`.
@@ -71,10 +75,10 @@ export {
   revealTarget,
   sameBoard,
   toBoard,
-} from "./state/reducer.js";
-export type { EntryRefusal, GameOptions } from "./state/reducer.js";
-export { handsOf, noteRefusal, shownNote, shownNotes } from "./state/notes.js";
-export type { NoteRefusal } from "./state/notes.js";
+} from "./state/reducer";
+export type { EntryRefusal, GameOptions } from "./state/reducer";
+export { handsOf, noteRefusal, shownNote, shownNotes } from "./state/notes";
+export type { NoteRefusal } from "./state/notes";
 export type {
   Assists,
   CycleRun,
@@ -82,10 +86,10 @@ export type {
   GameAction,
   GameState,
   Snapshot,
-} from "./state/types.js";
-export { handsInPlay, quota, violationMarks, violations } from "./state/rules.js";
-export type { ViolationMarks } from "./state/rules.js";
-export type { Grid } from "./state/geometry.js";
+} from "./state/types";
+export { handsInPlay, quota, violationMarks, violations } from "./state/rules";
+export type { ViolationMarks } from "./state/rules";
+export type { Grid } from "./state/geometry";
 
 // The engine contract.
 export type {
@@ -127,7 +131,13 @@ export type {
   UnitState,
   Violation,
   Witness,
-} from "./engine/types.js";
-export type { EngineFailure } from "./engine/errors.js";
-export { createEngineError, engineErrorCode, toEngineError } from "./engine/errors.js";
-export { isSeed, MAX_SEED, parseSeed, randomSeed } from "./engine/seed.js";
+} from "./engine/types";
+export { wasmEngine } from "./engine/wasm";
+export type { GuchopaModule } from "./engine/wasm";
+export type { EngineFailure } from "./engine/errors";
+export {
+  createEngineError,
+  engineErrorCode,
+  toEngineError,
+} from "./engine/errors";
+export { isSeed, MAX_SEED, parseSeed, randomSeed } from "./engine/seed";

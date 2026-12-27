@@ -8,8 +8,8 @@ import {
   type Ref,
   type RefObject,
 } from "react";
-import { classNames } from "./root.js";
-import { liesIn } from "./view.js";
+import { classNames } from "./css";
+import { liesIn } from "./view";
 
 /** What the owner of a modal can ask of it. */
 export interface ModalHandle {
@@ -55,7 +55,9 @@ function closeOnEscape(
 function isCovered(dialog: HTMLDialogElement): boolean {
   try {
     const modals = dialog.ownerDocument.querySelectorAll("dialog:modal");
-    return [...modals].some((other) => !liesIn(dialog, other) && !liesIn(other, dialog));
+    return [...modals].some(
+      (other) => !liesIn(dialog, other) && !liesIn(other, dialog),
+    );
   } catch {
     // Not every browser that has modal dialogs knows the selector.
     return false;
@@ -102,7 +104,8 @@ export function Modal({
     // it is for a dialog of the host that has been opened over this one.
     const { body } = element.ownerDocument;
     const handleBodyKey = (event: KeyboardEvent) => {
-      if (event.target === body && !isCovered(element)) closeOnEscape(element, event);
+      if (event.target === body && !isCovered(element))
+        closeOnEscape(element, event);
     };
     body.addEventListener("keydown", handleBodyKey);
     return () => {

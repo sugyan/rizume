@@ -1,7 +1,7 @@
-import type { HintFrame } from "../hint/frame.js";
-import type { Cell, Hand, Line, Puzzle } from "../engine/types.js";
-import { cellKey, handAt, lineCells, type Grid } from "../state/geometry.js";
-import { quota, signAt } from "../state/rules.js";
+import type { HintFrame } from "../hint/frame";
+import type { Cell, Hand, Line, Puzzle } from "../engine/types";
+import { cellKey, handAt, lineCells, type Grid } from "../state/geometry";
+import { quota, signAt } from "../state/rules";
 
 const NAMES = ["rock", "paper", "scissors"];
 
@@ -35,12 +35,16 @@ export function sentencesOf(frame: HintFrame): string[] {
 }
 
 /** The board as a frame shows it, without the hands that the frame itself fills in. */
-export function shownBoard(cells: Grid, { highlight }: HintFrame): (Hand | null)[][] {
+export function shownBoard(
+  cells: Grid,
+  { highlight }: HintFrame,
+): (Hand | null)[][] {
   const board = cells.map((row) => [...row]);
   const own = new Set(highlight.targets?.map(cellKey));
   for (const { kind, cell, hand } of highlight.ghosts ?? []) {
     const row = board[cell.row];
-    if (kind === "place" && row !== undefined && !own.has(cellKey(cell))) row[cell.col] = hand;
+    if (kind === "place" && row !== undefined && !own.has(cellKey(cell)))
+      row[cell.col] = hand;
   }
   return board;
 }
@@ -68,9 +72,11 @@ export function falseClaims(
   const each = quota(rules, size);
   const board = shownBoard(cells, frame);
   const marked = new Set(
-    [...(highlight.cells ?? []), ...(highlight.targets ?? []), ...(marks?.cells ?? [])].map(
-      cellKey,
-    ),
+    [
+      ...(highlight.cells ?? []),
+      ...(highlight.targets ?? []),
+      ...(marks?.cells ?? []),
+    ].map(cellKey),
   );
   const struck = new Set(
     (highlight.candidates ?? []).flatMap(({ cell, struck: out = [] }) =>
@@ -85,16 +91,23 @@ export function falseClaims(
   };
 
   const lineOf = (noun: string, number: string): Line =>
-    noun.toLowerCase() === "row" ? { row: Number(number) - 1 } : { col: Number(number) - 1 };
+    noun.toLowerCase() === "row"
+      ? { row: Number(number) - 1 }
+      : { col: Number(number) - 1 };
   const handOf = (name: string) => NAMES.indexOf(name) as Hand;
   const holders = (line: Line, hand: Hand) =>
     lineCells(line, size).filter((cell) => handAt(board, cell) === hand);
-  const allMarked = (list: readonly Cell[]) => list.every((cell) => marked.has(cellKey(cell)));
+  const allMarked = (list: readonly Cell[]) =>
+    list.every((cell) => marked.has(cellKey(cell)));
   /** The numbers of "columns 1, 3 and 4" or of "rows 3 to 5". */
   const numbers = (list: string): number[] => {
-    const [first = 0, last = 0, ...more] = (list.match(/\d+/g) ?? []).map(Number);
+    const [first = 0, last = 0, ...more] = (list.match(/\d+/g) ?? []).map(
+      Number,
+    );
     if (!/\d to \d/.test(list)) return (list.match(/\d+/g) ?? []).map(Number);
-    return more.length > 0 ? [] : Array.from({ length: last - first + 1 }, (_, i) => first + i);
+    return more.length > 0
+      ? []
+      : Array.from({ length: last - first + 1 }, (_, i) => first + i);
   };
   /** The cells that a sentence names by their places in the line of the frame. */
   const along = (places: string): Cell[] => {
@@ -127,7 +140,10 @@ export function falseClaims(
     if (title === undefined) return;
     const tried = /(?:if that cell|Suppose it) were (\w+)/.exec(sentence)?.[1];
     const name = own ?? other ?? tried;
-    const list = own === undefined ? along(places ?? cells) : (highlight.targets ?? []).slice(0, 1);
+    const list =
+      own === undefined
+        ? along(places ?? cells)
+        : (highlight.targets ?? []).slice(0, 1);
     const out = list.every((cell) =>
       (name === undefined ? HANDS : [handOf(name)]).some((hand) =>
         struck.has(`${cellKey(cell)} ${hand}`),
@@ -141,29 +157,46 @@ export function falseClaims(
       ) ?? [];
     const [cell] = list;
     const [row, col] = SIDES[side] ?? [];
-    if (cell === undefined || row === undefined || col === undefined || name === undefined) return;
+    if (
+      cell === undefined ||
+      row === undefined ||
+      col === undefined ||
+      name === undefined
+    )
+      return;
     const hand = handOf(name);
     const neighbour = { row: cell.row + row, col: cell.col + col };
-    const said = same === undefined ? (how === "beat" ? BEATS : LOSES_TO)[hand] : hand;
+    const said =
+      same === undefined ? (how === "beat" ? BEATS : LOSES_TO)[hand] : hand;
     claim(
-      followed(cell, neighbour, hand) === said && NAMES[said ?? -1] === (same ?? answer),
+      followed(cell, neighbour, hand) === said &&
+        NAMES[said ?? -1] === (same ?? answer),
       sentence,
     );
     claim(open(neighbour) && allMarked([neighbour]), sentence);
   };
 
   /** The groups of the line as the board outlines them, with the ways that the panel lists. */
-  const groups = (highlight.groups ?? []).map((group) => group.map(cellKey).join(" "));
-  const listed = frame.pieces.find((piece) => piece.kind === "units")?.units ?? [];
-  const indexOf = (places: string) => groups.indexOf(along(places).map(cellKey).join(" "));
+  const groups = (highlight.groups ?? []).map((group) =>
+    group.map(cellKey).join(" "),
+  );
+  const listed =
+    frame.pieces.find((piece) => piece.kind === "units")?.units ?? [];
+  const indexOf = (places: string) =>
+    groups.indexOf(along(places).map(cellKey).join(" "));
 
   /** The groups that a sentence introduces are those that the board outlines, and all of them. */
   const readGroups = (sentence: string) => {
-    const [, list] = /^Signs join the empty cells in (.+?): there/.exec(sentence) ?? [];
+    const [, list] =
+      /^Signs join the empty cells in (.+?): there/.exec(sentence) ?? [];
     if (list === undefined) return;
     const joined = list.split(/,(?: and)? in /).map(indexOf);
-    const several = groups.flatMap((group, index) => (group.includes(" ") ? [index] : []));
-    const singles = sentence.includes("An empty cell without such a sign is a group of its own.");
+    const several = groups.flatMap((group, index) =>
+      group.includes(" ") ? [index] : [],
+    );
+    const singles = sentence.includes(
+      "An empty cell without such a sign is a group of its own.",
+    );
     claim(joined.join() === several.join(), sentence);
     claim(singles === several.length < groups.length, sentence);
   };
@@ -193,7 +226,9 @@ export function falseClaims(
       wanted.includes(hands.map((item) => NAMES[item]).join("-")),
     );
     const counted = listed.every(({ ways: all }) =>
-      all.every((way) => way.count === way.hands.filter((item) => item === hand).length),
+      all.every(
+        (way) => way.count === way.hands.filter((item) => item === hand).length,
+      ),
     );
     claim(
       counted &&
@@ -204,7 +239,11 @@ export function falseClaims(
 
     const others = listed
       .filter((_, index) => index !== own)
-      .map((unit) => unit.ways.filter(({ status }) => status !== "out").map((way) => way.count));
+      .map((unit) =>
+        unit.ways
+          .filter(({ status }) => status !== "out")
+          .map((way) => way.count),
+      );
     const total = (pick: (...counts: number[]) => number) =>
       others.reduce((all, counts) => all + pick(...counts), 0);
     const need = each - holders(line, hand).length;
@@ -220,8 +259,16 @@ export function falseClaims(
       sentence,
     );
     // The groups are all empty cells of the line, so the others are the other empty cells.
-    const inGroups = (highlight.groups ?? []).flat().map(cellKey).sort().join(" ");
-    claim(inGroups === lineCells(line, size).filter(open).map(cellKey).sort().join(" "), sentence);
+    const inGroups = (highlight.groups ?? [])
+      .flat()
+      .map(cellKey)
+      .sort()
+      .join(" ");
+    claim(
+      inGroups ===
+        lineCells(line, size).filter(open).map(cellKey).sort().join(" "),
+      sentence,
+    );
   };
 
   /**
@@ -247,11 +294,14 @@ export function falseClaims(
     places.forEach((cell, at) => {
       const before = places[at - 1];
       const near =
-        before !== undefined && Math.abs(before.row - cell.row + before.col - cell.col) === 1;
+        before !== undefined &&
+        Math.abs(before.row - cell.row + before.col - cell.col) === 1;
       fillings = fillings.flatMap((hands) => {
         const last = hands.at(-1);
         const next =
-          grouped && near && last !== undefined ? followed(before, cell, last) : undefined;
+          grouped && near && last !== undefined
+            ? followed(before, cell, last)
+            : undefined;
         return (next === undefined ? HANDS : [next])
           .filter((item) => !crossed || !struck.has(`${cellKey(cell)} ${item}`))
           .map((item) => [...hands, item]);
@@ -264,12 +314,17 @@ export function falseClaims(
           return (at === -1 ? handAt(board, cell) : hands[at]) === hand;
         });
         const many = hands.filter((item) => item === hand).length;
-        const three = holds.some((held, at) => held && holds[at + 1] && holds[at + 2]);
+        const three = holds.some(
+          (held, at) => held && holds[at + 1] && holds[at + 2],
+        );
         return many === Number(need) && !three ? [holds.join()] : [];
       }),
     );
-    const rows = frame.pieces.find((piece) => piece.kind === "fits")?.rows ?? [];
-    const shown = new Set(rows.map(({ hands }) => hands.map((item) => item === hand).join()));
+    const rows =
+      frame.pieces.find((piece) => piece.kind === "fits")?.rows ?? [];
+    const shown = new Set(
+      rows.map(({ hands }) => hands.map((item) => item === hand).join()),
+    );
     const count = total === "one" ? 1 : Number(total);
     claim(ways.size === count && shown.size === count, sentence);
     claim(
@@ -297,12 +352,21 @@ export function falseClaims(
         );
       }
       if (piece.kind === "completions") {
-        const total = /it can be completed in (one|\d+) ways? only/.exec(sentence)?.[1];
+        const total = /it can be completed in (one|\d+) ways? only/.exec(
+          sentence,
+        )?.[1];
         if (total === undefined) continue;
-        claim(piece.rows.length === (total === "one" ? 1 : Number(total)), sentence);
-        const places = /They agree on the cells? in ([\w, ]+)\./.exec(sentence)?.[1] ?? "";
+        claim(
+          piece.rows.length === (total === "one" ? 1 : Number(total)),
+          sentence,
+        );
+        const places =
+          /They agree on the cells? in ([\w, ]+)\./.exec(sentence)?.[1] ?? "";
         const agreeing = numbers(places).map((place) => place - 1);
-        claim(total === "one" || agreeing.join() === piece.agreeing.join(), sentence);
+        claim(
+          total === "one" || agreeing.join() === piece.agreeing.join(),
+          sentence,
+        );
         const alike = agreeing.every(
           (at) => new Set(piece.rows.map(({ hands }) => hands[at])).size === 1,
         );
@@ -312,7 +376,13 @@ export function falseClaims(
   };
 
   for (const sentence of sentencesOf(frame)) {
-    for (const [, noun = "", number = "", name = "", count] of sentence.matchAll(
+    for (const [
+      ,
+      noun = "",
+      number = "",
+      name = "",
+      count,
+    ] of sentence.matchAll(
       /(row|column) (\d+) already holds (\w+) in (\d+) cells?, as many as a (?:row|column) may hold/g,
     )) {
       const list = holders(lineOf(noun, number), handOf(name));
@@ -325,12 +395,25 @@ export function falseClaims(
       const list = holders(lineOf(noun, number), handOf(name));
       claim(list.length === each - 1 && allMarked(list), sentence);
     }
-    for (const [, noun = "", number = "", none, name = "", held = "0", need] of sentence.matchAll(
+    for (const [
+      ,
+      noun = "",
+      number = "",
+      none,
+      name = "",
+      held = "0",
+      need,
+    ] of sentence.matchAll(
       /(Row|Column) (\d+) holds (no )?(\w+)(?: yet| in (\d+) cells?) and needs it in (\d+)/g,
     )) {
       const list = holders(lineOf(noun, number), handOf(name));
       const count = none === undefined ? Number(held) : 0;
-      claim(list.length === count && count + Number(need) === each && allMarked(list), sentence);
+      claim(
+        list.length === count &&
+          count + Number(need) === each &&
+          allMarked(list),
+        sentence,
+      );
     }
     for (const [, noun = "", number = "", name = "", need] of sentence.matchAll(
       /(Row|Column) (\d+) needs (\w+) in (?:exactly )?(\d+) more/g,
@@ -338,7 +421,13 @@ export function falseClaims(
       const list = holders(lineOf(noun, number), handOf(name));
       claim(list.length + Number(need) === each, sentence);
     }
-    for (const [, places = "", noun = "", number = "", name = ""] of sentence.matchAll(
+    for (const [
+      ,
+      places = "",
+      noun = "",
+      number = "",
+      name = "",
+    ] of sentence.matchAll(
       /with the cells in (?:rows|columns) (\d+ and \d+) of (row|column) (\d+) that would be (\w+) three/g,
     )) {
       const cellsOf = lineCells(lineOf(noun, number), size);
@@ -361,7 +450,9 @@ export function falseClaims(
     )) {
       const cell = lineCells(lineOf(noun, number), size)[Number(place) - 1];
       const held = cell !== undefined && handAt(board, cell) === handOf(name);
-      const beats = BEATS[handOf(loser)] === handOf(winner) && [winner, loser].includes(name);
+      const beats =
+        BEATS[handOf(loser)] === handOf(winner) &&
+        [winner, loser].includes(name);
       claim(held && beats && allMarked([cell]), sentence);
     }
     // A neighbour behind a sign has to answer the hand of the cell before it.
@@ -382,7 +473,8 @@ export function falseClaims(
     )) {
       const [line] = highlight.lines ?? [];
       const list = along(places);
-      const missing = line === undefined ? 0 : each - holders(line, handOf(name)).length;
+      const missing =
+        line === undefined ? 0 : each - holders(line, handOf(name)).length;
       claim(list.every(open) && list.length === missing, sentence);
     }
     // Two moves want different hands in one cell, which shows both of them.
@@ -390,10 +482,14 @@ export function falseClaims(
       /the cell in row (\d+), column (\d+) would have to be (\w+) and (\w+) at once/g,
     )) {
       const cell = { row: Number(row) - 1, col: Number(col) - 1 };
-      const drawn = highlight.candidates?.find((item) => cellKey(item.cell) === cellKey(cell));
+      const drawn = highlight.candidates?.find(
+        (item) => cellKey(item.cell) === cellKey(cell),
+      );
       const names = drawn?.hands.map((hand) => NAMES[hand]).sort();
       claim(
-        open(cell) && allMarked([cell]) && names?.join() === [one, other].sort().join(),
+        open(cell) &&
+          allMarked([cell]) &&
+          names?.join() === [one, other].sort().join(),
         sentence,
       );
     }

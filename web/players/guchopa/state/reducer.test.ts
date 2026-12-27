@@ -1,8 +1,8 @@
 import { describe, expect, test } from "vitest";
-import type { Action, Cell, Hand } from "../engine/types.js";
-import { fixtures } from "../testing/fixtures.js";
-import { parseGrid } from "../testing/text.js";
-import { shownNote } from "./notes.js";
+import type { Action, Cell, Hand } from "../engine/types";
+import { fixtures } from "../testing/fixtures";
+import { parseGrid } from "../testing/text";
+import { shownNote } from "./notes";
 import {
   createGame,
   CYCLE_MERGE_MS,
@@ -16,8 +16,8 @@ import {
   revealTarget,
   sameBoard,
   toBoard,
-} from "./reducer.js";
-import type { GameAction, GameState } from "./types.js";
+} from "./reducer";
+import type { GameAction, GameState } from "./types";
 
 const R: Hand = 0;
 const P: Hand = 1;
@@ -43,7 +43,10 @@ function freeze<T>(value: T): T {
 
 /** Runs actions through the reducer; every state is frozen, so a mutation would throw. */
 function play(state: GameState, ...actions: GameAction[]): GameState {
-  return actions.reduce((current, action) => freeze(gameReducer(current, action)), freeze(state));
+  return actions.reduce(
+    (current, action) => freeze(gameReducer(current, action)),
+    freeze(state),
+  );
 }
 
 function start(fixture = easy4): GameState {
@@ -54,13 +57,17 @@ function start(fixture = easy4): GameState {
 function solvingActions(state: GameState): GameAction[] {
   return state.solution.flatMap((row, r) =>
     row.flatMap((hand, c): GameAction[] =>
-      state.cells[r]?.[c] === null ? [{ type: "place", cell: { row: r, col: c }, hand }] : [],
+      state.cells[r]?.[c] === null
+        ? [{ type: "place", cell: { row: r, col: c }, hand }]
+        : [],
     ),
   );
 }
 
 const rows = (state: GameState) =>
-  state.cells.map((row) => row.map((hand) => (hand === null ? "." : "RPS"[hand])).join(""));
+  state.cells.map((row) =>
+    row.map((hand) => (hand === null ? "." : "RPS"[hand])).join(""),
+  );
 
 describe("createGame", () => {
   test("starts with the givens and nothing else", () => {
@@ -87,7 +94,9 @@ describe("createGame", () => {
     const options = { autoCandidates: true };
     const { puzzle, solution } = threeHands6;
     expect(createGame(puzzle, solution, options).autoCandidates).toBe(true);
-    expect(createGame(easy4.puzzle, easy4.solution, options).autoCandidates).toBe(false);
+    expect(
+      createGame(easy4.puzzle, easy4.solution, options).autoCandidates,
+    ).toBe(false);
   });
 
   test("does not share its board with the puzzle", () => {
@@ -104,18 +113,29 @@ describe("createGame", () => {
   test("rejects a puzzle and a solution that do not belong together", () => {
     const { puzzle, solution } = easy4;
     expect(() => createGame(puzzle, solution.slice(1))).toThrow(/square board/);
-    expect(() => createGame({ ...puzzle, size: 5 }, solution)).toThrow(/square board/);
+    expect(() => createGame({ ...puzzle, size: 5 }, solution)).toThrow(
+      /square board/,
+    );
     expect(() =>
-      createGame({ ...puzzle, signs: { ...puzzle.signs, right: [] } }, solution),
+      createGame(
+        { ...puzzle, signs: { ...puzzle.signs, right: [] } },
+        solution,
+      ),
     ).toThrow(/square board/);
 
-    const scissors = puzzle.givens.map((row, r) => (r === 0 ? [S, null, null, null] : row));
-    expect(() => createGame({ ...puzzle, givens: scissors }, solution)).toThrow(/not in play/);
-
-    const wrongGiven = puzzle.givens.map((row, r) => (r === 0 ? [P, null, null, null] : row));
-    expect(() => createGame({ ...puzzle, givens: wrongGiven }, solution)).toThrow(
-      /differs from the solution/,
+    const scissors = puzzle.givens.map((row, r) =>
+      r === 0 ? [S, null, null, null] : row,
     );
+    expect(() => createGame({ ...puzzle, givens: scissors }, solution)).toThrow(
+      /not in play/,
+    );
+
+    const wrongGiven = puzzle.givens.map((row, r) =>
+      r === 0 ? [P, null, null, null] : row,
+    );
+    expect(() =>
+      createGame({ ...puzzle, givens: wrongGiven }, solution),
+    ).toThrow(/differs from the solution/);
 
     const holes = solution.map((row) => row.map((hand) => hand as Hand | null));
     if (holes[0]) holes[0][3] = null;
@@ -134,38 +154,71 @@ describe("select and move", () => {
   });
 
   test("givens can be selected", () => {
-    expect(play(start(), { type: "select", cell: GIVEN }).selected).toEqual(GIVEN);
+    expect(play(start(), { type: "select", cell: GIVEN }).selected).toEqual(
+      GIVEN,
+    );
   });
 
   test("selecting what is selected already, or a cell off the board, changes nothing", () => {
     const state = play(start(), { type: "select", cell: B });
     expect(gameReducer(state, { type: "select", cell: { ...B } })).toBe(state);
-    expect(gameReducer(state, { type: "select", cell: { row: 4, col: 0 } })).toBe(state);
-    expect(gameReducer(state, { type: "select", cell: { row: 0, col: -1 } })).toBe(state);
-    expect(gameReducer(state, { type: "select", cell: { row: 0.5, col: 1 } })).toBe(state);
+    expect(
+      gameReducer(state, { type: "select", cell: { row: 4, col: 0 } }),
+    ).toBe(state);
+    expect(
+      gameReducer(state, { type: "select", cell: { row: 0, col: -1 } }),
+    ).toBe(state);
+    expect(
+      gameReducer(state, { type: "select", cell: { row: 0.5, col: 1 } }),
+    ).toBe(state);
     const none = start();
     expect(gameReducer(none, { type: "select", cell: null })).toBe(none);
   });
 
   test("the first move selects the top left cell", () => {
-    expect(play(start(), { type: "move", direction: "down" }).selected).toEqual({ row: 0, col: 0 });
+    expect(play(start(), { type: "move", direction: "down" }).selected).toEqual(
+      { row: 0, col: 0 },
+    );
   });
 
   test("moves go one cell in each direction", () => {
     const from = play(start(), { type: "select", cell: { row: 1, col: 1 } });
-    expect(play(from, { type: "move", direction: "up" }).selected).toEqual({ row: 0, col: 1 });
-    expect(play(from, { type: "move", direction: "down" }).selected).toEqual({ row: 2, col: 1 });
-    expect(play(from, { type: "move", direction: "left" }).selected).toEqual({ row: 1, col: 0 });
-    expect(play(from, { type: "move", direction: "right" }).selected).toEqual({ row: 1, col: 2 });
+    expect(play(from, { type: "move", direction: "up" }).selected).toEqual({
+      row: 0,
+      col: 1,
+    });
+    expect(play(from, { type: "move", direction: "down" }).selected).toEqual({
+      row: 2,
+      col: 1,
+    });
+    expect(play(from, { type: "move", direction: "left" }).selected).toEqual({
+      row: 1,
+      col: 0,
+    });
+    expect(play(from, { type: "move", direction: "right" }).selected).toEqual({
+      row: 1,
+      col: 2,
+    });
   });
 
   test("the selection stops at the edges of the board", () => {
     const topLeft = play(start(), { type: "select", cell: { row: 0, col: 0 } });
-    expect(gameReducer(topLeft, { type: "move", direction: "up" })).toBe(topLeft);
-    expect(gameReducer(topLeft, { type: "move", direction: "left" })).toBe(topLeft);
-    const bottomRight = play(start(), { type: "select", cell: { row: 3, col: 3 } });
-    expect(gameReducer(bottomRight, { type: "move", direction: "down" })).toBe(bottomRight);
-    expect(gameReducer(bottomRight, { type: "move", direction: "right" })).toBe(bottomRight);
+    expect(gameReducer(topLeft, { type: "move", direction: "up" })).toBe(
+      topLeft,
+    );
+    expect(gameReducer(topLeft, { type: "move", direction: "left" })).toBe(
+      topLeft,
+    );
+    const bottomRight = play(start(), {
+      type: "select",
+      cell: { row: 3, col: 3 },
+    });
+    expect(gameReducer(bottomRight, { type: "move", direction: "down" })).toBe(
+      bottomRight,
+    );
+    expect(gameReducer(bottomRight, { type: "move", direction: "right" })).toBe(
+      bottomRight,
+    );
   });
 
   test("selecting and moving never touch the board or the history", () => {
@@ -209,7 +262,11 @@ describe("cycle", () => {
   });
 
   test("acts on the selected cell when no cell is given", () => {
-    const state = play(start(), { type: "select", cell: B }, { type: "cycle", at: 0 });
+    const state = play(
+      start(),
+      { type: "select", cell: B },
+      { type: "cycle", at: 0 },
+    );
     expect(rows(state)[2]).toBe("...R");
   });
 
@@ -355,7 +412,11 @@ describe("place and clear", () => {
   });
 
   test("place and clear act on the selection when no cell is given", () => {
-    const placed = play(start(), { type: "select", cell: A }, { type: "place", hand: R });
+    const placed = play(
+      start(),
+      { type: "select", cell: A },
+      { type: "place", hand: R },
+    );
     expect(rows(placed)[0]).toBe("R...");
     expect(rows(play(placed, { type: "clear" }))[0]).toBe("....");
   });
@@ -377,7 +438,9 @@ describe("place and clear", () => {
 
   test("scissors cannot be placed in the two-hand game", () => {
     const state = start();
-    expect(gameReducer(state, { type: "place", cell: A, hand: S }).cells).toBe(state.cells);
+    expect(gameReducer(state, { type: "place", cell: A, hand: S }).cells).toBe(
+      state.cells,
+    );
     const three = play(start(threeHands6), { type: "place", cell: A, hand: S });
     expect(three.cells[0]?.[0]).toBe(S);
   });
@@ -395,7 +458,9 @@ describe("place and clear", () => {
 
   test("cells off the board are ignored", () => {
     const state = start();
-    expect(gameReducer(state, { type: "place", cell: { row: 9, col: 9 }, hand: R })).toBe(state);
+    expect(
+      gameReducer(state, { type: "place", cell: { row: 9, col: 9 }, hand: R }),
+    ).toBe(state);
   });
 });
 
@@ -425,7 +490,9 @@ describe("toggleHand", () => {
 
 describe("notes", () => {
   const letters = (state: GameState, cell: Cell) =>
-    [R, P, S].filter((hand) => shownNote(state, cell) & (1 << hand)).map((hand) => "RPS"[hand]);
+    [R, P, S]
+      .filter((hand) => shownNote(state, cell) & (1 << hand))
+      .map((hand) => "RPS"[hand]);
   const note = (hand: Hand, cell?: Cell): GameAction =>
     cell ? { type: "toggleNote", cell, hand } : { type: "toggleNote", hand };
 
@@ -469,13 +536,19 @@ describe("notes", () => {
       expect(filled.notes[0]?.[0], enter.type).toBe(0);
       // Emptying the cell does not bring the note back; undo does.
       expect(play(filled, { type: "clear" }).notes[0]?.[0], enter.type).toBe(0);
-      expect(letters(play(filled, { type: "undo" }), A), enter.type).toEqual(["R", "P"]);
+      expect(letters(play(filled, { type: "undo" }), A), enter.type).toEqual([
+        "R",
+        "P",
+      ]);
     }
   });
 
   test("a run of quick cycles that ends where it began leaves the note as it was", () => {
     const noted = play(start(threeHands6), note(R, A), note(P));
-    const cycles = [0, 100, 200, 300].map((at): GameAction => ({ type: "cycle", at }));
+    const cycles = [0, 100, 200, 300].map((at): GameAction => ({
+      type: "cycle",
+      at,
+    }));
     const run = play(noted, ...cycles.slice(0, 3));
     expect(run.cells[0]?.[0]).toBe(S);
     expect(run.notes[0]?.[0]).toBe(0);
@@ -501,7 +574,11 @@ describe("notes", () => {
     expect(letters(struck, A)).toEqual(["P"]);
     // The last candidate stays.
     expect(gameReducer(struck, note(P))).toBe(struck);
-    expect(letters(play(struck, { type: "clear" }), A)).toEqual(["R", "P", "S"]);
+    expect(letters(play(struck, { type: "clear" }), A)).toEqual([
+      "R",
+      "P",
+      "S",
+    ]);
   });
 
   test("a check never flags a note", () => {
@@ -559,12 +636,19 @@ describe("automatic candidates", () => {
 
   test("are part of what makes two boards the same", () => {
     const state = play(start(threeHands6), { type: "select", cell: A });
-    expect(sameBoard(state, play(state, { type: "select", cell: B }, { type: "check" }))).toBe(
-      true,
-    );
+    expect(
+      sameBoard(
+        state,
+        play(state, { type: "select", cell: B }, { type: "check" }),
+      ),
+    ).toBe(true);
     expect(sameBoard(state, play(state, on))).toBe(false);
-    expect(sameBoard(state, play(state, { type: "toggleNote", hand: P }))).toBe(false);
-    expect(sameBoard(state, play(state, { type: "place", hand: P }))).toBe(false);
+    expect(sameBoard(state, play(state, { type: "toggleNote", hand: P }))).toBe(
+      false,
+    );
+    expect(sameBoard(state, play(state, { type: "place", hand: P }))).toBe(
+      false,
+    );
   });
 });
 
@@ -589,7 +673,9 @@ describe("entryRefusal", () => {
   test("says why there is nothing to erase", () => {
     const erase = (state: GameState) => entryRefusal(state, null, false);
     expect(erase(from)).toBe("nothing-selected");
-    expect(erase(play(from, { type: "select", cell: { row: 2, col: 3 } }))).toBe("given");
+    expect(
+      erase(play(from, { type: "select", cell: { row: 2, col: 3 } })),
+    ).toBe("given");
     // Automatic candidates alone are nothing that was written down.
     const empty = play(from, { type: "select", cell: A });
     expect(erase(empty)).toBe("nothing-to-erase");
@@ -613,7 +699,13 @@ describe("entryRefusal", () => {
       { type: "select", cell: { row: 4, col: 3 } },
     );
     expect(refusals(full)).toEqual([null, "ruled-out"]);
-    expect(entryRefusal(play(full, { type: "setAutoCandidates", on: false }), R, true)).toBeNull();
+    expect(
+      entryRefusal(
+        play(full, { type: "setAutoCandidates", on: false }),
+        R,
+        true,
+      ),
+    ).toBeNull();
   });
 
   test("agrees with the reducer: a refused toggle changes nothing, any other one does", () => {
@@ -625,7 +717,10 @@ describe("entryRefusal", () => {
       const noting = turn % 4 !== 0;
       state = play(state, { type: "select", cell });
       const reason = entryRefusal(state, hand, noting);
-      const next = play(state, { type: noting ? "toggleNote" : "toggleHand", hand });
+      const next = play(state, {
+        type: noting ? "toggleNote" : "toggleHand",
+        hand,
+      });
       expect(next === state).toBe(reason !== null);
       if (reason !== null) refused += 1;
       state = next;
@@ -686,7 +781,8 @@ describe("undo and redo", () => {
     ]);
     expect(current.past).toEqual([]);
     expect(current.future).toHaveLength(3);
-    for (let step = 0; step < 3; step++) current = play(current, { type: "redo" });
+    for (let step = 0; step < 3; step++)
+      current = play(current, { type: "redo" });
     expect(rows(current)).toEqual(rows(state));
     expect(current.future).toEqual([]);
     expect(current.past).toHaveLength(3);
@@ -712,11 +808,16 @@ describe("undo and redo", () => {
   test("the history is capped", () => {
     let state = start();
     for (let edit = 0; edit < MAX_HISTORY + 25; edit++) {
-      state = play(state, { type: "place", cell: A, hand: edit % 2 === 0 ? R : P });
+      state = play(state, {
+        type: "place",
+        cell: A,
+        hand: edit % 2 === 0 ? R : P,
+      });
     }
     expect(state.past).toHaveLength(MAX_HISTORY);
     // The oldest steps are gone: undoing everything does not reach the empty board.
-    for (let step = 0; step < MAX_HISTORY; step++) state = play(state, { type: "undo" });
+    for (let step = 0; step < MAX_HISTORY; step++)
+      state = play(state, { type: "undo" });
     expect(state.past).toEqual([]);
     expect(state.cells[0]?.[0]).not.toBeNull();
   });
@@ -758,7 +859,11 @@ describe("check", () => {
 
   test("editing a flagged cell removes its flag and no other", () => {
     const checked = play(start(), ...mistakes, { type: "check" });
-    const cycled = play(checked, { type: "cycle", cell: { row: 0, col: 1 }, at: 0 });
+    const cycled = play(checked, {
+      type: "cycle",
+      cell: { row: 0, col: 1 },
+      at: 0,
+    });
     expect(cycled.flagged).toEqual([{ row: 0, col: 3 }]);
     const cleared = play(checked, { type: "clear", cell: { row: 0, col: 3 } });
     expect(cleared.flagged).toEqual([{ row: 0, col: 1 }]);
@@ -772,7 +877,9 @@ describe("check", () => {
     expect(rows(undone)[0]).toBe("R..R");
     expect(undone.flagged).toEqual([{ row: 0, col: 3 }]);
     // Redoing brings the wrong entry back, but not its flag.
-    expect(play(undone, { type: "redo" }).flagged).toEqual([{ row: 0, col: 3 }]);
+    expect(play(undone, { type: "redo" }).flagged).toEqual([
+      { row: 0, col: 3 },
+    ]);
   });
 
   test("a later check replaces the flags", () => {
@@ -807,8 +914,12 @@ describe("solving", () => {
     });
     expect(full.cells.flat()).not.toContain(null);
     expect(full.status).toBe("playing");
-    expect(play(full, { type: "cycle", cell: { row: 3, col: 3 }, at: 0 }).status).toBe("playing");
-    expect(play(full, { type: "place", cell: { row: 3, col: 3 }, hand: R }).status).toBe("solved");
+    expect(
+      play(full, { type: "cycle", cell: { row: 3, col: 3 }, at: 0 }).status,
+    ).toBe("playing");
+    expect(
+      play(full, { type: "place", cell: { row: 3, col: 3 }, hand: R }).status,
+    ).toBe("solved");
   });
 
   test("a solved board ignores edits, checks, hints and reveals", () => {
@@ -837,9 +948,10 @@ describe("solving", () => {
     const reopened = play(solved, { type: "undo" });
     expect(reopened.status).toBe("playing");
     expect(play(reopened, { type: "redo" }).status).toBe("solved");
-    expect(play(reopened, { type: "place", cell: { row: 3, col: 3 }, hand: P }).status).toBe(
-      "playing",
-    );
+    expect(
+      play(reopened, { type: "place", cell: { row: 3, col: 3 }, hand: P })
+        .status,
+    ).toBe("playing");
   });
 
   test("reset reopens a solved board", () => {
@@ -907,7 +1019,12 @@ describe("hints", () => {
     expect(rows(state)).toEqual(["R...", ".R..", "R...", "P..."]);
     expect(state.past).toHaveLength(1);
     expect(state.assists).toEqual({ checks: 0, hints: 0 });
-    expect(rows(play(state, { type: "undo" }))).toEqual(["....", ".R..", "....", "P..."]);
+    expect(rows(play(state, { type: "undo" }))).toEqual([
+      "....",
+      ".R..",
+      "....",
+      "P...",
+    ]);
   });
 
   test("applyHint fills cells and strikes hands out in one undo step with three hands", () => {
@@ -986,7 +1103,9 @@ describe("hints", () => {
         ? [{ kind: "place", cell: action.cell, hand: action.hand }]
         : [],
     );
-    expect(play(state, { type: "applyHint", actions: whole }).status).toBe("solved");
+    expect(play(state, { type: "applyHint", actions: whole }).status).toBe(
+      "solved",
+    );
   });
 });
 
@@ -996,11 +1115,20 @@ describe("reveal", () => {
     expect(rows(state)).toEqual(["....", ".R..", "...P", "P..."]);
     expect(state.selected).toEqual(B);
     expect(state.assists).toEqual({ checks: 0, hints: 1 });
-    expect(rows(play(state, { type: "undo" }))).toEqual(["....", ".R..", "....", "P..."]);
+    expect(rows(play(state, { type: "undo" }))).toEqual([
+      "....",
+      ".R..",
+      "....",
+      "P...",
+    ]);
   });
 
   test("replaces a wrong entry", () => {
-    const state = play(start(), { type: "place", cell: A, hand: P }, { type: "reveal", cell: A });
+    const state = play(
+      start(),
+      { type: "place", cell: A, hand: P },
+      { type: "reveal", cell: A },
+    );
     expect(state.cells[0]?.[0]).toBe(R);
   });
 
@@ -1019,7 +1147,9 @@ describe("revealTarget", () => {
 
   test("is the first empty cell when nothing is selected or the selection is filled", () => {
     expect(revealTarget(start())).toEqual({ row: 0, col: 0 });
-    expect(revealTarget(play(start(), { type: "select", cell: GIVEN }))).toEqual({
+    expect(
+      revealTarget(play(start(), { type: "select", cell: GIVEN })),
+    ).toEqual({
       row: 0,
       col: 0,
     });
@@ -1045,7 +1175,9 @@ describe("toBoard", () => {
     const state = start(threeHands6);
     const noted = {
       ...state,
-      notes: state.notes.map((row, r) => row.map((mask, c) => (r === 0 && c === 1 ? 0b101 : mask))),
+      notes: state.notes.map((row, r) =>
+        row.map((mask, c) => (r === 0 && c === 1 ? 0b101 : mask)),
+      ),
     };
     const board = toBoard(noted);
     expect(board.cells).toEqual(threeHands6.puzzle.givens);
@@ -1058,9 +1190,15 @@ describe("toBoard", () => {
     const state = start(threeHands6);
     const noted = {
       ...state,
-      notes: state.notes.map((row, r) => row.map((mask, c) => (r === 0 && c === 1 ? 0b011 : mask))),
+      notes: state.notes.map((row, r) =>
+        row.map((mask, c) => (r === 0 && c === 1 ? 0b011 : mask)),
+      ),
     };
-    const placed = play(noted, { type: "place", cell: { row: 0, col: 1 }, hand: P });
+    const placed = play(noted, {
+      type: "place",
+      cell: { row: 0, col: 1 },
+      hand: P,
+    });
     expect(placed.notes[0]?.[1]).toBe(0);
     // Undo brings the notes back with the empty cell.
     expect(play(placed, { type: "undo" }).notes[0]?.[1]).toBe(0b011);

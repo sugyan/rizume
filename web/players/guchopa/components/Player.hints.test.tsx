@@ -1,16 +1,25 @@
-import { act, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
+// @vitest-environment happy-dom
+import {
+  act,
+  fireEvent,
+  render,
+  screen,
+  waitFor,
+  within,
+} from "@testing-library/react";
 import userEvent, { type UserEvent } from "@testing-library/user-event";
 import { StrictMode } from "react";
 import { afterEach, describe, expect, it, vi } from "vitest";
-import { deductionsOf } from "../engine/deductions.js";
-import { createEngineError } from "../engine/errors.js";
-import type { Board, Engine, Hint, Puzzle, Step } from "../engine/types.js";
-import { defaultMessages, type Messages } from "../messages.js";
-import { createGame, gameReducer } from "../state/reducer.js";
-import { createFixtureEngine } from "../testing/fixture-engine.js";
-import { fixtures, type Fixture } from "../testing/fixtures.js";
-import { samplePuzzle, sampleSteps, type SampleStep } from "../testing/steps.js";
-import { Player, type PlayerProps, type SolveResult } from "./Player.js";
+import { deductionsOf } from "../engine/deductions";
+import { createEngineError } from "../engine/errors";
+import type { Board, Engine, Hint, Puzzle, Step } from "../engine/types";
+import { defaultMessages, type Messages } from "../messages";
+import { createGame, gameReducer } from "../state/reducer";
+import { createFixtureEngine } from "../testing/fixture-engine";
+import { fixtures, type Fixture } from "../testing/fixtures";
+import { samplePuzzle, sampleSteps, type SampleStep } from "../testing/steps";
+import { Player, type PlayerProps, type SolveResult } from "./Player";
+import "../test-setup";
 
 const { easy4, easy6, threeHands6 } = fixtures;
 
@@ -58,9 +67,14 @@ function manual() {
 }
 
 /** The puzzle of a fixture with every cell given except the listed ones. */
-function almostSolved(fixture: Fixture, open: readonly (readonly [number, number])[]): Fixture {
+function almostSolved(
+  fixture: Fixture,
+  open: readonly (readonly [number, number])[],
+): Fixture {
   const givens = fixture.solution.map((row, r) =>
-    row.map((hand, c) => (open.some(([row, col]) => row === r && col === c) ? null : hand)),
+    row.map((hand, c) =>
+      open.some(([row, col]) => row === r && col === c) ? null : hand,
+    ),
   );
   return { ...fixture, puzzle: { ...fixture.puzzle, givens } };
 }
@@ -83,7 +97,9 @@ const lastStep: Step = {
 
 function setup(fixture: Fixture, props: Partial<PlayerProps> = {}) {
   const user = userEvent.setup();
-  const view = render(<Player puzzle={fixture.puzzle} solution={fixture.solution} {...props} />);
+  const view = render(
+    <Player puzzle={fixture.puzzle} solution={fixture.solution} {...props} />,
+  );
   return { user, ...view };
 }
 
@@ -134,7 +150,9 @@ function marked(attribute: string, value?: string): string[] {
   return screen
     .getAllByRole("gridcell")
     .filter((cell) =>
-      value === undefined ? cell.hasAttribute(attribute) : cell.getAttribute(attribute) === value,
+      value === undefined
+        ? cell.hasAttribute(attribute)
+        : cell.getAttribute(attribute) === value,
     )
     .map((cell) => `${cell.dataset.row ?? ""},${cell.dataset.col ?? ""}`);
 }
@@ -148,13 +166,21 @@ function ghosts(): string[] {
 
 /** The outlines that the board draws around groups of cells of one line, in the words of a hint. */
 function outlined(): string[] {
-  return [...document.querySelectorAll<HTMLElement>(".guchopa-group")].map((outline) => {
-    const read = (name: string) => Number(outline.style.getPropertyValue(`--guchopa-${name}`));
-    const [col, row, cols, rows] = [read("x"), read("y"), read("w"), read("h")];
-    return rows === 1
-      ? `row ${row + 1}, columns ${col + 1} to ${col + cols}`
-      : `column ${col + 1}, rows ${row + 1} to ${row + rows}`;
-  });
+  return [...document.querySelectorAll<HTMLElement>(".guchopa-group")].map(
+    (outline) => {
+      const read = (name: string) =>
+        Number(outline.style.getPropertyValue(`--guchopa-${name}`));
+      const [col, row, cols, rows] = [
+        read("x"),
+        read("y"),
+        read("w"),
+        read("h"),
+      ];
+      return rows === 1
+        ? `row ${row + 1}, columns ${col + 1} to ${col + cols}`
+        : `column ${col + 1}, rows ${row + 1} to ${row + rows}`;
+    },
+  );
 }
 
 function status(): HTMLElement {
@@ -183,7 +209,9 @@ describe("the hint button", () => {
   });
 
   it("puts the panel under the board unless the host asks for it beside the board", () => {
-    const { container, rerender } = setup(easy6, { engine: createFixtureEngine() });
+    const { container, rerender } = setup(easy6, {
+      engine: createFixtureEngine(),
+    });
     const stage = container.querySelector(".guchopa-stage");
     expect(stage).toHaveAttribute("data-hint", "below");
     expect(stage?.firstElementChild).toHaveClass("guchopa-board-frame");
@@ -196,14 +224,18 @@ describe("the hint button", () => {
         hintPlacement="beside"
       />,
     );
-    expect(container.querySelector(".guchopa-stage")).toHaveAttribute("data-hint", "beside");
+    expect(container.querySelector(".guchopa-stage")).toHaveAttribute(
+      "data-hint",
+      "beside",
+    );
   });
 
   /** Nothing is laid out here: the panel is put 340 pixels down the stage by hand. */
   function stageWithPanel(container: HTMLElement): HTMLElement {
     const stage = container.querySelector<HTMLElement>(".guchopa-stage");
     const below = stage?.querySelector<HTMLElement>(".guchopa-hint");
-    if (stage == null || below == null) throw new Error("no stage with a panel");
+    if (stage == null || below == null)
+      throw new Error("no stage with a panel");
     Object.defineProperty(below, "offsetParent", { value: stage });
     Object.defineProperty(below, "offsetTop", { value: 340 });
     return stage;
@@ -225,7 +257,10 @@ describe("the hint button", () => {
     const scrolled = scroll.mock.instances.map((element) =>
       element instanceof Element ? element.className : "",
     );
-    expect(scrolled).toEqual([expect.stringContaining("guchopa-hint"), "guchopa-stage"]);
+    expect(scrolled).toEqual([
+      expect.stringContaining("guchopa-hint"),
+      "guchopa-stage",
+    ]);
 
     // The room follows the window.
     const height = window.innerHeight;
@@ -249,7 +284,9 @@ describe("the hint button", () => {
   });
 
   it("measures with all of the window where the host leaves less than the least of a hint", async () => {
-    vi.spyOn(Element.prototype, "scrollIntoView").mockImplementation(() => undefined);
+    vi.spyOn(Element.prototype, "scrollIntoView").mockImplementation(
+      () => undefined,
+    );
     const { user, container } = setup(easy6, { engine: createFixtureEngine() });
     const stage = stageWithPanel(container);
     window.innerHeight = 740;
@@ -258,7 +295,9 @@ describe("the hint button", () => {
     /** The room of the panel under the board, and the most that it may have wherever it is. */
     const given = () => {
       fireEvent(window, new Event("resize"));
-      return ["room", "view"].map((name) => stage.style.getPropertyValue(`--guchopa-hint-${name}`));
+      return ["room", "view"].map((name) =>
+        stage.style.getPropertyValue(`--guchopa-hint-${name}`),
+      );
     };
     // A bar over the page stays free as long as the board and the least of a hint fit under it.
     documentElement.style.setProperty("scroll-padding-top", "240px");
@@ -346,12 +385,16 @@ describe("the hint button", () => {
       ];
       let scrolled = 0;
       const heightOf = (frame: Element) =>
-        heights[frame.querySelector(".guchopa-hint-title")?.textContent ?? ""] ?? NaN;
+        heights[
+          frame.querySelector(".guchopa-hint-title")?.textContent ?? ""
+        ] ?? NaN;
       const pixels = (length: string) => Number.parseFloat(length) || 0;
       const panelHeight = () => {
         if (!hint.hasAttribute("data-open")) return 0;
         const kept = pixels(hint.style.getPropertyValue("--guchopa-hint-kept"));
-        const room = pixels(stage.style.getPropertyValue("--guchopa-hint-room")) || Infinity;
+        const room =
+          pixels(stage.style.getPropertyValue("--guchopa-hint-room")) ||
+          Infinity;
         return Math.min(Math.max(heightOf(hint), kept), room);
       };
       const playerHeight = () =>
@@ -374,42 +417,68 @@ describe("the hint button", () => {
       Object.defineProperty(hint, "offsetParent", { value: stage });
       Object.defineProperty(hint, "offsetTop", { value: PANEL });
       const original = window.getComputedStyle.bind(window);
-      vi.spyOn(window, "getComputedStyle").mockImplementation((element, pseudo) => {
-        const style = original(element, pseudo);
-        if (!element.matches(".guchopa-hint, .guchopa-hint-text, .guchopa-hint-frame"))
-          return style;
-        // Nothing lies around the text here: it is as high as the panel.
-        const height = element.classList.contains("guchopa-hint-frame")
-          ? heightOf(element)
-          : panelHeight();
-        return new Proxy(style, {
-          get: (target, name) =>
-            name === "height" ? `${height}px` : (Reflect.get(target, name) as unknown),
-        });
-      });
+      vi.spyOn(window, "getComputedStyle").mockImplementation(
+        (element, pseudo) => {
+          const style = original(element, pseudo);
+          if (
+            !element.matches(
+              ".guchopa-hint, .guchopa-hint-text, .guchopa-hint-frame",
+            )
+          )
+            return style;
+          // Nothing lies around the text here: it is as high as the panel.
+          const height = element.classList.contains("guchopa-hint-frame")
+            ? heightOf(element)
+            : panelHeight();
+          return new Proxy(style, {
+            get: (target, name) =>
+              name === "height"
+                ? `${height}px`
+                : (Reflect.get(target, name) as unknown),
+          });
+        },
+      );
       vi.spyOn(stage, "getBoundingClientRect").mockImplementation(
-        () => new DOMRect(0, stageTop(), scale * 328, scale * (PANEL + panelHeight())),
+        () =>
+          new DOMRect(
+            0,
+            stageTop(),
+            scale * 328,
+            scale * (PANEL + panelHeight()),
+          ),
       );
       Object.defineProperty(stage, "offsetHeight", {
         get: () => Math.round(PANEL + panelHeight()),
       });
       // The panel ends with the stage. Its buttons are 44 pixels high, above its lower edge.
       vi.spyOn(hint, "getBoundingClientRect").mockImplementation(
-        () => new DOMRect(0, stageTop() + scale * PANEL, scale * 328, scale * panelHeight()),
+        () =>
+          new DOMRect(
+            0,
+            stageTop() + scale * PANEL,
+            scale * 328,
+            scale * panelHeight(),
+          ),
       );
-      vi.spyOn(Element.prototype, "getBoundingClientRect").mockImplementation(function (
-        this: Element,
-      ) {
-        if (this === container && box !== undefined) return new DOMRect(0, from, 328, box);
-        if (this.parentElement?.matches(".guchopa-hint-actions") !== true) return new DOMRect();
-        const lower =
-          hint.getBoundingClientRect().bottom - scale * pixels(hint.style.paddingBottom);
-        return new DOMRect(0, lower - scale * 44, scale * 60, scale * 44);
-      });
+      vi.spyOn(Element.prototype, "getBoundingClientRect").mockImplementation(
+        function (this: Element) {
+          if (this === container && box !== undefined)
+            return new DOMRect(0, from, 328, box);
+          if (this.parentElement?.matches(".guchopa-hint-actions") !== true)
+            return new DOMRect();
+          const lower =
+            hint.getBoundingClientRect().bottom -
+            scale * pixels(hint.style.paddingBottom);
+          return new DOMRect(0, lower - scale * 44, scale * 60, scale * 44);
+        },
+      );
       if (box !== undefined) container.style.overflowY = "auto";
       Object.defineProperties(scroller, {
         clientHeight: { configurable: true, get: () => shown },
-        scrollHeight: { configurable: true, get: () => Math.max(shown, pageHeight()) },
+        scrollHeight: {
+          configurable: true,
+          get: () => Math.max(shown, pageHeight()),
+        },
         scrollTop: { configurable: true, get: place },
         scrollTo: {
           configurable: true,
@@ -419,25 +488,37 @@ describe("the hint button", () => {
         },
       });
       restore = () => {
-        for (const name of ["clientHeight", "scrollHeight", "scrollTop", "scrollTo"]) {
+        for (const name of [
+          "clientHeight",
+          "scrollHeight",
+          "scrollTop",
+          "scrollTo",
+        ]) {
           Reflect.deleteProperty(scroller, name);
         }
       };
-      vi.spyOn(Element.prototype, "scrollIntoView").mockImplementation(function (this: Element) {
-        // Nothing scrolls what has a fixed place.
-        const shownPart = [stage, hint].find((part) => part === this);
-        if (shownPart === undefined || behind !== undefined) return;
-        // The style sheet gives the stage a margin and the panel none.
-        const own = shownPart === stage ? 8 : 0;
-        const margin = pixels(shownPart.style.scrollMarginBlockEnd) || own;
-        const area = shownPart.getBoundingClientRect();
-        const [above, under] = [from - area.top + own, area.bottom + margin - from - shown];
-        // What fits into the view comes to the edge that it is beyond. What is higher than the view
-        // comes to its other edge, unless it is beyond both.
-        const fits = area.height + own + margin <= shown;
-        if (above > 0 && under <= 0) scrollTo(place() - (fits ? above : -under));
-        if (above <= 0 && under > 0) scrollTo(place() + (fits ? under : -above));
-      });
+      vi.spyOn(Element.prototype, "scrollIntoView").mockImplementation(
+        function (this: Element) {
+          // Nothing scrolls what has a fixed place.
+          const shownPart = [stage, hint].find((part) => part === this);
+          if (shownPart === undefined || behind !== undefined) return;
+          // The style sheet gives the stage a margin and the panel none.
+          const own = shownPart === stage ? 8 : 0;
+          const margin = pixels(shownPart.style.scrollMarginBlockEnd) || own;
+          const area = shownPart.getBoundingClientRect();
+          const [above, under] = [
+            from - area.top + own,
+            area.bottom + margin - from - shown,
+          ];
+          // What fits into the view comes to the edge that it is beyond. What is higher than the view
+          // comes to its other edge, unless it is beyond both.
+          const fits = area.height + own + margin <= shown;
+          if (above > 0 && under <= 0)
+            scrollTo(place() - (fits ? above : -under));
+          if (above <= 0 && under > 0)
+            scrollTo(place() + (fits ? under : -above));
+        },
+      );
       return { scrolled: place, scrollTo, stage, end };
     }
 
@@ -467,13 +548,20 @@ describe("the hint button", () => {
     ] as const) {
       it(`moves once for the longest frame of a hint in a ${where}, with ${rest} pixels under it`, async () => {
         const { user, container } = setupSample(sampleSteps.whatIfTriple);
-        const page = layOut(container, { ...HEIGHTS, "What if?": first }, rest, { box });
+        const page = layOut(
+          container,
+          { ...HEIGHTS, "What if?": first },
+          rest,
+          { box },
+        );
         await user.click(button("Hint"));
         await panel();
         // The panel gets what the board leaves of the view, and the longest frame at most that.
         const view = box ?? WINDOW;
         const room = view - PANEL - 16;
-        expect(page.stage.style.getPropertyValue("--guchopa-hint-room")).toBe(`${room}px`);
+        expect(page.stage.style.getPropertyValue("--guchopa-hint-room")).toBe(
+          `${room}px`,
+        );
         // The longest frame ends eight pixels above the edge of the view.
         const place = STAGE + PANEL + Math.min(360, room) + 8 - view;
         expect(page.scrolled()).toBe(place);
@@ -489,8 +577,12 @@ describe("the hint button", () => {
         expect(page.scrolled()).toBe(place);
         // Nothing of this stays in the way of the host once the hint is closed.
         await user.click(button("Close"));
-        const parts = container.querySelectorAll(".guchopa-stage, .guchopa-hint, .guchopa-outcome");
-        expect([...parts].map((part) => part.getAttribute("style") ?? "")).toEqual(["", "", ""]);
+        const parts = container.querySelectorAll(
+          ".guchopa-stage, .guchopa-hint, .guchopa-outcome",
+        );
+        expect(
+          [...parts].map((part) => part.getAttribute("style") ?? ""),
+        ).toEqual(["", "", ""]);
       });
     }
 
@@ -539,16 +631,22 @@ describe("the hint button", () => {
       it(`keeps the buttons in the window in a dialog that hangs from its top, from a first frame of ${first} pixels on`, async () => {
         const { user, container } = setupSample(sampleSteps.whatIfTriple);
         const heights = { ...HEIGHTS, "What if?": first };
-        const page = layOut(container, heights, 160, { behind: 2000, hangs: true });
+        const page = layOut(container, heights, 160, {
+          behind: 2000,
+          hangs: true,
+        });
         container.style.position = "fixed";
         Object.defineProperty(container, "offsetParent", { value: null });
         await user.click(button("Hint"));
         await panel();
-        const room = () => page.stage.style.getPropertyValue("--guchopa-hint-room");
+        const room = () =>
+          page.stage.style.getPropertyValue("--guchopa-hint-room");
         expect(room()).toBe(`${WINDOW - 8 - STAGE - PANEL}px`);
         for (let frame = 1; frame <= 6; frame += 1) {
           if (frame > 1) await user.click(button("Next"));
-          expect(page.stage.getBoundingClientRect().bottom).toBeLessThanOrEqual(WINDOW - 8);
+          expect(page.stage.getBoundingClientRect().bottom).toBeLessThanOrEqual(
+            WINDOW - 8,
+          );
         }
         expect(page.end.style.marginBlockEnd).toBe("");
         // A window that gets lower takes it from the panel, down to the least of a hint, as long as
@@ -568,13 +666,17 @@ describe("the hint button", () => {
 
     it("takes no text from a hint in such a dialog where that would not bring its buttons into the window", async () => {
       const { user, container } = setupSample(sampleSteps.whatIfTriple);
-      const page = layOut(container, HEIGHTS, 160, { behind: 2000, hangs: true });
+      const page = layOut(container, HEIGHTS, 160, {
+        behind: 2000,
+        hangs: true,
+      });
       container.style.position = "fixed";
       Object.defineProperty(container, "offsetParent", { value: null });
       window.innerHeight = 560;
       await user.click(button("Hint"));
       await panel();
-      for (let frame = 2; frame <= 5; frame += 1) await user.click(button("Next"));
+      for (let frame = 2; frame <= 5; frame += 1)
+        await user.click(button("Next"));
       // The least of a hint would end at 628 pixels, with the buttons above it.
       expect(page.stage.style.getPropertyValue("--guchopa-hint-room")).toBe(
         `${560 - 16 - PANEL}px`,
@@ -592,10 +694,15 @@ describe("the hint button", () => {
       Object.defineProperty(container, "offsetParent", { value: null });
       await user.click(button("Hint"));
       await panel();
-      for (let frame = 2; frame <= 5; frame += 1) await user.click(button("Next"));
-      expect(button("Close").getBoundingClientRect().top).toBeLessThanOrEqual(WINDOW - 12);
+      for (let frame = 2; frame <= 5; frame += 1)
+        await user.click(button("Next"));
+      expect(button("Close").getBoundingClientRect().top).toBeLessThanOrEqual(
+        WINDOW - 12,
+      );
       // The panel gives up what is out of the window twice, and not all that it could.
-      expect(page.stage.style.getPropertyValue("--guchopa-hint-room")).toBe("214px");
+      expect(page.stage.style.getPropertyValue("--guchopa-hint-room")).toBe(
+        "214px",
+      );
     });
 
     // After one step 12 pixels of the buttons are in the window of the first dialog, where the panel
@@ -613,16 +720,23 @@ describe("the hint button", () => {
         Object.defineProperty(container, "offsetParent", { value: null });
         await user.click(button("Hint"));
         await panel();
-        for (let frame = 2; frame <= 5; frame += 1) await user.click(button("Next"));
-        expect(button("Close").getBoundingClientRect().top).toBeLessThanOrEqual(WINDOW - 12);
-        expect(page.stage.style.getPropertyValue("--guchopa-hint-room")).toBe(`${left}px`);
+        for (let frame = 2; frame <= 5; frame += 1)
+          await user.click(button("Next"));
+        expect(button("Close").getBoundingClientRect().top).toBeLessThanOrEqual(
+          WINDOW - 12,
+        );
+        expect(page.stage.style.getPropertyValue("--guchopa-hint-room")).toBe(
+          `${left}px`,
+        );
       });
     }
 
     it("leaves a dialog that hides what is too much where it was when it takes no text", async () => {
       const { user, container } = setupSample(sampleSteps.whatIfTriple);
       // The dialog is 650 pixels high and ends below a window that gets lower.
-      const page = layOut(container, { ...HEIGHTS, "What if?": 360 }, 8, { box: 650 });
+      const page = layOut(container, { ...HEIGHTS, "What if?": 360 }, 8, {
+        box: 650,
+      });
       container.style.position = "fixed";
       container.style.overflowY = "hidden";
       Object.defineProperty(container, "offsetParent", { value: null });
@@ -631,7 +745,9 @@ describe("the hint button", () => {
       window.innerHeight = 582;
       fireEvent(window, new Event("resize"));
       const room = 582 - 16 - PANEL;
-      expect(page.stage.style.getPropertyValue("--guchopa-hint-room")).toBe(`${room}px`);
+      expect(page.stage.style.getPropertyValue("--guchopa-hint-room")).toBe(
+        `${room}px`,
+      );
       expect(page.scrolled()).toBe(STAGE + PANEL + room + 8 - 650);
     });
 
@@ -645,9 +761,16 @@ describe("the hint button", () => {
       it(`takes from the panel only what is out of the window in a dialog that is drawn at ${scale} of its size, for a text of ${longest} pixels`, async () => {
         const { user, container } = setupSample(sampleSteps.whatIfTriple);
         const heights = Object.fromEntries(
-          Object.entries(HEIGHTS).map(([title, height]) => [title, Math.min(height, longest)]),
+          Object.entries(HEIGHTS).map(([title, height]) => [
+            title,
+            Math.min(height, longest),
+          ]),
         );
-        const page = layOut(container, heights, 160, { behind: 2000, hangs: true, scale });
+        const page = layOut(container, heights, 160, {
+          behind: 2000,
+          hangs: true,
+          scale,
+        });
         container.style.position = "fixed";
         Object.defineProperty(container, "offsetParent", { value: null });
         await user.click(button("Hint"));
@@ -655,9 +778,13 @@ describe("the hint button", () => {
         for (let frame = 1; frame <= 6; frame += 1) {
           if (frame > 1) await user.click(button("Next"));
           else fireEvent(window, new Event("resize"));
-          expect(page.stage.getBoundingClientRect().bottom).toBeLessThanOrEqual(WINDOW);
+          expect(page.stage.getBoundingClientRect().bottom).toBeLessThanOrEqual(
+            WINDOW,
+          );
         }
-        expect(page.stage.style.getPropertyValue("--guchopa-hint-room")).toBe(`${room}px`);
+        expect(page.stage.style.getPropertyValue("--guchopa-hint-room")).toBe(
+          `${room}px`,
+        );
       });
     }
 
@@ -667,8 +794,14 @@ describe("the hint button", () => {
         [0.9, 530],
         [1.1, 647],
       ] as const) {
-        const { user, container, unmount } = setupSample(sampleSteps.whatIfTriple);
-        const page = layOut(container, HEIGHTS, 160, { behind: 2000, hangs: true, scale });
+        const { user, container, unmount } = setupSample(
+          sampleSteps.whatIfTriple,
+        );
+        const page = layOut(container, HEIGHTS, 160, {
+          behind: 2000,
+          hangs: true,
+          scale,
+        });
         container.style.position = "fixed";
         Object.defineProperty(container, "offsetParent", { value: null });
         await user.click(button("Hint"));
@@ -679,7 +812,9 @@ describe("the hint button", () => {
         ] as const) {
           window.innerHeight = height;
           fireEvent(window, new Event("resize"));
-          expect(page.stage.style.getPropertyValue("--guchopa-hint-room")).toBe(`${room}px`);
+          expect(page.stage.style.getPropertyValue("--guchopa-hint-room")).toBe(
+            `${room}px`,
+          );
         }
         unmount();
         restore();
@@ -689,7 +824,9 @@ describe("the hint button", () => {
 
     it("scrolls a dialog that hides what is too much instead, which no hand can do", async () => {
       const { user, container } = setupSample(sampleSteps.whatIfTriple);
-      const page = layOut(container, { ...HEIGHTS, "What if?": 360 }, 220, { box: WINDOW });
+      const page = layOut(container, { ...HEIGHTS, "What if?": 360 }, 220, {
+        box: WINDOW,
+      });
       container.style.position = "fixed";
       container.style.overflowY = "hidden";
       Object.defineProperty(container, "offsetParent", { value: null });
@@ -726,8 +863,14 @@ describe("the hint button", () => {
         [false, 360, 704],
         [true, 282, 750],
       ] as const) {
-        const { user, container, unmount } = setupSample(sampleSteps.whatIfTriple);
-        const heights = { ...HEIGHTS, "Then… (1 of 2)": longest, Contradiction: longest };
+        const { user, container, unmount } = setupSample(
+          sampleSteps.whatIfTriple,
+        );
+        const heights = {
+          ...HEIGHTS,
+          "Then… (1 of 2)": longest,
+          Contradiction: longest,
+        };
         const page = layOut(container, heights, 160, { behind: 2000, hangs });
         container.style.position = "fixed";
         Object.defineProperty(container, "offsetParent", { value: null });
@@ -735,7 +878,8 @@ describe("the hint button", () => {
         hint?.style.setProperty("padding-bottom", "12px");
         await user.click(button("Hint"));
         await panel();
-        for (let frame = 2; frame <= 5; frame += 1) await user.click(button("Next"));
+        for (let frame = 2; frame <= 5; frame += 1)
+          await user.click(button("Next"));
         expect(page.stage.getBoundingClientRect().bottom).toBe(bottom);
         expect(page.stage.style.getPropertyValue("--guchopa-hint-room")).toBe(
           `${WINDOW - 16 - PANEL}px`,
@@ -784,8 +928,10 @@ describe("the hint button", () => {
         const engine = createFixtureEngine({ steps: [sample] });
         const { user, container, rerender } = setup(posed, { engine });
         const page = layOut(container, heights, rest, layout);
-        const next = () => user.click(within(container).getByRole("button", { name: "Next" }));
-        const room = () => page.stage.style.getPropertyValue("--guchopa-hint-room");
+        const next = () =>
+          user.click(within(container).getByRole("button", { name: "Next" }));
+        const room = () =>
+          page.stage.style.getPropertyValue("--guchopa-hint-room");
         const tell = (messages: Messages) => {
           const { puzzle, solution } = posed;
           rerender(<Player {...{ puzzle, solution, engine, messages }} />);
@@ -828,7 +974,9 @@ describe("the hint button", () => {
         Object.defineProperty(container, "offsetParent", { value: null });
         await user.click(button("Hint"));
         await panel();
-        expect(page.stage.getBoundingClientRect().bottom).toBeLessThanOrEqual(WINDOW);
+        expect(page.stage.getBoundingClientRect().bottom).toBeLessThanOrEqual(
+          WINDOW,
+        );
         // The longest frame of the first words ends in the window: the panel has all of its room.
         expect(room()).toBe(`${WINDOW - 16 - PANEL}px`);
         tell(longer);
@@ -843,7 +991,11 @@ describe("the hint button", () => {
         [1.1, 196, 196],
       ] as const) {
         it(`keeps them in such a dialog that is drawn at a scale of ${scale}`, async () => {
-          const { user, container, room, tell } = open(160, { behind: 2000, hangs: true, scale });
+          const { user, container, room, tell } = open(160, {
+            behind: 2000,
+            hangs: true,
+            scale,
+          });
           container.style.position = "fixed";
           Object.defineProperty(container, "offsetParent", { value: null });
           await user.click(button("Hint"));
@@ -863,7 +1015,10 @@ describe("the hint button", () => {
         const scroll = vi.spyOn(Element.prototype, "scrollIntoView");
         scroll.mockClear();
         const before = page.stage.getAttribute("style");
-        tell({ ...defaultMessages, hints: { ...hints, technique: { ...hints.technique } } });
+        tell({
+          ...defaultMessages,
+          hints: { ...hints, technique: { ...hints.technique } },
+        });
         tell({ ...defaultMessages, newPuzzle: "Another one" });
         expect(page.stage.getAttribute("style")).toBe(before);
         expect(page.end.style.marginBlockEnd).toBe("");
@@ -933,7 +1088,11 @@ describe("the hint button", () => {
 
     it("stays where it is for a hint that fits, whole", async () => {
       const { user, container } = setupSample(sampleSteps.whatIfTriple);
-      const page = layOut(container, { ...HEIGHTS, "Then… (1 of 2)": 264, Contradiction: 264 }, 0);
+      const page = layOut(
+        container,
+        { ...HEIGHTS, "Then… (1 of 2)": 264, Contradiction: 264 },
+        0,
+      );
       await user.click(button("Hint"));
       await panel();
       expect(page.scrolled()).toBe(0);
@@ -950,7 +1109,9 @@ describe("the hint button", () => {
     await user.click(button("Hint"));
     await user.keyboard("h");
     expect(hint).toHaveBeenCalledTimes(1);
-    expect(hint).toHaveBeenCalledWith(easy6.puzzle, { cells: easy6.puzzle.givens });
+    expect(hint).toHaveBeenCalledWith(easy6.puzzle, {
+      cells: easy6.puzzle.givens,
+    });
 
     await resolve(0, { kind: "step", step: sampleSteps.pair.step });
     expect(button("Hint")).not.toHaveAttribute("aria-busy");
@@ -965,9 +1126,9 @@ describe("the hint button", () => {
     const { user } = setup(easy6, { engine });
     await user.click(button("Hint"));
     expect(status()).toBeEmptyDOMElement();
-    expect(await screen.findByText("Looking for a hint…", {}, { timeout: 3000 })).toBe(
-      status().firstElementChild,
-    );
+    expect(
+      await screen.findByText("Looking for a hint…", {}, { timeout: 3000 }),
+    ).toBe(status().firstElementChild);
     await resolve(0, { kind: "step", step: sampleSteps.pair.step });
     expect(status()).toBeEmptyDOMElement();
     expect(closed()).toBe(false);
@@ -976,7 +1137,13 @@ describe("the hint button", () => {
   it("says nothing about looking when the answer is quick", async () => {
     vi.useFakeTimers({ toFake: ["setTimeout", "clearTimeout"] });
     const { engine, resolve } = manual();
-    render(<Player puzzle={easy6.puzzle} solution={easy6.solution} engine={engine} />);
+    render(
+      <Player
+        puzzle={easy6.puzzle}
+        solution={easy6.solution}
+        engine={engine}
+      />,
+    );
     fireEvent.click(button("Hint"));
     await resolve(0, { kind: "stuck" });
     fireEvent.click(button("Close"));
@@ -1006,7 +1173,14 @@ describe("a step", () => {
     const region = await panel();
     expect(within(region).getByText("Pair")).toBeInTheDocument();
     expect(within(region).getByText("Look at row 3.")).toBeInTheDocument();
-    expect(marked("data-highlight", "line")).toEqual(["2,0", "2,1", "2,2", "2,3", "2,4", "2,5"]);
+    expect(marked("data-highlight", "line")).toEqual([
+      "2,0",
+      "2,1",
+      "2,2",
+      "2,3",
+      "2,4",
+      "2,5",
+    ]);
     expect(marked("data-highlight", "target")).toEqual([]);
     expect(ghosts()).toEqual([]);
     expect(status()).toBeEmptyDOMElement();
@@ -1074,7 +1248,9 @@ describe("a step", () => {
     await user.click(button("Hint"));
     await panel();
     for (;;) {
-      expect(marked("data-assumed")).toEqual([`${reason.cell.row},${reason.cell.col}`]);
+      expect(marked("data-assumed")).toEqual([
+        `${reason.cell.row},${reason.cell.col}`,
+      ]);
       if (screen.queryByRole("button", { name: "Next" }) === null) break;
       await user.click(button("Next"));
     }
@@ -1109,17 +1285,23 @@ describe("a step", () => {
     await user.click(button("Hint"));
     const region = await panel();
     expect(within(region).getByText("What if? Long chain")).toBeInTheDocument();
-    expect(within(region).getByText(`Step 1 of ${length + 4}`)).toBeInTheDocument();
+    expect(
+      within(region).getByText(`Step 1 of ${length + 4}`),
+    ).toBeInTheDocument();
     await user.click(button("Next"));
     expect(ghosts()).toEqual(["0,0"]);
     for (const [index, implications] of deductions.entries()) {
       await user.click(button("Next"));
-      expect(within(region).getByText(`Then… (${index + 1} of ${length})`)).toBeInTheDocument();
+      expect(
+        within(region).getByText(`Then… (${index + 1} of ${length})`),
+      ).toBeInTheDocument();
       expect(marked("data-highlight", "target")).toEqual(
         implications.map(({ action: { cell } }) => `${cell.row},${cell.col}`),
       );
       // The board collects the hands; a frame can leave out those of its own round.
-      const settled = chain.filter(({ round }) => round < implications[0].round);
+      const settled = chain.filter(
+        ({ round }) => round < implications[0].round,
+      );
       expect(ghosts()).toEqual(
         expect.arrayContaining([
           "0,0",
@@ -1127,14 +1309,18 @@ describe("a step", () => {
         ]),
       );
     }
-    expect(within(region).getByText(/is still empty for this step/)).toBeInTheDocument();
+    expect(
+      within(region).getByText(/is still empty for this step/),
+    ).toBeInTheDocument();
     await user.click(button("Next"));
     expect(within(region).getByText("Contradiction")).toBeInTheDocument();
     expect(marked("data-conflict")).toEqual(["3,0"]);
     // The assumed hand and every cell of the chain but the one with two demands.
     expect(ghosts()).toHaveLength(1 + chain.length - 2);
     await user.click(button("Next"));
-    expect(within(region).getByText(`Step ${length + 4} of ${length + 4}`)).toBeInTheDocument();
+    expect(
+      within(region).getByText(`Step ${length + 4} of ${length + 4}`),
+    ).toBeInTheDocument();
     await user.click(button("Apply"));
     expect(closed()).toBe(true);
     expect(content(0, 0)).toBe("paper");
@@ -1158,7 +1344,10 @@ describe("a step", () => {
     expect(within(region).getByText(/^If both were rock/)).toBeInTheDocument();
     expect(ghosts()).toEqual(["4,0", "4,1", "4,2", "4,3"]);
     expect(marked("data-conflict")).toEqual(["4,2", "4,3", "4,4"]);
-    expect([content(4, 0), content(4, 2)]).toEqual(["empty", "empty, breaks a rule"]);
+    expect([content(4, 0), content(4, 2)]).toEqual([
+      "empty",
+      "empty, breaks a rule",
+    ]);
 
     await user.click(button("Next"));
     expect(within(region).getByText("Step 4 of 4")).toBeInTheDocument();
@@ -1166,7 +1355,11 @@ describe("a step", () => {
     expect(ghosts()).toEqual(["4,0", "4,1"]);
     await user.click(button("Apply"));
     expect(closed()).toBe(true);
-    expect([content(4, 0), content(4, 1), content(4, 2)]).toEqual(["paper", "paper", "empty"]);
+    expect([content(4, 0), content(4, 1), content(4, 2)]).toEqual([
+      "paper",
+      "paper",
+      "empty",
+    ]);
   });
 
   it("shows the groups of a group-count one kind at a time, and then the count", async () => {
@@ -1180,19 +1373,33 @@ describe("a step", () => {
     // The x pair with its sign.
     await user.click(button("Next"));
     expect(marked("data-highlight", "cell")).toEqual(["0,3", "1,3"]);
-    expect(document.querySelectorAll(".guchopa-sign[data-highlight]")).toHaveLength(1);
+    expect(
+      document.querySelectorAll(".guchopa-sign[data-highlight]"),
+    ).toHaveLength(1);
     expect(outlined()).toEqual(["column 4, rows 1 to 2"]);
     // The two empty cells under the rock, and the rock, which is outside the outline.
     await user.click(button("Next"));
     expect(marked("data-highlight", "cell")).toEqual(["4,3", "5,3", "6,3"]);
-    expect(document.querySelectorAll(".guchopa-sign[data-highlight]")).toHaveLength(0);
+    expect(
+      document.querySelectorAll(".guchopa-sign[data-highlight]"),
+    ).toHaveLength(0);
     expect(outlined()).toEqual(["column 4, rows 6 to 7"]);
     expect(ghosts()).toEqual([]);
     // The count: both groups and the two papers, and the cell that is left.
     await user.click(button("Next"));
-    expect(marked("data-highlight", "cell")).toEqual(["0,3", "1,3", "3,3", "5,3", "6,3", "7,3"]);
+    expect(marked("data-highlight", "cell")).toEqual([
+      "0,3",
+      "1,3",
+      "3,3",
+      "5,3",
+      "6,3",
+      "7,3",
+    ]);
     expect(marked("data-highlight", "target")).toEqual(["2,3"]);
-    expect(outlined()).toEqual(["column 4, rows 1 to 2", "column 4, rows 6 to 7"]);
+    expect(outlined()).toEqual([
+      "column 4, rows 1 to 2",
+      "column 4, rows 6 to 7",
+    ]);
     expect(ghosts()).toEqual(["2,3"]);
     await user.click(button("Apply"));
     expect(closed()).toBe(true);
@@ -1206,10 +1413,23 @@ describe("a step", () => {
     await user.click(button("Hint"));
     await panel();
     await user.click(button("Next"));
-    expect(marked("data-highlight", "cell")).toEqual(["0,1", "0,2", "0,3", "0,4", "0,5", "0,6"]);
-    expect(outlined()).toEqual(["row 1, columns 3 to 4", "row 1, columns 5 to 6"]);
+    expect(marked("data-highlight", "cell")).toEqual([
+      "0,1",
+      "0,2",
+      "0,3",
+      "0,4",
+      "0,5",
+      "0,6",
+    ]);
+    expect(outlined()).toEqual([
+      "row 1, columns 3 to 4",
+      "row 1, columns 5 to 6",
+    ]);
     await user.click(button("Next"));
-    expect(outlined()).toEqual(["row 1, columns 3 to 4", "row 1, columns 5 to 6"]);
+    expect(outlined()).toEqual([
+      "row 1, columns 3 to 4",
+      "row 1, columns 5 to 6",
+    ]);
     expect(marked("data-highlight", "target")).toEqual(["0,9"]);
   });
 
@@ -1227,7 +1447,11 @@ describe("a step", () => {
     await user.click(button("Hint"));
     const region = await panel();
     const said: string[] = [];
-    for (let frames = 1; screen.queryByRole("button", { name: "Apply" }) === null; frames++) {
+    for (
+      let frames = 1;
+      screen.queryByRole("button", { name: "Apply" }) === null;
+      frames++
+    ) {
       expect(frames).toBeLessThan(10);
       said.push(region.textContent);
       await user.click(button("Next"));
@@ -1236,7 +1460,9 @@ describe("a step", () => {
     // Every frame says something of its own, and the last one shows the hands of the step.
     expect(new Set(said).size).toBe(said.length);
     expect(said.length).toBeGreaterThan(2);
-    const cells = sample.step.actions.map(({ cell }) => `${cell.row},${cell.col}`);
+    const cells = sample.step.actions.map(
+      ({ cell }) => `${cell.row},${cell.col}`,
+    );
     expect(ghosts()).toEqual(cells);
     expect(marked("data-highlight", "target")).toEqual(cells);
     expect(marked("data-conflict")).toEqual([]);
@@ -1247,7 +1473,8 @@ describe("a step", () => {
       expect(content(cell.row, cell.col)).toBe(["rock", "paper"][hand]);
     }
     await user.click(button("Undo"));
-    for (const { cell } of sample.step.actions) expect(content(cell.row, cell.col)).toBe("empty");
+    for (const { cell } of sample.step.actions)
+      expect(content(cell.row, cell.col)).toBe("empty");
   });
 
   it("closes a step that changes nothing when it is applied", async () => {
@@ -1256,7 +1483,9 @@ describe("a step", () => {
       ...lastStep,
       actions: [{ kind: "place", cell: { row: 0, col: 0 }, hand: 1 }],
     };
-    const { user } = setup(lastCell, { engine: answering({ kind: "step", step }) });
+    const { user } = setup(lastCell, {
+      engine: answering({ kind: "step", step }),
+    });
     await user.click(button("Hint"));
     await panel();
     await user.click(button("Next"));
@@ -1270,7 +1499,11 @@ describe("a step", () => {
     const user = userEvent.setup();
     render(
       <StrictMode>
-        <Player puzzle={easy6.puzzle} solution={easy6.solution} engine={createFixtureEngine()} />
+        <Player
+          puzzle={easy6.puzzle}
+          solution={easy6.solution}
+          engine={createFixtureEngine()}
+        />
       </StrictMode>,
     );
     await user.click(button("Hint"));
@@ -1290,13 +1523,17 @@ describe("a step", () => {
     };
     const { user } = setup(easy6, {
       engine: createFixtureEngine(),
-      symbols: { hands: [labelled("stone"), labelled("sheet"), labelled("blade")] },
+      symbols: {
+        hands: [labelled("stone"), labelled("sheet"), labelled("blade")],
+      },
       messages,
     });
     await user.click(button("Tipp"));
     await screen.findByRole("region", { name: "Tipp" });
     await user.click(button("Weiter"));
-    expect(screen.getByText("So the cells in columns 3 and 6 must be stone.")).toBeInTheDocument();
+    expect(
+      screen.getByText("So the cells in columns 3 and 6 must be stone."),
+    ).toBeInTheDocument();
   });
 });
 
@@ -1335,7 +1572,11 @@ describe("the keyboard and the focus", () => {
     const onKeyDown = vi.fn<(event: React.KeyboardEvent) => void>();
     render(
       <dialog open onKeyDown={onKeyDown}>
-        <Player puzzle={puzzle} solution={solution} engine={createFixtureEngine()} />
+        <Player
+          puzzle={puzzle}
+          solution={solution}
+          engine={createFixtureEngine()}
+        />
       </dialog>,
     );
     await user.click(cellAt(0, 0));
@@ -1405,7 +1646,10 @@ describe("the keyboard and the focus", () => {
      * Asks for the hint, from a cell or while nothing has the focus, and applies
      * it. Returns what was scrolled to then, each element by its class.
      */
-    async function takeHint(user: UserEvent, from: HTMLElement | null): Promise<string[]> {
+    async function takeHint(
+      user: UserEvent,
+      from: HTMLElement | null,
+    ): Promise<string[]> {
       if (from === null) {
         (document.activeElement as HTMLElement).blur();
         fireEvent.click(button("Hint"));
@@ -1414,21 +1658,28 @@ describe("the keyboard and the focus", () => {
         await user.keyboard("h");
       }
       await panel();
-      while (document.activeElement?.textContent !== "Apply") await user.keyboard("{Enter}");
+      while (document.activeElement?.textContent !== "Apply")
+        await user.keyboard("{Enter}");
       const focus = vi.spyOn(HTMLElement.prototype, "focus");
       const scroll = vi.spyOn(Element.prototype, "scrollIntoView");
       await user.keyboard("{Enter}");
       expect(closed()).toBe(true);
       // The browser never scrolls by itself here.
       expect(focus.mock.calls).toEqual([[{ preventScroll: true }]]);
-      const targets = scroll.mock.instances.map((element) => (element as Element).className);
+      const targets = scroll.mock.instances.map(
+        (element) => (element as Element).className,
+      );
       focus.mockRestore();
       scroll.mockRestore();
       return targets;
     }
 
     it.each([
-      { name: "left out", props: {}, scrolled: ["guchopa-cell", "guchopa-outcome"] },
+      {
+        name: "left out",
+        props: {},
+        scrolled: ["guchopa-cell", "guchopa-outcome"],
+      },
       {
         name: "scroll",
         props: { completionBanner: "scroll" },
@@ -1443,7 +1694,9 @@ describe("the keyboard and the focus", () => {
         const { user, container } = setup(lastCell, { engine, ...props });
         for (const from of [cellAt(2, 1), null]) {
           expect(await takeHint(user, from)).toEqual(scrolled);
-          expect(container.querySelector(".guchopa-board")).toHaveAttribute("data-solved");
+          expect(container.querySelector(".guchopa-board")).toHaveAttribute(
+            "data-solved",
+          );
           // Where nothing had the focus, the cell that is selected gets it.
           expect(cellAt(2, 1)).toHaveFocus();
           await user.click(button("Undo"));
@@ -1463,7 +1716,9 @@ describe("the keyboard and the focus", () => {
         for (const from of [cellAt(2, 1), null]) {
           expect(await takeHint(user, from)).toEqual(["guchopa-cell"]);
           expect(content(0, 3)).toBe("paper");
-          expect(container.querySelector(".guchopa-board")).not.toHaveAttribute("data-solved");
+          expect(container.querySelector(".guchopa-board")).not.toHaveAttribute(
+            "data-solved",
+          );
           expect(cellAt(2, 1)).toHaveFocus();
           await user.click(button("Undo"));
         }
@@ -1477,7 +1732,11 @@ describe("the keyboard and the focus", () => {
     render(
       <>
         <input aria-label="elsewhere" />
-        <Player puzzle={easy6.puzzle} solution={easy6.solution} engine={engine} />
+        <Player
+          puzzle={easy6.puzzle}
+          solution={easy6.solution}
+          engine={engine}
+        />
       </>,
     );
     await user.click(button("Hint"));
@@ -1493,13 +1752,18 @@ describe("the keyboard and the focus", () => {
     await user.click(cellAt(0, 0));
     await user.keyboard("h");
     expect(closed()).toBe(true);
-    expect(screen.queryByRole("button", { name: "Hint" })).not.toBeInTheDocument();
+    expect(
+      screen.queryByRole("button", { name: "Hint" }),
+    ).not.toBeInTheDocument();
   });
 });
 
 describe("a change of the board", () => {
   async function openOn(
-    engine: HintEngine = answering({ kind: "step", step: sampleSteps.pair.step }),
+    engine: HintEngine = answering({
+      kind: "step",
+      step: sampleSteps.pair.step,
+    }),
   ) {
     const view = setup(easy6, { engine });
     await view.user.click(cellAt(0, 0));
@@ -1538,10 +1802,16 @@ describe("a change of the board", () => {
   it("closes the hint on a reset, and not when the reset is called off", async () => {
     const { user } = await openOn();
     await user.click(button("Reset"));
-    await user.click(within(screen.getByRole("dialog")).getByRole("button", { name: "Cancel" }));
+    await user.click(
+      within(screen.getByRole("dialog")).getByRole("button", {
+        name: "Cancel",
+      }),
+    );
     expect(closed()).toBe(false);
     await user.click(button("Reset"));
-    await user.click(within(screen.getByRole("dialog")).getByRole("button", { name: "Reset" }));
+    await user.click(
+      within(screen.getByRole("dialog")).getByRole("button", { name: "Reset" }),
+    );
     expect(closed()).toBe(true);
   });
 
@@ -1590,7 +1860,13 @@ describe("a change of the board", () => {
     const { engine, resolve } = manual();
     const { user, rerender } = setup(easy6, { engine });
     await user.click(button("Hint"));
-    rerender(<Player puzzle={easy4.puzzle} solution={easy4.solution} engine={engine} />);
+    rerender(
+      <Player
+        puzzle={easy4.puzzle}
+        solution={easy4.solution}
+        engine={engine}
+      />,
+    );
     expect(button("Hint")).not.toHaveAttribute("aria-busy");
     await resolve(0, { kind: "step", step: sampleSteps.pair.step });
     expect(closed()).toBe(true);
@@ -1604,7 +1880,9 @@ describe("mistakes", () => {
     await user.keyboard("p{ArrowRight}p");
     await user.click(button("Hint"));
     await waitFor(() => {
-      expect(status()).toHaveTextContent("2 entries are incorrect. Correct them to get a hint.");
+      expect(status()).toHaveTextContent(
+        "2 entries are incorrect. Correct them to get a hint.",
+      );
     });
     expect(closed()).toBe(true);
     expect(marked("data-flagged")).toEqual(["0,0", "0,1"]);
@@ -1623,7 +1901,9 @@ describe("mistakes", () => {
     await user.keyboard("p");
     await user.click(button("Hint"));
     await waitFor(() => {
-      expect(status()).toHaveTextContent("1 entry is incorrect. Correct it to get a hint.");
+      expect(status()).toHaveTextContent(
+        "1 entry is incorrect. Correct it to get a hint.",
+      );
     });
   });
 
@@ -1655,7 +1935,9 @@ describe("a board without a hint", () => {
     await user.click(button("Reveal the cell"));
     expect(closed()).toBe(true);
     expect(content(0, 0)).toBe("rock");
-    expect(status()).toHaveTextContent("Revealed: the cell in row 1, column 1 is rock.");
+    expect(status()).toHaveTextContent(
+      "Revealed: the cell in row 1, column 1 is rock.",
+    );
     await user.click(button("Undo"));
     expect(content(0, 0)).toBe("empty");
   });
@@ -1672,7 +1954,9 @@ describe("a board without a hint", () => {
     const first = status().firstElementChild;
     scroll.mockClear();
     await user.click(button("Reveal the cell"));
-    expect(status()).toHaveTextContent("Revealed: the cell in row 1, column 1 is rock.");
+    expect(status()).toHaveTextContent(
+      "Revealed: the cell in row 1, column 1 is rock.",
+    );
     // It is a line of its own, which is announced as well.
     expect(status().firstElementChild).not.toBe(first);
     const targets = scroll.mock.instances.map((element) =>
@@ -1689,7 +1973,9 @@ describe("a board without a hint", () => {
     expect(marked("data-highlight", "target")).toEqual(["2,1"]);
     await user.keyboard("{Enter}");
     expect(content(2, 1)).toBe("paper");
-    expect(status()).toHaveTextContent("Revealed: the cell in row 3, column 2 is paper.");
+    expect(status()).toHaveTextContent(
+      "Revealed: the cell in row 3, column 2 is paper.",
+    );
     expect(cellAt(2, 1)).toHaveFocus();
   });
 
@@ -1790,8 +2076,13 @@ describe("a failing engine", () => {
     const { engine, reject } = manual();
     const { user } = setup(easy6, { engine });
     await user.click(button("Hint"));
-    await reject(0, createEngineError("unsupported", "not a puzzle of this engine"));
-    expect(status()).toHaveTextContent("Hints are not available for this puzzle.");
+    await reject(
+      0,
+      createEngineError("unsupported", "not a puzzle of this engine"),
+    );
+    expect(status()).toHaveTextContent(
+      "Hints are not available for this puzzle.",
+    );
   });
 
   it("never explains a step it does not understand", async () => {
@@ -1799,12 +2090,20 @@ describe("a failing engine", () => {
     const [first] = pair.step.actions;
     if (first === undefined) throw new Error("the sample has no action");
     // Eliminations belong to the three-hand game.
-    const step: Step = { ...pair.step, actions: [{ ...first, kind: "eliminate" }] };
+    const step: Step = {
+      ...pair.step,
+      actions: [{ ...first, kind: "eliminate" }],
+    };
     const onSolved = vi.fn<(result: SolveResult) => void>();
-    const { user } = setupSample(pair, { engine: answering({ kind: "step", step }), onSolved });
+    const { user } = setupSample(pair, {
+      engine: answering({ kind: "step", step }),
+      onSolved,
+    });
     await user.click(button("Hint"));
     await waitFor(() => {
-      expect(status()).toHaveTextContent("Hints are not available for this puzzle.");
+      expect(status()).toHaveTextContent(
+        "Hints are not available for this puzzle.",
+      );
     });
     expect(closed()).toBe(true);
     expect(marked("data-highlight", "line")).toEqual([]);
@@ -1839,12 +2138,17 @@ describe("a three-hand puzzle", () => {
     const before = steps
       .slice(0, at)
       .reduce(
-        (state, { actions }) => gameReducer(state, { type: "applyHint", actions }),
+        (state, { actions }) =>
+          gameReducer(state, { type: "applyHint", actions }),
         createGame(threeMixedMedium6.puzzle, threeMixedMedium6.solution),
       );
-    const puzzle = { ...threeMixedMedium6.puzzle, givens: before.cells.map((row) => [...row]) };
+    const puzzle = {
+      ...threeMixedMedium6.puzzle,
+      givens: before.cells.map((row) => [...row]),
+    };
     const step = steps[at];
-    if (step?.reason.kind !== "last-place") throw new Error("the step is no last-place");
+    if (step?.reason.kind !== "last-place")
+      throw new Error("the step is no last-place");
     const { user } = setup(
       { ...threeMixedMedium6, puzzle },
       { engine: answering({ kind: "step", step }) },
@@ -1853,21 +2157,30 @@ describe("a three-hand puzzle", () => {
     expect(await panel()).toHaveTextContent("Where can they go?");
     await user.click(button("Next"));
     const { hand, blocked } = step.reason;
-    for (const { cell } of blocked) expect(small(cell.row, cell.col)).toBe(`${hand}x`);
-    for (const { cell } of step.actions) expect(small(cell.row, cell.col)).toBe(`${hand}`);
+    for (const { cell } of blocked)
+      expect(small(cell.row, cell.col)).toBe(`${hand}x`);
+    for (const { cell } of step.actions)
+      expect(small(cell.row, cell.col)).toBe(`${hand}`);
     await user.click(button("Next"));
-    expect(ghosts()).toEqual(step.actions.map(({ cell }) => `${cell.row},${cell.col}`));
+    expect(ghosts()).toEqual(
+      step.actions.map(({ cell }) => `${cell.row},${cell.col}`),
+    );
   });
 
   it("previews an elimination, notes it in the cell and takes it back with one undo", async () => {
     const [step] = threeSignsHard6.steps ?? [];
-    const cells = (step?.actions ?? []).map(({ cell, hand }) => ({ ...cell, hand }));
+    const cells = (step?.actions ?? []).map(({ cell, hand }) => ({
+      ...cell,
+      hand,
+    }));
     expect(cells.length).toBeGreaterThan(1);
     setup(threeSignsHard6, { engine: createFixtureEngine() });
     await openToTheEnd();
     for (const { row, col, hand } of cells) {
       // A cell without a note shows all hands for its preview.
-      expect(small(row, col)).toBe([0, 1, 2].map((h) => (h === hand ? `${h}x` : h)).join(" "));
+      expect(small(row, col)).toBe(
+        [0, 1, 2].map((h) => (h === hand ? `${h}x` : h)).join(" "),
+      );
       expect(content(row, col)).toBe("empty");
     }
     fireEvent.click(button("Apply"));
@@ -1884,7 +2197,9 @@ describe("a three-hand puzzle", () => {
   it("counts a hint that follows an elimination, which fills no cell", async () => {
     // The first two hints of this puzzle strike hands out and leave the hands as they are.
     const { steps = [], solution } = threeSignsHard6;
-    const kinds = steps.slice(0, 2).flatMap(({ actions }) => actions.map(({ kind }) => kind));
+    const kinds = steps
+      .slice(0, 2)
+      .flatMap(({ actions }) => actions.map(({ kind }) => kind));
     expect(new Set(kinds)).toEqual(new Set(["eliminate"]));
     const onSolved = vi.fn<(result: SolveResult) => void>();
     setup(threeSignsHard6, { engine: createFixtureEngine(), onSolved });
@@ -1923,7 +2238,9 @@ describe("a three-hand puzzle", () => {
         }
         fireEvent.click(button("Apply"));
       }
-      expect(onSolved).toHaveBeenCalledWith({ assists: { checks: 0, hints: steps.length } });
+      expect(onSolved).toHaveBeenCalledWith({
+        assists: { checks: 0, hints: steps.length },
+      });
       expect(marked("data-conflict")).toEqual([]);
     },
     60_000,
@@ -1936,7 +2253,9 @@ describe("a three-hand puzzle", () => {
     const { user } = setup(threeHands6, { engine: { hint } });
     await user.click(button("Hint"));
     await waitFor(() => {
-      expect(status()).toHaveTextContent("Hints are not available for this puzzle.");
+      expect(status()).toHaveTextContent(
+        "Hints are not available for this puzzle.",
+      );
     });
     expect(hint).toHaveBeenCalledTimes(1);
     expect(closed()).toBe(true);
@@ -1948,7 +2267,9 @@ describe("a three-hand puzzle", () => {
     });
     await user.click(button("Hint"));
     await waitFor(() => {
-      expect(status()).toHaveTextContent("Hints are not available for this puzzle.");
+      expect(status()).toHaveTextContent(
+        "Hints are not available for this puzzle.",
+      );
     });
     expect(closed()).toBe(true);
   });

@@ -53,7 +53,9 @@ function selectorText(selector: Selector): string {
         case "type":
           return part.name;
         case "attribute":
-          return part.operation ? `[${part.name}="${part.operation.value}"]` : `[${part.name}]`;
+          return part.operation
+            ? `[${part.name}="${part.operation.value}"]`
+            : `[${part.name}]`;
         case "pseudo-class":
           return part.kind === "not"
             ? `:not(${part.selectors.map(selectorText).join(", ")})`
@@ -82,7 +84,7 @@ function mediaText(query: MediaQuery): string {
 function read(): Sheet {
   let parsed: StyleSheet | undefined;
   bundle({
-    filename: join(import.meta.dirname, "index.css"),
+    filename: join(import.meta.dirname, "..", "styles.css"),
     visitor: {
       StyleSheetExit(sheet) {
         parsed = sheet;
@@ -109,7 +111,11 @@ function read(): Sheet {
           break;
         }
         case "layer-block":
-          visit(rule.value.rules, [...layers, (rule.value.name ?? []).join(".")], media);
+          visit(
+            rule.value.rules,
+            [...layers, (rule.value.name ?? []).join(".")],
+            media,
+          );
           break;
         case "media":
           visit(rule.value.rules, layers, [
@@ -135,12 +141,16 @@ function read(): Sheet {
 /** The name of the property a declaration sets. */
 function propertyOf(declaration: Declaration): string {
   if (declaration.property === "custom") return declaration.value.name;
-  if (declaration.property === "unparsed") return declaration.value.propertyId.property;
+  if (declaration.property === "unparsed")
+    return declaration.value.propertyId.property;
   return declaration.property;
 }
 
 /** Calls `visit` for every object inside a value of the syntax tree. */
-function eachObject(node: unknown, visit: (object: Record<string, unknown>) => void): void {
+function eachObject(
+  node: unknown,
+  visit: (object: Record<string, unknown>) => void,
+): void {
   if (Array.isArray(node)) {
     for (const item of node) eachObject(item, visit);
   } else if (typeof node === "object" && node !== null) {
@@ -165,7 +175,8 @@ function variablesIn(declaration: Declaration): string[] {
 function identifiersIn(declaration: Declaration): string[] {
   const names: string[] = [];
   eachObject(declaration, (object) => {
-    if (object.type === "ident" && typeof object.value === "string") names.push(object.value);
+    if (object.type === "ident" && typeof object.value === "string")
+      names.push(object.value);
   });
   return names;
 }
@@ -173,7 +184,9 @@ function identifiersIn(declaration: Declaration): string[] {
 /** The names of the custom properties that a rule defines, in the order of the source. */
 function customProperties(entry: StyleEntry | undefined): string[] {
   // The parser also files standard properties it has no type for under "custom".
-  return (entry?.declarations ?? []).map(propertyOf).filter((name) => name.startsWith("--"));
+  return (entry?.declarations ?? [])
+    .map(propertyOf)
+    .filter((name) => name.startsWith("--"));
 }
 
 /** The lengths in CSS pixels that the declarations of a property name, in the order of the source. */
@@ -193,7 +206,11 @@ function listsOfComponents(): string[] {
   const directory = join(import.meta.dirname, "..", "components");
   return readdirSync(directory)
     .filter((name) => name.endsWith(".tsx") && !name.endsWith(".test.tsx"))
-    .flatMap((name) => readFileSync(join(directory, name), "utf8").match(/<[ou]l\b[^>]*>/g) ?? [])
+    .flatMap(
+      (name) =>
+        readFileSync(join(directory, name), "utf8").match(/<[ou]l\b[^>]*>/g) ??
+        [],
+    )
     .map((tag) => /className="([^" ]+)"/.exec(tag)?.[1] ?? tag);
 }
 
@@ -206,7 +223,9 @@ describe("the style sheet", () => {
   });
 
   it("keeps every rule in the layer of the player", () => {
-    expect(sheet.styles.filter((entry) => entry.layers.join("/") !== LAYER)).toEqual([]);
+    expect(
+      sheet.styles.filter((entry) => entry.layers.join("/") !== LAYER),
+    ).toEqual([]);
   });
 
   it("starts every selector at the root class", () => {
@@ -228,10 +247,15 @@ describe("the style sheet", () => {
           if (!part.name.startsWith("guchopa-")) foreign.add(`.${part.name}`);
         }
       });
-      const properties = [...customProperties(entry), ...entry.declarations.flatMap(variablesIn)];
-      for (const name of properties) if (!name.startsWith("--guchopa-")) foreign.add(name);
+      const properties = [
+        ...customProperties(entry),
+        ...entry.declarations.flatMap(variablesIn),
+      ];
+      for (const name of properties)
+        if (!name.startsWith("--guchopa-")) foreign.add(name);
     }
-    for (const name of sheet.keyframes) if (!name.startsWith("guchopa-")) foreign.add(name);
+    for (const name of sheet.keyframes)
+      if (!name.startsWith("guchopa-")) foreign.add(name);
     expect([...foreign]).toEqual([]);
   });
 
@@ -245,15 +269,20 @@ describe("the style sheet", () => {
         .filter((declaration) => propertyOf(declaration) === "content")
         .map((declaration) => JSON.stringify(declaration.value)),
     );
-    const token = (type: string, value: string) => ({ type: "token", value: { type, value } });
+    const token = (type: string, value: string) => ({
+      type: "token",
+      value: { type, value },
+    });
     // What `unmarkedTexts` takes for a text: the separator, which is one of the messages.
     const separator = {
       type: "function",
       value: { name: "attr", arguments: [token("ident", "data-separator")] },
     };
-    const allowed = [token("string", ""), token("ident", "none"), separator].map((value) =>
-      JSON.stringify({ name: "content", value: [value] }),
-    );
+    const allowed = [
+      token("string", ""),
+      token("ident", "none"),
+      separator,
+    ].map((value) => JSON.stringify({ name: "content", value: [value] }));
     expect(drawn.filter((value) => !allowed.includes(value))).toEqual([]);
     expect(drawn).toContain(allowed[2]);
   });
@@ -265,12 +294,18 @@ describe("the style sheet", () => {
         (entry) =>
           entry.media.length === 0 &&
           entry.selectors.includes(`.${ROOT} .${name}`) &&
-          entry.declarations.some((declaration) => propertyOf(declaration) === property),
+          entry.declarations.some(
+            (declaration) => propertyOf(declaration) === property,
+          ),
       );
     expect(sets("guchopa-dialog", "margin")).toBe(true);
     const lists = listsOfComponents();
     expect(lists).toEqual(
-      expect.arrayContaining(["guchopa-help-rules", "guchopa-hint-list", "guchopa-app-summary"]),
+      expect.arrayContaining([
+        "guchopa-help-rules",
+        "guchopa-hint-list",
+        "guchopa-app-summary",
+      ]),
     );
     for (const list of lists) expect(sets(list, "list-style"), list).toBe(true);
   });
@@ -292,7 +327,9 @@ describe("the style sheet", () => {
     for (const name of inline) defined.add(name);
     const unknown = new Set(
       sheet.styles.flatMap((entry) =>
-        entry.declarations.flatMap(variablesIn).filter((name) => !defined.has(name)),
+        entry.declarations
+          .flatMap(variablesIn)
+          .filter((name) => !defined.has(name)),
       ),
     );
     expect([...unknown]).toEqual([]);
@@ -302,7 +339,9 @@ describe("the style sheet", () => {
     const outlined = sheet.styles.filter(
       ({ selectors, declarations }) =>
         selectors.some((selector) => selector.includes(".guchopa-cell[")) &&
-        declarations.some((declaration) => propertyOf(declaration) === "outline"),
+        declarations.some(
+          (declaration) => propertyOf(declaration) === "outline",
+        ),
     );
     // The cells that are about to change, and the one that a what-if assumes.
     expect(outlined.length).toBeGreaterThanOrEqual(2);
@@ -344,7 +383,9 @@ describe("the style sheet", () => {
         .filter((declaration) => propertyOf(declaration) === "animation")
         .map((declaration) => ({
           selectors: entry.selectors,
-          known: identifiersIn(declaration).some((name) => sheet.keyframes.includes(name)),
+          known: identifiersIn(declaration).some((name) =>
+            sheet.keyframes.includes(name),
+          ),
         })),
     );
     expect(animated.length).toBeGreaterThan(0);
@@ -369,7 +410,8 @@ describe("the style sheet", () => {
 
   it("defines the same dark palette for the system setting and for the attribute", () => {
     const light = sheet.styles.find(
-      (entry) => entry.selectors.join() === `.${ROOT}` && entry.media.length === 0,
+      (entry) =>
+        entry.selectors.join() === `.${ROOT}` && entry.media.length === 0,
     );
     const system = sheet.styles.find(
       (entry) =>
@@ -378,13 +420,16 @@ describe("the style sheet", () => {
     );
     const fixed = sheet.styles.find(
       (entry) =>
-        entry.selectors.join() === `.${ROOT}[data-theme="dark"]` && entry.media.length === 0,
+        entry.selectors.join() === `.${ROOT}[data-theme="dark"]` &&
+        entry.media.length === 0,
     );
     expect(system?.declarations.length).toBeGreaterThan(0);
     expect(fixed?.declarations).toEqual(system?.declarations);
 
     // The dark palette replaces every colour of the light one, and nothing else.
-    const colours = customProperties(light).filter((name) => name.startsWith("--guchopa-color-"));
+    const colours = customProperties(light).filter((name) =>
+      name.startsWith("--guchopa-color-"),
+    );
     expect(colours.length).toBeGreaterThan(10);
     expect(customProperties(system)).toEqual(colours);
   });
@@ -403,7 +448,9 @@ function palette(block: string): Map<string, string> {
 function luminance(colour: string): number {
   const [red = 0, green = 0, blue = 0] = [1, 3, 5].map((at) => {
     const channel = parseInt(colour.slice(at, at + 2), 16) / 255;
-    return channel <= 0.03928 ? channel / 12.92 : ((channel + 0.055) / 1.055) ** 2.4;
+    return channel <= 0.03928
+      ? channel / 12.92
+      : ((channel + 0.055) / 1.055) ** 2.4;
   });
   return 0.2126 * red + 0.7152 * green + 0.0722 * blue;
 }
@@ -421,14 +468,20 @@ function mixed(colour: string, ground: string, share: number): string {
 
 describe("the palettes", () => {
   const tokens = readFileSync(join(import.meta.dirname, "tokens.css"), "utf8");
-  const [light = "", dark = ""] = tokens.split("@media (prefers-color-scheme: dark)");
+  const [light = "", dark = ""] = tokens.split(
+    "@media (prefers-color-scheme: dark)",
+  );
   const palettes = [
     { name: "light", colours: palette(light) },
     { name: "dark", colours: palette(dark.slice(0, dark.indexOf("}"))) },
   ];
 
   /** The contrast ratio of two colours of a palette. */
-  const contrast = (colours: Map<string, string>, one: string, other: string): number => {
+  const contrast = (
+    colours: Map<string, string>,
+    one: string,
+    other: string,
+  ): number => {
     const [high = 0, low = 0] = [one, other]
       .map((name) => {
         const colour = colours.get(name);
@@ -439,21 +492,27 @@ describe("the palettes", () => {
     return (high + 0.05) / (low + 0.05);
   };
 
-  it.each(palettes)("$name: a shape that carries meaning stands out by 3 to 1", ({ colours }) => {
-    expect(colours.size).toBeGreaterThan(10);
-    // A hand on an empty cell and on a given one.
-    for (const hand of ["rock", "paper", "scissors"]) {
-      for (const fill of ["cell", "given"]) {
-        expect(contrast(colours, hand, fill), `${hand} on ${fill}`).toBeGreaterThanOrEqual(3);
+  it.each(palettes)(
+    "$name: a shape that carries meaning stands out by 3 to 1",
+    ({ colours }) => {
+      expect(colours.size).toBeGreaterThan(10);
+      // A hand on an empty cell and on a given one.
+      for (const hand of ["rock", "paper", "scissors"]) {
+        for (const fill of ["cell", "given"]) {
+          expect(
+            contrast(colours, hand, fill),
+            `${hand} on ${fill}`,
+          ).toBeGreaterThanOrEqual(3);
+        }
       }
-    }
-    // The outline of an empty cell and of a field on the page, and a sign on the board.
-    expect(contrast(colours, "line", "bg")).toBeGreaterThanOrEqual(3);
-    expect(contrast(colours, "sign", "bg")).toBeGreaterThanOrEqual(3);
-    for (const mark of ["hint", "error", "select"]) {
-      expect(contrast(colours, mark, "cell"), mark).toBeGreaterThanOrEqual(3);
-    }
-  });
+      // The outline of an empty cell and of a field on the page, and a sign on the board.
+      expect(contrast(colours, "line", "bg")).toBeGreaterThanOrEqual(3);
+      expect(contrast(colours, "sign", "bg")).toBeGreaterThanOrEqual(3);
+      for (const mark of ["hint", "error", "select"]) {
+        expect(contrast(colours, mark, "cell"), mark).toBeGreaterThanOrEqual(3);
+      }
+    },
+  );
 
   it.each(palettes)(
     "$name: a hand on a cell that a hint marks stands out as well",
@@ -463,25 +522,33 @@ describe("the palettes", () => {
           readFileSync(join(import.meta.dirname, "board.css"), "utf8"),
         ) ?? [];
       const [hint = "", cell = ""] = [colours.get("hint"), colours.get("cell")];
-      const marked = new Map([...colours, ["marked", mixed(hint, cell, Number(share))]]);
+      const marked = new Map([
+        ...colours,
+        ["marked", mixed(hint, cell, Number(share))],
+      ]);
       for (const hand of ["rock", "paper", "scissors"]) {
-        expect(contrast(marked, hand, "marked"), hand).toBeGreaterThanOrEqual(3);
+        expect(contrast(marked, hand, "marked"), hand).toBeGreaterThanOrEqual(
+          3,
+        );
       }
       // One that is crossed out has the same colour: the line through it tells it apart.
       const struck = sheet.styles.filter(({ selectors }) =>
         selectors.some((selector) => selector.includes("[data-struck]")),
       );
       expect(struck.length).toBeGreaterThan(0);
-      expect(struck.flatMap(({ declarations }) => declarations.map(propertyOf))).not.toContain(
-        "opacity",
-      );
+      expect(
+        struck.flatMap(({ declarations }) => declarations.map(propertyOf)),
+      ).not.toContain("opacity");
     },
   );
 
   it.each(palettes)("$name: text can be read at 4.5 to 1", ({ colours }) => {
     for (const text of ["text", "muted"]) {
       for (const ground of ["bg", "surface"]) {
-        expect(contrast(colours, text, ground), `${text} on ${ground}`).toBeGreaterThanOrEqual(4.5);
+        expect(
+          contrast(colours, text, ground),
+          `${text} on ${ground}`,
+        ).toBeGreaterThanOrEqual(4.5);
       }
     }
   });

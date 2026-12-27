@@ -4,10 +4,10 @@
  * there, so the frame scrolls to what a highlight marks and to the entries
  * that a check flags.
  */
-import type { Cell } from "../engine/types.js";
-import type { BoardHighlight } from "./Board.js";
-import { elementOfCell } from "./CellView.js";
-import { show } from "./view.js";
+import type { Cell } from "../engine/types";
+import type { BoardHighlight } from "./Board";
+import { elementOfCell } from "./cell-element";
+import { show } from "./view";
 
 /** Some columns of a board, from the first to the last. */
 export interface Columns {
@@ -36,7 +36,9 @@ export function markedColumns({
   groups = [],
   targets = [],
 }: BoardHighlight): Columns[] {
-  const tinted = lines.flatMap((line) => ("col" in line ? [{ row: 0, col: line.col }] : []));
+  const tinted = lines.flatMap((line) =>
+    "col" in line ? [{ row: 0, col: line.col }] : [],
+  );
   const joined = edges.flatMap(({ row, col, dir }) =>
     dir === "right"
       ? [
@@ -46,7 +48,13 @@ export function markedColumns({
       : [{ row, col }],
   );
   return [
-    ...columnsOf([...tinted, ...cells, ...joined, ...groups.flat(), ...targets]),
+    ...columnsOf([
+      ...tinted,
+      ...cells,
+      ...joined,
+      ...groups.flat(),
+      ...targets,
+    ]),
     ...columnsOf(targets),
   ];
 }
@@ -84,7 +92,9 @@ function isWider(frame: Element): boolean {
  */
 export function showColumns(frame: Element, choices: readonly Columns[]) {
   if (!isWider(frame)) return;
-  const way = choices.map((columns) => wayTo(frame, columns)).find(Number.isFinite);
+  const way = choices
+    .map((columns) => wayTo(frame, columns))
+    .find(Number.isFinite);
   if (way !== undefined && way !== 0) frame.scrollLeft += way;
 }
 

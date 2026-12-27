@@ -11,12 +11,20 @@
  * its own line, so the boards hold nothing else.
  */
 import { describe, expect, test } from "vitest";
-import { deductionsOf } from "../engine/deductions.js";
-import type { Action, Cell, Edge, Hand, Implication, Reason, Step } from "../engine/types.js";
-import type { Grid } from "../state/geometry.js";
-import { reordered } from "./reorder.js";
-import { parseGrid, parsePuzzle } from "./text.js";
-import { verifyImplication, verifyStep } from "./verify-step.js";
+import { deductionsOf } from "../engine/deductions";
+import type {
+  Action,
+  Cell,
+  Edge,
+  Hand,
+  Implication,
+  Reason,
+  Step,
+} from "../engine/types";
+import type { Grid } from "../state/geometry";
+import { reordered } from "./reorder";
+import { parseGrid, parsePuzzle } from "./text";
+import { verifyImplication, verifyStep } from "./verify-step";
 
 const R: Hand = 0;
 const P: Hand = 1;
@@ -230,10 +238,16 @@ describe("a last-pair", () => {
   });
 
   test("is refused with a cell too many or too few among the cells that hold the hand", () => {
-    const tooMany = lastPair(lastPairInRow, (reason) => reason.cells.push(at(4, 4)));
-    expect(onSix(tooMany)).toThrow("the counted cells are not the cells that hold the hand");
+    const tooMany = lastPair(lastPairInRow, (reason) =>
+      reason.cells.push(at(4, 4)),
+    );
+    expect(onSix(tooMany)).toThrow(
+      "the counted cells are not the cells that hold the hand",
+    );
     const tooFew = lastPair(lastPairInRow, (reason) => (reason.cells = []));
-    expect(onSix(tooFew)).toThrow("the counted cells are not the cells that hold the hand");
+    expect(onSix(tooFew)).toThrow(
+      "the counted cells are not the cells that hold the hand",
+    );
   });
 
   test("is refused in a line that does not need exactly two more of the hand", () => {
@@ -246,20 +260,38 @@ describe("a last-pair", () => {
         edge: right(2, 1),
         hand: R,
         cells: [at(2, 0), at(2, 5)],
-        witness: { kind: "triple", cells: [at(2, 0), at(2, 1), at(2, 2)], hand: R },
+        witness: {
+          kind: "triple",
+          cells: [at(2, 0), at(2, 1), at(2, 2)],
+          hand: R,
+        },
       },
     };
-    expect(onSix(step)).toThrow("the line does not need exactly two more of the hand");
+    expect(onSix(step)).toThrow(
+      "the line does not need exactly two more of the hand",
+    );
   });
 
   test("is refused when its edge carries no =, has a filled end or leaves the line", () => {
-    const unsigned = lastPair(lastPairInRow, (reason) => (reason.edge = right(4, 1)));
+    const unsigned = lastPair(
+      lastPairInRow,
+      (reason) => (reason.edge = right(4, 1)),
+    );
     expect(onSix(unsigned)).toThrow("a pair does not carry the stated sign");
-    const crossed = lastPair(lastPairInRow, (reason) => (reason.edge = right(4, 2)));
+    const crossed = lastPair(
+      lastPairInRow,
+      (reason) => (reason.edge = right(4, 2)),
+    );
     expect(onSix(crossed)).toThrow("a pair does not carry the stated sign");
-    const filled = lastPair(lastPairBySign, (reason) => (reason.edge = right(1, 4)));
+    const filled = lastPair(
+      lastPairBySign,
+      (reason) => (reason.edge = right(1, 4)),
+    );
     expect(onSix(filled)).toThrow("a pair is not empty");
-    const across = lastPair(lastPairInRow, (reason) => (reason.edge = down(4, 0)));
+    const across = lastPair(
+      lastPairInRow,
+      (reason) => (reason.edge = down(4, 0)),
+    );
     expect(onSix(across)).toThrow("an edge does not lie in the line");
   });
 
@@ -269,13 +301,17 @@ describe("a last-pair", () => {
       lastPairInRow,
       (reason) => (reason.witness = { kind: "sign", edge: right(4, 2) }),
     );
-    expect(onSix(sign)).toThrow("the witness is not the first flaw of the completion");
+    expect(onSix(sign)).toThrow(
+      "the witness is not the first flaw of the completion",
+    );
     // Row 2: the x between columns 4 and 5 breaks before the = between columns 5 and 6.
     const later = lastPair(
       lastPairBySign,
       (reason) => (reason.witness = { kind: "sign", edge: right(1, 4) }),
     );
-    expect(onSix(later)).toThrow("the witness is not the first flaw of the completion");
+    expect(onSix(later)).toThrow(
+      "the witness is not the first flaw of the completion",
+    );
 
     // Row 7 of the larger board: paper in columns 3 to 6 holds two triples.
     const two: Step = {
@@ -287,12 +323,20 @@ describe("a last-pair", () => {
         edge: right(6, 0),
         hand: R,
         cells: [at(6, 6), at(6, 7)],
-        witness: { kind: "triple", cells: [at(6, 2), at(6, 3), at(6, 4)], hand: P },
+        witness: {
+          kind: "triple",
+          cells: [at(6, 2), at(6, 3), at(6, 4)],
+          hand: P,
+        },
       },
     };
     expect(onEight(cappedBoard, two)).not.toThrow();
     const second = lastPair(two, (reason) => {
-      reason.witness = { kind: "triple", cells: [at(6, 3), at(6, 4), at(6, 5)], hand: P };
+      reason.witness = {
+        kind: "triple",
+        cells: [at(6, 3), at(6, 4), at(6, 5)],
+        hand: P,
+      };
     });
     expect(onEight(cappedBoard, second)).toThrow(
       "the witness is not the first flaw of the completion",
@@ -306,30 +350,55 @@ describe("a last-pair", () => {
     );
     expect(onSix(whole)).toThrow("the witness is no flaw of the completion");
     const mixed = lastPair(lastPairInRow, (reason) => {
-      reason.witness = { kind: "triple", cells: [at(4, 1), at(4, 2), at(4, 3)], hand: P };
+      reason.witness = {
+        kind: "triple",
+        cells: [at(4, 1), at(4, 2), at(4, 3)],
+        hand: P,
+      };
     });
     expect(onSix(mixed)).toThrow("the witness is no flaw of the completion");
     const otherHand = lastPair(lastPairInRow, (reason) => {
-      reason.witness = { kind: "triple", cells: [at(4, 2), at(4, 3), at(4, 4)], hand: R };
+      reason.witness = {
+        kind: "triple",
+        cells: [at(4, 2), at(4, 3), at(4, 4)],
+        hand: R,
+      };
     });
-    expect(onSix(otherHand)).toThrow("the witness is no flaw of the completion");
+    expect(onSix(otherHand)).toThrow(
+      "the witness is no flaw of the completion",
+    );
     const apart = lastPair(lastPairInRow, (reason) => {
-      reason.witness = { kind: "triple", cells: [at(4, 2), at(4, 3), at(4, 5)], hand: P };
+      reason.witness = {
+        kind: "triple",
+        cells: [at(4, 2), at(4, 3), at(4, 5)],
+        hand: P,
+      };
     });
     expect(onSix(apart)).toThrow("the witness is not three cells in a row");
     const none = lastPair(lastPairBySign, (reason) => {
-      reason.witness = { kind: "triple", cells: [at(1, 2), at(1, 3), at(1, 4)], hand: P };
+      reason.witness = {
+        kind: "triple",
+        cells: [at(1, 2), at(1, 3), at(1, 4)],
+        hand: P,
+      };
     });
     expect(onSix(none)).toThrow("the witness is no flaw of the completion");
   });
 
   test("is refused with a missing, a surplus or a wrong action", () => {
     const message = "the actions are not what follows";
-    expect(onSix({ ...lastPairInRow, actions: [place(4, 0, P)] })).toThrow(message);
+    expect(onSix({ ...lastPairInRow, actions: [place(4, 0, P)] })).toThrow(
+      message,
+    );
     expect(
-      onSix({ ...lastPairInRow, actions: [...lastPairInRow.actions, place(4, 2, R)] }),
+      onSix({
+        ...lastPairInRow,
+        actions: [...lastPairInRow.actions, place(4, 2, R)],
+      }),
     ).toThrow(message);
-    expect(onSix({ ...lastPairInRow, actions: [place(4, 0, R), place(4, 1, R)] })).toThrow(message);
+    expect(
+      onSix({ ...lastPairInRow, actions: [place(4, 0, R), place(4, 1, R)] }),
+    ).toThrow(message);
   });
 
   test("belongs to its own technique", () => {
@@ -372,7 +441,9 @@ describe("a group-count", () => {
     const shifted = groupCount(groupsWithTriple, (reason) => {
       reason.triples = [[at(1, 5), at(1, 6), at(1, 7)]];
     });
-    expect(onEight(tripleBoard, { ...shifted, actions: [place(1, 4, R)] })).not.toThrow();
+    expect(
+      onEight(tripleBoard, { ...shifted, actions: [place(1, 4, R)] }),
+    ).not.toThrow();
     // A pair whose cap is the cell after it and not the cell before it.
     const board = parseGrid(`
       ........ / ........ / ........ / ...P.... /
@@ -396,15 +467,22 @@ describe("a group-count", () => {
 
   test("is refused with a cell too many or too few among the cells that hold the hand", () => {
     const message = "the counted cells are not the cells that hold the hand";
-    const tooMany = groupCount(groupsWithCap, (reason) => reason.cells.push(at(4, 3)));
+    const tooMany = groupCount(groupsWithCap, (reason) =>
+      reason.cells.push(at(4, 3)),
+    );
     expect(onEight(cappedBoard, tooMany)).toThrow(message);
     const tooFew = groupCount(groupsWithCap, (reason) => reason.cells.pop());
     expect(onEight(cappedBoard, tooFew)).toThrow(message);
   });
 
   test("is refused with an x pair that carries no x or has a filled end", () => {
-    const unsigned = groupCount(groupsWithCap, (reason) => (reason.pairs = [down(1, 3)]));
-    expect(onEight(cappedBoard, unsigned)).toThrow("a pair does not carry the stated sign");
+    const unsigned = groupCount(
+      groupsWithCap,
+      (reason) => (reason.pairs = [down(1, 3)]),
+    );
+    expect(onEight(cappedBoard, unsigned)).toThrow(
+      "a pair does not carry the stated sign",
+    );
     // Row 2 of the example with rock in the first cell of its x pair.
     const board = parseGrid(`
       ........ / PR.P.... / ........ / ........ /
@@ -417,7 +495,9 @@ describe("a group-count", () => {
     const wrongHand = groupCount(groupsWithCap, (reason) => {
       reason.capped = [{ cells: [at(5, 3), at(6, 3)], cap: at(7, 3) }];
     });
-    expect(onEight(cappedBoard, wrongHand)).toThrow("a cap does not hold the other hand");
+    expect(onEight(cappedBoard, wrongHand)).toThrow(
+      "a cap does not hold the other hand",
+    );
     const empty = groupCount(groupsWithCap, (reason) => {
       reason.pairs = [];
       reason.capped = [{ cells: [at(1, 3), at(2, 3)], cap: at(0, 3) }];
@@ -426,18 +506,24 @@ describe("a group-count", () => {
     const apart = groupCount(groupsWithCap, (reason) => {
       reason.capped = [{ cells: [at(5, 3), at(6, 3)], cap: at(3, 3) }];
     });
-    expect(onEight(cappedBoard, apart)).toThrow("a cap is not next to its pair");
+    expect(onEight(cappedBoard, apart)).toThrow(
+      "a cap is not next to its pair",
+    );
     const across = groupCount(groupsWithCap, (reason) => {
       reason.capped = [{ cells: [at(5, 3), at(6, 3)], cap: at(5, 4) }];
     });
-    expect(onEight(cappedBoard, across)).toThrow("the cell 5,4 is not in the line");
+    expect(onEight(cappedBoard, across)).toThrow(
+      "the cell 5,4 is not in the line",
+    );
   });
 
   test("is refused with a capped pair that is not two adjacent empty cells", () => {
     const apart = groupCount(groupsWithCap, (reason) => {
       reason.capped = [{ cells: [at(5, 3), at(2, 3)], cap: at(4, 3) }];
     });
-    expect(onEight(cappedBoard, apart)).toThrow("the cells of a capped pair are not adjacent");
+    expect(onEight(cappedBoard, apart)).toThrow(
+      "the cells of a capped pair are not adjacent",
+    );
     const filled = groupCount(groupsWithSharedCap, (reason) => {
       reason.capped = [{ cells: [at(4, 2), at(4, 3)], cap: at(4, 4) }];
     });
@@ -448,11 +534,15 @@ describe("a group-count", () => {
     const triples = groupCount(groupsWithTriple, (reason) => {
       reason.triples.push([at(1, 5), at(1, 6), at(1, 7)]);
     });
-    expect(onEight(tripleBoard, triples)).toThrow("two groups of cells overlap");
+    expect(onEight(tripleBoard, triples)).toThrow(
+      "two groups of cells overlap",
+    );
     const pairAndTriple = groupCount(groupsWithCap, (reason) => {
       reason.triples.push([at(0, 3), at(1, 3), at(2, 3)]);
     });
-    expect(onEight(cappedBoard, pairAndTriple)).toThrow("two groups of cells overlap");
+    expect(onEight(cappedBoard, pairAndTriple)).toThrow(
+      "two groups of cells overlap",
+    );
     const twice = groupCount(groupsWithSharedCap, (reason) => {
       const [first] = reason.capped;
       if (first !== undefined) reason.capped.push(structuredClone(first));
@@ -468,37 +558,54 @@ describe("a group-count", () => {
     const apart = groupCount(groupsWithTriple, (reason) => {
       reason.triples = [[at(1, 4), at(1, 5), at(1, 7)]];
     });
-    expect(onEight(tripleBoard, apart)).toThrow("a triple is not three cells in a row");
+    expect(onEight(tripleBoard, apart)).toThrow(
+      "a triple is not three cells in a row",
+    );
   });
 
   test("is refused without a capped pair and without a triple", () => {
-    const pairsOnly = groupCount(groupsWithTriple, (reason) => (reason.triples = []));
-    expect(onEight(tripleBoard, pairsOnly)).toThrow("there is no capped pair and no triple");
+    const pairsOnly = groupCount(
+      groupsWithTriple,
+      (reason) => (reason.triples = []),
+    );
+    expect(onEight(tripleBoard, pairsOnly)).toThrow(
+      "there is no capped pair and no triple",
+    );
   });
 
   test("is refused when the cells and the groups do not make the quota", () => {
     const short = groupCount(groupsWithTriple, (reason) => (reason.pairs = []));
-    expect(onEight(tripleBoard, short)).toThrow("the groups do not use up the quota");
-    const one = groupCount(groupsWithSharedCap, (reason) => reason.capped.pop());
-    expect(onEight(tripleBoard, one)).toThrow("the groups do not use up the quota");
+    expect(onEight(tripleBoard, short)).toThrow(
+      "the groups do not use up the quota",
+    );
+    const one = groupCount(groupsWithSharedCap, (reason) =>
+      reason.capped.pop(),
+    );
+    expect(onEight(tripleBoard, one)).toThrow(
+      "the groups do not use up the quota",
+    );
   });
 
   test("is refused with a missing, a surplus or a wrong action", () => {
     const message = "the actions are not what follows";
-    expect(onEight(tripleBoard, { ...groupsWithTriple, actions: [] })).toThrow(message);
+    expect(onEight(tripleBoard, { ...groupsWithTriple, actions: [] })).toThrow(
+      message,
+    );
     expect(
       onEight(tripleBoard, {
         ...groupsWithTriple,
         actions: [place(1, 4, R), ...groupsWithTriple.actions],
       }),
     ).toThrow(message);
-    expect(onEight(tripleBoard, { ...groupsWithTriple, actions: [place(1, 7, P)] })).toThrow(
-      message,
-    );
+    expect(
+      onEight(tripleBoard, { ...groupsWithTriple, actions: [place(1, 7, P)] }),
+    ).toThrow(message);
   });
 
   test("belongs to its own technique", () => {
-    expect(onEight(cappedBoard, { ...groupsWithCap, technique: "cross-pair-count" })).toThrow(
+    expect(
+      onEight(cappedBoard, { ...groupsWithCap, technique: "cross-pair-count" }),
+    ).toThrow(
       "the technique cross-pair-count does not give a group-count reason",
     );
   });
@@ -537,7 +644,13 @@ const pairOfTheChain: LastPair = {
 const passedOn = (row: number): Implication => ({
   round: 2,
   action: place(row, 1, R),
-  reason: { kind: "sign", edge: right(row, 0), sign: "same", from: at(row, 0), hand: R },
+  reason: {
+    kind: "sign",
+    edge: right(row, 0),
+    sign: "same",
+    from: at(row, 0),
+    hand: R,
+  },
 });
 
 const chain: Step = {
@@ -580,8 +693,14 @@ describe("a chain with a last-pair", () => {
   test("has three deductions, one of which gives two cells", () => {
     if (chain.reason.kind !== "what-if") throw new Error("not a what-if");
     const deductions = deductionsOf(chain.reason.chain);
-    expect(deductions.map((implications) => implications.length)).toEqual([2, 1, 1]);
-    expect(deductions.map(([first]) => first.reason.kind)).toEqual(["last-pair", "sign", "sign"]);
+    expect(deductions.map((implications) => implications.length)).toEqual([
+      2, 1, 1,
+    ]);
+    expect(deductions.map(([first]) => first.reason.kind)).toEqual([
+      "last-pair",
+      "sign",
+      "sign",
+    ]);
   });
 
   test("is refused when the pair is not what the board with the assumed hand shows", () => {
@@ -595,19 +714,31 @@ describe("a chain with a last-pair", () => {
   });
 
   test("is refused when a move rests on a hand of its own round", () => {
-    const early = chained((implications) => implications.map((item) => ({ ...item, round: 1 })));
-    expect(onChainBoard(early)).toThrow("the placed end does not hold the hand");
+    const early = chained((implications) =>
+      implications.map((item) => ({ ...item, round: 1 })),
+    );
+    expect(onChainBoard(early)).toThrow(
+      "the placed end does not hold the hand",
+    );
   });
 
   test("is refused when the witness of the pair is no flaw of its completion", () => {
     const other = chained((implications) =>
       implications.map((item) =>
         item.reason.kind === "last-pair"
-          ? { ...item, reason: { ...item.reason, witness: { kind: "sign", edge: down(4, 0) } } }
+          ? {
+              ...item,
+              reason: {
+                ...item.reason,
+                witness: { kind: "sign", edge: down(4, 0) },
+              },
+            }
           : item,
       ),
     );
-    expect(onChainBoard(other)).toThrow("the witness is no flaw of the completion");
+    expect(onChainBoard(other)).toThrow(
+      "the witness is no flaw of the completion",
+    );
   });
 
   test.each<[string, Reason]>([
@@ -625,22 +756,34 @@ describe("a chain with a last-pair", () => {
     ],
     [
       "a what-if chain uses a balanced block",
-      { kind: "balanced-block", line: { col: 0 }, blocks: [], pairs: [], hand: P, cells: [] },
+      {
+        kind: "balanced-block",
+        line: { col: 0 },
+        blocks: [],
+        pairs: [],
+        hand: P,
+        cells: [],
+      },
     ],
     [
       "a what-if chain uses a line enumeration",
       { kind: "line-enumeration", line: { col: 0 }, total: 0, completions: [] },
     ],
-  ])("is refused with a reason that no chain follows: %s", (message, reason) => {
-    const step = chained(([first, ...rest]) =>
-      first === undefined ? rest : [{ ...first, reason }, ...rest],
-    );
-    expect(onChainBoard(step)).toThrow(message);
-  });
+  ])(
+    "is refused with a reason that no chain follows: %s",
+    (message, reason) => {
+      const step = chained(([first, ...rest]) =>
+        first === undefined ? rest : [{ ...first, reason }, ...rest],
+      );
+      expect(onChainBoard(step)).toThrow(message);
+    },
+  );
 
   test("is refused with a what-if inside it", () => {
     const step = chained(([first, ...rest]) =>
-      first === undefined ? rest : [{ ...first, reason: structuredClone(chain.reason) }, ...rest],
+      first === undefined
+        ? rest
+        : [{ ...first, reason: structuredClone(chain.reason) }, ...rest],
     );
     expect(onChainBoard(step)).toThrow("a what-if chain uses a what-if");
   });
@@ -670,9 +813,22 @@ describe("deductionsOf", () => {
   });
 
   test("joins only implications that follow each other", () => {
-    const pair: Implication = { round: 2, action: place(4, 0, R), reason: pairOfTheChain };
-    const rest: Implication = { round: 2, action: place(5, 0, R), reason: pairOfTheChain };
-    expect(deductionsOf([pair, first, rest, second])).toEqual([[pair], [first], [rest], [second]]);
+    const pair: Implication = {
+      round: 2,
+      action: place(4, 0, R),
+      reason: pairOfTheChain,
+    };
+    const rest: Implication = {
+      round: 2,
+      action: place(5, 0, R),
+      reason: pairOfTheChain,
+    };
+    expect(deductionsOf([pair, first, rest, second])).toEqual([
+      [pair],
+      [first],
+      [rest],
+      [second],
+    ]);
   });
 });
 
@@ -712,7 +868,8 @@ describe("verifyImplication", () => {
   });
 
   test("refuses a group count, which no chain follows", () => {
-    if (groupsWithCap.reason.kind !== "group-count") throw new Error("not a group-count");
+    if (groupsWithCap.reason.kind !== "group-count")
+      throw new Error("not a group-count");
     expect(() => {
       verifyImplication(eight, cappedBoard, {
         round: 1,
@@ -726,7 +883,9 @@ describe("verifyImplication", () => {
 describe("a cross-pair-count", () => {
   test("is refused without a pair, although its count holds", () => {
     // A row with its three rock: the full count gives this step, not the count of pairs.
-    const full = parseGrid("...... / ...... / ...... / ...... / RR.R.. / ......");
+    const full = parseGrid(
+      "...... / ...... / ...... / ...... / RR.R.. / ......",
+    );
     const step: Step = {
       technique: "cross-pair-count",
       actions: [place(4, 2, P), place(4, 4, P), place(4, 5, P)],
@@ -780,10 +939,19 @@ describe("a line-enumeration", () => {
     | . . . . . . . . |
     +-----------------+
   `);
-  const enumeration = (row: number, placed: Action[], completions: Hand[][]): Step => ({
+  const enumeration = (
+    row: number,
+    placed: Action[],
+    completions: Hand[][],
+  ): Step => ({
     technique: "line-enumeration",
     actions: placed,
-    reason: { kind: "line-enumeration", line: { row }, total: completions.length, completions },
+    reason: {
+      kind: "line-enumeration",
+      line: { row },
+      total: completions.length,
+      completions,
+    },
   });
 
   test("is accepted with every completion of its line", () => {

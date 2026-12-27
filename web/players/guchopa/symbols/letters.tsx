@@ -1,5 +1,5 @@
 import type { ReactNode } from "react";
-import type { SymbolSet } from "./types.js";
+import type { SymbolSet } from "./types";
 
 function letter(character: string): ReactNode {
   return (

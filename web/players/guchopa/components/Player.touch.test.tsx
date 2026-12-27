@@ -1,14 +1,18 @@
+// @vitest-environment happy-dom
 // Touch input lives in its own file: a tap silences clicks for a moment, which
 // must not leak into tests that click.
 import { fireEvent, render, screen } from "@testing-library/react";
 import { describe, expect, it } from "vitest";
-import { fixtures } from "../testing/fixtures.js";
-import { Player } from "./Player.js";
+import { fixtures } from "../testing/fixtures";
+import { Player } from "./Player";
+import "../test-setup";
 
 const { easy4, threeHands6 } = fixtures;
 
 function cellAt(row: number, col: number): HTMLElement {
-  return screen.getByRole("gridcell", { name: new RegExp(`^Row ${row + 1}, column ${col + 1},`) });
+  return screen.getByRole("gridcell", {
+    name: new RegExp(`^Row ${row + 1}, column ${col + 1},`),
+  });
 }
 
 function content(row: number, col: number): string {
@@ -21,7 +25,12 @@ let nextPointer = 1;
 
 /** A finger that touches an element and lifts again, followed by the click browsers add. */
 function tap(element: Element) {
-  const pointer = { pointerId: nextPointer++, pointerType: "touch", clientX: 20, clientY: 20 };
+  const pointer = {
+    pointerId: nextPointer++,
+    pointerType: "touch",
+    clientX: 20,
+    clientY: 20,
+  };
   fireEvent.pointerDown(element, pointer);
   fireEvent.pointerUp(element, pointer);
   fireEvent.click(element);
@@ -40,7 +49,9 @@ describe("touch input", () => {
   });
 
   it("selects a cell with three hands, and fills it from the palette", () => {
-    render(<Player puzzle={threeHands6.puzzle} solution={threeHands6.solution} />);
+    render(
+      <Player puzzle={threeHands6.puzzle} solution={threeHands6.solution} />,
+    );
     tap(cellAt(0, 1));
     expect(content(0, 1)).toBe("empty");
     expect(cellAt(0, 1)).toHaveAttribute("data-selected");
@@ -56,15 +67,29 @@ describe("touch input", () => {
   });
 
   it("says why a button of the palette does nothing when it is tapped", () => {
-    render(<Player puzzle={threeHands6.puzzle} solution={threeHands6.solution} />);
+    render(
+      <Player puzzle={threeHands6.puzzle} solution={threeHands6.solution} />,
+    );
     tap(screen.getByRole("button", { name: "Rock" }));
-    expect(screen.getByRole("status")).toHaveTextContent("Select a cell first.");
+    expect(screen.getByRole("status")).toHaveTextContent(
+      "Select a cell first.",
+    );
   });
 
   it("does not lose taps that follow each other on different cells", () => {
     render(<Player puzzle={easy4.puzzle} solution={easy4.solution} />);
-    const first = { pointerId: nextPointer++, pointerType: "touch", clientX: 10, clientY: 10 };
-    const second = { pointerId: nextPointer++, pointerType: "touch", clientX: 90, clientY: 10 };
+    const first = {
+      pointerId: nextPointer++,
+      pointerType: "touch",
+      clientX: 10,
+      clientY: 10,
+    };
+    const second = {
+      pointerId: nextPointer++,
+      pointerType: "touch",
+      clientX: 90,
+      clientY: 10,
+    };
     // The second finger goes down before the click of the first tap arrives,
     // and that click is delivered to the wrong cell.
     fireEvent.pointerDown(cellAt(0, 2), first);
@@ -78,7 +103,12 @@ describe("touch input", () => {
 
   it("leaves the board alone when a touch turns into scrolling", () => {
     render(<Player puzzle={easy4.puzzle} solution={easy4.solution} />);
-    const pointer = { pointerId: nextPointer++, pointerType: "touch", clientX: 20, clientY: 20 };
+    const pointer = {
+      pointerId: nextPointer++,
+      pointerType: "touch",
+      clientX: 20,
+      clientY: 20,
+    };
     fireEvent.pointerDown(cellAt(2, 2), pointer);
     fireEvent.pointerCancel(cellAt(2, 2), pointer);
     expect(content(2, 2)).toBe("empty");
@@ -104,17 +134,28 @@ describe("touch input", () => {
     const undo = screen.getByRole("button", { name: "Undo" });
     tap(undo);
     tap(undo);
-    expect([content(0, 2), content(2, 1), content(3, 3)]).toEqual(["rock", "empty", "empty"]);
+    expect([content(0, 2), content(2, 1), content(3, 3)]).toEqual([
+      "rock",
+      "empty",
+      "empty",
+    ]);
     tap(screen.getByRole("button", { name: "Redo" }));
     expect(content(2, 1)).toBe("rock");
     tap(screen.getByRole("button", { name: "Check" }));
-    expect(screen.getByRole("status")).toHaveTextContent("2 entries are incorrect.");
+    expect(screen.getByRole("status")).toHaveTextContent(
+      "2 entries are incorrect.",
+    );
   });
 
   it("keeps the reset dialog open when the click of the tap lands beside it", () => {
     render(<Player puzzle={easy4.puzzle} solution={easy4.solution} />);
     tap(cellAt(0, 2));
-    const pointer = { pointerId: nextPointer++, pointerType: "touch", clientX: 20, clientY: 20 };
+    const pointer = {
+      pointerId: nextPointer++,
+      pointerType: "touch",
+      clientX: 20,
+      clientY: 20,
+    };
     const reset = screen.getByRole("button", { name: "Reset" });
     fireEvent.pointerDown(reset, pointer);
     fireEvent.pointerUp(reset, pointer);
@@ -131,7 +172,12 @@ describe("touch input", () => {
     render(<Player puzzle={easy4.puzzle} solution={easy4.solution} />);
     tap(cellAt(0, 2));
     tap(screen.getByRole("button", { name: "Reset" }));
-    const pointer = { pointerId: nextPointer++, pointerType: "touch", clientX: 20, clientY: 20 };
+    const pointer = {
+      pointerId: nextPointer++,
+      pointerType: "touch",
+      clientX: 20,
+      clientY: 20,
+    };
     const cancel = screen.getByRole("button", { name: "Cancel" });
     fireEvent.pointerDown(cancel, pointer);
     fireEvent.pointerUp(cancel, pointer);

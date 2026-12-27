@@ -6,8 +6,8 @@
  * difficulty of the fixture.
  *
  * The lines are kept as text, because nobody edits a step by hand: another
- * puzzle brings another list. The tests of the web app play every one of
- * these games with the engine and compare the hints. After a change to the
+ * puzzle brings another list. src/engine/guchopa.test.ts plays every one of
+ * these games with the engine and compares the hints. After a change to the
  * solver that moves them, write down what the engine answers there: every step
  * of `Engine.hint` from the givens on, for the board that `toBoard` gives
  * after `applyHint` has done the step before.

@@ -1,8 +1,8 @@
 import { describe, expect, test } from "vitest";
-import type { Cell, Hand, Puzzle } from "../engine/types.js";
-import { allFixtures, fixtures } from "../testing/fixtures.js";
-import { parseGrid, parsePuzzle } from "../testing/text.js";
-import { handAt } from "./geometry.js";
+import type { Cell, Hand, Puzzle } from "../engine/types";
+import { allFixtures, fixtures } from "../testing/fixtures";
+import { parseGrid, parsePuzzle } from "../testing/text";
+import { handAt } from "./geometry";
 import {
   allHands,
   handsOf,
@@ -13,10 +13,10 @@ import {
   shownNotes,
   struckNote,
   toggledNote,
-} from "./notes.js";
-import { createGame, gameReducer, toBoard } from "./reducer.js";
-import { signAt, violations } from "./rules.js";
-import type { GameState } from "./types.js";
+} from "./notes";
+import { createGame, gameReducer, toBoard } from "./reducer";
+import { signAt, violations } from "./rules";
+import type { GameState } from "./types";
 
 const R: Hand = 0;
 const P: Hand = 1;
@@ -25,7 +25,10 @@ const HANDS = [R, P, S] as const;
 
 /** A mask from the letters of its hands: `mask("RS")`. */
 const mask = (hands: string) =>
-  Array.from(hands).reduce((all, letter) => all | (1 << "RPS".indexOf(letter)), 0);
+  Array.from(hands).reduce(
+    (all, letter) => all | (1 << "RPS".indexOf(letter)),
+    0,
+  );
 /** The letters of the hands of a mask, in ascending order. */
 const letters = (value: number) =>
   handsOf(value)
@@ -55,13 +58,18 @@ const { solution } = fixtures.threeHands6;
 /** A game of `plain` with some hands on the board and stored notes by "row,col", as letters. */
 function game(
   board: string,
-  { auto = false, notes = {} }: { auto?: boolean; notes?: Record<string, string> } = {},
+  {
+    auto = false,
+    notes = {},
+  }: { auto?: boolean; notes?: Record<string, string> } = {},
 ): GameState {
   const cells = parseGrid(board);
   return {
     ...createGame(plain, solution, { autoCandidates: auto }),
     cells,
-    notes: cells.map((row, r) => row.map((_, c) => mask(notes[`${r},${c}`] ?? ""))),
+    notes: cells.map((row, r) =>
+      row.map((_, c) => mask(notes[`${r},${c}`] ?? "")),
+    ),
   };
 }
 
@@ -85,7 +93,8 @@ describe("ruledOut", () => {
 
   test("is nothing on an empty board, whatever the signs", () => {
     for (const row of [0, 1, 2, 3, 4, 5]) {
-      for (const col of [0, 1, 2, 3, 4, 5]) expect(out(rows({}), at(row, col))).toBe("");
+      for (const col of [0, 1, 2, 3, 4, 5])
+        expect(out(rows({}), at(row, col))).toBe("");
     }
   });
 
@@ -94,14 +103,18 @@ describe("ruledOut", () => {
     expect(out(rows({ 4: "R....." }), at(4, 1))).toBe("");
     expect(out(rows({ 1: ".P....", 4: ".P...." }), at(5, 1))).toBe("P");
     // One hand from the row, another one from the column.
-    expect(out(rows({ 0: "..S...", 3: "..S...", 5: "R..R.." }), at(5, 2))).toBe("RS");
+    expect(out(rows({ 0: "..S...", 3: "..S...", 5: "R..R.." }), at(5, 2))).toBe(
+      "RS",
+    );
   });
 
   test("a hand that would be the third in a row, wherever the cell lies among the three", () => {
     // On nine cells two equal hands do not use up a line, so this is no question of the count.
     const nine = fixtures.threeClassicEasy9.puzzle;
-    const board = (line: string) => [line, ...Array<string>(8).fill(".........")].join("/");
-    const turned = (line: string) => Array.from(line, (hand) => `${hand}........`).join("/");
+    const board = (line: string) =>
+      [line, ...Array<string>(8).fill(".........")].join("/");
+    const turned = (line: string) =>
+      Array.from(line, (hand) => `${hand}........`).join("/");
     for (const [line, col, expected] of [
       ["PP.......", 2, "P"],
       ["P.P......", 1, "P"],
@@ -113,7 +126,9 @@ describe("ruledOut", () => {
       ["PP.SS....", 2, "PS"],
     ] as const) {
       expect(out(board(line), at(0, col), nine), line).toBe(expected);
-      expect(out(turned(line), at(col, 0), nine), `${line} downwards`).toBe(expected);
+      expect(out(turned(line), at(col, 0), nine), `${line} downwards`).toBe(
+        expected,
+      );
     }
   });
 
@@ -139,7 +154,10 @@ describe("ruledOut", () => {
   test("is what breaks a rule at once, except for the signs that are left to the player", () => {
     const boards: [Puzzle, Hand[][]][] = [
       [plain, solution],
-      ...allFixtures.map(({ puzzle, solution: full }): [Puzzle, Hand[][]] => [puzzle, full]),
+      ...allFixtures.map(({ puzzle, solution: full }): [Puzzle, Hand[][]] => [
+        puzzle,
+        full,
+      ]),
     ];
     let compared = 0;
     for (const [puzzle, full] of boards) {
@@ -155,11 +173,15 @@ describe("ruledOut", () => {
         cells.forEach((row, r) => {
           row.forEach((content, c) => {
             if (content !== null) return;
-            const broken = HANDS.filter((hand) => hand < puzzle.rules.hands).filter((hand) => {
+            const broken = HANDS.filter(
+              (hand) => hand < puzzle.rules.hands,
+            ).filter((hand) => {
               const tried = cells.map((line) => [...line]);
               (tried[r] ?? [])[c] = hand;
               return violations(puzzle, tried).some(
-                (item) => item.kind !== "sign" || signAt(puzzle, item.edge) === "differ",
+                (item) =>
+                  item.kind !== "sign" ||
+                  signAt(puzzle, item.edge) === "differ",
               );
             });
             expect(handsOf(ruledOut(puzzle, cells, at(r, c)))).toEqual(broken);
@@ -184,7 +206,10 @@ describe("what a cell shows", () => {
   });
 
   test("with automatic candidates: the stored note without what the filled cells rule out", () => {
-    const state = game(board, { auto: true, notes: { "4,1": "RS", "0,0": "P", "4,4": "R" } });
+    const state = game(board, {
+      auto: true,
+      notes: { "4,1": "RS", "0,0": "P", "4,4": "R" },
+    });
     expect(letters(shownNote(state, at(4, 1)))).toBe("S");
     expect(letters(shownNote(state, at(0, 0)))).toBe("P");
     // All hands stand in for a note that is not there.
@@ -196,7 +221,9 @@ describe("what a cell shows", () => {
 
   test("a filled cell shows nothing in either case", () => {
     for (const auto of [false, true]) {
-      expect(shownNote(game(board, { auto, notes: { "4,0": "PS" } }), at(4, 0))).toBe(0);
+      expect(
+        shownNote(game(board, { auto, notes: { "4,0": "PS" } }), at(4, 0)),
+      ).toBe(0);
     }
   });
 
@@ -208,7 +235,10 @@ describe("what a cell shows", () => {
 
   test("is what the engine is sent, in both cases", () => {
     for (const auto of [false, true]) {
-      const state = game(board, { auto, notes: { "4,1": "RS", "0,0": "P", "4,4": "R" } });
+      const state = game(board, {
+        auto,
+        notes: { "4,1": "RS", "0,0": "P", "4,4": "R" },
+      });
       const { notes = [] } = toBoard(state);
       expect(notes).toHaveLength(6);
       notes.forEach((row, r) => {
@@ -218,7 +248,9 @@ describe("what a cell shows", () => {
         });
       });
       expect(shownNotes(state)).toEqual(
-        state.cells.map((row, r) => row.map((_, c) => shownNote(state, at(r, c)))),
+        state.cells.map((row, r) =>
+          row.map((_, c) => shownNote(state, at(r, c))),
+        ),
       );
     }
   });
@@ -231,10 +263,16 @@ describe("a toggle by the player", () => {
   test("without automatic candidates writes the note hand by hand", () => {
     const cell = at(1, 1);
     expect(toggled(game(rows({})), cell, P)).toBe("P");
-    expect(toggled(game(rows({}), { notes: { "1,1": "P" } }), cell, S)).toBe("PS");
-    expect(toggled(game(rows({}), { notes: { "1,1": "PS" } }), cell, P)).toBe("S");
+    expect(toggled(game(rows({}), { notes: { "1,1": "P" } }), cell, S)).toBe(
+      "PS",
+    );
+    expect(toggled(game(rows({}), { notes: { "1,1": "PS" } }), cell, P)).toBe(
+      "S",
+    );
     // The last hand can go as well: the cell has no note then.
-    expect(toggled(game(rows({}), { notes: { "1,1": "S" } }), cell, S)).toBe("");
+    expect(toggled(game(rows({}), { notes: { "1,1": "S" } }), cell, S)).toBe(
+      "",
+    );
     // Nothing is refused, also not a hand that the filled cells rule out.
     const full = game(rows({ 1: "R..R.." }));
     expect(noteRefusal(full, cell, R)).toBeNull();
@@ -246,15 +284,23 @@ describe("a toggle by the player", () => {
     const fresh = game(rows({}), { auto: true });
     expect(toggled(fresh, cell, P)).toBe("RS");
     // Back to no note at all, so that nothing is left of it when the switch is turned off.
-    expect(toggled(game(rows({}), { auto: true, notes: { "1,1": "RS" } }), cell, P)).toBe("");
-    expect(toggled(game(rows({}), { auto: true, notes: { "1,1": "RS" } }), cell, R)).toBe("S");
+    expect(
+      toggled(game(rows({}), { auto: true, notes: { "1,1": "RS" } }), cell, P),
+    ).toBe("");
+    expect(
+      toggled(game(rows({}), { auto: true, notes: { "1,1": "RS" } }), cell, R),
+    ).toBe("S");
   });
 
   test("stores what was struck out and not what the filled cells rule out", () => {
     const state = game(rows({ 1: "R..R.." }), { auto: true });
     // The cell shows paper and scissors. Rock comes back when one of the rocks goes.
     expect(toggled(state, at(1, 1), P)).toBe("RS");
-    const struck = gameReducer(state, { type: "toggleNote", cell: at(1, 1), hand: P });
+    const struck = gameReducer(state, {
+      type: "toggleNote",
+      cell: at(1, 1),
+      hand: P,
+    });
     expect(letters(shownNote(struck, at(1, 1)))).toBe("S");
     const emptied = gameReducer(struck, { type: "clear", cell: at(1, 0) });
     expect(letters(shownNote(emptied, at(1, 1)))).toBe("RS");
@@ -262,7 +308,10 @@ describe("a toggle by the player", () => {
 
   test("never leaves a cell without an automatic candidate", () => {
     const cell = at(1, 1);
-    const state = game(rows({ 1: "R..R.." }), { auto: true, notes: { "1,1": "RS" } });
+    const state = game(rows({ 1: "R..R.." }), {
+      auto: true,
+      notes: { "1,1": "RS" },
+    });
     expect(noteRefusal(state, cell, S)).toBe("last-candidate");
     expect(toggled(state, cell, S)).toBe("RS");
     expect(noteRefusal(state, cell, P)).toBeNull();
@@ -274,7 +323,10 @@ describe("a toggle by the player", () => {
     expect(noteRefusal(state, at(1, 1), R)).toBe("ruled-out");
     expect(toggled(state, at(1, 1), R)).toBe("");
     // Also where the cell has no candidate left at all, and one can come back.
-    const none = game(rows({ 1: "R..R.." }), { auto: true, notes: { "1,1": "R" } });
+    const none = game(rows({ 1: "R..R.." }), {
+      auto: true,
+      notes: { "1,1": "R" },
+    });
     expect(shownNote(none, at(1, 1))).toBe(0);
     expect(noteRefusal(none, at(1, 1), R)).toBe("ruled-out");
     expect(noteRefusal(none, at(1, 1), S)).toBeNull();
@@ -289,7 +341,9 @@ describe("an elimination of a hint", () => {
       type: "applyHint",
       actions: [{ kind: "eliminate", cell, hand }],
     });
-    expect(next.notes[cell.row]?.[cell.col]).toBe(struckNote(state, cell, hand));
+    expect(next.notes[cell.row]?.[cell.col]).toBe(
+      struckNote(state, cell, hand),
+    );
     return [state.autoCandidates, !state.autoCandidates].map((autoCandidates) =>
       letters(shownNote({ ...next, autoCandidates }, cell)),
     );
@@ -297,30 +351,45 @@ describe("an elimination of a hint", () => {
 
   test("takes the hand out of the note", () => {
     const cell = at(1, 1);
-    expect(after(game(rows({}), { notes: { "1,1": "RPS" } }), cell, R)).toEqual(["PS", "PS"]);
-    expect(after(game(rows({}), { notes: { "1,1": "RP" } }), cell, R)).toEqual(["P", "P"]);
-    // The note shows the elimination already.
-    expect(after(game(rows({}), { notes: { "1,1": "P" } }), cell, R)).toEqual(["P", "P"]);
-    expect(after(game(rows({}), { auto: true }), cell, R)).toEqual(["PS", "PS"]);
-    expect(after(game(rows({}), { auto: true, notes: { "1,1": "RS" } }), cell, R)).toEqual([
-      "S",
-      "S",
+    expect(after(game(rows({}), { notes: { "1,1": "RPS" } }), cell, R)).toEqual(
+      ["PS", "PS"],
+    );
+    expect(after(game(rows({}), { notes: { "1,1": "RP" } }), cell, R)).toEqual([
+      "P",
+      "P",
     ]);
+    // The note shows the elimination already.
+    expect(after(game(rows({}), { notes: { "1,1": "P" } }), cell, R)).toEqual([
+      "P",
+      "P",
+    ]);
+    expect(after(game(rows({}), { auto: true }), cell, R)).toEqual([
+      "PS",
+      "PS",
+    ]);
+    expect(
+      after(game(rows({}), { auto: true, notes: { "1,1": "RS" } }), cell, R),
+    ).toEqual(["S", "S"]);
   });
 
   test("writes the two other hands where there was no note, or only the hand", () => {
     const cell = at(1, 1);
     expect(after(game(rows({})), cell, S)).toEqual(["RP", "RP"]);
-    expect(after(game(rows({}), { notes: { "1,1": "S" } }), cell, S)).toEqual(["RP", "RP"]);
-    expect(after(game(rows({}), { auto: true, notes: { "1,1": "S" } }), cell, S)).toEqual([
+    expect(after(game(rows({}), { notes: { "1,1": "S" } }), cell, S)).toEqual([
       "RP",
       "RP",
     ]);
+    expect(
+      after(game(rows({}), { auto: true, notes: { "1,1": "S" } }), cell, S),
+    ).toEqual(["RP", "RP"]);
   });
 
   test("replaces a note that hides a hand which the player has struck out by mistake", () => {
     // Rock is ruled out, scissors is struck out, so only paper is shown, and that is wrong.
-    const state = game(rows({ 1: "R..R.." }), { auto: true, notes: { "1,1": "RP" } });
+    const state = game(rows({ 1: "R..R.." }), {
+      auto: true,
+      notes: { "1,1": "RP" },
+    });
     expect(letters(shownNote(state, at(1, 1)))).toBe("P");
     expect(after(state, at(1, 1), P)).toEqual(["S", "RS"]);
   });
@@ -328,24 +397,42 @@ describe("an elimination of a hint", () => {
   test("shows on every board that agrees with the solution, whatever the note was", () => {
     // Every note, every hand that the solution does not have, both settings, on thinned out boards.
     let looked = 0;
-    for (const { puzzle, solution: full } of [fixtures.threeHands6, fixtures.threeMixedHard9]) {
+    for (const { puzzle, solution: full } of [
+      fixtures.threeHands6,
+      fixtures.threeMixedHard9,
+    ]) {
       for (const step of [2, 3, 5]) {
         const cells = full.map((row, r) =>
           row.map((hand, c) =>
-            (r * 5 + c * 7) % step === 0 ? hand : handAt(puzzle.givens, at(r, c)),
+            (r * 5 + c * 7) % step === 0
+              ? hand
+              : handAt(puzzle.givens, at(r, c)),
           ),
         );
         for (const autoCandidates of [false, true]) {
-          const base = { ...createGame(puzzle, full, { autoCandidates }), cells };
+          const base = {
+            ...createGame(puzzle, full, { autoCandidates }),
+            cells,
+          };
           for (let note = 0; note < 8; note++) {
-            const state = { ...base, notes: cells.map((row) => row.map(() => note)) };
+            const state = {
+              ...base,
+              notes: cells.map((row) => row.map(() => note)),
+            };
             cells.forEach((row, r) => {
               row.forEach((content, c) => {
                 if (content !== null) return;
-                for (const hand of HANDS.filter((item) => item !== full[r]?.[c])) {
+                for (const hand of HANDS.filter(
+                  (item) => item !== full[r]?.[c],
+                )) {
                   // A hand that the filled cells rule out is never eliminated by a hint.
-                  if ((ruledOut(puzzle, cells, at(r, c)) & maskOf(hand)) !== 0) continue;
-                  const [now = "", switched = ""] = after(state, at(r, c), hand);
+                  if ((ruledOut(puzzle, cells, at(r, c)) & maskOf(hand)) !== 0)
+                    continue;
+                  const [now = "", switched = ""] = after(
+                    state,
+                    at(r, c),
+                    hand,
+                  );
                   expect(now).not.toBe("");
                   expect(now + switched).not.toContain("RPS"[hand]);
                   // Turning the switch off never hides the elimination. Turning it on

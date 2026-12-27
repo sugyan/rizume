@@ -10,7 +10,11 @@
  * next has to find the page where it will stay.
  */
 export function show(element: Element | null) {
-  element?.scrollIntoView({ block: "nearest", inline: "nearest", behavior: "instant" });
+  element?.scrollIntoView({
+    block: "nearest",
+    inline: "nearest",
+    behavior: "instant",
+  });
 }
 
 /** Moves the keyboard focus to an element and shows it as `show` does. */
@@ -48,11 +52,17 @@ function pixels(padding: string, shown: number): number {
  */
 function viewIn(shown: number, styled: Element, { top, bottom }: Edges): View {
   const { scrollPaddingTop, scrollPaddingBottom } = getComputedStyle(styled);
-  const covered = pixels(scrollPaddingTop, shown) + pixels(scrollPaddingBottom, shown);
+  const covered =
+    pixels(scrollPaddingTop, shown) + pixels(scrollPaddingBottom, shown);
   const height = Math.min(shown, window.innerHeight);
   // Half of the view and more is no bar, but where the page wants to have what it jumps to.
   const free = covered < height / 2 ? height - covered : height;
-  return { height, free, top: Math.max(0, top), bottom: Math.min(bottom, window.innerHeight) };
+  return {
+    height,
+    free,
+    top: Math.max(0, top),
+    bottom: Math.min(bottom, window.innerHeight),
+  };
 }
 
 /** What an element lies in on the page. In a shadow tree that can be an element outside of it. */
@@ -64,7 +74,11 @@ function parentOf(element: Element): Element | null {
 
 /** Whether an element lies in another one on the page, or is that one. */
 export function liesIn(element: Element, other: Element): boolean {
-  for (let around: Element | null = element; around !== null; around = parentOf(around)) {
+  for (
+    let around: Element | null = element;
+    around !== null;
+    around = parentOf(around)
+  ) {
     if (around === other) return true;
   }
   return false;
@@ -74,7 +88,11 @@ export function liesIn(element: Element, other: Element): boolean {
 function boxesAround(element: Element): Element[] {
   const { documentElement: page, body } = document;
   const boxes: Element[] = [];
-  for (let box = parentOf(element); box !== null && box !== page; box = parentOf(box)) {
+  for (
+    let box = parentOf(element);
+    box !== null && box !== page;
+    box = parentOf(box)
+  ) {
     // The window takes the overflow of the body, unless the page has one of its own.
     if (box === body && getComputedStyle(page).overflow === "visible") break;
     boxes.push(box);
@@ -85,7 +103,10 @@ function boxesAround(element: Element): Element[] {
 /** Whether a box can be scrolled by hand, up or down. One that has grown with its content cannot. */
 function scrolls(box: Element): boolean {
   const { overflowY } = getComputedStyle(box);
-  return (overflowY === "auto" || overflowY === "scroll") && box.scrollHeight > box.clientHeight;
+  return (
+    (overflowY === "auto" || overflowY === "scroll") &&
+    box.scrollHeight > box.clientHeight
+  );
 }
 
 /**
@@ -108,12 +129,16 @@ function isFixed(box: Element): boolean {
  */
 export function viewOf(element: Element): View {
   for (const box of boxesAround(element)) {
-    if (scrolls(box)) return viewIn(box.clientHeight, box, box.getBoundingClientRect());
+    if (scrolls(box))
+      return viewIn(box.clientHeight, box, box.getBoundingClientRect());
     if (isFixed(box)) break;
   }
   // The window has the `scroll-padding` of the root element, also where the body stands for the page.
   const { innerHeight } = window;
-  return viewIn(innerHeight, document.documentElement, { top: 0, bottom: innerHeight });
+  return viewIn(innerHeight, document.documentElement, {
+    top: 0,
+    bottom: innerHeight,
+  });
 }
 
 /**
@@ -128,7 +153,8 @@ export function inReach(element: Element, height: number): boolean {
     if (scrolls(box)) return true;
     if (isFixed(box)) return false;
     const { overflowY } = getComputedStyle(box);
-    if (overflowY === "clip" && lowest > box.getBoundingClientRect().bottom) return false;
+    if (overflowY === "clip" && lowest > box.getBoundingClientRect().bottom)
+      return false;
     // Nobody scrolls this one by hand, but `show` does.
     if (overflowY === "hidden" && height > box.clientHeight) return false;
   }
@@ -222,7 +248,11 @@ export function keepPlace(element: Element, change: () => void) {
  * tell how much lower it is, and the guess is put right a few times at most.
  * When the place is still out of reach, no room is left.
  */
-export function showWithRoom(element: Element, room: number, leave: (room: number) => void) {
+export function showWithRoom(
+  element: Element,
+  room: number,
+  leave: (room: number) => void,
+) {
   // As far as the page goes by itself. A column with the position `sticky` goes along with the page
   // up to its own end, and each of the two steps brings it nearer to there.
   show(element);
@@ -232,7 +262,9 @@ export function showWithRoom(element: Element, room: number, leave: (room: numbe
   for (const place of first) place.goBack();
   show(element);
   const places = placesAround(element);
-  const guesses = places.map((place) => Math.max(0, Math.ceil(room + place.beyond())));
+  const guesses = places.map((place) =>
+    Math.max(0, Math.ceil(room + place.beyond())),
+  );
   /** Goes back with so much room, everywhere. Returns how much of the way is missing in each place. */
   const goBackWith = (tried: number): number[] => {
     leave(tried);
@@ -246,7 +278,9 @@ export function showWithRoom(element: Element, room: number, leave: (room: numbe
   /** Tries so much room: how much more it takes or, below zero, how much of it is not needed. */
   const missing = (tried: number): number => {
     const short = goBackWith(tried)[at] ?? 0;
-    return short >= 1 ? Math.ceil(short) : Math.min(0, Math.ceil(place.beyond()));
+    return short >= 1
+      ? Math.ceil(short)
+      : Math.min(0, Math.ceil(place.beyond()));
   };
   let more = missing(left);
   for (let tries = 0; tries < 3 && more !== 0; tries += 1) {

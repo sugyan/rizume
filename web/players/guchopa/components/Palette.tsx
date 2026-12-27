@@ -1,14 +1,14 @@
 import type { ReactNode } from "react";
-import type { Hand } from "../engine/types.js";
-import type { Messages } from "../messages.js";
-import { handAt } from "../state/geometry.js";
-import { maskOf, shownNote } from "../state/notes.js";
-import { entryRefusal, type EntryRefusal } from "../state/reducer.js";
-import { handsInPlay } from "../state/rules.js";
-import type { GameState } from "../state/types.js";
-import type { SymbolSet } from "../symbols/types.js";
-import { Button } from "./Button.js";
-import { NoteView } from "./NoteView.js";
+import type { Hand } from "../engine/types";
+import type { Messages } from "../messages";
+import { handAt } from "../state/geometry";
+import { maskOf, shownNote } from "../state/notes";
+import { entryRefusal, type EntryRefusal } from "../state/reducer";
+import { handsInPlay } from "../state/rules";
+import type { GameState } from "../state/types";
+import type { SymbolSet } from "../symbols/types";
+import { Button } from "./Button";
+import { NoteView } from "./NoteView";
 
 /** The properties of `Palette`. */
 export interface PaletteProps {

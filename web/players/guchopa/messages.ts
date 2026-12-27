@@ -1,6 +1,13 @@
-import type { Cell, Difficulty, Line, Rules, Style, Technique } from "./engine/types.js";
-import type { EntryRefusal } from "./state/reducer.js";
-import type { Assists } from "./state/types.js";
+import type {
+  Cell,
+  Difficulty,
+  Line,
+  Rules,
+  Style,
+  Technique,
+} from "./engine/types";
+import type { EntryRefusal } from "./state/reducer";
+import type { Assists } from "./state/types";
 
 /** How a cell relates to one of its neighbours through a sign, seen from the cell. */
 export interface SignRelation {
@@ -104,7 +111,13 @@ export type HintBar =
   /** An = sign gives the empty neighbour the same hand, and the line has room for one more only. */
   | ({ kind: "pair-quota"; neighbour: HintNeighbour } & HandCount)
   /** The same two cells would be three in a row with `cap`, a filled cell of the line. */
-  | { kind: "pair-capped"; neighbour: HintNeighbour; line: Line; cap: Cell; hand: string };
+  | {
+      kind: "pair-capped";
+      neighbour: HintNeighbour;
+      line: Line;
+      cap: Cell;
+      hand: string;
+    };
 
 /**
  * One hand that an empty cell cannot hold. `links` lead from the cell outward
@@ -120,7 +133,10 @@ export type HintBar =
 export interface HintExclusion {
   cells: readonly Cell[];
   hand: string;
-  about: { kind: "cell" } | { kind: "place"; line: Line } | { kind: "both"; line: Line };
+  about:
+    | { kind: "cell" }
+    | { kind: "place"; line: Line }
+    | { kind: "both"; line: Line };
   links: readonly HintLink[];
   bar: HintBar;
 }
@@ -169,7 +185,10 @@ export interface ThreeHandHintMessages {
    */
   excludedAlong(parts: HintExclusion): readonly (string | readonly string[])[];
   /** Follows an exclusion that rules out further hands of the line on its way. */
-  excludedToo(parts: { line: Line; items: readonly { cell: Cell; hand: string }[] }): string;
+  excludedToo(parts: {
+    line: Line;
+    items: readonly { cell: Cell; hand: string }[];
+  }): string;
 
   /** Leads into the hands of a cell. */
   handsOf(cell: Cell): string;
@@ -182,12 +201,20 @@ export interface ThreeHandHintMessages {
   /** How many of a hand a line holds and needs. */
   needs(parts: HandCount & { need: number }): string;
   /** `cells` are the empty cells of the line that are left for a hand: as many as it needs. */
-  placesLeft(parts: { line: Line; cells: readonly Cell[]; hand: string }): string;
+  placesLeft(parts: {
+    line: Line;
+    cells: readonly Cell[];
+    hand: string;
+  }): string;
   /**
    * Follows a move of a what-if that fills some of those cells: the others
    * take the hand as well, but no move of the chain rests on them.
    */
-  placesRest(parts: { line: Line; cells: readonly Cell[]; hand: string }): string;
+  placesRest(parts: {
+    line: Line;
+    cells: readonly Cell[];
+    hand: string;
+  }): string;
 
   /**
    * The groups of a line: empty cells that signs join, so that one hand
@@ -263,7 +290,11 @@ export interface ThreeHandHintMessages {
    * possible, was out before, or is ruled out by this step.
    */
   way(
-    parts: HintWay & { hand: string; count: number; status: "possible" | "out" | "refuted" },
+    parts: HintWay & {
+      hand: string;
+      count: number;
+      status: "possible" | "out" | "refuted";
+    },
   ): string;
 
   /**
@@ -310,7 +341,12 @@ export interface ThreeHandHintMessages {
   /** Ends it, after its frames have ruled out every hand of the cell. */
   noHand(cell: Cell): string;
   /** Ends a contradiction: the line has `free` cells left for the `need` cells of a hand. */
-  noPlace(parts: { line: Line; hand: string; need: number; free: number }): string;
+  noPlace(parts: {
+    line: Line;
+    hand: string;
+    need: number;
+    free: number;
+  }): string;
 }
 
 /**
@@ -335,7 +371,10 @@ export interface HintMessages {
   /** Points at a cell. */
   lookAtCell(cell: Cell): string;
   /** What follows from a reason: the hands that cells of the line take. */
-  conclusion(parts: { line: Line; placements: readonly HintPlacement[] }): string;
+  conclusion(parts: {
+    line: Line;
+    placements: readonly HintPlacement[];
+  }): string;
 
   /** Two neighbouring cells hold `hand`. */
   pair(parts: { line: Line; cells: CellPair; hand: string }): string;
@@ -352,7 +391,12 @@ export interface HintMessages {
   /** The line holds `hand` as often as it may. */
   quotaFull(parts: HandCount): string;
   /** An empty = pair lies next to `cap`, which holds `hand`. */
-  equalPairCapped(parts: { line: Line; pair: CellPair; cap: Cell; hand: string }): string;
+  equalPairCapped(parts: {
+    line: Line;
+    pair: CellPair;
+    cap: Cell;
+    hand: string;
+  }): string;
   /** An empty = pair in a line that has room for only one more `hand`. */
   equalPairQuota(parts: HandCount & { pair: CellPair }): string;
   /**
@@ -362,12 +406,20 @@ export interface HintMessages {
    */
   pairRest(parts: { line: Line; cell: Cell; hand: string }): string;
   /** Each empty x pair holds `hand` exactly once. */
-  crossPairs(parts: { line: Line; pairs: readonly CellPair[]; hand: string }): string;
+  crossPairs(parts: {
+    line: Line;
+    pairs: readonly CellPair[];
+    hand: string;
+  }): string;
   /**
    * Each empty = pair with an empty cell on either side holds `hand` exactly
    * twice among its four cells. `blocks` lists the four cells of each.
    */
-  blocks(parts: { line: Line; blocks: readonly (readonly Cell[])[]; hand: string }): string;
+  blocks(parts: {
+    line: Line;
+    blocks: readonly (readonly Cell[])[];
+    hand: string;
+  }): string;
   /** Says that the groups named before, and the cells counted here, use up the quota. */
   usedUp(parts: HandCount): string;
   /** The line needs exactly one more `hand`; its other empty cells take `other`. */
@@ -380,7 +432,12 @@ export interface HintMessages {
     triple: string;
   }): string;
   /** The last `hand` cannot go into `cell`: the sign between `pair` would break. */
-  blockedBySign(parts: { line: Line; cell: Cell; sign: "same" | "differ"; pair: CellPair }): string;
+  blockedBySign(parts: {
+    line: Line;
+    cell: Cell;
+    sign: "same" | "differ";
+    pair: CellPair;
+  }): string;
   /**
    * No empty cell of the line can take its last `hand`, which a move of a
    * what-if can meet: the line cannot be completed. The frame has listed
@@ -439,7 +496,9 @@ export interface HintMessages {
    * once and no cell outside the groups takes it. `groups` lists the two or
    * three cells of each group, the groups in the order of the line.
    */
-  groupCount(parts: HandCount & { groups: readonly (readonly Cell[])[] }): string;
+  groupCount(
+    parts: HandCount & { groups: readonly (readonly Cell[])[] },
+  ): string;
   /**
    * The line can be completed in `total` ways only, one or more, which the
    * frame lists after this text. What rules every other way out is said as
@@ -470,14 +529,22 @@ export interface HintMessages {
    * them. There were `steps` of those moves, which is not the number of the
    * cells: one move can fill several cells.
    */
-  sameBoard(parts: { line: Line; cells: readonly Cell[]; steps: number }): string;
+  sameBoard(parts: {
+    line: Line;
+    cells: readonly Cell[];
+    steps: number;
+  }): string;
   /**
    * Leads into a move of a what-if that fills `cells` although a frame
    * before it filled them: this move follows from the same board as the
    * `steps` moves that filled them, and on that board the cells are empty.
    * The board of the frame shows them with the hands of this move.
    */
-  sameCell(parts: { line: Line; cells: readonly Cell[]; steps: number }): string;
+  sameCell(parts: {
+    line: Line;
+    cells: readonly Cell[];
+    steps: number;
+  }): string;
   contradictionTitle: string;
   conclusionTitle: string;
   /** Assumes `hand` in a cell. */
@@ -485,11 +552,19 @@ export interface HintMessages {
   /** A cell would have to hold two hands at once. */
   conflict(parts: { cell: Cell; hands: readonly [string, string] }): string;
   /** `cells` hold `hand` three times in a row. */
-  brokenTriple(parts: { line: Line; cells: readonly Cell[]; hand: string }): string;
+  brokenTriple(parts: {
+    line: Line;
+    cells: readonly Cell[];
+    hand: string;
+  }): string;
   /** The line holds `hand` in `count` cells, more than its quota. */
   brokenQuota(parts: HandCount): string;
   /** The hands of `pair` break the sign between them. */
-  brokenSign(parts: { line: Line; sign: "same" | "differ"; pair: CellPair }): string;
+  brokenSign(parts: {
+    line: Line;
+    sign: "same" | "differ";
+    pair: CellPair;
+  }): string;
   /** The assumption failed: the cell holds `hand` instead of `assumed`. */
   refuted(parts: { cell: Cell; assumed: string; hand: string }): string;
   /** What only the hints of the three-hand game say. */
@@ -658,7 +733,11 @@ export interface AppMessages {
    * No puzzle of the wanted difficulty came up. `fixed` tells that the seed
    * was chosen by a person or a link and not drawn at random.
    */
-  targetNotReached(parts: { difficulty: string; seed: string; fixed: boolean }): string;
+  targetNotReached(parts: {
+    difficulty: string;
+    seed: string;
+    fixed: boolean;
+  }): string;
   /** The engine does not offer what was asked for. */
   unsupported: string;
   /** The engine found the request malformed. */
@@ -890,7 +969,8 @@ function followed({ cell, relation, before, hand }: HintLink): string {
  * whether the word can only mean the hand, and not a cell.
  */
 function barred(bar: HintBar, along: boolean, it = !along): string {
-  const beside = ({ cell, side }: HintNeighbour) => (along ? place(cell) : NEIGHBOURS[side]);
+  const beside = ({ cell, side }: HintNeighbour) =>
+    along ? place(cell) : NEIGHBOURS[side];
   switch (bar.kind) {
     case "noted":
       return `${it ? "it" : bar.hand} has been struck out there before`;
@@ -962,14 +1042,17 @@ function wayName({ hands, ...group }: HintWay): string {
 }
 
 const threeHands: ThreeHandHintMessages = {
-  lookForHands: (cell) => `Look at ${cellName(cell)}. Which hands can it still take?`,
+  lookForHands: (cell) =>
+    `Look at ${cellName(cell)}. Which hands can it still take?`,
   lookForPlaces: ({ line, hand, need }) =>
     `${capitalised(lineName(line))} needs ${hand} in ${moreCells(need)}. ` +
     `Where can ${need === 1 ? "it" : "they"} go?`,
-  lookAndCount: ({ line, hand }) => `Look at ${lineName(line)} and count its ${hand}.`,
+  lookAndCount: ({ line, hand }) =>
+    `Look at ${lineName(line)} and count its ${hand}.`,
   winSign: ({ line, cells, from, hand, other, wins }) => {
     const [first, second] = cells;
-    const to = first.row === from.row && first.col === from.col ? second : first;
+    const to =
+      first.row === from.row && first.col === from.col ? second : first;
     const winner = placesIn(line, [wins ? from : to]);
     const beats = wins ? `${hand} beats ${other}` : `${other} beats ${hand}`;
     return (
@@ -993,7 +1076,9 @@ const threeHands: ThreeHandHintMessages = {
   },
   excludedAlong: (parts) => {
     const supposition =
-      parts.about.kind === "both" ? "Suppose it were" : `Suppose it were ${parts.hand} there`;
+      parts.about.kind === "both"
+        ? "Suppose it were"
+        : `Suppose it were ${parts.hand} there`;
     return [
       `${ruledOutTitle(parts)}. ${supposition}, and follow the signs:`,
       parts.links.map(followed),
@@ -1001,12 +1086,15 @@ const threeHands: ThreeHandHintMessages = {
     ];
   },
   excludedToo: ({ line, items }) => {
-    const parts = items.map(({ cell, hand }) => `${hand} for ${cellsIn(line, [cell])}`);
+    const parts = items.map(
+      ({ cell, hand }) => `${hand} for ${cellsIn(line, [cell])}`,
+    );
     return `That also rules out ${listedApart(parts)}.`;
   },
 
   handsOf: (cell) => `What is left for ${cellName(cell)}?`,
-  handLeft: ({ out }) => `${capitalised(listed(out))} are out, and one hand is left.`,
+  handLeft: ({ out }) =>
+    `${capitalised(listed(out))} are out, and one hand is left.`,
   mustBe: ({ cell, hand }) => `So ${cellName(cell)} must be ${hand}.`,
   cannotBe: ({ cell, hand }) => `So ${cellName(cell)} cannot be ${hand}.`,
 
@@ -1030,7 +1118,9 @@ const threeHands: ThreeHandHintMessages = {
     return [
       `Signs join the empty cells ${listedApart(places)}: there, one hand decides the ` +
         `others${groups.length === 1 ? "" : " of its group"}.`,
-      ...(singles ? ["An empty cell without such a sign is a group of its own."] : []),
+      ...(singles
+        ? ["An empty cell without such a sign is a group of its own."]
+        : []),
       "Every group can be filled in three ways, one for each hand of its first cell.",
       `The number behind a way counts its ${hand}.`,
     ].join(" ");
@@ -1063,7 +1153,9 @@ const threeHands: ThreeHandHintMessages = {
       : alone;
     return (
       `${capitalised(lineName(line))} needs ${hand} in ${moreCells(need)}. ${limits}, ` +
-      (total === 1 ? "there is only one way to place them:" : `there are only ${total} ways:`)
+      (total === 1
+        ? "there is only one way to place them:"
+        : `there are only ${total} ways:`)
     );
   },
   fit: ({ line, cells, hand }) => `${hand} in ${placesIn(line, cells)}`,
@@ -1082,25 +1174,38 @@ const threeHands: ThreeHandHintMessages = {
       ? `Only ${way.hands.join("")} is left for ${cellsIn(way.line, way.cells)}.`
       : `Only one way is left in ${groupPlaces(way.line, way.cells)}: ${way.hands.join("-")}.`,
   groupName: ({ line, cells }) => {
-    const [first = 0, last = first] = [numbersIn(line, cells)[0], numbersIn(line, cells).at(-1)];
+    const [first = 0, last = first] = [
+      numbersIn(line, cells)[0],
+      numbersIn(line, cells).at(-1),
+    ];
     const noun = capitalised("row" in line ? "column" : "row");
     return first === last ? `${noun} ${first}` : `${noun}s ${first}–${last}`;
   },
   way: ({ hands, hand, count, status }) => {
-    const state = { possible: "possible", out: "out from the start", refuted: "ruled out" }[status];
+    const state = {
+      possible: "possible",
+      out: "out from the start",
+      refuted: "ruled out",
+    }[status];
     return `${hands.join(", ")}: ${count} ${hand}, ${state}`;
   },
 
   lineFit: ({ line, total, needs, signs, out, agreeing, losing }) => {
-    const missing = listed(needs.map(({ hand, count }) => `${count} more ${hand}`));
+    const missing = listed(
+      needs.map(({ hand, count }) => `${count} more ${hand}`),
+    );
     const limits = [
       ...(signs ? ["with the marked signs"] : []),
       ...(out ? ["without the hands that are crossed out"] : []),
       "without three equal hands in a row",
     ];
     const remarks = [
-      ...(agreeing.length > 0 ? [`They agree on ${cellsIn(line, agreeing)}.`] : []),
-      ...(losing > 0 ? ["A hand that none of them has in a cell is out there."] : []),
+      ...(agreeing.length > 0
+        ? [`They agree on ${cellsIn(line, agreeing)}.`]
+        : []),
+      ...(losing > 0
+        ? ["A hand that none of them has in a cell is out there."]
+        : []),
     ];
     return [
       `${capitalised(lineName(line))} needs ${missing}.`,
@@ -1111,8 +1216,12 @@ const threeHands: ThreeHandHintMessages = {
   },
   conclusion: ({ line, placements, eliminations }) => {
     const parts = [
-      ...placements.map(({ hand, cells }) => `${cellsIn(line, cells)} must be ${hand}`),
-      ...eliminations.map(({ hand, cells }) => `${cellsIn(line, cells)} cannot be ${hand}`),
+      ...placements.map(
+        ({ hand, cells }) => `${cellsIn(line, cells)} must be ${hand}`,
+      ),
+      ...eliminations.map(
+        ({ hand, cells }) => `${cellsIn(line, cells)} cannot be ${hand}`,
+      ),
     ];
     return `So ${listedApart(parts)}.`;
   },
@@ -1126,8 +1235,10 @@ const threeHands: ThreeHandHintMessages = {
   brokenWinSign: ({ line, pair, winner, hands: [first, second] }) =>
     `Now the sign between ${placesIn(line, pair)} of ${lineName(line)} is broken: it is open ` +
     `towards ${placesIn(line, [winner])}, but ${first} does not beat ${second}.`,
-  noHandLead: (cell) => `Now look at ${cellName(cell)}: no hand is left for it.`,
-  noHand: () => "That rules out all three hands, so the cell cannot be filled at all.",
+  noHandLead: (cell) =>
+    `Now look at ${cellName(cell)}: no hand is left for it.`,
+  noHand: () =>
+    "That rules out all three hands, so the cell cannot be filled at all.",
   noPlace: ({ line, hand, need, free }) =>
     free === 0
       ? `That leaves no cell for ${hand}, so the ${lineNoun(line)} cannot be completed at all.`
@@ -1145,11 +1256,13 @@ const hints: HintMessages = {
   technique: {
     pair: {
       name: "Pair",
-      description: "Two equal hands side by side cannot get a third one next to them.",
+      description:
+        "Two equal hands side by side cannot get a third one next to them.",
     },
     sandwich: {
       name: "Sandwich",
-      description: "An empty cell between two equal hands cannot hold a third one.",
+      description:
+        "An empty cell between two equal hands cannot hold a third one.",
     },
     sign: {
       name: "Sign",
@@ -1157,11 +1270,13 @@ const hints: HintMessages = {
     },
     "quota-full": {
       name: "Full count",
-      description: "A line that holds all it may of one hand takes the other hand everywhere else.",
+      description:
+        "A line that holds all it may of one hand takes the other hand everywhere else.",
     },
     "equal-pair-capped": {
       name: "Blocked =\u00a0pair",
-      description: "An empty =\u00a0pair next to a hand cannot hold that hand twice.",
+      description:
+        "An empty =\u00a0pair next to a hand cannot hold that hand twice.",
     },
     "equal-pair-quota": {
       name: "No room for an =\u00a0pair",
@@ -1173,11 +1288,13 @@ const hints: HintMessages = {
     },
     "last-one": {
       name: "Last one",
-      description: "When a line needs one more of a hand, try every empty cell for it.",
+      description:
+        "When a line needs one more of a hand, try every empty cell for it.",
     },
     "last-pair": {
       name: "Last two",
-      description: "When a line needs two more of a hand, try both in an empty =\u00a0pair.",
+      description:
+        "When a line needs two more of a hand, try both in an empty =\u00a0pair.",
     },
     "group-count": {
       name: "Counting groups",
@@ -1192,11 +1309,13 @@ const hints: HintMessages = {
     },
     "line-enumeration": {
       name: "All completions",
-      description: "When a line can be completed in a few ways only, look for what they share.",
+      description:
+        "When a line can be completed in a few ways only, look for what they share.",
     },
     "last-hand": {
       name: "Last hand",
-      description: "When two hands are ruled out in a cell, it takes the third one.",
+      description:
+        "When two hands are ruled out in a cell, it takes the third one.",
     },
     "last-place": {
       name: "Last places",
@@ -1215,11 +1334,13 @@ const hints: HintMessages = {
     },
     "chained-last-hand": {
       name: "Last hand along a chain of signs",
-      description: "A hand can be ruled out in a cell by what it forces along several signs.",
+      description:
+        "A hand can be ruled out in a cell by what it forces along several signs.",
     },
     "chained-last-place": {
       name: "Last places along a chain of signs",
-      description: "A cell is no place for a hand when that goes wrong further along the signs.",
+      description:
+        "A cell is no place for a hand when that goes wrong further along the signs.",
     },
     "line-count": {
       name: "Counting ways",
@@ -1229,11 +1350,13 @@ const hints: HintMessages = {
     },
     "hand-fit": {
       name: "Fitting one hand",
-      description: "When one hand fits into a line in a few ways only, look for what they share.",
+      description:
+        "When one hand fits into a line in a few ways only, look for what they share.",
     },
     "line-fit": {
       name: "Fitting a whole line",
-      description: "When a line can be completed in a few ways only, look for what they share.",
+      description:
+        "When a line can be completed in a few ways only, look for what they share.",
     },
     "what-if-short": {
       name: "What if?",
@@ -1241,13 +1364,16 @@ const hints: HintMessages = {
     },
     "what-if-long": {
       name: "What if? Long chain",
-      description: "Assume a hand in a cell and follow what it forces, step by step.",
+      description:
+        "Assume a hand in a cell and follow what it forces, step by step.",
     },
   },
   lookAtLine: (line) => `Look at ${lineName(line)}.`,
   lookAtCell: (cell) => `Look at ${cellName(cell)}.`,
   conclusion: ({ line, placements }) => {
-    const parts = placements.map(({ hand, cells }) => `${cellsIn(line, cells)} must be ${hand}`);
+    const parts = placements.map(
+      ({ hand, cells }) => `${cellsIn(line, cells)} must be ${hand}`,
+    );
     return `So ${parts.join(", and ")}.`;
   },
 
@@ -1297,7 +1423,9 @@ const hints: HintMessages = {
         : count === 1
           ? `With the cell that already holds ${hand}, `
           : `With the ${count} cells that already hold ${hand}, `;
-    return capitalised(`${placed}that makes ${quota}, as many as the ${lineNoun(line)} may hold.`);
+    return capitalised(
+      `${placed}that makes ${quota}, as many as the ${lineNoun(line)} may hold.`,
+    );
   },
   lastOne: ({ line, hand, other }) =>
     `${capitalised(lineName(line))} needs exactly one more ${hand}; ` +
@@ -1321,13 +1449,15 @@ const hints: HintMessages = {
         : `the ${SIGNS[flaw.sign]}\u00a0sign between ${placesIn(line, flaw.pair)} would join two ` +
           `${flaw.sign === "same" ? "different" : "equal"} hands`;
     if (rest === 0) return `If both were ${hand}, ${broken}.`;
-    const others = rest === 1 ? "the other empty cell" : "every other empty cell";
+    const others =
+      rest === 1 ? "the other empty cell" : "every other empty cell";
     return (
       `If both were ${hand}, the ${lineNoun(line)} would have all its ${hand}: ` +
       `${others} would be ${other}, and ${broken}.`
     );
   },
-  lastPairRefuted: ({ hand }) => `The two cells hold the same hand, and it cannot be ${hand}.`,
+  lastPairRefuted: ({ hand }) =>
+    `The two cells hold the same hand, and it cannot be ${hand}.`,
   cappedPairs: ({ line, pairs, hand, other }) => {
     const [only] = pairs;
     if (pairs.length === 1 && only !== undefined) {
@@ -1338,7 +1468,8 @@ const hints: HintMessages = {
       );
     }
     const places = pairs.map(
-      ({ cells, cap }) => `${placesIn(line, cells)} (next to ${placesIn(line, [cap])})`,
+      ({ cells, cap }) =>
+        `${placesIn(line, cells)} (next to ${placesIn(line, [cap])})`,
     );
     return (
       `In ${lineName(line)}, each of these pairs of empty cells lies next to a cell that holds ` +
@@ -1365,7 +1496,10 @@ const hints: HintMessages = {
     );
     const [needed, exact] =
       groups.length === 1
-        ? [`the empty cells in ${places.join("")} hold ${more}`, "Those cells therefore hold"]
+        ? [
+            `the empty cells in ${places.join("")} hold ${more}`,
+            "Those cells therefore hold",
+          ]
         : [
             `each of these groups holds ${more}: ${places.join(", ")}`,
             "Each group therefore holds",
@@ -1377,9 +1511,12 @@ const hints: HintMessages = {
     );
   },
   lineEnumeration: ({ line, total, needs, signs, agreeing }) => {
-    const missing = listed(needs.map(({ hand, count }) => `${count} more ${hand}`));
+    const missing = listed(
+      needs.map(({ hand, count }) => `${count} more ${hand}`),
+    );
     const joined = signs.map(
-      ({ sign, pair }) => `the ${SIGNS[sign]}\u00a0sign between ${placesIn(line, pair)}`,
+      ({ sign, pair }) =>
+        `the ${SIGNS[sign]}\u00a0sign between ${placesIn(line, pair)}`,
     );
     const limits =
       joined.length === 0
@@ -1425,10 +1562,12 @@ const hints: HintMessages = {
       ? "1 entry is incorrect. Correct it to get a hint."
       : `${count} entries are incorrect. Correct them to get a hint.`,
   stuckTitle: "No hint available",
-  stuck: "No technique finds the next step on this board. You can reveal the marked cell instead.",
+  stuck:
+    "No technique finds the next step on this board. You can reveal the marked cell instead.",
   reveal: "Reveal the cell",
   revealed: ({ cell, hand }) => `Revealed: ${cellName(cell)} is ${hand}.`,
-  failed: "The hint could not be worked out. You can keep playing and try again.",
+  failed:
+    "The hint could not be worked out. You can keep playing and try again.",
   unsupported: "Hints are not available for this puzzle.",
 };
 
@@ -1443,24 +1582,29 @@ const help: HelpMessages = {
     `Fill every cell with ${alternatives(hands)}. Every puzzle has exactly one solution, ` +
     `and it can be found by logic alone.`,
   rulesTitle: "Rules",
-  noThree: "No more than two equal hands lie next to each other in a row or in a column.",
+  noThree:
+    "No more than two equal hands lie next to each other in a row or in a column.",
   noThreeExample: ({ fine, broken, hand }) =>
     `${capitalised(lineName(fine))} is fine. ` +
     `${capitalised(lineName(broken))} holds ${hand} three times in a row.`,
-  balance: (hands) => `Every row and every column holds ${listed(hands)} equally often.`,
+  balance: (hands) =>
+    `Every row and every column holds ${listed(hands)} equally often.`,
   balanceExample: ({ fine, line, hand, count, quota }) =>
     `${capitalised(lineName(fine))} is fine. ${capitalised(lineName(line))} holds ${hand} ` +
     `in ${count} cells, but it may hold it in ${quota} only.`,
-  signs: "An =\u00a0sign joins two equal hands, a ×\u00a0sign joins two different hands.",
+  signs:
+    "An =\u00a0sign joins two equal hands, a ×\u00a0sign joins two different hands.",
   winSigns: (wins) =>
     `An =\u00a0sign joins two equal hands. Every other sign is open towards the hand that wins: ` +
     `${listed(wins.map(({ winner, loser }) => `${winner} beats ${loser}`))}.`,
   winSignsExample: (signs) =>
     `The open side is at the winner: ` +
     `${listed(signs.map(({ line, winner }) => `${winner} in ${lineName(line)}`))}.`,
-  signsExample: "Equal hands around every =\u00a0sign, different hands around every ×\u00a0sign.",
+  signsExample:
+    "Equal hands around every =\u00a0sign, different hands around every ×\u00a0sign.",
   playTitle: "Playing",
-  tap: (hands) => `Tap or click a cell to change it: empty, ${hands.join(", ")}, and empty again.`,
+  tap: (hands) =>
+    `Tap or click a cell to change it: empty, ${hands.join(", ")}, and empty again.`,
   select:
     "Tap or click a cell to select it, then press a hand under the board to put it there. " +
     "Press the same hand again to take it back.",
@@ -1487,7 +1631,8 @@ const help: HelpMessages = {
       `${keys.join(", ")}, and 0 or Backspace to empty the cell. Ctrl+Z takes a move back.`
     );
   },
-  notesKeyboard: "N turns Notes on and off, and while they are on the same keys write notes.",
+  notesKeyboard:
+    "N turns Notes on and off, and while they are on the same keys write notes.",
   assistTitle: "When you are stuck",
   liveFeedback: "Hands that break a rule are marked while you play.",
   check: "Check marks every entry that differs from the solution.",
@@ -1510,7 +1655,12 @@ function sizeName(size: number): string {
 }
 
 /** What a puzzle was asked for. Only the three-hand game is named, as in a link to a puzzle. */
-const settingNames: AppMessages["summary"] = ({ hands, size, style, difficulty }) => [
+const settingNames: AppMessages["summary"] = ({
+  hands,
+  size,
+  style,
+  difficulty,
+}) => [
   ...(hands === 3 ? ["Three hands"] : []),
   sizeName(size),
   STYLES[style],
@@ -1548,7 +1698,8 @@ const app: AppMessages = {
         `Try another seed or another difficulty.`
       : `No ${difficulty.toLowerCase()} puzzle came up for this seed. ` +
         `Generate again for another seed, or choose another difficulty.`,
-  unsupported: "The generator does not offer puzzles with these settings. Choose other settings.",
+  unsupported:
+    "The generator does not offer puzzles with these settings. Choose other settings.",
   invalidRequest: "The generator did not accept these settings.",
   failed: "The puzzle could not be generated. Try again.",
   summaryLabel: "This puzzle",
@@ -1565,7 +1716,9 @@ const palette: PaletteMessages = {
   notes: "Notes",
   autoCandidates: "Auto candidates",
   notesSwitched: (on) =>
-    on ? "Notes are on: hands are written small." : "Notes are off: a hand fills the cell.",
+    on
+      ? "Notes are on: hands are written small."
+      : "Notes are off: a hand fills the cell.",
   refused: ({ reason, hand }) => {
     switch (reason) {
       case "solved":
@@ -1584,14 +1737,19 @@ const palette: PaletteMessages = {
         return `${capitalised(hand ?? "this hand")} is the only candidate left here.`;
     }
   },
-  keyboardHelp: "Press N to turn notes on or off. While they are on, the same keys write notes.",
+  keyboardHelp:
+    "Press N to turn notes on or off. While they are on, the same keys write notes.",
 };
 
 /** The English user interface. */
 export const defaultMessages: Messages = {
   boardLabel: (size) => `Puzzle board, ${size} by ${size} cells`,
   cellLabel: (cell) => {
-    const parts = [`Row ${cell.row + 1}`, `column ${cell.col + 1}`, cell.hand ?? "empty"];
+    const parts = [
+      `Row ${cell.row + 1}`,
+      `column ${cell.col + 1}`,
+      cell.hand ?? "empty",
+    ];
     if (cell.candidates.length > 0) {
       const noun = cell.candidates.length === 1 ? "candidate" : "candidates";
       parts.push(`${noun} ${listed(cell.candidates)}`);
@@ -1602,10 +1760,14 @@ export const defaultMessages: Messages = {
     const signs = cell.signs.map(
       (sign) => `${RELATIONS[sign.relation]} ${NEIGHBOURS[sign.neighbour]}`,
     );
-    return signs.length === 0 ? parts.join(", ") : `${parts.join(", ")}; ${signs.join(", ")}`;
+    return signs.length === 0
+      ? parts.join(", ")
+      : `${parts.join(", ")}; ${signs.join(", ")}`;
   },
   keyboardHelp: (hands) => {
-    const keys = hands.map((hand, index) => `${index + 1} for ${hand}`).join(", ");
+    const keys = hands
+      .map((hand, index) => `${index + 1} for ${hand}`)
+      .join(", ");
     return `Use the arrow keys to move between cells. Press ${keys}, or 0 to empty the cell.`;
   },
   sentenceGap: " ",
@@ -1626,7 +1788,8 @@ export const defaultMessages: Messages = {
   hint: "Hint",
   resetTitle: "Reset the puzzle?",
   resetMessage: "All your entries will be removed. This cannot be undone.",
-  resetMessageWithNotes: "All your entries and notes will be removed. This cannot be undone.",
+  resetMessageWithNotes:
+    "All your entries and notes will be removed. This cannot be undone.",
   resetConfirm: "Reset",
   leaveTitle: "Leave this puzzle?",
   leaveMessage: "Your entries will be lost.",
@@ -1643,7 +1806,9 @@ export const defaultMessages: Messages = {
       ...(checks > 0 ? [counted(checks, "check", "checks")] : []),
       ...(hints > 0 ? [counted(hints, "hint", "hints")] : []),
     ];
-    return used.length === 0 ? "Without any checks or hints." : `With ${used.join(" and ")}.`;
+    return used.length === 0
+      ? "Without any checks or hints."
+      : `With ${used.join(" and ")}.`;
   },
   solvedAnnouncement: "Puzzle solved.",
   palette,

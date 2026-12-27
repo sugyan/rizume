@@ -5,7 +5,7 @@ import type {
   GenerateRequest,
   Rules,
   Style,
-} from "../engine/types.js";
+} from "../engine/types";
 
 /** What the form of `PuzzleApp` asks for, apart from the seed. */
 export interface Settings {
@@ -36,7 +36,13 @@ export interface Options {
 const FAVOURITE_SIZE = 6;
 
 /** The difficulties, easiest first. */
-const TIERS: readonly Difficulty[] = ["easy", "medium", "hard", "expert", "master"];
+const TIERS: readonly Difficulty[] = [
+  "easy",
+  "medium",
+  "hard",
+  "expert",
+  "master",
+];
 
 /**
  * The difficulty to settle on among those that a size and a style offer:
@@ -51,7 +57,9 @@ function settledDifficulty(
   if (wanted === null) return null;
   const tiers = TIERS.filter((tier) => offered.includes(tier));
   const level = wanted === undefined ? 0 : TIERS.indexOf(wanted);
-  return tiers.findLast((tier) => TIERS.indexOf(tier) <= level) ?? tiers[0] ?? null;
+  return (
+    tiers.findLast((tier) => TIERS.indexOf(tier) <= level) ?? tiers[0] ?? null
+  );
 }
 
 /**
@@ -93,7 +101,8 @@ export function settle(
   wanted: Partial<Settings>,
 ): { settings: Settings; options: Options } | null {
   const games = offered(info);
-  const game = games.find(({ rules }) => rules.hands === wanted.hands) ?? games[0];
+  const game =
+    games.find(({ rules }) => rules.hands === wanted.hands) ?? games[0];
   if (game === undefined) return null;
 
   const target = wanted.size ?? FAVOURITE_SIZE;
@@ -104,13 +113,19 @@ export function settle(
   if (size === undefined) return null;
 
   const style =
-    size.styles.find((item) => item.style === (wanted.style ?? "mixed")) ?? size.styles[0];
+    size.styles.find((item) => item.style === (wanted.style ?? "mixed")) ??
+    size.styles[0];
   if (style === undefined) return null;
 
   const difficulty = settledDifficulty(style.difficulties, wanted.difficulty);
 
   return {
-    settings: { hands: game.rules.hands, size: size.size, style: style.style, difficulty },
+    settings: {
+      hands: game.rules.hands,
+      size: size.size,
+      style: style.style,
+      difficulty,
+    },
     options: {
       games: games.map(({ rules }) => rules.hands),
       sizes: game.sizes.map((item) => item.size),
@@ -136,7 +151,9 @@ export function requestFor(settings: Settings, seed: string): GenerateRequest {
     rules: { hands: settings.hands },
     size: settings.size,
     seed,
-    ...(settings.difficulty === null ? {} : { difficulty: settings.difficulty }),
+    ...(settings.difficulty === null
+      ? {}
+      : { difficulty: settings.difficulty }),
     style: settings.style,
   };
 }
@@ -149,7 +166,10 @@ export function requestFor(settings: Settings, seed: string): GenerateRequest {
  * request that names the seed of one puzzle leads to one puzzle again.
  * Returns `null` when the engine offers nothing.
  */
-export function nearestRequest(info: EngineInfo, request: GenerateRequest): GenerateRequest | null {
+export function nearestRequest(
+  info: EngineInfo,
+  request: GenerateRequest,
+): GenerateRequest | null {
   const wanted = settingsOf(request);
   const settled = settle(info, wanted);
   if (settled === null) return null;

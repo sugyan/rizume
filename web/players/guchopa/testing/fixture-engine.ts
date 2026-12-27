@@ -1,5 +1,5 @@
-import { createEngineError } from "../engine/errors.js";
-import { isSeed, randomSeed } from "../engine/seed.js";
+import { createEngineError } from "../engine/errors";
+import { isSeed, randomSeed } from "../engine/seed";
 import type {
   Board,
   Cell,
@@ -15,11 +15,17 @@ import type {
   Step,
   Style,
   Technique,
-} from "../engine/types.js";
-import { allFixtures, type Fixture } from "./fixtures.js";
-import { allSampleSteps, type SampleStep } from "./steps.js";
+} from "../engine/types";
+import { allFixtures, type Fixture } from "./fixtures";
+import { allSampleSteps, type SampleStep } from "./steps";
 
-const DIFFICULTIES: readonly Difficulty[] = ["easy", "medium", "hard", "expert", "master"];
+const DIFFICULTIES: readonly Difficulty[] = [
+  "easy",
+  "medium",
+  "hard",
+  "expert",
+  "master",
+];
 
 const STYLES: readonly Style[] = ["mixed", "sign-heavy", "classic"];
 
@@ -57,7 +63,9 @@ const THREE_HAND_LADDER: readonly [Technique, Difficulty][] = [
   ["what-if-long", "master"],
 ];
 
-function ladder(rungs: readonly [Technique, Difficulty][]): EngineInfo["techniques"] {
+function ladder(
+  rungs: readonly [Technique, Difficulty][],
+): EngineInfo["techniques"] {
   return rungs.map(([technique, difficulty]) => ({ technique, difficulty }));
 }
 
@@ -96,15 +104,20 @@ function shows({ notes }: Board, { row, col }: Cell, hand: Hand): boolean {
  * made in a cell that is still empty. As the engine does, it passes over a
  * step all of whose eliminations the notes show already.
  */
-function stepOnPath({ puzzle, steps = [] }: Fixture, board: Board): Step | null {
+function stepOnPath(
+  { puzzle, steps = [] }: Fixture,
+  board: Board,
+): Step | null {
   const cells = puzzle.givens.map((row) => [...row]);
   const eliminated: { cell: Cell; hand: Hand }[] = [];
   for (const step of steps) {
     const known = eliminated.every(
-      ({ cell, hand }) => cells[cell.row]?.[cell.col] !== null || shows(board, cell, hand),
+      ({ cell, hand }) =>
+        cells[cell.row]?.[cell.col] !== null || shows(board, cell, hand),
     );
     const had = step.actions.every(
-      ({ kind, cell, hand }) => kind === "eliminate" && shows(board, cell, hand),
+      ({ kind, cell, hand }) =>
+        kind === "eliminate" && shows(board, cell, hand),
     );
     if (known && !had && sameJson(cells, board.cells)) return step;
     for (const { kind, cell, hand } of step.actions) {
@@ -117,14 +130,19 @@ function stepOnPath({ puzzle, steps = [] }: Fixture, board: Board): Step | null 
 }
 
 /** Whether the notes of a board are a list of hands in play for every cell of the puzzle. */
-function validNotes({ size, rules }: Puzzle, notes: NonNullable<Board["notes"]>): boolean {
+function validNotes(
+  { size, rules }: Puzzle,
+  notes: NonNullable<Board["notes"]>,
+): boolean {
   return (
     notes.length === size &&
     notes.every(
       (row) =>
         row.length === size &&
         row.every((note) =>
-          note.every((hand) => Number.isInteger(hand) && hand >= 0 && hand < rules.hands),
+          note.every(
+            (hand) => Number.isInteger(hand) && hand >= 0 && hand < rules.hands,
+          ),
         ),
     )
   );
@@ -171,9 +189,12 @@ function poses(fixture: Fixture, puzzle: Puzzle): boolean {
  *   yet leads off that path. On every other board the answer is `stuck`. Pass
  *   `steps` or `hint` in the options to script other answers.
  */
-export function createFixtureEngine(options: FixtureEngineOptions = {}): Engine {
+export function createFixtureEngine(
+  options: FixtureEngineOptions = {},
+): Engine {
   const served = (options.fixtures ?? allFixtures).filter(
-    (fixture): fixture is Fixture & { difficulty: Difficulty } => fixture.difficulty !== undefined,
+    (fixture): fixture is Fixture & { difficulty: Difficulty } =>
+      fixture.difficulty !== undefined,
   );
   const delay = options.delay ?? 0;
   const later = <T>(answer: () => T | Promise<T>): Promise<T> =>
@@ -189,17 +210,23 @@ export function createFixtureEngine(options: FixtureEngineOptions = {}): Engine 
       let sizeInfo = game.sizes.find((item) => item.size === size);
       if (!sizeInfo) game.sizes.push((sizeInfo = { size, styles: [] }));
       let styleInfo = sizeInfo.styles.find((item) => item.style === style);
-      if (!styleInfo) sizeInfo.styles.push((styleInfo = { style, difficulties: [] }));
+      if (!styleInfo)
+        sizeInfo.styles.push((styleInfo = { style, difficulties: [] }));
       const { difficulties } = styleInfo;
-      if (!difficulties.includes(fixture.difficulty)) difficulties.push(fixture.difficulty);
+      if (!difficulties.includes(fixture.difficulty))
+        difficulties.push(fixture.difficulty);
     }
     for (const game of games) {
       if (game.rules.hands === 3) game.techniques = ladder(THREE_HAND_LADDER);
       game.sizes.sort((a, b) => a.size - b.size);
       for (const { styles } of game.sizes) {
-        styles.sort((a, b) => STYLES.indexOf(a.style) - STYLES.indexOf(b.style));
+        styles.sort(
+          (a, b) => STYLES.indexOf(a.style) - STYLES.indexOf(b.style),
+        );
         for (const { difficulties } of styles) {
-          difficulties.sort((a, b) => DIFFICULTIES.indexOf(a) - DIFFICULTIES.indexOf(b));
+          difficulties.sort(
+            (a, b) => DIFFICULTIES.indexOf(a) - DIFFICULTIES.indexOf(b),
+          );
         }
       }
     }
@@ -214,7 +241,10 @@ export function createFixtureEngine(options: FixtureEngineOptions = {}): Engine 
 
   const generate = (request: GenerateRequest): GenerateResult => {
     if (!isSeed(request.seed)) {
-      throw createEngineError("invalid-request", `"${request.seed}" is not a seed`);
+      throw createEngineError(
+        "invalid-request",
+        `"${request.seed}" is not a seed`,
+      );
     }
     const style = request.style ?? "mixed";
     const candidates = served.filter(
@@ -224,7 +254,8 @@ export function createFixtureEngine(options: FixtureEngineOptions = {}): Engine 
         own === style &&
         (request.difficulty === undefined || difficulty === request.difficulty),
     );
-    const fixture = candidates[Number(BigInt(request.seed) % BigInt(candidates.length || 1))];
+    const fixture =
+      candidates[Number(BigInt(request.seed) % BigInt(candidates.length || 1))];
     if (!fixture) {
       throw createEngineError(
         "unsupported",
@@ -240,7 +271,8 @@ export function createFixtureEngine(options: FixtureEngineOptions = {}): Engine 
       style,
       stats: {
         givens: count(fixture.puzzle.givens),
-        signs: count(fixture.puzzle.signs.right) + count(fixture.puzzle.signs.down),
+        signs:
+          count(fixture.puzzle.signs.right) + count(fixture.puzzle.signs.down),
         attempts: 1,
       },
       generatorVersion: 0,
@@ -250,10 +282,19 @@ export function createFixtureEngine(options: FixtureEngineOptions = {}): Engine 
   const hint = (puzzle: Puzzle, board: Board): Hint | Promise<Hint> => {
     if (options.hint) return options.hint(puzzle, board);
     if (board.notes !== undefined && !validNotes(puzzle, board.notes)) {
-      throw createEngineError("invalid-request", "the notes do not fit the board");
+      throw createEngineError(
+        "invalid-request",
+        "the notes do not fit the board",
+      );
     }
-    const fixture = (options.fixtures ?? allFixtures).find((item) => poses(item, puzzle));
-    if (!fixture) throw createEngineError("unsupported", "the puzzle is not one of the fixtures");
+    const fixture = (options.fixtures ?? allFixtures).find((item) =>
+      poses(item, puzzle),
+    );
+    if (!fixture)
+      throw createEngineError(
+        "unsupported",
+        "the puzzle is not one of the fixtures",
+      );
     const entries = fixture.solution.flatMap((row, r) =>
       row.map((hand, c) => ({
         cell: { row: r, col: c },
@@ -267,10 +308,14 @@ export function createFixtureEngine(options: FixtureEngineOptions = {}): Engine 
     if (mistakes.length > 0) return { kind: "mistakes", cells: mistakes };
     if (entries.every(({ entry }) => entry !== null)) return { kind: "solved" };
     const sample = (options.steps ?? allSampleSteps).find(
-      (item) => sameJson(item.fixture.puzzle, fixture.puzzle) && sameJson(item.cells, board.cells),
+      (item) =>
+        sameJson(item.fixture.puzzle, fixture.puzzle) &&
+        sameJson(item.cells, board.cells),
     );
     const step = sample?.step ?? stepOnPath(fixture, board);
-    return step ? { kind: "step", step: structuredClone(step) } : { kind: "stuck" };
+    return step
+      ? { kind: "step", step: structuredClone(step) }
+      : { kind: "stuck" };
   };
 
   return {

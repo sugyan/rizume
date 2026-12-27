@@ -1,5 +1,11 @@
+// @vitest-environment happy-dom
 import { afterEach, describe, expect, it, vi } from "vitest";
-import { markedColumns, showAtHeight, showCells, showColumns } from "./sideways.js";
+import {
+  markedColumns,
+  showAtHeight,
+  showCells,
+  showColumns,
+} from "./sideways";
 
 afterEach(() => {
   vi.restoreAllMocks();
@@ -23,7 +29,9 @@ describe("the columns that a highlight is about", () => {
   });
 
   it("count a column that it tints, both ends of a sign and the cells of a group", () => {
-    expect(markedColumns({ lines: [{ row: 0 }, { col: 7 }] })).toEqual([{ first: 7, last: 7 }]);
+    expect(markedColumns({ lines: [{ row: 0 }, { col: 7 }] })).toEqual([
+      { first: 7, last: 7 },
+    ]);
     expect(
       markedColumns({
         edges: [
@@ -48,7 +56,9 @@ describe("the columns that a highlight is about", () => {
   it("are none for a row alone and for hands that are only drawn", () => {
     expect(markedColumns({ lines: [{ row: 2 }] })).toEqual([]);
     expect(
-      markedColumns({ ghosts: [{ kind: "place", cell: { row: 0, col: 5 }, hand: 1 }] }),
+      markedColumns({
+        ghosts: [{ kind: "place", cell: { row: 0, col: 5 }, hand: 1 }],
+      }),
     ).toEqual([]);
   });
 });
@@ -71,7 +81,8 @@ function scene({ room = 328, scrolled = 0 } = {}): HTMLElement {
     cell.className = "guchopa-cell";
     cell.dataset.row = "0";
     cell.dataset.col = String(col);
-    cell.getBoundingClientRect = () => new DOMRect(16 + col * 36 - frame.scrollLeft, 0, 32, 32);
+    cell.getBoundingClientRect = () =>
+      new DOMRect(16 + col * 36 - frame.scrollLeft, 0, 32, 32);
     frame.append(cell);
   }
   return frame;
@@ -79,7 +90,10 @@ function scene({ room = 328, scrolled = 0 } = {}): HTMLElement {
 
 describe("the frame of a board that is wider than it", () => {
   /** How far a frame is scrolled after it has shown some columns. */
-  const after = (frame: HTMLElement, ...choices: [first: number, last: number][]) => {
+  const after = (
+    frame: HTMLElement,
+    ...choices: [first: number, last: number][]
+  ) => {
     showColumns(
       frame,
       choices.map(([first, last]) => ({ first, last })),
@@ -138,12 +152,12 @@ describe("the frame of a board that is wider than it", () => {
 
   it("stays where it is when the page scrolls to the height of a cell", () => {
     // The browser scrolls the frame as well, here to its first column.
-    const scroll = vi.spyOn(Element.prototype, "scrollIntoView").mockImplementation(function (
-      this: Element,
-    ) {
-      const frame = this.closest(".guchopa-board-frame");
-      if (frame !== null) frame.scrollLeft = 0;
-    });
+    const scroll = vi
+      .spyOn(Element.prototype, "scrollIntoView")
+      .mockImplementation(function (this: Element) {
+        const frame = this.closest(".guchopa-board-frame");
+        if (frame !== null) frame.scrollLeft = 0;
+      });
     const frame = scene({ scrolled: 100 });
     frame.className = "guchopa-board-frame";
     const [cell] = frame.children;

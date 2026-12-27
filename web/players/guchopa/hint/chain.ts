@@ -1,6 +1,6 @@
-import type { Action, Cell, Hand } from "../engine/types.js";
-import { cellKey, type Grid } from "../state/geometry.js";
-import { withHands } from "./frame.js";
+import type { Action, Cell, Hand } from "../engine/types";
+import { cellKey, type Grid } from "../state/geometry";
+import { withHands } from "./frame";
 
 /** A deduction of a what-if: one reason of one round with all the cells that the chain takes from it. */
 export interface Move<Why> {
@@ -62,15 +62,21 @@ export function tellMoves<Why>(
     // One move can fill several cells, so cells and moves are counted apart.
     const filled = (wanted: (action: Action) => boolean): Filled => {
       const fills = found.filter(({ action }) => wanted(action));
-      const distinct = new Map(fills.map(({ action: { cell } }) => [cellKey(cell), cell]));
+      const distinct = new Map(
+        fills.map(({ action: { cell } }) => [cellKey(cell), cell]),
+      );
       return {
         // From the top left, which is the order of the line for cells of one line.
-        cells: [...distinct.values()].sort((a, b) => a.row - b.row || a.col - b.col),
+        cells: [...distinct.values()].sort(
+          (a, b) => a.row - b.row || a.col - b.col,
+        ),
         steps: new Set(fills.map((fill) => fill.move)).size,
       };
     };
     const refilled = filled(({ cell }) => own.has(cellKey(cell)));
-    const hidden = filled((action) => !own.has(cellKey(action.cell)) && disturbs(reason, action));
+    const hidden = filled(
+      (action) => !own.has(cellKey(action.cell)) && disturbs(reason, action),
+    );
     const away = new Set([...hidden.cells, ...refilled.cells].map(cellKey));
     const told: ToldMove<Why> = {
       ...move,
@@ -78,9 +84,14 @@ export function tellMoves<Why>(
       refilled,
       shown: withHands(
         before,
-        found.flatMap(({ action }) => (away.has(cellKey(action.cell)) ? [] : [action])),
+        found.flatMap(({ action }) =>
+          away.has(cellKey(action.cell)) ? [] : [action],
+        ),
       ),
-      ghosts: [...ghosts.filter(({ cell }) => !away.has(cellKey(cell))), ...actions],
+      ghosts: [
+        ...ghosts.filter(({ cell }) => !away.has(cellKey(cell))),
+        ...actions,
+      ],
     };
     ghosts.push(...actions);
     found.push(...actions.map((action) => ({ action, move: index })));

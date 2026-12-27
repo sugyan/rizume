@@ -1,8 +1,8 @@
-import type { Hand, Step } from "../engine/types.js";
-import { createGame, gameReducer, toBoard } from "../state/reducer.js";
-import { fixtures, type Fixture } from "./fixtures.js";
-import type { SampleStep } from "./steps.js";
-import { parseGrid, parsePuzzle, parseSolution } from "./text.js";
+import type { Hand, Step } from "../engine/types";
+import { createGame, gameReducer, toBoard } from "../state/reducer";
+import { fixtures, type Fixture } from "./fixtures";
+import type { SampleStep } from "./steps";
+import { parseGrid, parsePuzzle, parseSolution } from "./text";
 
 /*
  * Hint steps of the three-hand game, each on the board and with the notes
@@ -10,21 +10,23 @@ import { parseGrid, parsePuzzle, parseSolution } from "./text.js";
  * and every way in which a what-if can end. All of them are answers of the
  * engine: most are steps of the games that the fixtures are played by, and
  * the others come from further puzzles, for what no fixture shows. Each is the
- * `step` of `engine.hint(fixture.puzzle, { cells, notes })`, which the tests of
- * the web app check. After a change to the solver, take such a step anew and
- * see whether it still shows what its sample is there for; a step of a fixture
- * can have moved to another place in its game.
+ * `step` of `engine.hint(fixture.puzzle, { cells, notes })`, which
+ * src/engine/guchopa.test.ts checks. After a change to the solver, take such a
+ * step anew and see whether it still shows what its sample is there for; a step
+ * of a fixture can have moved to another place in its game.
  */
 
 /** A step of the game that is played by the hints of a fixture alone, counted from zero. */
 function inGame(name: string, fixture: Fixture, index: number): SampleStep {
   const { puzzle, solution, steps = [] } = fixture;
   const step = steps[index];
-  if (step === undefined) throw new Error(`${fixture.name} has no step ${index}`);
+  if (step === undefined)
+    throw new Error(`${fixture.name} has no step ${index}`);
   const game = steps
     .slice(0, index)
     .reduce(
-      (state, { actions }) => gameReducer(state, { type: "applyHint", actions }),
+      (state, { actions }) =>
+        gameReducer(state, { type: "applyHint", actions }),
       createGame(puzzle, solution),
     );
   const { cells, notes = [] } = toBoard(game);
@@ -41,7 +43,10 @@ function written(size: number, notes: Record<string, string>): Hand[][][] {
   const letters = "RPS";
   return Array.from({ length: size }, (_, row) =>
     Array.from({ length: size }, (_, col) =>
-      Array.from(notes[`${row},${col}`] ?? "", (letter) => letters.indexOf(letter) as Hand),
+      Array.from(
+        notes[`${row},${col}`] ?? "",
+        (letter) => letters.indexOf(letter) as Hand,
+      ),
     ),
   );
 }
@@ -70,7 +75,9 @@ const threeLastHandDiffer: SampleStep = {
       | S . . R=R>S |
       +-------------+
     `),
-    solution: parseSolution("RRSPSP / RSPPRS / PRSSPR / PPRSSR / SSRRPP / SPPRRS"),
+    solution: parseSolution(
+      "RRSPSP / RSPPRS / PRSSPR / PPRSSR / SSRRPP / SPPRRS",
+    ),
   },
   cells: parseGrid("R.S... / RSPPRS / P.S.P. / P...SR / S..... / S..RRS"),
   step: parseStep(`
@@ -142,7 +149,9 @@ const threeLinkedLastPlaceMany: SampleStep = {
       | . . S . . . |
       +-------------+
     `),
-    solution: parseSolution("PPRSSR / RPSPRS / SRRPSP / SSPRPR / RSPRPS / PRSSRP"),
+    solution: parseSolution(
+      "PPRSSR / RPSPRS / SRRPSP / SSPRPR / RSPRPS / PRSSRP",
+    ),
   },
   cells: parseGrid("PPRS.. / ..S... / S..... / ..P..R / ...... / ..S..."),
   notes: written(6, {
@@ -185,7 +194,9 @@ const threeLineCountOne: SampleStep = {
       | . . . . R=. |
       +-------------+
     `),
-    solution: parseSolution("RPRSSP / SRPRPS / RRPPSS / PSSRRP / SSRPPR / PPSSRR"),
+    solution: parseSolution(
+      "RPRSSP / SRPRPS / RRPPSS / PSSRRP / SSRPPR / PPSSRR",
+    ),
   },
   cells: parseGrid("...SS. / ..P... / ...... / ...... / ...... / ....RR"),
   step: parseStep(`
@@ -217,7 +228,9 @@ const threeWhatIfNoHand: SampleStep = {
       | R . . . . . |
       +-------------+
     `),
-    solution: parseSolution("SPSRRP / PRPSRS / SSRPPR / PRPSSR / RSRPSP / RPSRPS"),
+    solution: parseSolution(
+      "SPSRRP / PRPSRS / SSRPPR / PRPSSR / RSRPSP / RPSRPS",
+    ),
   },
   cells: parseGrid(".....P / .RP... / ...... / P..... / ...... / R....."),
   notes: written(6, {
@@ -257,7 +270,9 @@ const threeWhatIfTriple: SampleStep = {
       | .<.=. . . . |
       +-------------+
     `),
-    solution: parseSolution("RRPSPS / PPSSRR / SRPRSP / SSRPPR / RPRPSS / PSSRRP"),
+    solution: parseSolution(
+      "RRPSPS / PPSSRR / SRPRSP / SSRPPR / RPRPSS / PSSRRP",
+    ),
   },
   cells: parseGrid("...... / ..S..R / ..PRSP / SSRPPR / ....SS / ......"),
   notes: written(6, { "0,0": "RP", "0,2": "PS", "1,0": "RP", "1,3": "PS" }),
@@ -290,7 +305,9 @@ const threeWhatIfLong: SampleStep = {
       | . . . . . . |
       +-------------+
     `),
-    solution: parseSolution("PRSSRP / RPPSSR / RPSPRS / PSPRSR / SSRRPP / SRRPPS"),
+    solution: parseSolution(
+      "PRSSRP / RPPSSR / RPSPRS / PSPRSR / SSRRPP / SRRPPS",
+    ),
   },
   cells: parseGrid("...... / ...... / ...... / .....R / ...... / ......"),
   notes: written(6, {
@@ -314,12 +331,28 @@ const threeWhatIfLong: SampleStep = {
  * technique, every kind of exclusion and every way in which a what-if ends.
  */
 export const threeHandSampleSteps = {
-  threeSignWins: inGame("3 hands: sign, the neighbour wins", fixtures.threeMixedEasy6, 0),
-  threeSignLoses: inGame("3 hands: sign, the neighbour loses", fixtures.threeMixedEasy6, 4),
+  threeSignWins: inGame(
+    "3 hands: sign, the neighbour wins",
+    fixtures.threeMixedEasy6,
+    0,
+  ),
+  threeSignLoses: inGame(
+    "3 hands: sign, the neighbour loses",
+    fixtures.threeMixedEasy6,
+    4,
+  ),
   threeSignSame: inGame("3 hands: sign, same", fixtures.threeMixedEasy6, 3),
   threeLastHand: inGame("3 hands: last-hand", fixtures.threeMixedEasy6, 5),
-  threeLastHandTriple: inGame("3 hands: last-hand, three in a row", fixtures.threeClassicEasy9, 0),
-  threeLastHandNoted: inGame("3 hands: last-hand, noted", fixtures.threeMixedExpert6, 6),
+  threeLastHandTriple: inGame(
+    "3 hands: last-hand, three in a row",
+    fixtures.threeClassicEasy9,
+    0,
+  ),
+  threeLastHandNoted: inGame(
+    "3 hands: last-hand, noted",
+    fixtures.threeMixedExpert6,
+    6,
+  ),
   threeLastHandDiffer,
   threeLastPlace: inGame("3 hands: last-place", fixtures.threeMixedEasy6, 9),
   threeLastPlaceTriple: inGame(
@@ -327,17 +360,33 @@ export const threeHandSampleSteps = {
     fixtures.threeClassicExpert9,
     13,
   ),
-  threeLinkedLastHand: inGame("3 hands: linked-last-hand", fixtures.threeMixedMedium6, 14),
-  threeLinkedLastHandPair: inGame("3 hands: linked-last-hand, = pairs", fixtures.threeHands6, 7),
+  threeLinkedLastHand: inGame(
+    "3 hands: linked-last-hand",
+    fixtures.threeMixedMedium6,
+    14,
+  ),
+  threeLinkedLastHandPair: inGame(
+    "3 hands: linked-last-hand, = pairs",
+    fixtures.threeHands6,
+    7,
+  ),
   threeLinkedLastHandCapped,
-  threeLinkedLastPlace: inGame("3 hands: linked-last-place", fixtures.threeMixedHard9, 18),
+  threeLinkedLastPlace: inGame(
+    "3 hands: linked-last-place",
+    fixtures.threeMixedHard9,
+    18,
+  ),
   threeLinkedLastPlaceTriple: inGame(
     "3 hands: linked-last-place, three in a row",
     fixtures.threeMixedExpert9,
     33,
   ),
   threeLinkedLastPlaceMany,
-  threeChainedLastHand: inGame("3 hands: chained-last-hand", fixtures.threeSignsExpert6, 4),
+  threeChainedLastHand: inGame(
+    "3 hands: chained-last-hand",
+    fixtures.threeSignsExpert6,
+    4,
+  ),
   threeChainedLastHandFar: inGame(
     "3 hands: chained-last-hand, six signs",
     fixtures.threeSignsHard9,
@@ -348,18 +397,42 @@ export const threeHandSampleSteps = {
     fixtures.threeSignsHard6,
     2,
   ),
-  threeChainedLastPlace: inGame("3 hands: chained-last-place", fixtures.threeHands6, 13),
+  threeChainedLastPlace: inGame(
+    "3 hands: chained-last-place",
+    fixtures.threeHands6,
+    13,
+  ),
   threeLineCountOne,
-  threeLineCountPlaces: inGame("3 hands: line-count that fills cells", fixtures.threeHands6, 17),
+  threeLineCountPlaces: inGame(
+    "3 hands: line-count that fills cells",
+    fixtures.threeHands6,
+    17,
+  ),
   threeLineCountBoth: inGame(
     "3 hands: line-count that fills and strikes out",
     fixtures.threeSignsExpert6,
     13,
   ),
-  threeLineCountMany: inGame("3 hands: line-count, five groups", fixtures.threeSignsHard9, 25),
-  threeHandFit: inGame("3 hands: hand-fit, one way", fixtures.threeClassicHard9, 14),
-  threeHandFitUnits: inGame("3 hands: hand-fit with groups", fixtures.threeSignsHard9, 7),
-  threeHandFitThree: inGame("3 hands: hand-fit, three ways", fixtures.threeMixedExpert9, 31),
+  threeLineCountMany: inGame(
+    "3 hands: line-count, five groups",
+    fixtures.threeSignsHard9,
+    25,
+  ),
+  threeHandFit: inGame(
+    "3 hands: hand-fit, one way",
+    fixtures.threeClassicHard9,
+    14,
+  ),
+  threeHandFitUnits: inGame(
+    "3 hands: hand-fit with groups",
+    fixtures.threeSignsHard9,
+    7,
+  ),
+  threeHandFitThree: inGame(
+    "3 hands: hand-fit, three ways",
+    fixtures.threeMixedExpert9,
+    31,
+  ),
   threeLineFit: inGame("3 hands: line-fit", fixtures.threeSignsHard6, 1),
   threeLineFitBoth: inGame(
     "3 hands: line-fit that fills and strikes out",
@@ -372,14 +445,26 @@ export const threeHandSampleSteps = {
     4,
   ),
   threeWhatIfNoHand,
-  threeWhatIfNoPlace: inGame("3 hands: what-if, no place left", fixtures.threeMixedExpert6, 5),
+  threeWhatIfNoPlace: inGame(
+    "3 hands: what-if, no place left",
+    fixtures.threeMixedExpert6,
+    5,
+  ),
   threeWhatIfTriple,
   threeWhatIfConflict: inGame(
     "3 hands: what-if, two hands for a cell",
     fixtures.threeMixedExpert9,
     41,
   ),
-  threeWhatIfSign: inGame("3 hands: what-if, a broken sign", fixtures.threeMixedExpert9, 42),
-  threeWhatIfQuota: inGame("3 hands: what-if, one too many", fixtures.threeClassicExpert9, 20),
+  threeWhatIfSign: inGame(
+    "3 hands: what-if, a broken sign",
+    fixtures.threeMixedExpert9,
+    42,
+  ),
+  threeWhatIfQuota: inGame(
+    "3 hands: what-if, one too many",
+    fixtures.threeClassicExpert9,
+    20,
+  ),
   threeWhatIfLong,
 };

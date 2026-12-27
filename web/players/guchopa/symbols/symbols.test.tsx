@@ -1,7 +1,9 @@
+// @vitest-environment happy-dom
 import { render } from "@testing-library/react";
 import { describe, expect, it } from "vitest";
-import type { Hand } from "../engine/types.js";
-import { handSymbols, letterSymbols, type SymbolSet } from "./index.js";
+import type { Hand } from "../engine/types";
+import { handSymbols, letterSymbols, type SymbolSet } from "./index";
+import "../test-setup";
 
 const HANDS: Hand[] = [0, 1, 2];
 
@@ -14,7 +16,11 @@ describe.each([
   ["letterSymbols", letterSymbols],
 ])("%s", (_name, set) => {
   it("names the hands", () => {
-    expect(set.hands.map((hand) => hand.label)).toEqual(["rock", "paper", "scissors"]);
+    expect(set.hands.map((hand) => hand.label)).toEqual([
+      "rock",
+      "paper",
+      "scissors",
+    ]);
   });
 
   it("draws every hand as one decorative, scalable picture", () => {
@@ -44,7 +50,13 @@ describe.each([
 
 describe("letterSymbols", () => {
   it("shows the initials of the hands", () => {
-    const letters = HANDS.map((hand) => render(<>{letterSymbols.hands[hand].render()}</>));
-    expect(letters.map(({ container }) => container.textContent)).toEqual(["R", "P", "S"]);
+    const letters = HANDS.map((hand) =>
+      render(<>{letterSymbols.hands[hand].render()}</>),
+    );
+    expect(letters.map(({ container }) => container.textContent)).toEqual([
+      "R",
+      "P",
+      "S",
+    ]);
   });
 });

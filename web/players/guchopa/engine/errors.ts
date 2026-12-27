@@ -1,4 +1,4 @@
-import type { EngineErrorCode } from "./types.js";
+import type { EngineErrorCode } from "./types";
 
 const CODES: readonly string[] = [
   "invalid-request",
@@ -17,7 +17,10 @@ function isCode(value: unknown): value is EngineErrorCode {
 }
 
 /** Builds the `Error` an `Engine` method rejects with. */
-export function createEngineError(code: EngineErrorCode, message: string): EngineFailure {
+export function createEngineError(
+  code: EngineErrorCode,
+  message: string,
+): EngineFailure {
   return Object.assign(new Error(message), { code });
 }
 
@@ -26,7 +29,12 @@ export function createEngineError(code: EngineErrorCode, message: string): Engin
  * value without a known code counts as `"internal"`.
  */
 export function engineErrorCode(error: unknown): EngineErrorCode {
-  if (typeof error === "object" && error !== null && "code" in error && isCode(error.code)) {
+  if (
+    typeof error === "object" &&
+    error !== null &&
+    "code" in error &&
+    isCode(error.code)
+  ) {
     return error.code;
   }
   return "internal";
@@ -49,5 +57,8 @@ export function toEngineError(thrown: unknown): EngineFailure {
     const { message } = thrown;
     if (typeof message === "string") return createEngineError(code, message);
   }
-  return createEngineError(code, typeof thrown === "string" ? thrown : "unknown engine failure");
+  return createEngineError(
+    code,
+    typeof thrown === "string" ? thrown : "unknown engine failure",
+  );
 }

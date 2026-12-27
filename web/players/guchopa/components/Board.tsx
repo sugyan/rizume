@@ -6,23 +6,32 @@ import {
   type FocusEvent,
   type Ref,
 } from "react";
-import type { Action, Cell, Edge, Hand, Line, Puzzle } from "../engine/types.js";
+import type { Action, Cell, Edge, Hand, Line, Puzzle } from "../engine/types";
 import {
   defaultMessages,
   type CellDescription,
   type Messages,
   type SignRelation,
-} from "../messages.js";
-import { allEdges, cellKey, edgeKey, handAt, lineCells, type Grid } from "../state/geometry.js";
-import { allHands, handsOf, maskOf } from "../state/notes.js";
-import { signAt, type ViolationMarks } from "../state/rules.js";
-import { handSymbols } from "../symbols/hands.js";
-import type { SymbolSet } from "../symbols/types.js";
-import { CellView, cellOfElement, elementOfCell, type CellHighlight } from "./CellView.js";
-import { classNames, customProperties, Root, type Theme } from "./root.js";
-import { markedColumns, showCells, showColumns } from "./sideways.js";
-import { SignView } from "./SignView.js";
-import { tapHandlers } from "./tap.js";
+} from "../messages";
+import {
+  allEdges,
+  cellKey,
+  edgeKey,
+  handAt,
+  lineCells,
+  type Grid,
+} from "../state/geometry";
+import { allHands, handsOf, maskOf } from "../state/notes";
+import { signAt, type ViolationMarks } from "../state/rules";
+import { handSymbols } from "../symbols/hands";
+import type { SymbolSet } from "../symbols/types";
+import { cellOfElement, elementOfCell } from "./cell-element";
+import { CellView, type CellHighlight } from "./CellView";
+import { classNames, customProperties } from "./css";
+import { Root, type Theme } from "./root";
+import { markedColumns, showCells, showColumns } from "./sideways";
+import { SignView } from "./SignView";
+import { tapHandlers } from "./tap";
 
 /** The hands that a cell is said to be able to take, drawn small in the cell. */
 export interface CellCandidates {
@@ -143,7 +152,10 @@ export interface BoardProps {
   ref?: Ref<BoardHandle> | undefined;
 }
 
-function relation(sign: NonNullable<ReturnType<typeof signAt>>, isFirst: boolean) {
+function relation(
+  sign: NonNullable<ReturnType<typeof signAt>>,
+  isFirst: boolean,
+) {
   if (sign === "same" || sign === "differ") return sign;
   return (sign === "first-wins") === isFirst ? "wins" : "loses";
 }
@@ -158,7 +170,9 @@ function signsOf(puzzle: Puzzle, { row, col }: Cell): SignRelation[] {
   ];
   return around.flatMap(([neighbour, edge, isFirst]) => {
     const sign = signAt(puzzle, edge);
-    return sign === null ? [] : [{ relation: relation(sign, isFirst), neighbour }];
+    return sign === null
+      ? []
+      : [{ relation: relation(sign, isFirst), neighbour }];
   });
 }
 
@@ -184,7 +198,9 @@ interface GroupOutline {
  * The smallest rectangle of cells that holds each group. A group without a
  * cell has none, and groups with the same rectangle share one.
  */
-function outlinesOf(groups: readonly (readonly Cell[])[] | undefined): GroupOutline[] {
+function outlinesOf(
+  groups: readonly (readonly Cell[])[] | undefined,
+): GroupOutline[] {
   const outlines = new Map<string, GroupOutline>();
   for (const cells of groups ?? []) {
     if (cells.length === 0) continue;
@@ -237,7 +253,8 @@ export function Board({
     ref,
     () => ({
       focusCell(cell, options) {
-        if (grid.current !== null) elementOfCell(grid.current, cell)?.focus(options);
+        if (grid.current !== null)
+          elementOfCell(grid.current, cell)?.focus(options);
       },
     }),
     [],
@@ -279,7 +296,9 @@ export function Board({
   const flaggedCells = keysOf(flagged);
   const conflictCells = keysOf(marks?.cells);
   const brokenEdges = new Set(marks?.edges.map(edgeKey));
-  const lineCellKeys = keysOf(highlight?.lines?.flatMap((line) => lineCells(line, size)));
+  const lineCellKeys = keysOf(
+    highlight?.lines?.flatMap((line) => lineCells(line, size)),
+  );
   // The empty cells of a marked line carry their number along it, which is
   // how a hint names them. A hand leaves no room for a number on a large board.
   const ordinals = new Map<string, number | null>();
@@ -345,7 +364,11 @@ export function Board({
   const name = label ?? messages.boardLabel(size);
 
   return (
-    <Root ref={frame} theme={theme} className={classNames("guchopa-board-frame", className)}>
+    <Root
+      ref={frame}
+      theme={theme}
+      className={classNames("guchopa-board-frame", className)}
+    >
       <div
         className="guchopa-board"
         // A picture is one image; a board that is played is a grid of cells.
@@ -368,7 +391,11 @@ export function Board({
           {...(interactive ? taps : {})}
         >
           {indices.map((row) => (
-            <div key={row} className="guchopa-row" role={interactive ? "row" : undefined}>
+            <div
+              key={row}
+              className="guchopa-row"
+              role={interactive ? "row" : undefined}
+            >
               {indices.map((col) => {
                 const cell = { row, col };
                 const key = cellKey(cell);
@@ -380,7 +407,9 @@ export function Board({
                   row,
                   col,
                   hand: hand === null ? null : symbols.hands[hand].label,
-                  candidates: handsOf(note).map((item) => symbols.hands[item].label),
+                  candidates: handsOf(note).map(
+                    (item) => symbols.hands[item].label,
+                  ),
                   given,
                   flagged: flaggedCells.has(key),
                   conflict: conflictCells.has(key),

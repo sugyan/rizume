@@ -1,19 +1,21 @@
+// @vitest-environment happy-dom
 import { act, fireEvent, render, screen, within } from "@testing-library/react";
 import userEvent, { type UserEvent } from "@testing-library/user-event";
 import { Activity, StrictMode } from "react";
 import { afterEach, describe, expect, it, onTestFinished, vi } from "vitest";
-import { createEngineError } from "../engine/errors.js";
-import type { Engine, Hand, Hint } from "../engine/types.js";
-import { defaultMessages, type Messages } from "../messages.js";
-import { handsOf, shownNotes } from "../state/notes.js";
-import { createGame, gameReducer } from "../state/reducer.js";
-import type { GameAction } from "../state/types.js";
-import { handSymbols } from "../symbols/hands.js";
-import { createFixtureEngine } from "../testing/fixture-engine.js";
-import { fixtures, type Fixture } from "../testing/fixtures.js";
-import { markedMessages, unmarkedTexts } from "../testing/marked.js";
-import { sampleSteps } from "../testing/steps.js";
-import { Player, type PlayerProps, type SolveResult } from "./Player.js";
+import { createEngineError } from "../engine/errors";
+import type { Engine, Hand, Hint } from "../engine/types";
+import { defaultMessages, type Messages } from "../messages";
+import { handsOf, shownNotes } from "../state/notes";
+import { createGame, gameReducer } from "../state/reducer";
+import type { GameAction } from "../state/types";
+import { handSymbols } from "../symbols/hands";
+import { createFixtureEngine } from "../testing/fixture-engine";
+import { fixtures, type Fixture } from "../testing/fixtures";
+import { markedMessages, unmarkedTexts } from "../testing/marked";
+import { sampleSteps } from "../testing/steps";
+import { Player, type PlayerProps, type SolveResult } from "./Player";
+import "../test-setup";
 
 const { easy4, easy6, threeHands6, threeSignsHard6 } = fixtures;
 
@@ -41,15 +43,17 @@ const SENT_IN = {
 
 /** Holds the actions of a game to those kinds: none of them is missing from it. */
 function expectEveryKind(actions: readonly GameAction[], hands: 2 | 3) {
-  const kinds = Object.entries<readonly number[]>(SENT_IN).flatMap(([kind, games]) =>
-    games.includes(hands) ? [kind] : [],
+  const kinds = Object.entries<readonly number[]>(SENT_IN).flatMap(
+    ([kind, games]) => (games.includes(hands) ? [kind] : []),
   );
   expect([...new Set(actions.map(({ type }) => type))].sort()).toEqual(kinds);
 }
 
 /** An engine whose answers the test gives by hand, always to the latest request. */
 function waiting() {
-  let latest: { resolve: (hint: Hint) => void; reject: (error: Error) => void } | undefined;
+  let latest:
+    | { resolve: (hint: Hint) => void; reject: (error: Error) => void }
+    | undefined;
   const hint = vi.fn<Engine["hint"]>(
     () =>
       new Promise((resolve, reject) => {
@@ -118,8 +122,12 @@ function hintIsOpen(): boolean {
  */
 function readCells<T>(size: number, read: (label: string) => T): T[][] {
   const cells = document.querySelectorAll('[role="gridcell"]');
-  const found = Array.from(cells, (cell) => read(cell.getAttribute("aria-label") ?? ""));
-  return Array.from({ length: size }, (_, row) => found.slice(row * size, (row + 1) * size));
+  const found = Array.from(cells, (cell) =>
+    read(cell.getAttribute("aria-label") ?? ""),
+  );
+  return Array.from({ length: size }, (_, row) =>
+    found.slice(row * size, (row + 1) * size),
+  );
 }
 
 const NAMES = ["rock", "paper", "scissors"] as const;
@@ -137,7 +145,9 @@ function handsOnShow(size: number): (Hand | null)[][] {
 function candidatesOnShow(size: number): Hand[][][] {
   return readCells(size, (label) => {
     const [, listed = ""] = /, candidates? ([^;]*)/.exec(label) ?? [];
-    return NAMES.flatMap((name, hand) => (listed.includes(name) ? [hand as Hand] : []));
+    return NAMES.flatMap((name, hand) =>
+      listed.includes(name) ? [hand as Hand] : [],
+    );
   });
 }
 
@@ -152,13 +162,21 @@ describe("onAction", () => {
     await user.click(cellAt(0, 2));
     expect(news()).toEqual([
       { type: "select", cell: { row: 0, col: 2 } },
-      { type: "cycle", cell: { row: 0, col: 2 }, at: expect.any(Number) as number },
+      {
+        type: "cycle",
+        cell: { row: 0, col: 2 },
+        at: expect.any(Number) as number,
+      },
     ]);
     // The cell holds rock already.
     await user.keyboard("1");
     await user.click(button("Undo"));
     await user.click(button("Check"));
-    expect(news()).toEqual([{ type: "place", hand: 0 }, { type: "undo" }, { type: "check" }]);
+    expect(news()).toEqual([
+      { type: "place", hand: 0 },
+      { type: "undo" },
+      { type: "check" },
+    ]);
   });
 
   it("hears of what the player sends on its own", async () => {
@@ -195,7 +213,8 @@ describe("onAction", () => {
       onAction: (action) => actions.push(action),
       onSolved,
     });
-    const replay = () => actions.reduce(gameReducer, createGame(puzzle, solution));
+    const replay = () =>
+      actions.reduce(gameReducer, createGame(puzzle, solution));
     /** Holds the replayed game to the one on show. */
     const compare = () => {
       expect(replay().cells).toEqual(handsOnShow(puzzle.size));
@@ -216,7 +235,9 @@ describe("onAction", () => {
       compare();
     }
     await press("Undo", "Reset");
-    await user.click(within(screen.getByRole("dialog")).getByRole("button", { name: "Reset" }));
+    await user.click(
+      within(screen.getByRole("dialog")).getByRole("button", { name: "Reset" }),
+    );
     compare();
     // A step of the engine, and a cell that is revealed for want of one.
     await press("Hint");
@@ -253,7 +274,10 @@ describe("onAction", () => {
       onSolved,
     });
     const replay = () =>
-      actions.reduce(gameReducer, createGame(puzzle, solution, { autoCandidates: true }));
+      actions.reduce(
+        gameReducer,
+        createGame(puzzle, solution, { autoCandidates: true }),
+      );
     /** Holds the replayed game to the one on show: its hands, its candidates and the switch. */
     const compare = () => {
       const game = replay();
@@ -292,12 +316,15 @@ describe("onAction", () => {
       await press("Hint");
       await screen.findByRole("region", { name: "Hint" });
       compare();
-      while (screen.queryByRole("button", { name: "Next" }) !== null) await press("Next");
+      while (screen.queryByRole("button", { name: "Next" }) !== null)
+        await press("Next");
     };
 
     // The first steps of the engine rule hands out and fill no cell. The next hint needs the notes
     // that they leave, with and without automatic candidates.
-    const kinds = steps.slice(0, 2).flatMap(({ actions }) => actions.map(({ kind }) => kind));
+    const kinds = steps
+      .slice(0, 2)
+      .flatMap(({ actions }) => actions.map(({ kind }) => kind));
     expect(new Set(kinds)).toEqual(new Set(["eliminate"]));
     compare();
     await openHint();
@@ -317,9 +344,20 @@ describe("onAction", () => {
     await switchOver("Notes");
     await press("Note rock", "Note scissors", "Note rock", "Erase", "Undo");
     await switchOver("Auto candidates");
-    await type("{ArrowRight}", "2", "n", "3", "{Backspace}", " ", "{Escape}", "{ArrowDown}");
+    await type(
+      "{ArrowRight}",
+      "2",
+      "n",
+      "3",
+      "{Backspace}",
+      " ",
+      "{Escape}",
+      "{ArrowDown}",
+    );
     await press("Undo", "Redo", "Check", "Reset");
-    await user.click(within(screen.getByRole("dialog")).getByRole("button", { name: "Reset" }));
+    await user.click(
+      within(screen.getByRole("dialog")).getByRole("button", { name: "Reset" }),
+    );
     compare();
     expect(toggle("Auto candidates")).toHaveAttribute("aria-checked", "true");
 
@@ -373,7 +411,9 @@ describe("onHintRequest", () => {
     );
     const { user, news } = setup(threeHands6, { engine: { hint } });
     await user.click(button("Hint"));
-    expect(await screen.findByText("Hints are not available for this puzzle.")).toBeInTheDocument();
+    expect(
+      await screen.findByText("Hints are not available for this puzzle."),
+    ).toBeInTheDocument();
     expect(news()).toEqual(["asked"]);
   });
 });
@@ -382,14 +422,19 @@ describe("assist", () => {
   const names = () =>
     within(screen.getByRole("group", { name: "Game controls" }))
       .getAllByRole("button")
-      .map((control) => control.getAttribute("aria-label") ?? control.textContent);
+      .map(
+        (control) => control.getAttribute("aria-label") ?? control.textContent,
+      );
 
   /** What the description of the game says about the help. */
   async function described(user: UserEvent) {
     await user.click(button("How to play"));
     const text = screen.getByRole("dialog").textContent;
     await user.click(button("Got it"));
-    return { check: text.includes("Check marks"), hint: text.includes("Hint explains") };
+    return {
+      check: text.includes("Check marks"),
+      hint: text.includes("Hint explains"),
+    };
   }
 
   it("offers checks and hints unless the host says otherwise", async () => {
@@ -451,25 +496,34 @@ describe("assist", () => {
     ["hint", ["Undo", "Redo", "Reset", "Check", "Hint"]],
     ["check", ["Undo", "Redo", "Reset", "Check"]],
     ["none", ["Undo", "Redo", "Reset"]],
-  ] as const)("leaves the three-hand game its palette and its notes: %s", async (assist, left) => {
-    const { user } = setup(threeHands6, { engine: waiting().engine, assist });
-    expect(names()).toEqual(left);
-    expect(await described(user)).toEqual({ check: assist !== "none", hint: assist === "hint" });
+  ] as const)(
+    "leaves the three-hand game its palette and its notes: %s",
+    async (assist, left) => {
+      const { user } = setup(threeHands6, { engine: waiting().engine, assist });
+      expect(names()).toEqual(left);
+      expect(await described(user)).toEqual({
+        check: assist !== "none",
+        hint: assist === "hint",
+      });
 
-    await user.click(cellAt(0, 1));
-    await user.click(button("Paper"));
-    expect(handsOnShow(6)[0]?.[1]).toBe(1);
-    await user.click(button("Erase"));
-    await user.click(toggle("Auto candidates"));
-    await user.click(toggle("Notes"));
-    await user.click(button("Note rock"));
-    expect(candidatesOnShow(6)[0]?.[1]).toEqual([1, 2]);
-  });
+      await user.click(cellAt(0, 1));
+      await user.click(button("Paper"));
+      expect(handsOnShow(6)[0]?.[1]).toBe(1);
+      await user.click(button("Erase"));
+      await user.click(toggle("Auto candidates"));
+      await user.click(toggle("Notes"));
+      await user.click(button("Note rock"));
+      expect(candidatesOnShow(6)[0]?.[1]).toEqual([1, 2]);
+    },
+  );
 
   it("can take the hints of the three-hand game away with all that they draw", async () => {
     const engine = createFixtureEngine();
-    const { user, player, rerender, container } = setup(threeSignsHard6, { engine });
-    const struck = () => container.querySelectorAll(".guchopa-hand[data-struck]").length;
+    const { user, player, rerender, container } = setup(threeSignsHard6, {
+      engine,
+    });
+    const struck = () =>
+      container.querySelectorAll(".guchopa-hand[data-struck]").length;
     const drawn = () => container.querySelectorAll(".guchopa-note").length;
     await user.click(button("Hint"));
     await screen.findByRole("region", { name: "Hint" });
@@ -526,15 +580,21 @@ describe("messages and symbols", () => {
     await user.click(button("Hint"));
     const panel = await screen.findByRole("region", { name: "Hint" });
     await user.click(button("Next"));
-    expect(panel).toHaveTextContent("So the cells in columns 3 and 6 must be rock.");
+    expect(panel).toHaveTextContent(
+      "So the cells in columns 3 and 6 must be rock.",
+    );
     news();
     rerender(player(other));
     expect(panel).toHaveAccessibleName("⟦Hint⟧");
-    expect(panel).toHaveTextContent("So the cells in columns 3 and 6 must be ROCK.");
+    expect(panel).toHaveTextContent(
+      "So the cells in columns 3 and 6 must be ROCK.",
+    );
     expect(unmarkedTexts(panel)).toEqual([]);
     expect(news()).toEqual([]);
     await user.click(button("⟦Apply⟧"));
-    expect(news().map((action) => action !== "asked" && action.type)).toEqual(["applyHint"]);
+    expect(news().map((action) => action !== "asked" && action.type)).toEqual([
+      "applyHint",
+    ]);
   });
 
   it("may be written anew at every render of the host, which leaves an open hint as it is", async () => {
@@ -546,7 +606,10 @@ describe("messages and symbols", () => {
     // What a reader has of an open hint: a place in its text, and the height that the panel keeps.
     const text = panel.querySelector<HTMLElement>(".guchopa-hint-text");
     if (text === null) throw new Error("the panel has no text");
-    const read = () => [text.scrollTop, panel.style.getPropertyValue("--guchopa-hint-kept")];
+    const read = () => [
+      text.scrollTop,
+      panel.style.getPropertyValue("--guchopa-hint-kept"),
+    ];
     text.scrollTop = 46;
     panel.style.setProperty("--guchopa-hint-kept", "384px");
     const anew = () =>
@@ -565,15 +628,27 @@ describe("messages and symbols", () => {
     }
     // Other words make another text: it starts at its top, and the panel is measured anew.
     rerender(player(other));
-    expect(panel).toHaveTextContent("So the cells in columns 3 and 6 must be ROCK.");
+    expect(panel).toHaveTextContent(
+      "So the cells in columns 3 and 6 must be ROCK.",
+    );
     expect(read()).toEqual([0, ""]);
   });
 
   it("may lack what stands between two sentences, and then nothing does", async () => {
     // TypeScript asks for the member; a host in plain JavaScript can have a set without it.
-    const messages = { ...defaultMessages, sentenceGap: undefined } as unknown as Messages;
-    const { user } = setup(threeHands6, { messages, engine: createFixtureEngine() });
-    const joined = [/empty the cell\.Press N/, /move back\.N turns/, /yourself\.A step/];
+    const messages = {
+      ...defaultMessages,
+      sentenceGap: undefined,
+    } as unknown as Messages;
+    const { user } = setup(threeHands6, {
+      messages,
+      engine: createFixtureEngine(),
+    });
+    const joined = [
+      /empty the cell\.Press N/,
+      /move back\.N turns/,
+      /yourself\.A step/,
+    ];
     await user.click(button("How to play"));
     for (const text of joined) expect(document.body).toHaveTextContent(text);
     expect(document.body).not.toHaveTextContent("undefined");
@@ -588,9 +663,13 @@ describe("messages and symbols", () => {
     expect(panel).toHaveAccessibleName("⟦Hint⟧");
     expect(unmarkedTexts(panel)).toEqual([]);
     await user.click(button("⟦Reveal the cell⟧"));
-    expect(status()).toHaveTextContent("⟦Revealed: the cell in row 1, column 1 is ROCK.⟧");
+    expect(status()).toHaveTextContent(
+      "⟦Revealed: the cell in row 1, column 1 is ROCK.⟧",
+    );
     rerender(player());
-    expect(status()).toHaveTextContent("Revealed: the cell in row 1, column 1 is rock.");
+    expect(status()).toHaveTextContent(
+      "Revealed: the cell in row 1, column 1 is rock.",
+    );
   });
 
   it("can change what the player has just said", async () => {
@@ -669,7 +748,9 @@ describe("completionBanner", () => {
         view.rerender(view.player({ completionBanner: value }));
       },
       scrolled: () =>
-        scroll.mock.instances.splice(0).map((element) => (element as Element).className),
+        scroll.mock.instances
+          .splice(0)
+          .map((element) => (element as Element).className),
     };
   }
 
@@ -678,17 +759,29 @@ describe("completionBanner", () => {
   }
 
   it("comes and goes with the property on a solved board, and nothing scrolls", async () => {
-    const { user, onSolved, change, scrolled, container } = setupLastCell("none");
+    const { user, onSolved, change, scrolled, container } =
+      setupLastCell("none");
     await user.click(cellAt(3, 3));
-    expect(container.querySelector(".guchopa-board")).toHaveAttribute("data-solved");
+    expect(container.querySelector(".guchopa-board")).toHaveAttribute(
+      "data-solved",
+    );
     expect(bannerIsThere()).toBe(false);
-    for (const value of ["show", "none", "scroll", "none", undefined, "show"] as const) {
+    for (const value of [
+      "show",
+      "none",
+      "scroll",
+      "none",
+      undefined,
+      "show",
+    ] as const) {
       change(value);
       expect(bannerIsThere()).toBe(value !== "none");
       const status = screen.getByRole("status");
       expect(status).toHaveTextContent(/^Puzzle solved\.$/);
       // Without the banner the line has its room, and only what it says is hidden.
-      expect(status.classList.contains("guchopa-visually-hidden")).toBe(value !== "none");
+      expect(status.classList.contains("guchopa-visually-hidden")).toBe(
+        value !== "none",
+      );
       expect(status.querySelectorAll(".guchopa-visually-hidden")).toHaveLength(
         value === "none" ? 1 : 0,
       );
@@ -841,12 +934,18 @@ describe("a host", () => {
     const { user, player, rerender } = setup(easy6, { engine });
     // Both listeners run after the player: a handler that React calls around it, and one on the
     // document while the event bubbles.
-    const closed = { around: vi.fn<() => void>(), document: vi.fn<() => void>() };
+    const closed = {
+      around: vi.fn<() => void>(),
+      document: vi.fn<() => void>(),
+    };
     const closeOn =
-      (close: () => void) => (event: Pick<KeyboardEvent, "key" | "defaultPrevented">) => {
+      (close: () => void) =>
+      (event: Pick<KeyboardEvent, "key" | "defaultPrevented">) => {
         if (event.key === "Escape" && !event.defaultPrevented) close();
       };
-    rerender(<div onKeyDown={closeOn(closed.around)}>{player({ onNewPuzzle })}</div>);
+    rerender(
+      <div onKeyDown={closeOn(closed.around)}>{player({ onNewPuzzle })}</div>,
+    );
     const listen = closeOn(closed.document);
     document.addEventListener("keydown", listen);
     const escape = () => user.keyboard("{Escape}");
@@ -890,7 +989,11 @@ describe("a host", () => {
       throw failure;
     };
     const { engine } = waiting();
-    const { user } = setup(easy6, { engine, onAction: fail, onHintRequest: fail });
+    const { user } = setup(easy6, {
+      engine,
+      onAction: fail,
+      onHintRequest: fail,
+    });
     await user.click(cellAt(0, 0));
     expect(handsOnShow(6)[0]?.[0]).toBe(0);
     await user.click(button("Hint"));
@@ -920,12 +1023,16 @@ describe("a host", () => {
           await user.keyboard(hand === 0 ? "r" : "p");
         }
       }
-      expect(onSolved.mock.calls).toEqual([[{ assists: { checks: 0, hints: 0 } }]]);
+      expect(onSolved.mock.calls).toEqual([
+        [{ assists: { checks: 0, hints: 0 } }],
+      ]);
       expect(reported.mock.calls).toEqual([[failure]]);
       // The mistake of the host took nothing from the page.
       const board = container.querySelector(".guchopa-board");
       expect(board).toHaveAttribute("data-solved");
-      expect(screen.queryAllByText("Solved!")).toHaveLength(ending.banner ? 1 : 0);
+      expect(screen.queryAllByText("Solved!")).toHaveLength(
+        ending.banner ? 1 : 0,
+      );
       expect(screen.getByRole("status")).toHaveTextContent("Puzzle solved.");
       expect(handsOnShow(4)).toEqual(easy4.solution);
       await user.click(button("Undo"));

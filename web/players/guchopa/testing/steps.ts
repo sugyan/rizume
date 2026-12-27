@@ -7,9 +7,9 @@ import type {
   Puzzle,
   Reason,
   Step,
-} from "../engine/types.js";
-import { fixtures, type Fixture } from "./fixtures.js";
-import { parseGrid } from "./text.js";
+} from "../engine/types";
+import { fixtures, type Fixture } from "./fixtures";
+import { parseGrid } from "./text";
 
 /**
  * A hint step on a state of a fixture puzzle, written by hand. The samples
@@ -26,9 +26,9 @@ import { parseGrid } from "./text.js";
  *     hint({ puzzle: sample.fixture.puzzle, board: { cells: sample.cells } })
  *
  * of the WebAssembly module, which `guchopa hint puzzle.txt --board
- * board.txt --format json` of the command-line tool prints as well. The
- * tests of the web app make this call and compare. A change to the logic
- * solver that gives another step there asks for a new sample.
+ * board.txt --format json` of the command-line tool prints as well.
+ * src/engine/guchopa.test.ts makes this call and compares. A change to the
+ * logic solver that gives another step there asks for a new sample.
  *
  * The samples of a `last-pair` and of a `group-count` are written by hand
  * like the others, and three of them are the examples of the engine
@@ -62,7 +62,11 @@ const place = (row: number, col: number, hand: Hand): Action => ({
   cell: at(row, col),
   hand,
 });
-const implies = (round: number, action: Action, reason: Reason): Implication => ({
+const implies = (
+  round: number,
+  action: Action,
+  reason: Reason,
+): Implication => ({
   round,
   action,
   reason,
@@ -76,7 +80,12 @@ const pair: SampleStep = {
   step: {
     technique: "pair",
     actions: [place(2, 2, R), place(2, 5, R)],
-    reason: { kind: "pair", line: { row: 2 }, cells: [at(2, 3), at(2, 4)], hand: P },
+    reason: {
+      kind: "pair",
+      line: { row: 2 },
+      cells: [at(2, 3), at(2, 4)],
+      hand: P,
+    },
   },
 };
 
@@ -88,7 +97,12 @@ const sandwich: SampleStep = {
   step: {
     technique: "sandwich",
     actions: [place(4, 2, R)],
-    reason: { kind: "sandwich", line: { col: 2 }, cells: [at(3, 2), at(5, 2)], hand: P },
+    reason: {
+      kind: "sandwich",
+      line: { col: 2 },
+      cells: [at(3, 2), at(5, 2)],
+      hand: P,
+    },
   },
 };
 
@@ -100,7 +114,13 @@ const sign: SampleStep = {
   step: {
     technique: "sign",
     actions: [place(3, 1, R)],
-    reason: { kind: "sign", edge: down(3, 1), sign: "differ", from: at(4, 1), hand: P },
+    reason: {
+      kind: "sign",
+      edge: down(3, 1),
+      sign: "differ",
+      from: at(4, 1),
+      hand: P,
+    },
   },
 };
 
@@ -112,7 +132,13 @@ const signSame: SampleStep = {
   step: {
     technique: "sign",
     actions: [place(3, 1, P)],
-    reason: { kind: "sign", edge: right(3, 1), sign: "same", from: at(3, 2), hand: P },
+    reason: {
+      kind: "sign",
+      edge: right(3, 1),
+      sign: "same",
+      from: at(3, 2),
+      hand: P,
+    },
   },
 };
 
@@ -124,7 +150,12 @@ const quotaFull: SampleStep = {
   step: {
     technique: "quota-full",
     actions: [place(0, 3, P)],
-    reason: { kind: "quota-full", line: { row: 0 }, hand: R, cells: [at(0, 0), at(0, 1)] },
+    reason: {
+      kind: "quota-full",
+      line: { row: 0 },
+      hand: R,
+      cells: [at(0, 0), at(0, 1)],
+    },
   },
 };
 
@@ -201,7 +232,11 @@ const lastOne: SampleStep = {
         { cell: at(0, 1), witness: { kind: "sign", edge: down(1, 1) } },
         {
           cell: at(3, 1),
-          witness: { kind: "triple", cells: [at(2, 1), at(3, 1), at(4, 1)], hand: P },
+          witness: {
+            kind: "triple",
+            cells: [at(2, 1), at(3, 1), at(4, 1)],
+            hand: P,
+          },
         },
         { cell: at(5, 1), witness: { kind: "sign", edge: down(1, 1) } },
       ],
@@ -226,7 +261,11 @@ const lastOneOpen: SampleStep = {
       blocked: [
         {
           cell: at(3, 0),
-          witness: { kind: "triple", cells: [at(3, 2), at(3, 3), at(3, 4)], hand: P },
+          witness: {
+            kind: "triple",
+            cells: [at(3, 2), at(3, 3), at(3, 4)],
+            hand: P,
+          },
         },
         { cell: at(3, 2), witness: { kind: "sign", edge: right(3, 1) } },
       ],
@@ -253,7 +292,11 @@ const lastPair: SampleStep = {
       edge: right(4, 0),
       hand: R,
       cells: [at(4, 5)],
-      witness: { kind: "triple", cells: [at(4, 2), at(4, 3), at(4, 4)], hand: P },
+      witness: {
+        kind: "triple",
+        cells: [at(4, 2), at(4, 3), at(4, 4)],
+        hand: P,
+      },
     },
   },
 };
@@ -276,7 +319,11 @@ const lastPairColumn: SampleStep = {
       edge: down(4, 3),
       hand: P,
       cells: [at(0, 3)],
-      witness: { kind: "triple", cells: [at(1, 3), at(2, 3), at(3, 3)], hand: R },
+      witness: {
+        kind: "triple",
+        cells: [at(1, 3), at(2, 3), at(3, 3)],
+        hand: R,
+      },
     },
   },
 };
@@ -594,7 +641,10 @@ const whatIfSign: SampleStep = {
           cells: [at(5, 1), at(5, 2), at(5, 5)],
         }),
       ],
-      contradiction: { kind: "rule", violation: { kind: "sign", edge: right(5, 3) } },
+      contradiction: {
+        kind: "rule",
+        violation: { kind: "sign", edge: right(5, 3) },
+      },
     },
   },
 };
@@ -623,7 +673,11 @@ const whatIfLastPair: SampleStep = {
             edge: down(4, 0),
             hand: P,
             cells: [at(0, 0)],
-            witness: { kind: "triple", cells: [at(1, 0), at(2, 0), at(3, 0)], hand: R },
+            witness: {
+              kind: "triple",
+              cells: [at(1, 0), at(2, 0), at(3, 0)],
+              hand: R,
+            },
           }),
         ),
         ...[4, 5].map((row) =>
@@ -680,7 +734,11 @@ const whatIfLastOne: SampleStep = {
             { cell: at(3, 2), witness: { kind: "sign", edge: right(3, 1) } },
             {
               cell: at(3, 5),
-              witness: { kind: "triple", cells: [at(3, 1), at(3, 2), at(3, 3)], hand: P },
+              witness: {
+                kind: "triple",
+                cells: [at(3, 1), at(3, 2), at(3, 3)],
+                hand: P,
+              },
             },
           ],
           free: [at(3, 3)],
@@ -746,11 +804,19 @@ const whatIfNoRoom: SampleStep = {
           blocked: [
             {
               cell: at(2, 0),
-              witness: { kind: "triple", cells: [at(2, 1), at(2, 2), at(2, 3)], hand: R },
+              witness: {
+                kind: "triple",
+                cells: [at(2, 1), at(2, 2), at(2, 3)],
+                hand: R,
+              },
             },
             {
               cell: at(2, 3),
-              witness: { kind: "triple", cells: [at(2, 0), at(2, 1), at(2, 2)], hand: R },
+              witness: {
+                kind: "triple",
+                cells: [at(2, 0), at(2, 1), at(2, 2)],
+                hand: R,
+              },
             },
           ],
           free: [at(2, 1), at(2, 2)],
@@ -761,7 +827,11 @@ const whatIfNoRoom: SampleStep = {
           edge: right(1, 0),
           hand: P,
           cells: [at(1, 5)],
-          witness: { kind: "triple", cells: [at(1, 2), at(1, 3), at(1, 4)], hand: R },
+          witness: {
+            kind: "triple",
+            cells: [at(1, 2), at(1, 3), at(1, 4)],
+            hand: R,
+          },
         }),
         ...[3, 4, 5].map((row) =>
           implies(3, place(row, 0, P), {
@@ -772,11 +842,19 @@ const whatIfNoRoom: SampleStep = {
             blocked: [
               {
                 cell: at(0, 0),
-                witness: { kind: "triple", cells: [at(0, 0), at(1, 0), at(2, 0)], hand: R },
+                witness: {
+                  kind: "triple",
+                  cells: [at(0, 0), at(1, 0), at(2, 0)],
+                  hand: R,
+                },
               },
               {
                 cell: at(3, 0),
-                witness: { kind: "triple", cells: [at(1, 0), at(2, 0), at(3, 0)], hand: R },
+                witness: {
+                  kind: "triple",
+                  cells: [at(1, 0), at(2, 0), at(3, 0)],
+                  hand: R,
+                },
               },
               { cell: at(4, 0), witness: { kind: "sign", edge: down(0, 0) } },
               { cell: at(5, 0), witness: { kind: "sign", edge: down(0, 0) } },
@@ -835,11 +913,19 @@ const whatIfBeyond: SampleStep = {
             blocked: [
               {
                 cell: at(2, 0),
-                witness: { kind: "triple", cells: [at(0, 0), at(1, 0), at(2, 0)], hand: R },
+                witness: {
+                  kind: "triple",
+                  cells: [at(0, 0), at(1, 0), at(2, 0)],
+                  hand: R,
+                },
               },
               {
                 cell: at(5, 0),
-                witness: { kind: "triple", cells: [at(2, 0), at(3, 0), at(4, 0)], hand: P },
+                witness: {
+                  kind: "triple",
+                  cells: [at(2, 0), at(3, 0), at(4, 0)],
+                  hand: P,
+                },
               },
             ],
             free: [at(3, 0), at(4, 0)],
@@ -854,12 +940,20 @@ const whatIfBeyond: SampleStep = {
             blocked: [
               {
                 cell: at(1, 2),
-                witness: { kind: "triple", cells: [at(1, 0), at(1, 1), at(1, 2)], hand: R },
+                witness: {
+                  kind: "triple",
+                  cells: [at(1, 0), at(1, 1), at(1, 2)],
+                  hand: R,
+                },
               },
               { cell: at(1, 3), witness: { kind: "sign", edge: right(1, 4) } },
               {
                 cell: at(1, 5),
-                witness: { kind: "triple", cells: [at(1, 2), at(1, 3), at(1, 4)], hand: P },
+                witness: {
+                  kind: "triple",
+                  cells: [at(1, 2), at(1, 3), at(1, 4)],
+                  hand: P,
+                },
               },
             ],
             free: [at(1, 4)],
@@ -871,7 +965,11 @@ const whatIfBeyond: SampleStep = {
           edge: right(5, 4),
           hand: P,
           cells: [at(5, 0)],
-          witness: { kind: "triple", cells: [at(5, 1), at(5, 2), at(5, 3)], hand: R },
+          witness: {
+            kind: "triple",
+            cells: [at(5, 1), at(5, 2), at(5, 3)],
+            hand: R,
+          },
         }),
         implies(4, place(2, 2, R), {
           kind: "sandwich",
@@ -894,11 +992,19 @@ const whatIfBeyond: SampleStep = {
           blocked: [
             {
               cell: at(2, 1),
-              witness: { kind: "triple", cells: [at(2, 2), at(2, 3), at(2, 4)], hand: R },
+              witness: {
+                kind: "triple",
+                cells: [at(2, 2), at(2, 3), at(2, 4)],
+                hand: R,
+              },
             },
             {
               cell: at(2, 4),
-              witness: { kind: "triple", cells: [at(2, 1), at(2, 2), at(2, 3)], hand: R },
+              witness: {
+                kind: "triple",
+                cells: [at(2, 1), at(2, 2), at(2, 3)],
+                hand: R,
+              },
             },
           ],
           free: [at(2, 3)],
@@ -911,11 +1017,19 @@ const whatIfBeyond: SampleStep = {
           blocked: [
             {
               cell: at(0, 5),
-              witness: { kind: "triple", cells: [at(0, 5), at(1, 5), at(2, 5)], hand: P },
+              witness: {
+                kind: "triple",
+                cells: [at(0, 5), at(1, 5), at(2, 5)],
+                hand: P,
+              },
             },
             {
               cell: at(3, 5),
-              witness: { kind: "triple", cells: [at(1, 5), at(2, 5), at(3, 5)], hand: P },
+              witness: {
+                kind: "triple",
+                cells: [at(1, 5), at(2, 5), at(3, 5)],
+                hand: P,
+              },
             },
           ],
           free: [at(4, 5)],
@@ -934,7 +1048,11 @@ const whatIfBeyond: SampleStep = {
           blocked: [
             {
               cell: at(4, 0),
-              witness: { kind: "triple", cells: [at(4, 2), at(4, 3), at(4, 4)], hand: R },
+              witness: {
+                kind: "triple",
+                cells: [at(4, 2), at(4, 3), at(4, 4)],
+                hand: R,
+              },
             },
           ],
           free: [at(4, 2), at(4, 3), at(4, 4)],
@@ -997,5 +1115,8 @@ export const allSampleSteps: readonly SampleStep[] = Object.values(sampleSteps);
  * fixture and no other, because it only adds clues.
  */
 export function samplePuzzle(sample: SampleStep): Puzzle {
-  return { ...sample.fixture.puzzle, givens: sample.cells.map((row) => [...row]) };
+  return {
+    ...sample.fixture.puzzle,
+    givens: sample.cells.map((row) => [...row]),
+  };
 }

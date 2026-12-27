@@ -33,10 +33,10 @@
  *
  * A mask is a set of hands as a bit mask: bit `h` stands for hand `h`.
  */
-import type { Cell, Hand, Puzzle, Rules } from "../engine/types.js";
-import { edgeEnds, handAt, lineCells, sameCell, type Grid } from "./geometry.js";
-import { handsInPlay, quota, signAt } from "./rules.js";
-import type { GameState } from "./types.js";
+import type { Cell, Hand, Puzzle, Rules } from "../engine/types";
+import { edgeEnds, handAt, lineCells, sameCell, type Grid } from "./geometry";
+import { handsInPlay, quota, signAt } from "./rules";
+import type { GameState } from "./types";
 
 /** The parts of a game that decide what its cells show. */
 type Noted = Pick<GameState, "puzzle" | "cells" | "notes" | "autoCandidates">;
@@ -53,7 +53,9 @@ export function allHands(rules: Rules): number {
 
 /** The hands of a mask, in ascending order. */
 export function handsOf(mask: number): Hand[] {
-  return handsInPlay({ hands: 3 }).filter((hand) => (mask & maskOf(hand)) !== 0);
+  return handsInPlay({ hands: 3 }).filter(
+    (hand) => (mask & maskOf(hand)) !== 0,
+  );
 }
 
 /** Pairs of positions, relative to a cell, that are three in a row with it. */
@@ -77,9 +79,11 @@ export function ruledOut(puzzle: Puzzle, cells: Grid, cell: Cell): number {
     const hands = lineCells(line, size).map((item) => handAt(cells, item));
     const position = "row" in line ? cell.col : cell.row;
     for (const hand of handsInPlay(rules)) {
-      const full = hands.filter((item) => item === hand).length >= quota(rules, size);
+      const full =
+        hands.filter((item) => item === hand).length >= quota(rules, size);
       const third = TRIPLES.some(
-        ([one, other]) => hands[position + one] === hand && hands[position + other] === hand,
+        ([one, other]) =>
+          hands[position + one] === hand && hands[position + other] === hand,
       );
       if (full || third) mask |= maskOf(hand);
     }
@@ -112,14 +116,17 @@ function held(state: Noted, { row, col }: Cell): number {
  * hand left. The cells of the two-hand game show none.
  */
 export function shownNote(state: Noted, cell: Cell): number {
-  if (state.puzzle.rules.hands === 2 || handAt(state.cells, cell) !== null) return 0;
+  if (state.puzzle.rules.hands === 2 || handAt(state.cells, cell) !== null)
+    return 0;
   if (!state.autoCandidates) return state.notes[cell.row]?.[cell.col] ?? 0;
   return held(state, cell) & ~ruledOut(state.puzzle, state.cells, cell);
 }
 
 /** What every cell shows, as `shownNote` has it, in the shape of the board. */
 export function shownNotes(state: Noted): number[][] {
-  return state.cells.map((hands, row) => hands.map((_, col) => shownNote(state, { row, col })));
+  return state.cells.map((hands, row) =>
+    hands.map((_, col) => shownNote(state, { row, col })),
+  );
 }
 
 /** Why a hand can neither be added to the note of an empty cell nor taken out of it. */
@@ -130,7 +137,11 @@ export type NoteRefusal =
   | "last-candidate";
 
 /** Why `toggledNote` leaves the note of an empty cell as it is, or `null` when it does not. */
-export function noteRefusal(state: Noted, cell: Cell, hand: Hand): NoteRefusal | null {
+export function noteRefusal(
+  state: Noted,
+  cell: Cell,
+  hand: Hand,
+): NoteRefusal | null {
   if (!state.autoCandidates) return null;
   const shown = shownNote(state, cell);
   if (shown === maskOf(hand)) return "last-candidate";

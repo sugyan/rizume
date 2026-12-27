@@ -1,21 +1,29 @@
+// @vitest-environment happy-dom
 import { fireEvent, render, screen, within } from "@testing-library/react";
 import userEvent, { type UserEvent } from "@testing-library/user-event";
 import { StrictMode } from "react";
 import { afterEach, describe, expect, it, vi } from "vitest";
-import type { Hand } from "../engine/types.js";
-import { letterSymbols } from "../symbols/letters.js";
-import { fixtures, type Fixture } from "../testing/fixtures.js";
-import { Player, type PlayerProps, type SolveResult } from "./Player.js";
+import type { Hand } from "../engine/types";
+import { letterSymbols } from "../symbols/letters";
+import { fixtures, type Fixture } from "../testing/fixtures";
+import { Player, type PlayerProps, type SolveResult } from "./Player";
+import "../test-setup";
 
 const { easy4, easy6, threeHands6 } = fixtures;
 
 function setup(fixture: Fixture = easy4, props: Partial<PlayerProps> = {}) {
   const user = userEvent.setup();
-  const view = render(<Player puzzle={fixture.puzzle} solution={fixture.solution} {...props} />);
+  const view = render(
+    <Player puzzle={fixture.puzzle} solution={fixture.solution} {...props} />,
+  );
   return { user, ...view };
 }
 
-function cellAt(row: number, col: number, container: HTMLElement = document.body): HTMLElement {
+function cellAt(
+  row: number,
+  col: number,
+  container: HTMLElement = document.body,
+): HTMLElement {
   const name = new RegExp(`^Row ${row + 1}, column ${col + 1},`);
   return within(container).getByRole("gridcell", { name });
 }
@@ -45,10 +53,16 @@ function button(name: string): HTMLElement {
  * tells it since the last call: each element by its class.
  */
 function scrolls(): () => string[] {
-  const scroll = vi.spyOn(Element.prototype, "scrollIntoView").mockImplementation(() => undefined);
+  const scroll = vi
+    .spyOn(Element.prototype, "scrollIntoView")
+    .mockImplementation(() => undefined);
   return () => {
     for (const [options] of scroll.mock.calls) {
-      expect(options).toEqual({ block: "nearest", inline: "nearest", behavior: "instant" });
+      expect(options).toEqual({
+        block: "nearest",
+        inline: "nearest",
+        behavior: "instant",
+      });
     }
     const targets = scroll.mock.instances.map((element) =>
       element instanceof Element ? element.className : "",
@@ -58,7 +72,11 @@ function scrolls(): () => string[] {
   };
 }
 
-const KEYS: Record<Hand, string[]> = { 0: ["1", "r", "R"], 1: ["2", "p", "P"], 2: ["3", "s", "S"] };
+const KEYS: Record<Hand, string[]> = {
+  0: ["1", "r", "R"],
+  1: ["2", "p", "P"],
+  2: ["3", "s", "S"],
+};
 
 /**
  * Solves a puzzle with the keyboard alone: walks the board in a snake, row by
@@ -76,11 +94,16 @@ async function solveByKeyboard(
     for (let step = 0; step <= last; step++) {
       const col = row % 2 === 0 ? step : last - step;
       const hand = solution[row]?.[col];
-      if (hand !== undefined && puzzle.givens[row]?.[col] === null && !skip(row, col)) {
+      if (
+        hand !== undefined &&
+        puzzle.givens[row]?.[col] === null &&
+        !skip(row, col)
+      ) {
         // Alternate between the digit and the letters of the hand.
         await user.keyboard(KEYS[hand][typed++ % 3] ?? "");
       }
-      if (step < last) await user.keyboard(row % 2 === 0 ? "{ArrowRight}" : "{ArrowLeft}");
+      if (step < last)
+        await user.keyboard(row % 2 === 0 ? "{ArrowRight}" : "{ArrowLeft}");
     }
     if (row < last) await user.keyboard("{ArrowDown}");
   }
@@ -283,8 +306,12 @@ describe("keyboard input", () => {
     await user.keyboard("{ArrowRight}2");
     expect(cellAt(2, 3, second)).toHaveAccessibleName(/, paper;/);
     expect(cellAt(2, 2, second)).toHaveAccessibleName(/, rock$/);
-    expect(within(first).queryAllByRole("gridcell", { name: /, (rock|paper)($|;)/ })).toEqual([]);
-    expect(within(first).queryAllByRole("gridcell", { name: /, given/ })).toHaveLength(2);
+    expect(
+      within(first).queryAllByRole("gridcell", { name: /, (rock|paper)($|;)/ }),
+    ).toEqual([]);
+    expect(
+      within(first).queryAllByRole("gridcell", { name: /, given/ }),
+    ).toHaveLength(2);
   });
 
   it("answers the keys in a dialog of the host, and leaves its own dialogs alone there", async () => {
@@ -339,18 +366,23 @@ describe("solving", () => {
     await user.click(cellAt(3, 1));
     await user.keyboard("p");
     expect(screen.getByText("Solved!")).toBeInTheDocument();
-    expect(screen.getByText("Without any checks or hints.")).toBeInTheDocument();
+    expect(
+      screen.getByText("Without any checks or hints."),
+    ).toBeInTheDocument();
     expect(board).toHaveAttribute("data-solved");
     expect(screen.getByRole("status")).toHaveTextContent("Puzzle solved.");
     // The banner stands under the controls, so that it moves none of them.
     const banner = screen.getByText("Solved!");
     for (const name of ["Undo", "Reset", "Check"]) {
       const control = screen.getByRole("button", { name });
-      expect(control.compareDocumentPosition(banner) & Node.DOCUMENT_POSITION_FOLLOWING).not.toBe(
-        0,
-      );
+      expect(
+        control.compareDocumentPosition(banner) &
+          Node.DOCUMENT_POSITION_FOLLOWING,
+      ).not.toBe(0);
     }
-    expect(onSolved.mock.calls).toEqual([[{ assists: { checks: 0, hints: 0 } }]]);
+    expect(onSolved.mock.calls).toEqual([
+      [{ assists: { checks: 0, hints: 0 } }],
+    ]);
     for (let row = 0; row < 4; row++) {
       for (let col = 0; col < 4; col++) {
         const hand = easy4.solution[row]?.[col] === 0 ? "rock" : "paper";
@@ -365,7 +397,9 @@ describe("solving", () => {
     await user.click(cellAt(0, 0));
     await solveByKeyboard(user, easy4);
     expect(scrolled()).toEqual(["guchopa-outcome"]);
-    expect(screen.getByText("Solved!").closest(".guchopa-outcome")).not.toBeNull();
+    expect(
+      screen.getByText("Solved!").closest(".guchopa-outcome"),
+    ).not.toBeNull();
     await user.click(button("Undo"));
     expect(scrolled()).toEqual([]);
     await user.click(button("Redo"));
@@ -373,7 +407,9 @@ describe("solving", () => {
 
     // A puzzle that leaves nothing to do is no end of a game.
     const { puzzle, solution } = easy4;
-    render(<Player puzzle={{ ...puzzle, givens: solution }} solution={solution} />);
+    render(
+      <Player puzzle={{ ...puzzle, givens: solution }} solution={solution} />,
+    );
     expect(screen.getAllByText("Solved!")).toHaveLength(2);
     expect(scrolled()).toEqual([]);
   });
@@ -383,7 +419,11 @@ describe("solving", () => {
     const user = userEvent.setup();
     render(
       <StrictMode>
-        <Player puzzle={easy6.puzzle} solution={easy6.solution} onSolved={onSolved} />
+        <Player
+          puzzle={easy6.puzzle}
+          solution={easy6.solution}
+          onSolved={onSolved}
+        />
       </StrictMode>,
     );
     await tabToBoard(user);
@@ -429,7 +469,9 @@ describe("solving", () => {
     await user.click(cellAt(0, 0));
     await solveByKeyboard(user, easy4);
     expect(screen.getByText("With 2 checks.")).toBeInTheDocument();
-    expect(onSolved.mock.calls).toEqual([[{ assists: { checks: 2, hints: 0 } }]]);
+    expect(onSolved.mock.calls).toEqual([
+      [{ assists: { checks: 2, hints: 0 } }],
+    ]);
   });
 
   it("offers a new puzzle above the board and in the banner", async () => {
@@ -454,7 +496,9 @@ describe("solving", () => {
     await user.click(button("New puzzle"));
     const dialog = screen.getByRole("dialog", { name: "Leave this puzzle?" });
     expect(dialog).toHaveAccessibleDescription("Your entries will be lost.");
-    expect(within(dialog).getByRole("button", { name: "Cancel" })).toHaveFocus();
+    expect(
+      within(dialog).getByRole("button", { name: "Cancel" }),
+    ).toHaveFocus();
     expect(onNewPuzzle).not.toHaveBeenCalled();
 
     await user.click(within(dialog).getByRole("button", { name: "Cancel" }));
@@ -464,7 +508,9 @@ describe("solving", () => {
 
     await user.click(button("New puzzle"));
     await user.click(
-      within(screen.getByRole("dialog")).getByRole("button", { name: "New puzzle" }),
+      within(screen.getByRole("dialog")).getByRole("button", {
+        name: "New puzzle",
+      }),
     );
     expect(screen.queryByRole("dialog")).toBeNull();
     expect(onNewPuzzle).toHaveBeenCalledTimes(1);
@@ -497,15 +543,23 @@ describe("solving", () => {
     expect(button("Undo")).toHaveAttribute("aria-disabled", "true");
 
     await user.click(cellAt(0, 0));
-    rerender(<Player puzzle={easy6.puzzle} solution={easy6.solution} className="again" />);
+    rerender(
+      <Player
+        puzzle={easy6.puzzle}
+        solution={easy6.solution}
+        className="again"
+      />,
+    );
     expect(content(0, 0)).toBe("rock");
   });
 
   it("refuses a solution that does not belong to the puzzle", () => {
-    const logged = vi.spyOn(console, "error").mockImplementation(() => undefined);
-    expect(() => render(<Player puzzle={easy4.puzzle} solution={easy6.solution} />)).toThrow(
-      /guchopa: /,
-    );
+    const logged = vi
+      .spyOn(console, "error")
+      .mockImplementation(() => undefined);
+    expect(() =>
+      render(<Player puzzle={easy4.puzzle} solution={easy6.solution} />),
+    ).toThrow(/guchopa: /);
     logged.mockRestore();
   });
 });
@@ -541,7 +595,10 @@ describe("the completion banner", () => {
    * Solves a puzzle but for the last open cell of its last row, moves the
    * selection there and returns the key that is left to press.
    */
-  async function solveUpToLastEntry(user: UserEvent, fixture: Fixture): Promise<string> {
+  async function solveUpToLastEntry(
+    user: UserEvent,
+    fixture: Fixture,
+  ): Promise<string> {
     const { puzzle, solution } = fixture;
     const row = puzzle.size - 1;
     const col = puzzle.givens[row]?.lastIndexOf(null) ?? -1;
@@ -563,7 +620,10 @@ describe("the completion banner", () => {
       async ({ value, banner, scrolls: moves }) => {
         const scrolled = scrolls();
         const onSolved = vi.fn<(result: SolveResult) => void>();
-        const { user, container } = setup(fixture, { onSolved, ...wish(value) });
+        const { user, container } = setup(fixture, {
+          onSolved,
+          ...wish(value),
+        });
         const board = container.querySelector(".guchopa-board");
         const outcome = container.querySelector(".guchopa-outcome");
         await user.click(button("Check"));
@@ -581,9 +641,13 @@ describe("the completion banner", () => {
         );
         // The rest is the same for every value.
         expect(board).toHaveAttribute("data-solved");
-        expect(screen.getByRole("status")).toHaveTextContent(/^Puzzle solved\.$/);
+        expect(screen.getByRole("status")).toHaveTextContent(
+          /^Puzzle solved\.$/,
+        );
         expect(button("Check")).toHaveAttribute("aria-disabled", "true");
-        expect(onSolved.mock.calls).toEqual([[{ assists: { checks: 1, hints: 0 } }]]);
+        expect(onSolved.mock.calls).toEqual([
+          [{ assists: { checks: 1, hints: 0 } }],
+        ]);
       },
     );
   });
@@ -598,7 +662,9 @@ describe("the completion banner", () => {
       expect(screen.getByRole("status")).toBe(status);
       if (banner) {
         // The banner has the room, and the line is hidden as a whole.
-        expect(status).toHaveClass("guchopa-status guchopa-visually-hidden", { exact: true });
+        expect(status).toHaveClass("guchopa-status guchopa-visually-hidden", {
+          exact: true,
+        });
         expect(status.innerHTML).toBe("Puzzle solved.");
       } else {
         expect(status).toHaveClass("guchopa-status", { exact: true });
@@ -612,27 +678,36 @@ describe("the completion banner", () => {
     },
   );
 
-  describe.each(endings)("has nothing to do with the hop of the hands: $name", (ending) => {
-    it.each([
-      { name: "left out", props: {}, hops: true },
-      { name: "true", props: { celebrate: true }, hops: true },
-      { name: "false", props: { celebrate: false }, hops: false },
-    ])("celebrate $name", async ({ props, hops }) => {
-      const scrolled = scrolls();
-      const { user, container } = setup(lastCellOf(easy4), { ...wish(ending.value), ...props });
-      await user.click(cellAt(3, 3));
-      const board = container.querySelector(".guchopa-board");
-      expect(board).toHaveAttribute("data-solved");
-      expect(board?.hasAttribute("data-celebrating")).toBe(hops);
-      expect(banners()).toBe(ending.banner ? 1 : 0);
-      expect(scrolled()).toEqual(ending.scrolls ? ["guchopa-outcome"] : []);
-    });
-  });
+  describe.each(endings)(
+    "has nothing to do with the hop of the hands: $name",
+    (ending) => {
+      it.each([
+        { name: "left out", props: {}, hops: true },
+        { name: "true", props: { celebrate: true }, hops: true },
+        { name: "false", props: { celebrate: false }, hops: false },
+      ])("celebrate $name", async ({ props, hops }) => {
+        const scrolled = scrolls();
+        const { user, container } = setup(lastCellOf(easy4), {
+          ...wish(ending.value),
+          ...props,
+        });
+        await user.click(cellAt(3, 3));
+        const board = container.querySelector(".guchopa-board");
+        expect(board).toHaveAttribute("data-solved");
+        expect(board?.hasAttribute("data-celebrating")).toBe(hops);
+        expect(banners()).toBe(ending.banner ? 1 : 0);
+        expect(scrolled()).toEqual(ending.scrolls ? ["guchopa-outcome"] : []);
+      });
+    },
+  );
 
   it.each(endings)(
     "lets the browser scroll to the cell of the last entry only where the page may move: $name",
     async ({ value, scrolls: follows }) => {
-      const { user } = setup(easy4, value === undefined ? {} : { completionBanner: value });
+      const { user } = setup(
+        easy4,
+        value === undefined ? {} : { completionBanner: value },
+      );
       await tabToBoard(user);
       // Everything but the cell in row 4, column 2, which is then selected.
       await solveByKeyboard(user, easy4, (row, col) => row === 3 && col === 1);
@@ -642,7 +717,8 @@ describe("the completion banner", () => {
       const focus = vi.spyOn(HTMLElement.prototype, "focus");
       /** How the cell got the focus the last time: with a scroll to it or without. */
       const broughtIntoView = () => {
-        const [options] = focus.mock.calls[focus.mock.instances.lastIndexOf(last)] ?? [];
+        const [options] =
+          focus.mock.calls[focus.mock.instances.lastIndexOf(last)] ?? [];
         return options?.preventScroll !== true;
       };
 
@@ -672,7 +748,9 @@ describe("the completion banner", () => {
     await user.click(cellAt(0, 0));
     await solveByKeyboard(user, easy4);
     const offers = screen.getAllByRole("button", { name: "New puzzle" });
-    expect(offers.map((offer) => offer.closest(".guchopa-banner") !== null)).toEqual([false, true]);
+    expect(
+      offers.map((offer) => offer.closest(".guchopa-banner") !== null),
+    ).toEqual([false, true]);
     await user.click(offers[1] ?? document.body);
     expect(onNewPuzzle).toHaveBeenCalledTimes(1);
   });
@@ -698,7 +776,10 @@ describe("the completion banner", () => {
     async ({ value, banner }) => {
       const scrolled = scrolls();
       const onSolved = vi.fn<(result: SolveResult) => void>();
-      const { user, container } = setup(easy4, { onSolved, completionBanner: value });
+      const { user, container } = setup(easy4, {
+        onSolved,
+        completionBanner: value,
+      });
       const board = container.querySelector(".guchopa-board");
       await user.click(cellAt(0, 0));
       await solveByKeyboard(user, easy4);
@@ -753,17 +834,28 @@ describe("the completion banner", () => {
         ...wish(value),
       });
       await user.click(button("Hint"));
-      const reveal = await screen.findByRole("button", { name: "Reveal the cell" });
+      const reveal = await screen.findByRole("button", {
+        name: "Reveal the cell",
+      });
       scrolled();
       await user.click(reveal);
-      expect(container.querySelector(".guchopa-board")).toHaveAttribute("data-solved");
+      expect(container.querySelector(".guchopa-board")).toHaveAttribute(
+        "data-solved",
+      );
       expect(banners()).toBe(banner ? 1 : 0);
       // The focus goes back to the button that asked for the hint. Then the end of the game and the
       // line about the cell, which the solved board does not show, both ask for the place of the
       // banner, the line no further than the focus stays in view.
       expect(button("Hint")).toHaveFocus();
       expect(scrolled()).toEqual(
-        moves ? ["guchopa-button", "guchopa-outcome", "guchopa-outcome", "guchopa-button"] : [],
+        moves
+          ? [
+              "guchopa-button",
+              "guchopa-outcome",
+              "guchopa-outcome",
+              "guchopa-button",
+            ]
+          : [],
       );
     },
   );
@@ -774,12 +866,16 @@ describe("the completion banner", () => {
       const { user, container } = setup(lastCellOf(threeHands6), wish(value));
       await user.click(cellAt(5, 5));
       await user.keyboard(KEYS[threeHands6.solution[5]?.[5] ?? 0][0] ?? "");
-      expect(container.querySelector(".guchopa-board")).toHaveAttribute("data-solved");
+      expect(container.querySelector(".guchopa-board")).toHaveAttribute(
+        "data-solved",
+      );
       const scrolled = scrolls();
       // The notes can be switched on a solved board, and the line that says so is not on show.
       await user.keyboard("n");
       expect(screen.getByRole("switch", { name: "Notes" })).toBeChecked();
-      expect(scrolled()).toEqual(moves ? ["guchopa-outcome", "guchopa-cell"] : []);
+      expect(scrolled()).toEqual(
+        moves ? ["guchopa-outcome", "guchopa-cell"] : [],
+      );
     },
   );
 });
@@ -853,7 +949,11 @@ describe("undo, redo and reset", () => {
     await user.keyboard("2");
     await user.keyboard("{ArrowRight}");
     await user.keyboard("{Control>}z{/Control}");
-    await user.click(within(screen.getByRole("dialog")).getByRole("button", { name: "Cancel" }));
+    await user.click(
+      within(screen.getByRole("dialog")).getByRole("button", {
+        name: "Cancel",
+      }),
+    );
     expect(content(0, 0)).toBe("rock");
     expect(cellAt(0, 0)).toHaveAttribute("data-selected");
   });
@@ -885,7 +985,9 @@ describe("feedback", () => {
     // The first two cells are joined by "=".
     await user.click(cellAt(0, 0));
     await user.click(cellAt(0, 1));
-    expect(container.querySelectorAll(".guchopa-sign[data-broken]")).toHaveLength(0);
+    expect(
+      container.querySelectorAll(".guchopa-sign[data-broken]"),
+    ).toHaveLength(0);
     await user.click(cellAt(0, 1));
     const broken = container.querySelectorAll(".guchopa-sign[data-broken]");
     expect(broken).toHaveLength(1);
@@ -900,7 +1002,9 @@ describe("feedback", () => {
     await user.click(cellAt(0, 0));
     await user.click(cellAt(0, 1));
     await user.click(cellAt(0, 3));
-    const marked = [0, 1, 2, 3].filter((col) => cellAt(0, col).hasAttribute("data-conflict"));
+    const marked = [0, 1, 2, 3].filter((col) =>
+      cellAt(0, col).hasAttribute("data-conflict"),
+    );
     expect(marked).toEqual([0, 1, 3]);
   });
 
@@ -913,7 +1017,9 @@ describe("feedback", () => {
     await user.click(cellAt(2, 0)); // ... then paper: wrong
     await user.click(button("Check"));
 
-    expect(screen.getByRole("status")).toHaveTextContent("2 entries are incorrect.");
+    expect(screen.getByRole("status")).toHaveTextContent(
+      "2 entries are incorrect.",
+    );
     expect(content(0, 2)).toBe("rock, incorrect");
     expect(content(2, 0)).toBe("paper, incorrect");
     expect(cellAt(0, 2)).toHaveAttribute("aria-invalid", "true");
@@ -929,7 +1035,9 @@ describe("feedback", () => {
     expect(screen.getByRole("status")).toBeEmptyDOMElement();
 
     await user.click(button("Check"));
-    expect(screen.getByRole("status")).toHaveTextContent("1 entry is incorrect.");
+    expect(screen.getByRole("status")).toHaveTextContent(
+      "1 entry is incorrect.",
+    );
   });
 
   it("says so when a check finds nothing, each time", async () => {
@@ -955,7 +1063,9 @@ describe("feedback", () => {
       expect(button("Check")).toHaveFocus();
       expect(scrolled()).toEqual(["guchopa-outcome", "guchopa-button"]);
     }
-    expect(screen.getByRole("status").closest(".guchopa-outcome")).not.toBeNull();
+    expect(
+      screen.getByRole("status").closest(".guchopa-outcome"),
+    ).not.toBeNull();
     // Nothing is said any more, and nothing scrolls.
     await user.click(cellAt(2, 2));
     expect(scrolled()).toEqual([]);
@@ -999,7 +1109,9 @@ describe("feedback", () => {
     await user.click(cellAt(0, 0));
     expect(content(0, 0)).toBe("paper");
     expect(container.querySelectorAll("[data-conflict]")).toHaveLength(0);
-    expect(container.querySelectorAll(".guchopa-sign[data-broken]")).toHaveLength(0);
+    expect(
+      container.querySelectorAll(".guchopa-sign[data-broken]"),
+    ).toHaveLength(0);
   });
 });
 
@@ -1008,7 +1120,9 @@ describe("the rules of the game", () => {
     const { user } = setup();
     expect(screen.queryByRole("dialog")).toBeNull();
     await user.click(button("How to play"));
-    const dialog = screen.getByRole<HTMLDialogElement>("dialog", { name: "How to play" });
+    const dialog = screen.getByRole<HTMLDialogElement>("dialog", {
+      name: "How to play",
+    });
     expect(dialog.open).toBe(true);
     expect(dialog).toHaveTextContent("Fill every cell with rock or paper.");
 
@@ -1117,6 +1231,8 @@ describe("presentation", () => {
     setup(easy4, { symbols });
     expect(content(1, 1)).toBe("stone, given");
     expect(cellAt(3, 0)).toHaveTextContent("H");
-    expect(screen.getByRole("grid")).toHaveAccessibleDescription(/1 for stone, 2 for sheet,/);
+    expect(screen.getByRole("grid")).toHaveAccessibleDescription(
+      /1 for stone, 2 for sheet,/,
+    );
   });
 });

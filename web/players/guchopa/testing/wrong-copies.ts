@@ -9,8 +9,8 @@ import type {
   Step,
   Unit,
   UnitState,
-} from "../engine/types.js";
-import { sameValue } from "../engine/equal.js";
+} from "../engine/types";
+import { sameValue } from "../engine/equal";
 
 /** A copy of a step with one detail changed, and what was changed. */
 export interface WrongCopy {
@@ -32,9 +32,14 @@ function without<T>(list: readonly T[]): T[][] {
 }
 
 /** Every copy of a list with one entry replaced by each of what `change` makes of it. */
-function replacing<T>(list: readonly T[], change: (item: T) => readonly T[]): T[][] {
+function replacing<T>(
+  list: readonly T[],
+  change: (item: T) => readonly T[],
+): T[][] {
   return list.flatMap((item, at) =>
-    change(item).map((next) => list.map((old, index) => (index === at ? next : old))),
+    change(item).map((next) =>
+      list.map((old, index) => (index === at ? next : old)),
+    ),
   );
 }
 
@@ -52,10 +57,12 @@ function asNoted(excluded: Excluded): Excluded[] {
 function withThirdCell(excluded: Excluded): Excluded[] {
   const { why } = excluded;
   if (why.kind === "linked") {
-    return withThirdCell({ cell: why.via, hand: why.hand, why: why.why }).map((inner) => ({
-      ...excluded,
-      why: { ...why, why: inner.why },
-    }));
+    return withThirdCell({ cell: why.via, hand: why.hand, why: why.why }).map(
+      (inner) => ({
+        ...excluded,
+        why: { ...why, why: inner.why },
+      }),
+    );
   }
   if (why.kind !== "triple") return [];
   return why.cells.map((cell) => ({
@@ -65,20 +72,31 @@ function withThirdCell(excluded: Excluded): Excluded[] {
 }
 
 /** What can be wrong about a single exclusion, and the copies that are wrong in this way. */
-const WRONG_EXCLUSIONS: readonly [string, (excluded: Excluded) => Excluded[]][] = [
+const WRONG_EXCLUSIONS: readonly [
+  string,
+  (excluded: Excluded) => Excluded[],
+][] = [
   ["an exclusion that claims to be noted", asNoted],
   ["a third cell in a triple", withThirdCell],
 ];
 
 /** The copies of units with one state changed. */
-function withState(units: readonly Unit[], change: (state: UnitState) => UnitState[]): Unit[][] {
+function withState(
+  units: readonly Unit[],
+  change: (state: UnitState) => UnitState[],
+): Unit[][] {
   return replacing(units, (unit) =>
-    replacing(unit.states, change).map((states) => ({ ...unit, states: states as Unit["states"] })),
+    replacing(unit.states, change).map((states) => ({
+      ...unit,
+      states: states as Unit["states"],
+    })),
   );
 }
 
 /** Copies of a reason of the three-hand game that is no what-if. */
-function wrongReasons(reason: Exclude<Reason, { kind: "what-if" }>): [string, Reason][] {
+function wrongReasons(
+  reason: Exclude<Reason, { kind: "what-if" }>,
+): [string, Reason][] {
   const named = (change: string, reasons: readonly Reason[]) =>
     reasons.map((item): [string, Reason] => [change, item]);
   switch (reason.kind) {
@@ -93,7 +111,10 @@ function wrongReasons(reason: Exclude<Reason, { kind: "what-if" }>): [string, Re
       return [
         ...named(
           "an excluded hand left out",
-          without(reason.excluded).map((excluded) => ({ ...reason, excluded: excluded as Pair })),
+          without(reason.excluded).map((excluded) => ({
+            ...reason,
+            excluded: excluded as Pair,
+          })),
         ),
         ...named(
           "the exclusions exchanged",
@@ -134,7 +155,10 @@ function wrongReasons(reason: Exclude<Reason, { kind: "what-if" }>): [string, Re
         ...WRONG_EXCLUSIONS.flatMap(([change, wrong]) =>
           named(
             change,
-            replacing(reason.blocked, wrong).map((blocked) => ({ ...reason, blocked })),
+            replacing(reason.blocked, wrong).map((blocked) => ({
+              ...reason,
+              blocked,
+            })),
           ),
         ),
       ];
@@ -160,14 +184,21 @@ function wrongReasons(reason: Exclude<Reason, { kind: "what-if" }>): [string, Re
           withState(reason.units, (state) =>
             state.status === "dead"
               ? []
-              : [{ ...state, status: state.status === "kept" ? "refuted" : "kept" }],
+              : [
+                  {
+                    ...state,
+                    status: state.status === "kept" ? "refuted" : "kept",
+                  },
+                ],
           ).map((units) => ({ ...reason, units })),
         ),
         ...WRONG_EXCLUSIONS.flatMap(([change, wrong]) =>
           named(
             change,
             withState(reason.units, (state) =>
-              state.status === "dead" ? wrong(state.dead).map((dead) => ({ ...state, dead })) : [],
+              state.status === "dead"
+                ? wrong(state.dead).map((dead) => ({ ...state, dead }))
+                : [],
             ).map((units) => ({ ...reason, units })),
           ),
         ),
@@ -195,7 +226,10 @@ function wrongReasons(reason: Exclude<Reason, { kind: "what-if" }>): [string, Re
         ...WRONG_EXCLUSIONS.flatMap(([change, wrong]) =>
           named(
             change,
-            replacing(reason.excluded, wrong).map((excluded) => ({ ...reason, excluded })),
+            replacing(reason.excluded, wrong).map((excluded) => ({
+              ...reason,
+              excluded,
+            })),
           ),
         ),
       ];
@@ -212,19 +246,28 @@ function wrongWhatIfs(reason: WhatIf): [string, Reason][] {
       "another assumed hand",
       { ...reason, assumed },
     ]),
-    ...replacing(reason.chain, (item: Implication) => [{ ...item, round: item.round - 1 }]).map(
-      (chain): [string, Reason] => [
-        "a move one round earlier",
-        { ...reason, chain: chain.toSorted((a, b) => a.round - b.round) },
-      ],
-    ),
+    ...replacing(reason.chain, (item: Implication) => [
+      { ...item, round: item.round - 1 },
+    ]).map((chain): [string, Reason] => [
+      "a move one round earlier",
+      { ...reason, chain: chain.toSorted((a, b) => a.round - b.round) },
+    ]),
   ];
-  const ending = (change: string, items: readonly WhatIf["contradiction"][]) => {
+  const ending = (
+    change: string,
+    items: readonly WhatIf["contradiction"][],
+  ) => {
     copies.push(
-      ...items.map((item): [string, Reason] => [change, { ...reason, contradiction: item }]),
+      ...items.map((item): [string, Reason] => [
+        change,
+        { ...reason, contradiction: item },
+      ]),
     );
   };
-  if (contradiction.kind === "rule" && contradiction.violation.kind === "quota") {
+  if (
+    contradiction.kind === "rule" &&
+    contradiction.violation.kind === "quota"
+  ) {
     const { violation } = contradiction;
     ending(
       "another count of the broken quota",
@@ -248,7 +291,10 @@ function wrongWhatIfs(reason: WhatIf): [string, Reason][] {
   if (contradiction.kind === "no-place") {
     ending(
       "a counted cell left out",
-      without(contradiction.cells).map((cells) => ({ ...contradiction, cells })),
+      without(contradiction.cells).map((cells) => ({
+        ...contradiction,
+        cells,
+      })),
     );
   }
   return copies;
@@ -276,15 +322,26 @@ export function wrongCopies(step: Step, size: number): WrongCopy[] {
     ...replacing(step.actions, (action) =>
       others(action.hand).map((hand) => ({ ...action, hand })),
     ).map((list): [string, Action[]] => ["an action with another hand", list]),
-    ...replacing(step.actions, (action) => [{ ...action, cell: next(action.cell) }]).map(
-      (list): [string, Action[]] => ["an action in another cell", list],
-    ),
-    ...without(step.actions).map((list): [string, Action[]] => ["an action left out", list]),
+    ...replacing(step.actions, (action) => [
+      { ...action, cell: next(action.cell) },
+    ]).map((list): [string, Action[]] => ["an action in another cell", list]),
+    ...without(step.actions).map((list): [string, Action[]] => [
+      "an action left out",
+      list,
+    ]),
   ];
   const reasons =
-    step.reason.kind === "what-if" ? wrongWhatIfs(step.reason) : wrongReasons(step.reason);
+    step.reason.kind === "what-if"
+      ? wrongWhatIfs(step.reason)
+      : wrongReasons(step.reason);
   return [
-    ...actions.map(([change, list]) => ({ change, step: { ...step, actions: list } })),
-    ...reasons.map(([change, reason]) => ({ change, step: { ...step, reason } })),
+    ...actions.map(([change, list]) => ({
+      change,
+      step: { ...step, actions: list },
+    })),
+    ...reasons.map(([change, reason]) => ({
+      change,
+      step: { ...step, reason },
+    })),
   ];
 }

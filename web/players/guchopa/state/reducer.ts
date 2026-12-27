@@ -1,9 +1,15 @@
-import type { Action, Board, Cell, Hand, Puzzle } from "../engine/types.js";
-import { handAt, sameCell, type Grid } from "./geometry.js";
-import { handsOf, noteRefusal, shownNotes, struckNote, toggledNote } from "./notes.js";
-import type { NoteRefusal } from "./notes.js";
-import { handsInPlay, violations } from "./rules.js";
-import type { Direction, GameAction, GameState, Snapshot } from "./types.js";
+import type { Action, Board, Cell, Hand, Puzzle } from "../engine/types";
+import { handAt, sameCell, type Grid } from "./geometry";
+import {
+  handsOf,
+  noteRefusal,
+  shownNotes,
+  struckNote,
+  toggledNote,
+} from "./notes";
+import type { NoteRefusal } from "./notes";
+import { handsInPlay, violations } from "./rules";
+import type { Direction, GameAction, GameState, Snapshot } from "./types";
 
 /** How many undo steps a game remembers; older steps are dropped. */
 export const MAX_HISTORY = 200;
@@ -21,21 +27,30 @@ export function isGiven(puzzle: Puzzle, cell: Cell): boolean {
 }
 
 function isInside(puzzle: Puzzle, cell: Cell): boolean {
-  const inRange = (index: number) => Number.isInteger(index) && index >= 0 && index < puzzle.size;
+  const inRange = (index: number) =>
+    Number.isInteger(index) && index >= 0 && index < puzzle.size;
   return inRange(cell.row) && inRange(cell.col);
 }
 
 function isSolution(cells: Grid, solution: Grid): boolean {
-  return solution.every((row, r) => row.every((hand, c) => cells[r]?.[c] === hand));
+  return solution.every((row, r) =>
+    row.every((hand, c) => cells[r]?.[c] === hand),
+  );
 }
 
 /** The entries that differ from the solution, in row-major order. Givens and empty cells never count. */
-export function findMistakes(state: Pick<GameState, "puzzle" | "solution" | "cells">): Cell[] {
+export function findMistakes(
+  state: Pick<GameState, "puzzle" | "solution" | "cells">,
+): Cell[] {
   const mistakes: Cell[] = [];
   state.cells.forEach((row, r) => {
     row.forEach((hand, c) => {
       const cell = { row: r, col: c };
-      if (hand !== null && !isGiven(state.puzzle, cell) && hand !== handAt(state.solution, cell)) {
+      if (
+        hand !== null &&
+        !isGiven(state.puzzle, cell) &&
+        hand !== handAt(state.solution, cell)
+      ) {
         mistakes.push(cell);
       }
     });
@@ -44,8 +59,12 @@ export function findMistakes(state: Pick<GameState, "puzzle" | "solution" | "cel
 }
 
 /** Whether the player has put a hand on the board. Notes are no entries; see `hasNotes`. */
-export function hasEntries(state: Pick<GameState, "puzzle" | "cells">): boolean {
-  return state.cells.some((row, r) => row.some((hand, c) => hand !== state.puzzle.givens[r]?.[c]));
+export function hasEntries(
+  state: Pick<GameState, "puzzle" | "cells">,
+): boolean {
+  return state.cells.some((row, r) =>
+    row.some((hand, c) => hand !== state.puzzle.givens[r]?.[c]),
+  );
 }
 
 /** Whether a cell has a note, written by the player or by an accepted hint. */
@@ -59,7 +78,11 @@ export function hasNotes(state: Pick<GameState, "notes">): boolean {
  * is out of date as soon as this is false.
  */
 export function sameBoard(a: GameState, b: GameState): boolean {
-  return a.cells === b.cells && a.notes === b.notes && a.autoCandidates === b.autoCandidates;
+  return (
+    a.cells === b.cells &&
+    a.notes === b.notes &&
+    a.autoCandidates === b.autoCandidates
+  );
 }
 
 /** Why an entry does nothing to the selected cell. */
@@ -92,7 +115,9 @@ export function entryRefusal(
   if (isGiven(state.puzzle, cell)) return "given";
   const isEmpty = handAt(state.cells, cell) === null;
   if (hand === null) {
-    return isEmpty && state.notes[cell.row]?.[cell.col] === 0 ? "nothing-to-erase" : null;
+    return isEmpty && state.notes[cell.row]?.[cell.col] === 0
+      ? "nothing-to-erase"
+      : null;
   }
   if (!noting) return null;
   return isEmpty ? noteRefusal(state, cell, hand) : "filled";
@@ -103,7 +128,9 @@ export function entryRefusal(
  * cell when it is empty, otherwise the first empty cell in row-major order.
  * `null` on a full board.
  */
-export function revealTarget(state: Pick<GameState, "cells" | "selected">): Cell | null {
+export function revealTarget(
+  state: Pick<GameState, "cells" | "selected">,
+): Cell | null {
   if (state.selected !== null && handAt(state.cells, state.selected) === null) {
     return state.selected;
   }
@@ -131,8 +158,11 @@ export function toBoard(
 
 function checkShape(puzzle: Puzzle, solution: Hand[][]): void {
   const { size } = puzzle;
-  const fits = (grid: readonly (readonly unknown[])[], rows: number, cols: number) =>
-    grid.length === rows && grid.every((row) => row.length === cols);
+  const fits = (
+    grid: readonly (readonly unknown[])[],
+    rows: number,
+    cols: number,
+  ) => grid.length === rows && grid.every((row) => row.length === cols);
   if (
     !Number.isInteger(size) ||
     size < 2 ||
@@ -141,9 +171,12 @@ function checkShape(puzzle: Puzzle, solution: Hand[][]): void {
     !fits(puzzle.signs.down, size - 1, size) ||
     !fits(solution, size, size)
   ) {
-    throw new Error("guchopa: the puzzle and its solution do not form a square board");
+    throw new Error(
+      "guchopa: the puzzle and its solution do not form a square board",
+    );
   }
-  const inPlay = (hand: Hand | null) => hand === null || handsInPlay(puzzle.rules).includes(hand);
+  const inPlay = (hand: Hand | null) =>
+    hand === null || handsInPlay(puzzle.rules).includes(hand);
   if (!puzzle.givens.every((row) => row.every(inPlay))) {
     throw new Error("guchopa: a given holds a hand that is not in play");
   }
@@ -155,9 +188,13 @@ function checkShape(puzzle: Puzzle, solution: Hand[][]): void {
     throw new Error("guchopa: a given differs from the solution");
   }
   if (
-    !solution.every((row) => row.every((hand) => (hand as Hand | null) !== null && inPlay(hand)))
+    !solution.every((row) =>
+      row.every((hand) => (hand as Hand | null) !== null && inPlay(hand)),
+    )
   ) {
-    throw new Error("guchopa: the solution has an empty cell or a hand that is not in play");
+    throw new Error(
+      "guchopa: the solution has an empty cell or a hand that is not in play",
+    );
   }
   if (violations(puzzle, solution).length > 0) {
     throw new Error("guchopa: the solution breaks a rule of the puzzle");
@@ -207,7 +244,8 @@ function withSelection(state: GameState, cell: Cell | null): GameState {
     cell === null
       ? state.selected === null
       : state.selected !== null && sameCell(state.selected, cell);
-  if (unchanged || (cell !== null && !isInside(state.puzzle, cell))) return state;
+  if (unchanged || (cell !== null && !isInside(state.puzzle, cell)))
+    return state;
   return { ...state, selected: cell };
 }
 
@@ -243,12 +281,18 @@ function replaced<T>(grid: readonly T[][], cell: Cell, value: T): T[][] {
  * The state after a move to another board: the flags of cells whose content
  * changed are dropped, and the status follows the new board.
  */
-function onBoard(state: GameState, cells: (Hand | null)[][], notes: number[][]): GameState {
+function onBoard(
+  state: GameState,
+  cells: (Hand | null)[][],
+  notes: number[][],
+): GameState {
   return {
     ...state,
     cells,
     notes,
-    flagged: state.flagged.filter((cell) => handAt(cells, cell) === handAt(state.cells, cell)),
+    flagged: state.flagged.filter(
+      (cell) => handAt(cells, cell) === handAt(state.cells, cell),
+    ),
     status: isSolution(cells, state.solution) ? "solved" : "playing",
     lastCycle: null,
   };
@@ -267,19 +311,30 @@ function withContent(
   hand: Hand | null,
 ): Snapshot {
   const allowed =
-    isEntry(puzzle, cell) && (hand === null || handsInPlay(puzzle.rules).includes(hand));
+    isEntry(puzzle, cell) &&
+    (hand === null || handsInPlay(puzzle.rules).includes(hand));
   if (!allowed || handAt(cells, cell) === hand) return { cells, notes };
   return {
     cells: replaced(cells, cell, hand),
-    notes: (notes[cell.row]?.[cell.col] ?? 0) === 0 ? notes : replaced(notes, cell, 0),
+    notes:
+      (notes[cell.row]?.[cell.col] ?? 0) === 0
+        ? notes
+        : replaced(notes, cell, 0),
   };
 }
 
 /** The board with another note in one cell. The notes are the given ones when the cell has that note already. */
-function withNote({ cells, notes }: Snapshot, cell: Cell, note: number): Snapshot {
+function withNote(
+  { cells, notes }: Snapshot,
+  cell: Cell,
+  note: number,
+): Snapshot {
   return {
     cells,
-    notes: notes[cell.row]?.[cell.col] === note ? notes : replaced(notes, cell, note),
+    notes:
+      notes[cell.row]?.[cell.col] === note
+        ? notes
+        : replaced(notes, cell, note),
   };
 }
 
@@ -288,16 +343,33 @@ function withNote({ cells, notes }: Snapshot, cell: Cell, note: number): Snapsho
  * board before the edit becomes an undo step and the redo stack is dropped;
  * without it, the edit joins the latest undo step.
  */
-function edited(state: GameState, { cells, notes }: Snapshot, record = true): GameState {
-  if (state.status === "solved" || (cells === state.cells && notes === state.notes)) return state;
+function edited(
+  state: GameState,
+  { cells, notes }: Snapshot,
+  record = true,
+): GameState {
+  if (
+    state.status === "solved" ||
+    (cells === state.cells && notes === state.notes)
+  )
+    return state;
   const next = onBoard(state, cells, notes);
   if (!record) return next;
   const snapshot: Snapshot = { cells: state.cells, notes: state.notes };
-  return { ...next, past: [...state.past, snapshot].slice(-MAX_HISTORY), future: [] };
+  return {
+    ...next,
+    past: [...state.past, snapshot].slice(-MAX_HISTORY),
+    future: [],
+  };
 }
 
 /** The state after a new content of one cell. */
-function filled(state: GameState, cell: Cell, hand: Hand | null, record = true): GameState {
+function filled(
+  state: GameState,
+  cell: Cell,
+  hand: Hand | null,
+  record = true,
+): GameState {
   return edited(state, withContent(state.puzzle, state, cell, hand), record);
 }
 
@@ -307,7 +379,9 @@ function noted(state: GameState, cell: Cell, hand: Hand): GameState {
     state.puzzle.rules.hands === 3 &&
     isEntry(state.puzzle, cell) &&
     handAt(state.cells, cell) === null;
-  return possible ? edited(state, withNote(state, cell, toggledNote(state, cell, hand))) : state;
+  return possible
+    ? edited(state, withNote(state, cell, toggledNote(state, cell, hand)))
+    : state;
 }
 
 /** The state after `clear`: a filled cell loses its hand and an empty one its note. */
@@ -323,7 +397,10 @@ function cleared(state: GameState, cell: Cell): GameState {
  * elimination is to be seen in the note of its cell afterwards, and what the
  * cell shows depends on the hands on the board.
  */
-function withHintApplied(state: GameState, actions: readonly Action[]): GameState {
+function withHintApplied(
+  state: GameState,
+  actions: readonly Action[],
+): GameState {
   const { puzzle } = state;
   let board: Snapshot = state;
   for (const { kind, cell, hand } of actions) {
@@ -331,23 +408,36 @@ function withHintApplied(state: GameState, actions: readonly Action[]): GameStat
   }
   if (puzzle.rules.hands === 3) {
     for (const { kind, cell, hand } of actions) {
-      if (kind !== "eliminate" || !isEntry(puzzle, cell) || handAt(board.cells, cell) !== null) {
+      if (
+        kind !== "eliminate" ||
+        !isEntry(puzzle, cell) ||
+        handAt(board.cells, cell) !== null
+      ) {
         continue;
       }
-      board = withNote(board, cell, struckNote({ ...state, ...board }, cell, hand));
+      board = withNote(
+        board,
+        cell,
+        struckNote({ ...state, ...board }, cell, hand),
+      );
     }
   }
   return edited(state, board);
 }
 
 function withHint(state: GameState): GameState {
-  return { ...state, assists: { ...state.assists, hints: state.assists.hints + 1 } };
+  return {
+    ...state,
+    assists: { ...state.assists, hints: state.assists.hints + 1 },
+  };
 }
 
 /** The content a cell cycles to: empty, then every hand in play in ascending order, then empty again. */
 function nextContent(state: GameState, cell: Cell): Hand | null {
   const order: (Hand | null)[] = [null, ...handsInPlay(state.puzzle.rules)];
-  return order[(order.indexOf(handAt(state.cells, cell)) + 1) % order.length] ?? null;
+  return (
+    order[(order.indexOf(handAt(state.cells, cell)) + 1) % order.length] ?? null
+  );
 }
 
 function cycled(state: GameState, cell: Cell, at: number): GameState {
@@ -376,8 +466,16 @@ function restored(state: GameState, from: "past" | "future"): GameState {
   const current: Snapshot = { cells: state.cells, notes: state.notes };
   const next = onBoard(state, snapshot.cells, snapshot.notes);
   return from === "past"
-    ? { ...next, past: state.past.slice(0, -1), future: [...state.future, current] }
-    : { ...next, past: [...state.past, current], future: state.future.slice(0, -1) };
+    ? {
+        ...next,
+        past: state.past.slice(0, -1),
+        future: [...state.future, current],
+      }
+    : {
+        ...next,
+        past: [...state.past, current],
+        future: state.future.slice(0, -1),
+      };
 }
 
 /** The actions that change one cell: the given one, which they select, or else the selected one. */
@@ -387,7 +485,8 @@ type CellAction = Extract<
 >;
 
 function withCellChanged(before: GameState, action: CellAction): GameState {
-  const state = action.cell === undefined ? before : withSelection(before, action.cell);
+  const state =
+    action.cell === undefined ? before : withSelection(before, action.cell);
   const cell = action.cell ?? before.selected;
   if (cell === null) return before;
   switch (action.type) {
@@ -396,7 +495,11 @@ function withCellChanged(before: GameState, action: CellAction): GameState {
     case "place":
       return filled(state, cell, action.hand);
     case "toggleHand":
-      return filled(state, cell, handAt(state.cells, cell) === action.hand ? null : action.hand);
+      return filled(
+        state,
+        cell,
+        handAt(state.cells, cell) === action.hand ? null : action.hand,
+      );
     case "toggleNote":
       return noted(state, cell, action.hand);
     case "clear":
@@ -430,7 +533,8 @@ export function gameReducer(state: GameState, action: GameAction): GameState {
     case "clear":
       return withCellChanged(state, action);
     case "setAutoCandidates":
-      return state.puzzle.rules.hands === 2 || state.autoCandidates === action.on
+      return state.puzzle.rules.hands === 2 ||
+        state.autoCandidates === action.on
         ? state
         : { ...state, autoCandidates: action.on };
     case "undo":
@@ -439,9 +543,14 @@ export function gameReducer(state: GameState, action: GameAction): GameState {
       return restored(state, "future");
     case "reset": {
       const fresh = !hasEntries(state) && !hasNotes(state);
-      if (fresh && state.past.length === 0 && state.future.length === 0) return state;
+      if (fresh && state.past.length === 0 && state.future.length === 0)
+        return state;
       const { autoCandidates, selected, assists } = state;
-      return { ...createGame(state.puzzle, state.solution, { autoCandidates }), selected, assists };
+      return {
+        ...createGame(state.puzzle, state.solution, { autoCandidates }),
+        selected,
+        assists,
+      };
     }
     case "check": {
       if (state.status === "solved") return state;

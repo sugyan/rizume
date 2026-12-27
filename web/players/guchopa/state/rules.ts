@@ -1,4 +1,12 @@
-import type { Cell, Edge, Hand, Puzzle, Rules, Sign, Violation } from "../engine/types.js";
+import type {
+  Cell,
+  Edge,
+  Hand,
+  Puzzle,
+  Rules,
+  Sign,
+  Violation,
+} from "../engine/types";
 import {
   allEdges,
   allLines,
@@ -8,7 +16,7 @@ import {
   handAt,
   lineCells,
   type Grid,
-} from "./geometry.js";
+} from "./geometry";
 
 const HANDS: readonly Hand[] = [0, 1, 2];
 
@@ -32,7 +40,12 @@ function beats(winner: Hand, loser: Hand): boolean {
  * second cell holds `second`. The win signs exist only in the three-hand
  * game; with two hands in play nothing satisfies them.
  */
-export function signAllows(sign: Sign, first: Hand, second: Hand, rules: Rules): boolean {
+export function signAllows(
+  sign: Sign,
+  first: Hand,
+  second: Hand,
+  rules: Rules,
+): boolean {
   switch (sign) {
     case "same":
       return first === second;
@@ -74,7 +87,11 @@ export function violations(puzzle: Puzzle, cells: Grid): Violation[] {
     const hands = lineCells(line, size).map((cell) => handAt(cells, cell));
     for (let start = 0; start + 2 < size; start++) {
       const hand = hands[start] ?? null;
-      if (hand !== null && hands[start + 1] === hand && hands[start + 2] === hand) {
+      if (
+        hand !== null &&
+        hands[start + 1] === hand &&
+        hands[start + 2] === hand
+      ) {
         found.push({ kind: "triple", line, start, hand });
       }
     }
@@ -94,7 +111,8 @@ export function violations(puzzle: Puzzle, cells: Grid): Violation[] {
     if (sign === null) continue;
     const [first, second] = edgeEnds(edge).map((cell) => handAt(cells, cell));
     if (first == null || second == null) continue;
-    if (!signAllows(sign, first, second, rules)) found.push({ kind: "sign", edge });
+    if (!signAllows(sign, first, second, rules))
+      found.push({ kind: "sign", edge });
   }
 
   return found;
@@ -114,7 +132,10 @@ export interface ViolationMarks {
  * broken sign together with its two cells. `cells` is the board the
  * violations were found on.
  */
-export function violationMarks(found: readonly Violation[], cells: Grid): ViolationMarks {
+export function violationMarks(
+  found: readonly Violation[],
+  cells: Grid,
+): ViolationMarks {
   const size = cells.length;
   const markedCells = new Map<string, Cell>();
   const markedEdges = new Map<string, Edge>();
@@ -140,7 +161,9 @@ export function violationMarks(found: readonly Violation[], cells: Grid): Violat
   }
 
   return {
-    cells: [...markedCells.values()].sort((a, b) => a.row - b.row || a.col - b.col),
+    cells: [...markedCells.values()].sort(
+      (a, b) => a.row - b.row || a.col - b.col,
+    ),
     edges: allEdges(size).filter((edge) => markedEdges.has(edgeKey(edge))),
   };
 }

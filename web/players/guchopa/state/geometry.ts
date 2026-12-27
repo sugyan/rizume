@@ -1,4 +1,4 @@
-import type { Cell, Edge, Hand, Line } from "../engine/types.js";
+import type { Cell, Edge, Hand, Line } from "../engine/types";
 
 /** A grid of hands as the engine exchanges it: rows of cells, `null` where a cell is empty. */
 export type Grid = readonly (readonly (Hand | null)[])[];
@@ -43,7 +43,9 @@ export function allLines(size: number): Line[] {
 
 /** The cell at position `pos` of a line, counted from the left or from the top. */
 export function lineCell(line: Line, pos: number): Cell {
-  return "row" in line ? { row: line.row, col: pos } : { row: pos, col: line.col };
+  return "row" in line
+    ? { row: line.row, col: pos }
+    : { row: pos, col: line.col };
 }
 
 /** The cells of a line of a board of the given size, from left to right or from top to bottom. */
@@ -58,7 +60,8 @@ export function lineCells(line: Line, size: number): Cell[] {
 export function allEdges(size: number): Edge[] {
   const edges: Edge[] = [];
   for (let row = 0; row < size; row++) {
-    for (let col = 0; col + 1 < size; col++) edges.push({ row, col, dir: "right" });
+    for (let col = 0; col + 1 < size; col++)
+      edges.push({ row, col, dir: "right" });
   }
   for (let row = 0; row + 1 < size; row++) {
     for (let col = 0; col < size; col++) edges.push({ row, col, dir: "down" });

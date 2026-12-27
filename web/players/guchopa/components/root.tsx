@@ -1,4 +1,5 @@
-import { createContext, useContext, type ComponentProps, type CSSProperties } from "react";
+import { createContext, useContext, type ComponentProps } from "react";
+import { classNames } from "./css";
 
 /**
  * Which palette a component uses: `auto` follows the colour scheme of the
@@ -18,7 +19,12 @@ interface RootProps extends ComponentProps<"div"> {
  * it is rendered inside another root: then it inherits that theme and its
  * own `theme` is ignored.
  */
-export function Root({ theme = "auto", className, children, ...rest }: RootProps) {
+export function Root({
+  theme = "auto",
+  className,
+  children,
+  ...rest
+}: RootProps) {
   const nested = useContext(InsideRoot);
   return (
     <div
@@ -29,14 +35,4 @@ export function Root({ theme = "auto", className, children, ...rest }: RootProps
       <InsideRoot value={true}>{children}</InsideRoot>
     </div>
   );
-}
-
-/** Joins the class names that are set. */
-export function classNames(...names: (string | false | null | undefined)[]): string {
-  return names.filter(Boolean).join(" ");
-}
-
-/** An inline style that sets CSS custom properties. */
-export function customProperties(values: Record<`--guchopa-${string}`, number>): CSSProperties {
-  return values;
 }
