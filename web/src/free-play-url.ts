@@ -11,7 +11,7 @@ import {
   normalizeDifficultyParam,
   type Difficulty,
   type PuzzleRequest,
-} from "skyscrapers-player";
+} from "../players/skyscrapers";
 import {
   normalizeDifficultyParam as zebraLoopDifficulty,
   parseSeed as parseZebraLoopSeed,

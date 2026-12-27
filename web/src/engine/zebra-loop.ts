@@ -1,7 +1,7 @@
 // The browser's Zebra Loop engine: generation, solving and hints run
 // in-process in the WebAssembly that scripts/build-engine-wasm.sh builds. It
 // takes and returns JSON text. zebra-loop-player ships the engine interface but
-// no implementation, as skyscrapers-player does.
+// no implementation.
 
 import type {
   GenerateResult,

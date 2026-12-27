@@ -73,6 +73,10 @@ jobs:
       - name: Build
         working-directory: web
         run: npm run build
+      # As players.yml publishes it once this is merged.
+      - name: Build the players' package
+        working-directory: web
+        run: npm run build:players
 
   # Builds the Worker bundle the way `wrangler deploy` does, without
   # uploading it, so a PR that breaks wrangler.toml or the bundle fails here

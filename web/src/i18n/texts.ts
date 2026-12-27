@@ -2,8 +2,8 @@ import {
   defaultMessages as guchopaMessages,
   handSymbols,
 } from "guchopa-player";
-import { defaultMessages as skyscrapersMessages } from "skyscrapers-player";
 import { MESSAGES as zebraLoopMessages } from "zebra-loop-player";
+import { defaultMessages as skyscrapersMessages } from "../../players/skyscrapers";
 import { en } from "./en";
 
 /**

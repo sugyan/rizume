@@ -1,4 +1,4 @@
-import type { GameAction, PuzzleResult } from "skyscrapers-player";
+import type { GameAction, PuzzleResult } from "../../players/skyscrapers";
 import { describe, expect, it } from "vitest";
 import { encodeLog } from "./log";
 import { viewAt } from "./playback";

@@ -1,4 +1,4 @@
-import type { HintAction, HintReason } from "skyscrapers-player";
+import type { HintAction, HintReason } from "../../../players/skyscrapers";
 import { describe, expect, it } from "vitest";
 import { english } from "../texts";
 import { translated } from "../translation";

@@ -1,4 +1,4 @@
-import { HowToPlayModal } from "skyscrapers-player";
+import { HowToPlayModal } from "../players/skyscrapers";
 import { usePlayerText } from "./i18n/language";
 
 /** Skyscrapers' rules, in a dialog. */

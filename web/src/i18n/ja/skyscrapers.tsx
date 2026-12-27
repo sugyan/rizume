@@ -3,7 +3,7 @@ import type {
   HintAction,
   Line,
   Messages,
-} from "skyscrapers-player";
+} from "../../../players/skyscrapers";
 import type { Translation } from "../translation";
 import { difficulties } from "./difficulties";
 

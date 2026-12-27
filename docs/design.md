@@ -125,12 +125,13 @@ never a subdomain or a separate deployment.
 
 Where a genre's code lives: its engine has a repository of its own, and what an
 engine has to offer is in [engine-spec.md](engine-spec.md). **Decided (owner,
-2026-12-27):** the players move from those repositories into this one,
-Skyscrapers' first. Nearly all that the site needed of the genres was about
-their players, and here a change to all of them is one pull request (section
-14). This repository publishes the players as a package, with which each
-engine's repository can have a simple demo page. Nothing else there depends on
-Rizume.
+2026-12-27):** the players are in this repository, in
+[`web/players/`](../web/players/README.md). Nearly all that the site needed of
+the genres was about their players, and here a change to all of them is one
+pull request (section 14). Skyscrapers' came first; guchopa's and Zebra Loop's
+are still in their engines' repositories. This repository publishes the players
+as a package, with which each engine's repository can have a simple demo page.
+Nothing else there depends on Rizume.
 
 Variants (Proposed): a variant of a genre's rules, such as Skyscrapers with
 special cells (section 2), stays under the genre's id when the genre's own
@@ -293,9 +294,9 @@ share button (Phase 5):
 - Put the puzzle itself in the link, in the player's compact encoding (78
   digits for 7×7, 97 for 8×8), which no engine change can alter. The page can
   compute the solution with the generator WebAssembly's `solve_puzzle`, as
-  daily puzzles do (5.4). `decodePuzzle` accepts only 5×5 to 9×9, which
-  matters while free play offers 4×4 (section 10). Seed links can stay in the
-  address bar, with the encoded form used for sharing.
+  daily puzzles do (5.4). `decodePuzzle` accepts only 5×5 to 9×9 so far, while
+  free play offers 4×4 too. Seed links can stay in the address bar, with the
+  encoded form used for sharing.
 - Numbered puzzles, the owner's idea (2026-12-09), after the Endless mode of
   tryhardpuzzles, whose puzzles have paths like `/river-loop/puzzles/672`.
   Free play becomes an endless series of stored puzzles, each with a short id
@@ -351,9 +352,10 @@ text that it lacks shows in English.
   no language.
 - A page hands its player the texts to show, hints included, as its
   `messages` (`usePlayerText()`). **Decided (owner, 2026-12-24 and 26):** the
-  translations of a player's texts are here, never in its own repository. A
-  solver returns a hint as data, never as text, and the player builds the
-  sentences from it, so a language needs no change in an engine either.
+  translations of a player's texts are here with the site's own, and the player
+  has only the English ones. A solver returns a hint as data, never as text, and
+  the player builds the sentences from it, so a language needs no change in an
+  engine either.
 - `docs/glossary-ja.md` lists the Japanese terms. **Decided (owner,
   2026-12-23 and 24):** the genres' names stay in Latin letters, and the
   difficulties are 簡単, 普通, 難しい, 激ムズ and 極限, from Easy to Master.
@@ -775,7 +777,7 @@ and daily-gen. `Date::at(now)` gives the date at a moment. `Date::at` and
 - The site celebrates a solved puzzle itself, in the same way for every genre,
   as the owner suggested (2026-12-23): a puzzle need not have a grid, and a new
   genre needs no celebration of its own. The players show the finished board and
-  keep still (section 10), and so do the boards of replays.
+  keep still, and so do the boards of replays.
 - The celebration is a stamp, which the owner liked best (2026-12-23), like the
   one that good work gets at school. It comes down on the finished board after a
   short pause, since right after the last move was too sudden (owner,
@@ -1373,17 +1375,12 @@ token from them. Neither do those that change only documentation.
 
 ## 10. Upstream changes
 
+What the engines still lack is in [engine-spec.md](engine-spec.md), section 8.
+
 | Repository         | Change                                                                                                                                                                           | Needed by             |
 | ------------------ | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | --------------------- |
 | sugyan/zebra-loop  | The English texts alone, as `defaultMessages`, which `web/src/i18n/texts.ts` then takes in place of `MESSAGES.en`. The Japanese ones that the player still has are here now (3.5; sugyan/zebra-loop#1) | Any time              |
-| sugyan/skyscrapers | A `<Player>` prop that leaves out its heading, the genre's name and the difficulty, which a daily puzzle's page shows in its own navigation                                      | Phase 4               |
-| sugyan/skyscrapers | Optional: hints in steps. A first press shows where to look, a second the technique and why it holds, and a third the step itself, so a player can take less help (6.5), as tryhardpuzzles.com does. The sentences are among the `messages` that a host replaces (3.5) | Any time              |
-| sugyan/skyscrapers | Optional: mark a full row or column whose buildings don't match its clues, as duplicates are marked now. That tells only what the rules tell, so it isn't help (6.5), and players would need Check less | Any time              |
-| sugyan/skyscrapers | `decodePuzzle` accepts only n = 5–9. Needed only if share URLs or storage use the compact encoding for 4×4 (3.4)                                                                  | Phase 5               |
-| sugyan/skyscrapers | Optional: publish the generator WebAssembly the way `player-dist` publishes the player. Until then, CI builds it with `wasm-pack` from the pinned commit                         | Any time              |
-| sugyan/skyscrapers | Keep every `player-dist` build reachable, for example by committing on top of the previous build or tagging each one. Each build is a new root commit that replaces the branch, so the commit `web/package.json` pins leaves every branch at the next build, and GitHub may eventually delete it | Before the pin breaks |
-| sugyan/skyscrapers | Optional: ship skyscrapers-web's `WasmEngine` with the generator WebAssembly or the player, so `web/src/engine/skyscrapers.ts` needn't copy it                                   | Any time              |
-| sugyan/skyscrapers | Optional: export the player's source stylesheet (`src/styles/app.css`) for hosts that run their own Tailwind build. The pre-built `styles.css` can't share a page with a second Tailwind build, so `web/src/index.css` imports the source file by its path inside `node_modules` | Any time              |
+| sugyan/skyscrapers | Optional: publish the generator WebAssembly as builds that npm can install. Until then, CI builds it with `wasm-pack` from the pinned commit                         | Any time              |
 | atrium-rs/atrium   | Keep the app state in the error from `OAuthClient::callback`, as `@atproto/oauth-client` does, so a failed login can go back to the page it started on                           | Any time              |
 | atrium-rs/atrium   | Let the client metadata set `client_name` (and `logo_uri`, `tos_uri`, `policy_uri`), which authorization servers show to the player. The Worker adds `client_name` itself         | Any time              |
 | atrium-rs/atrium   | On wasm32, drop the `Send + Sync` bounds on `OAuthClient`'s type parameters, so `SendWrapper` is unnecessary                                                                     | Any time              |

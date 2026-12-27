@@ -20,7 +20,7 @@ import {
   type BoardCell,
   type GameAction,
   type PuzzleResult,
-} from "skyscrapers-player";
+} from "../../players/skyscrapers";
 import { isCount, type ActionCodes } from "./log";
 import { playBack, type BoardState, type Playback } from "./playback";
 

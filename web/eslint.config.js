@@ -6,7 +6,7 @@ import tseslint from "typescript-eslint";
 import { defineConfig, globalIgnores } from "eslint/config";
 
 export default defineConfig([
-  globalIgnores(["dist", "vendor"]),
+  globalIgnores(["dist", "dist-players", "vendor"]),
   {
     files: ["**/*.{ts,tsx}"],
     extends: [
@@ -18,6 +18,14 @@ export default defineConfig([
     languageOptions: {
       ecmaVersion: 2020,
       globals: globals.browser,
+    },
+  },
+  {
+    // The players are also a package for other pages, which don't have the
+    // site's code.
+    files: ["players/**/*.{ts,tsx}"],
+    rules: {
+      "no-restricted-imports": ["error", { patterns: ["**/src/**"] }],
     },
   },
 ]);

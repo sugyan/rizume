@@ -1,6 +1,6 @@
 // The browser's guchopa engine: generation, solving and hints run in-process
 // in the WebAssembly that scripts/build-engine-wasm.sh builds. guchopa-player
-// ships the engine interface but no implementation, as skyscrapers-player does.
+// ships the engine interface but no implementation.
 
 import {
   randomSeed,

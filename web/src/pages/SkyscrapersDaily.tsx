@@ -4,9 +4,9 @@ import {
   Player,
   type GameAction,
   type PuzzleResult,
-} from "skyscrapers-player";
+} from "../../players/skyscrapers";
 import DailyPlay, { type DailyBoardProps } from "../DailyPlay";
-import { solvePuzzle, WasmEngine } from "../engine/skyscrapers";
+import { skyscrapersEngine, solveSkyscrapers } from "../engine/skyscrapers";
 import { usePlayerText } from "../i18n/language";
 import { skyscrapersCodes } from "../replay/skyscrapers";
 import SkyscrapersHowToPlay from "../SkyscrapersHowToPlay";
@@ -20,7 +20,7 @@ export default function SkyscrapersDaily(props: {
     <DailyPlay
       {...props}
       genre="skyscrapers"
-      solve={solvePuzzle}
+      solve={solveSkyscrapers}
       codes={skyscrapersCodes}
       Board={Board}
       HowToPlay={SkyscrapersHowToPlay}
@@ -38,8 +38,6 @@ function Board({
   PuzzleResult["solution"],
   GameAction
 >) {
-  // The engine only gives hints here: the puzzle comes from the API.
-  const engine = useMemo(() => new WasmEngine(), []);
   const game = useMemo(
     () => convertPuzzleResult({ puzzle, solution, difficulty }),
     [puzzle, solution, difficulty],
@@ -48,7 +46,7 @@ function Board({
     <Player
       puzzle={game.puzzle}
       solution={game.solution}
-      engine={engine}
+      engine={skyscrapersEngine}
       difficulty={game.difficulty}
       {...usePlayerText("skyscrapers")}
       celebrate={false}
