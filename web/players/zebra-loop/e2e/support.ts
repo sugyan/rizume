@@ -6,72 +6,37 @@ import {
   type Page,
 } from "@playwright/test";
 import init, { generate_puzzle, next_hint } from "zebra-loop-wasm";
-import type {
-  Board,
-  Difficulty,
-  GenerateResult,
-  Hint,
-  Puzzle,
-  Solution,
-  Step,
-} from "zebra-loop-player";
-import { Grid } from "../../zebra-loop-player/src/grid";
-import { defaultMessages } from "../../zebra-loop-player/src/messages/en";
-import { PUZZLE_SIZES } from "../../zebra-loop-player/src/types";
-import { derive } from "../../zebra-loop-player/src/utils/derive";
-import { decodePuzzle } from "../../zebra-loop-player/src/utils/encoding";
-import { marksOf } from "../../zebra-loop-player/src/utils/marks";
-import { keepBoard } from "../../zebra-loop-player/src/utils/storage";
+import type { Hint, Step } from "../engine/hint";
+import type { GenerateResult } from "../engine/types";
+import { Grid } from "../grid";
+import { defaultMessages } from "../messages/en";
+import type { Board, Difficulty, Puzzle, Solution } from "../types";
+import { derive } from "../utils/derive";
+import { decodePuzzle } from "../utils/encoding";
+import { marksOf } from "../utils/marks";
+import { keepBoard } from "../utils/storage";
 
 /** What the player says, for the tests that look for it. */
 export { defaultMessages };
 
-/**
- * A puzzle that the generator makes, with what it is asked for: a difficulty, or
- * `null` for whatever comes first.
- */
+/** A puzzle that the engine makes, with the seed and the difficulty for it. */
 export interface Generated extends GenerateResult {
   seed: string;
-  asked: Difficulty | null;
-  version: number;
+  asked: Difficulty;
 }
 
-const read = (path: string) => readFileSync(new URL(path, import.meta.url));
+const ENGINE = new URL(
+  "../../../vendor/zebra-loop-wasm/zebra_loop_wasm_bg.wasm",
+  import.meta.url,
+);
 
-interface WireCall {
-  function: string;
-  arguments: { n: number; seed: string; difficulty: Difficulty | null };
-  result: GenerateResult & { version: number };
-}
-
-/**
- * The puzzles of the golden file, which are what the native code generates, of
- * the sizes that the app offers.
- */
-export const nativePuzzles: Generated[] = (
-  JSON.parse(
-    read("../../../crates/zebra-loop-wasm/tests/data/wire.json").toString(),
-  ) as { calls: WireCall[] }
-).calls
-  .filter(
-    (call) =>
-      call.function === "generate_puzzle" &&
-      PUZZLE_SIZES.some((n) => n === call.arguments.n),
-  )
-  .map(({ arguments: { seed, difficulty }, result }) => ({
-    ...result,
-    seed,
-    asked: difficulty,
-  }));
-
-/** A puzzle of the package in Node, for the tests that need its solution. */
+/** A puzzle of the engine in Node, for the tests that need its solution. */
 export async function generate(
   n: number,
   seed: string,
   asked: Difficulty,
 ): Promise<Generated> {
-  const path = "../../../crates/zebra-loop-wasm/pkg/zebra_loop_wasm_bg.wasm";
-  await init({ module_or_path: read(path) });
+  await init({ module_or_path: readFileSync(ENGINE) });
   const made = JSON.parse(generate_puzzle(n, BigInt(seed), asked));
   return { ...made, seed, asked };
 }
@@ -84,7 +49,7 @@ export interface Position {
 
 /**
  * A game that does what each hint says, from the empty board to the solved one.
- * The hints are those of the package in Node, which has to be running: that is
+ * The hints are those of the engine in Node, which has to be running: that is
  * after `generate`.
  */
 export function followHints({ puzzle, solution }: Generated): Position[] {
@@ -130,9 +95,9 @@ function nativeHint(puzzle: Puzzle, solution: Solution, board: Board): Hint {
   );
 }
 
-/** The parameters in the URL of a puzzle, in the order in which they are written. */
-export const searchOf = ({ puzzle, seed, asked, version }: Generated) =>
-  `?n=${puzzle.n}&seed=${seed}${asked ? `&difficulty=${asked}` : ""}&v=${version}`;
+/** The parameters in the URL of a puzzle (page/main.tsx). */
+export const searchOf = ({ puzzle, seed, asked }: Generated) =>
+  `?n=${puzzle.n}&seed=${seed}&difficulty=${asked}`;
 
 export const boardOf = (page: Page | FrameLocator) =>
   page.locator(".zebra-playable");
@@ -174,8 +139,10 @@ export const marksOn = (page: Page): Promise<Board> =>
 
 /** Opens a puzzle with some marks, as after a reload in the middle of a game. */
 export async function openAt(page: Page, game: Generated, board: Board) {
-  // A page of the site, since the storage belongs to it.
-  await page.goto("/favicon.svg");
+  // An empty page of the same site, since the storage belongs to it.
+  const empty = { contentType: "text/html", body: "" };
+  await page.route("/empty", (route) => route.fulfill(empty), { times: 1 });
+  await page.goto("/empty");
   let kept: [key: string, text: string] | undefined;
   keepBoard(
     {
@@ -193,19 +160,6 @@ export async function openAt(page: Page, game: Generated, board: Board) {
   await page.goto(`/${searchOf(game)}`);
   await expect(boardOf(page)).toBeVisible();
   expect(await marksOn(page)).toEqual(board);
-}
-
-/**
- * Makes the worker of the page compute for ever once it gets its next call, so
- * that only its end can stop it.
- */
-export async function neverFinish(page: Page) {
-  expect(page.workers()).toHaveLength(1);
-  await page.workers()[0].evaluate(() => {
-    self.onmessage = () => {
-      for (;;);
-    };
-  });
 }
 
 /** Collects what the page reports as an error, for the end of a test. */

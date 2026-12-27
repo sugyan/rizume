@@ -4,3 +4,4 @@
 @import "./styles.css";
 @source "./**/*.{ts,tsx}";
 @source not "./**/*.test.{ts,tsx}";
+@source not "./e2e";

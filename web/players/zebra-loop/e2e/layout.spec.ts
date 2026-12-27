@@ -1,7 +1,7 @@
 import { expect, test, type Locator, type Page } from "@playwright/test";
-import type { Board } from "zebra-loop-player";
-import { hintWords } from "../../zebra-loop-player/src/hints/words";
-import { closedSides } from "../../zebra-loop-player/src/utils/marks";
+import { hintWords } from "../hints/words";
+import type { Board } from "../types";
+import { closedSides } from "../utils/marks";
 import {
   LETTERS,
   defaultMessages,
@@ -434,26 +434,29 @@ for (const [n, seed, difficulty] of [
   });
 }
 
-/** A worker whose generator missed the difficulty, which the real one never does. */
-const missing = (made: Generated) => `
-  onmessage = ({ data: { id, kind } }) =>
-    postMessage({
-      id,
-      result: kind === "generate"
-        ? ${JSON.stringify(JSON.stringify({ ...made, exact: false }))}
-        : "${made.version}",
-    });
-`;
+/** Opens a puzzle that is easier than was asked for, which a line says. */
+async function openMissed(page: Page, made: Generated) {
+  const link = searchOf({ ...made, asked: "master" });
+  await page.goto(`/${link}&gives=${made.difficulty}`);
+  await expect(page.locator("[data-slot=notice] [role=status]")).toBeVisible();
+}
 
-/** The lines above the player: that of the page, and that of the app. */
-const LINES = {
-  link: "main > div:not(.zebra-app) [role=status]",
-  difficulty: "[data-slot=notice] [role=status]",
-};
+/** Opens a puzzle under a line of the page, whose height is not the player's. */
+async function openUnderLine(page: Page, made: Generated) {
+  await page.goto(`/${searchOf(made)}`);
+  await expect(boardOf(page)).toBeVisible();
+  await page.addStyleTag({
+    content: `
+      main { --zebra-player-max-height: calc(100svh - 0.75rem - 48px); }
+      main::before { content: ""; display: block; height: 48px; }
+    `,
+  });
+  await nextFrames(page);
+}
 
-for (const [name, line] of [
-  ["about another version", LINES.link],
-  ["about another difficulty", LINES.difficulty],
+for (const [name, open] of [
+  ["of the page", openUnderLine],
+  ["about another difficulty", openMissed],
 ] as const) {
   test(`a line ${name} leaves the board and the controls in the window`, async ({
     page,
@@ -461,16 +464,8 @@ for (const [name, line] of [
     // It draws a whole loop in every window, which takes a slow machine a while.
     test.setTimeout(120_000);
     const made = await generate(10, "144", "hard");
-    let link = searchOf({ ...made, version: made.version + 1 });
-    if (name === "about another difficulty") {
-      await page.route("**/engine.worker*.js", (route) =>
-        route.fulfill({ contentType: "text/javascript", body: missing(made) }),
-      );
-      link = searchOf({ ...made, asked: "master" });
-    }
     for (const letters of LETTERS) {
-      await page.goto(`/${link}`);
-      await expect(page.locator(line)).toBeVisible();
+      await open(page, made);
       await setLetters(page, letters);
       await dragMouse(page, [centresOf(made.solution).slice(0, -1)]);
       for (const window of windowsOf(project.name, letters)) {
@@ -752,8 +747,7 @@ const breakRules = (page: Page) =>
 // is seen there. It does not open the others, such as the split of a number, the
 // question before Reset, a failure of the form and "Solved!". For those it reads
 // the style sheets of the page, in which no other rule may say how words or lines
-// break. They hold every such class that is in the sources. Tailwind reads this
-// file too, so one that is named here would be among them.
+// break. They hold every such class that is in the sources.
 test("the lines break between phrases where the page is in Japanese", async ({
   page,
 }) => {
@@ -1175,7 +1169,7 @@ for (const letters of LETTERS) {
     await expect(page.getByRole("alert")).toHaveText(texts.seedInvalid);
     await checkAll("with a wrong seed");
 
-    // A route that does not answer holds the package back.
+    // A route that does not answer holds the engine back.
     await page.route(file, () => {});
     await open();
     await button.click();
@@ -1196,7 +1190,7 @@ for (const letters of LETTERS) {
     await page.getByRole("textbox").fill("18446744073709551615");
     await button.click();
     await expect(page.getByRole("alert")).toHaveText(texts.generateFailed);
-    await expect(page.getByText(/HTTP status 404/)).toBeVisible();
+    await expect(page.getByText(/404 Not Found/)).toBeVisible();
     await checkAll("after a failure");
   });
 
@@ -1291,8 +1285,8 @@ test("the veil behind a window covers the page, and nothing moves under it", asy
   expect(await placesOf(page)).toEqual(places);
 });
 
-// A host may give the player the whole width of the window. The page of the demo
-// has a margin, in which a few pixels too many would not be noticed.
+// A host may give the player the whole width of the window. The page of these
+// tests has a margin, in which a few pixels too many would not be noticed.
 test("the player is no wider than a window without a margin", async ({ page }, {
   project,
 }) => {
@@ -1370,7 +1364,7 @@ test.describe("in the dark look", () => {
     const schemeOf = (part: Locator) =>
       part.evaluate((element) => getComputedStyle(element).colorScheme);
 
-    await page.goto("/?n=8&seed=x");
+    await page.goto("/");
     await page.getByRole("textbox").fill("12a");
     await buttonOf(page, texts.generate).click();
     await expect(page.getByRole("alert")).toBeVisible();
@@ -1385,9 +1379,7 @@ test.describe("in the dark look", () => {
     await buttonOf(dialog, texts.gotIt).click();
 
     const game = await generate(8, "77", "hard");
-    await page.goto(searchOf({ ...game, version: game.version + 1 }));
-    await expect(boardOf(page)).toBeVisible();
-    await expect(page.locator(LINES.link)).toBeVisible();
+    await openMissed(page, game);
     await buttonOf(page, texts.check).click();
     expect(await lookOf(body)).toEqual(PAGE);
   });

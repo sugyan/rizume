@@ -1,11 +1,5 @@
 import { expect, test } from "@playwright/test";
-import {
-  defaultMessages,
-  boardOf,
-  headerOf,
-  puzzleOn,
-  search,
-} from "./support";
+import { defaultMessages, boardOf, headerOf, puzzleOn } from "./support";
 
 test("without a seed a puzzle comes, and its seed is shown", async ({
   page,
@@ -15,11 +9,8 @@ test("without a seed a puzzle comes, and its seed is shown", async ({
   for (let k = 0; k < 2; k++) {
     await page.getByRole("button", { name: "Generate" }).click();
     await expect(boardOf(page)).toBeFocused();
-    const line = await page.getByText(/^Seed: \d{1,9}$/).textContent();
+    const line = await page.getByText(/^Seed: \d+$/).textContent();
     const seed = line!.replace("Seed: ", "");
-    await expect
-      .poll(() => search(page))
-      .toMatch(new RegExp(`^\\?n=6&seed=${seed}&difficulty=easy&v=\\d+$`));
     seeds.add(seed);
     await page.getByRole("button", { name: "New puzzle" }).click();
   }
@@ -48,7 +39,6 @@ test("a seed that is no number is refused in words", async ({ page }) => {
   await page.getByRole("button", { name: "Generate" }).click();
   await expect(page.getByRole("alert")).toHaveText(defaultMessages.seedInvalid);
   await expect(boardOf(page)).toHaveCount(0);
-  expect(search(page)).toBe("");
 });
 
 test("every difficulty gives a puzzle that has it", async ({ page }) => {

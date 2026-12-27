@@ -1,8 +1,8 @@
 import { readFileSync } from "node:fs";
 import { expect, test, type Page } from "@playwright/test";
-import { Grid } from "../../zebra-loop-player/src/grid";
-import { hintPicture } from "../../zebra-loop-player/src/hints/picture";
-import { closedSides } from "../../zebra-loop-player/src/utils/marks";
+import { Grid } from "../grid";
+import { hintPicture } from "../hints/picture";
+import { closedSides } from "../utils/marks";
 import {
   defaultMessages,
   boardOf,
@@ -15,15 +15,14 @@ import {
   hintOf,
   lookOf,
   marksOn,
-  neverFinish,
   openAt,
   scaleOf,
   searchOf,
 } from "./support";
 
 /*
- * Hints of the real engine: from its worker, through the player, onto the board.
- * What they have to be is what the package gives in Node.
+ * Hints of the real engine: through the player, onto the board. What they have to
+ * be is what the engine gives in Node.
  */
 
 const texts = defaultMessages;
@@ -45,10 +44,7 @@ const ghostsOn = (page: Page) =>
         .sort(([a], [b]) => Number(a) - Number(b)),
     );
 
-const css = readFileSync(
-  new URL("../../zebra-loop-player/src/styles/app.css", import.meta.url),
-  "utf8",
-);
+const css = readFileSync(new URL("../styles.css", import.meta.url), "utf8");
 
 /** The colours of the pixels between two points of the board, each one once. */
 async function coloursAlong(page: Page, ...points: [number, number][]) {
@@ -244,27 +240,6 @@ test("a hint finds a wrong line and takes it off, and the next one is a step", a
   await expect(hintOf(page)).toHaveAttribute(STAGE, "place");
   await inHint(page, texts.showWhy).click();
   expect(await ghostsOn(page)).toEqual(followHints(game)[0].hint.marks);
-});
-
-test("a hint comes from the worker that took over after Cancel", async ({
-  page,
-}) => {
-  await page.goto("/");
-  const generateButton = buttonOf(page, texts.generate);
-  await generateButton.click();
-  await expect(boardOf(page)).toBeVisible();
-  await buttonOf(page, texts.newPuzzle).click();
-  await neverFinish(page);
-  await generateButton.click();
-  await buttonOf(page, texts.cancel).click();
-  await generateButton.click();
-  await expect(boardOf(page)).toBeVisible();
-  await hintButton(page).click();
-  await expect(hintOf(page)).toHaveAttribute(STAGE, "place");
-  await inHint(page, texts.showWhy).click();
-  await inHint(page, texts.apply).click();
-  const { lines, crosses } = await marksOn(page);
-  expect(lines.length + crosses.length).toBeGreaterThan(0);
 });
 
 test("a hint after a reload is the one for the board as it was", async ({

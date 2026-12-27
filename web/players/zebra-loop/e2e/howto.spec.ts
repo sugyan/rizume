@@ -1,6 +1,6 @@
 import { expect, test, type Locator, type Page } from "@playwright/test";
-import { LADDER } from "../../zebra-loop-player/src/engine/hint";
-import { DIFFICULTIES } from "../../zebra-loop-player/src/types";
+import { LADDER } from "../engine/hint";
+import { DIFFICULTIES } from "../types";
 import {
   LETTERS,
   defaultMessages,
@@ -12,6 +12,7 @@ import {
   hintOf,
   openAt,
   search,
+  searchOf,
   setLetters,
   type Generated,
   type Position,
@@ -39,6 +40,22 @@ const placeOf = (part: Locator) =>
       isSeen: element.contains(document.elementFromPoint(left + 4, top + 12)),
     };
   });
+
+test("How to play opens and closes", async ({ page }) => {
+  await page.goto("/");
+  const texts = defaultMessages;
+  const dialog = page.getByRole("dialog", { name: texts.howToPlay });
+  await buttonOf(page, texts.howToPlay).click();
+  await expect(dialog).toBeVisible();
+  await page.keyboard.press("Escape");
+  await expect(dialog).toHaveCount(0);
+  await page.goto(searchOf(await generate(6, "3", "easy")));
+  await buttonOf(page, texts.howToPlay).click();
+  await expect(dialog).toBeVisible();
+  await buttonOf(dialog, texts.gotIt).click();
+  await expect(dialog).toHaveCount(0);
+  await expect(boardOf(page)).toBeVisible();
+});
 
 for (const letters of LETTERS) {
   test(`the contents lead to every section from everywhere, ${letters} letters`, async ({

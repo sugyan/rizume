@@ -13,6 +13,7 @@
     "format:check": "prettier --check .",
     "test": "vitest run",
     "test:guchopa": "playwright test --config players/guchopa/e2e",
+    "test:zebra-loop": "playwright test --config players/zebra-loop/e2e",
     "preview": "vite preview"
   },
   "dependencies": {

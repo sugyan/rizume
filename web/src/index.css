@@ -9,6 +9,7 @@
 @import "../players/skyscrapers/styles.css";
 @import "../players/zebra-loop/styles.css";
 @source not "../**/*.test.{ts,tsx}";
+@source not "../players/*/e2e";
 
 /* guchopa's player has plain CSS in a cascade layer of its own. Imported here,
    that layer comes after Tailwind's, so Tailwind's reset doesn't reach into the

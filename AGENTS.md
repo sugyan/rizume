@@ -147,13 +147,14 @@ npm run build
 npm run build:players
 ```
 
-guchopa's player has tests in a browser as well. They take minutes, so CI runs
-them only for a pull request that changes the player, an engine or an npm
-package:
+The players of guchopa and Zebra Loop have tests in a browser as well. They take
+minutes, so CI runs them only for a pull request that changes one of these
+players, an engine or an npm package:
 
 ```bash
 npx playwright install chromium   # once
 npm run test:guchopa
+npm run test:zebra-loop
 ```
 
 Local development:
