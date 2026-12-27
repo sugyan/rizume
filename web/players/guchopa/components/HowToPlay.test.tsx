@@ -1,22 +1,19 @@
 // @vitest-environment happy-dom
-import { fireEvent, render, screen, within } from "@testing-library/react";
+import { render, screen, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
-import { StrictMode } from "react";
 import { describe, expect, it, vi } from "vitest";
 import { defaultMessages } from "../messages";
 import { letterSymbols } from "../symbols/letters";
 import { HowToPlay, type HowToPlayProps } from "./HowToPlay";
 import "../../shared/test-setup";
 
-function setup(overrides: Partial<HowToPlayProps> = {}, strict = false) {
+function setup(overrides: Partial<HowToPlayProps> = {}) {
   const props = {
     rules: { hands: 2 } as const,
     onClose: vi.fn<() => void>(),
     ...overrides,
   };
-  const dialog = <HowToPlay {...props} />;
-  const view = render(strict ? <StrictMode>{dialog}</StrictMode> : dialog);
-  return { ...props, ...view };
+  return { ...props, ...render(<HowToPlay {...props} />) };
 }
 
 function dialog(): HTMLDialogElement {
@@ -120,80 +117,28 @@ describe("HowToPlay", () => {
     ]);
   });
 
-  it("starts with the focus on its text, which the keyboard can scroll", () => {
-    const { container } = setup();
-    const body = container.querySelector(".guchopa-help-body");
-    expect(body).toHaveFocus();
-    expect(body).toHaveAttribute("tabindex", "0");
-  });
-
-  it("closes with its button", async () => {
-    const user = userEvent.setup();
+  it("tells when it was closed", async () => {
     const { onClose } = setup();
-    await user.click(screen.getByRole("button", { name: "Got it" }));
-    expect(onClose).toHaveBeenCalledTimes(1);
-  });
-
-  it("closes when the browser closes it", () => {
-    const { onClose } = setup();
-    dialog().close();
-    expect(onClose).toHaveBeenCalledTimes(1);
-  });
-
-  it("closes on Escape, once, and marks the key as used", async () => {
-    const user = userEvent.setup();
-    const { onClose } = setup();
-    const heard = vi.fn<(event: KeyboardEvent) => void>();
-    document.addEventListener("keydown", heard);
-    await user.keyboard("{Escape}");
-    document.removeEventListener("keydown", heard);
-    expect(onClose).toHaveBeenCalledTimes(1);
-    expect(heard.mock.lastCall?.[0].defaultPrevented).toBe(true);
-  });
-
-  it("closes on a click outside, but not on a click inside", () => {
-    const { onClose } = setup();
-    fireEvent.pointerDown(screen.getByText("Rules"));
-    fireEvent.click(screen.getByText("Rules"));
     expect(onClose).not.toHaveBeenCalled();
-    fireEvent.pointerDown(dialog());
-    fireEvent.click(dialog());
+    await userEvent.click(screen.getByRole("button", { name: "Got it" }));
     expect(onClose).toHaveBeenCalledTimes(1);
-  });
-
-  it("stays open in strict mode and closes once", async () => {
-    const user = userEvent.setup();
-    const { onClose } = setup({}, true);
-    expect(dialog().open).toBe(true);
-    expect(onClose).not.toHaveBeenCalled();
-    await user.click(screen.getByRole("button", { name: "Got it" }));
-    expect(onClose).toHaveBeenCalledTimes(1);
-  });
-
-  it("does not report a close when it is removed while open", () => {
-    const { onClose, unmount } = setup();
-    unmount();
-    expect(onClose).not.toHaveBeenCalled();
   });
 
   it("uses the symbols and the messages it is given", () => {
     const messages = {
       ...defaultMessages,
-      help: {
-        ...defaultMessages.help,
-        title: "Spielregeln",
-        close: "Alles klar",
-      },
+      howToPlay: "Spielregeln",
+      help: { ...defaultMessages.help, rulesTitle: "Die Regeln" },
     };
     const { container } = setup({ symbols: letterSymbols, messages });
     expect(
       screen.getByRole("dialog", { name: "Spielregeln" }),
     ).toBeInTheDocument();
     expect(
-      screen.getByRole("button", { name: "Alles klar" }),
+      screen.getByRole("heading", { name: "Die Regeln" }),
     ).toBeInTheDocument();
     const [rock, paper] = letterSymbols.hands;
-    expect(container.querySelector(".guchopa-help-body")).toHaveTextContent(
+    expect(container.querySelector(".guchopa-help")).toHaveTextContent(
       `Fill every cell with ${rock.label} or ${paper.label}.`,
     );
   });

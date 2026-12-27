@@ -1,4 +1,4 @@
-import { useId, useRef } from "react";
+import { HelpDialog } from "../../shared/Dialog";
 import type { Rules } from "../engine/types";
 import { helpRules } from "../help/rules";
 import { defaultMessages, type Messages } from "../messages";
@@ -6,9 +6,6 @@ import { handsInPlay } from "../state/rules";
 import { handSymbols } from "../symbols/hands";
 import type { SymbolSet } from "../symbols/types";
 import { Board } from "./Board";
-import { Button } from "./Button";
-import { classNames } from "./css";
-import { Modal, type ModalHandle } from "./Modal";
 import { Root, type Theme } from "./root";
 
 /** The properties of `HowToPlay`. */
@@ -48,30 +45,14 @@ export function HowToPlay({
   theme,
   onClose,
 }: HowToPlayProps) {
-  const modal = useRef<ModalHandle>(null);
-  const body = useRef<HTMLDivElement>(null);
-  const titleId = useId();
   const { help } = messages;
   const hands = handsInPlay(rules).map((hand) => symbols.hands[hand].label);
   const threeHands = rules.hands === 3;
 
   return (
     <Root theme={theme} className="guchopa-help-root">
-      <Modal
-        ref={modal}
-        className={classNames(
-          "guchopa-help",
-          threeHands && "guchopa-help-three",
-        )}
-        labelledBy={titleId}
-        // The text takes the focus, so that the keyboard can scroll it.
-        initialFocus={body}
-        onClose={onClose}
-      >
-        <h2 id={titleId} className="guchopa-dialog-title guchopa-help-title">
-          {help.title}
-        </h2>
-        <div ref={body} className="guchopa-help-body" tabIndex={0}>
+      <HelpDialog messages={messages} onClose={onClose}>
+        <div className="guchopa-help" data-hands={rules.hands}>
           <p>{help.goal(hands)}</p>
           <h3 className="guchopa-help-heading">{help.rulesTitle}</h3>
           <ol className="guchopa-help-rules">
@@ -134,17 +115,7 @@ export function HowToPlay({
             </p>
           )}
         </div>
-        <div className="guchopa-dialog-actions guchopa-help-actions">
-          <Button
-            variant="primary"
-            onPress={() => {
-              modal.current?.close();
-            }}
-          >
-            {help.close}
-          </Button>
-        </div>
-      </Modal>
+      </HelpDialog>
     </Root>
   );
 }

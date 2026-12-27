@@ -10,6 +10,7 @@ import type {
 } from "../../../players/zebra-loop";
 import type { Translation } from "../translation";
 import { controls } from "./controls";
+import { dialogs } from "./dialogs";
 import { difficulties } from "./difficulties";
 
 const BESIDE: Record<Beside, string> = {
@@ -407,7 +408,6 @@ const hints: Translation<Messages["hints"]> = {
  */
 export const zebraLoop: Translation<Messages> = {
   title: "Zebra Loop",
-  howToPlay: "遊び方",
   newPuzzle: "新しい問題",
   nextPuzzle: "次の問題",
   board: (n) => `盤面（${n}×${n}）`,
@@ -434,18 +434,15 @@ export const zebraLoop: Translation<Messages> = {
     "薄い×は自動でついたものです。線が2本入ったマスの残りの辺につきます。",
 
   ...controls,
+  ...dialogs,
 
   help: "ドラッグで線を引きます（そのまま戻ると取り消せます）。マスとマスの境目をクリック（タップ）すると×がつきます。線も×も、もう一度同じ操作をすると消えます。",
   helpTouch:
     "なぞって線を引きます（そのまま戻ると取り消せます）。マスとマスの境目をタップすると×がつきます。線も×も、もう一度同じ操作をすると消えます。",
   solved: "クリア！",
   resetDone: "盤面をリセットしました。「元に戻す」を押すと、線と×が戻ります。",
-  resetTitle: "リセットしますか？",
   resetMessage: "線と×がすべて消えます。「元に戻す」を押すと戻ります。",
-  leaveTitle: "新しい問題に移りますか？",
   leaveMessage: "この盤面の線と×は失われます。",
-  leaveConfirm: "新しい問題へ",
-  cancel: "キャンセル",
   checkNone: "いまのところ、間違いはありません。",
   checkSome: (lines, crosses) =>
     `${wrong(lines, crosses)}。点線の丸で囲んであります。`,
@@ -470,8 +467,6 @@ export const zebraLoop: Translation<Messages> = {
 
   aboutTechnique: (name) => `「${name}」の説明`,
 
-  close: "閉じる",
-  gotIt: "わかりました",
   contents: "目次",
   rules: {
     title: "ルール",

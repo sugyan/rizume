@@ -48,7 +48,7 @@ The stylesheets are finished ones:
 - **guchopa's** leaves the rest of the page alone: its rules are in the cascade
   layer `guchopa` and inside `.guchopa-player`. A page changes the colors and the
   sizes with the custom properties in [tokens.css](guchopa/styles/tokens.css),
-  except in the bar that every player has, and picks light or dark with `theme`.
+  except in what every player has, and picks light or dark with `theme`.
 
 ## What every player keeps to
 
@@ -66,6 +66,10 @@ The stylesheets are finished ones:
   Check and Hint use the solution, look different and show how often they were
   used, and a page can leave them out with `assist`. No other control uses the
   solution. Redo has keys (Ctrl+Y and the like) and no button.
+- **Nothing is thrown away without a question.** Reset asks first, and so does
+  "New puzzle" while the board has something on it. The dialogs that ask and the
+  one with the rules look the same in every player
+  ([Dialog.tsx](shared/Dialog.tsx)).
 - **All its texts can be replaced.** `defaultMessages` has them in English,
   those for screen readers included, and no component has one of its own. A page
   passes others as `messages`: the site's translations are in `src/i18n/`. A

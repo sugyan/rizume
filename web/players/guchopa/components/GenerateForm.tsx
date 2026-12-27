@@ -200,7 +200,7 @@ export function GenerateForm({
           {app.formTitle}
         </h2>
         <Button variant="quiet" onPress={onHelp}>
-          {messages.help.title}
+          {messages.howToPlay}
         </Button>
       </div>
       {options.games.length > 1 && (

@@ -6,7 +6,12 @@ import type {
   Style,
   Technique,
 } from "./engine/types";
-import { controlsMessages, type ControlsMessages } from "../shared/messages";
+import {
+  controlsMessages,
+  dialogMessages,
+  type ControlsMessages,
+  type DialogMessages,
+} from "../shared/messages";
 import type { EntryRefusal } from "./state/reducer";
 import type { Assists } from "./state/types";
 
@@ -600,15 +605,11 @@ export interface HandWin {
  * the hands in play, in ascending order.
  */
 export interface HelpMessages {
-  /** The title of the dialog and the name of the button that opens it. */
-  title: string;
   /**
    * What the button of the player that opens the dialog shows: one character
-   * in a ring. Assistive technology reads `title` in its place.
+   * in a ring. Assistive technology reads `howToPlay` in its place.
    */
   mark: string;
-  /** The button that closes the dialog. */
-  close: string;
   /** What the player has to do. */
   goal(hands: readonly string[]): string;
   rulesTitle: string;
@@ -773,7 +774,7 @@ export interface AppMessages {
  * to translate or reword the user interface: pass a replacement to the
  * `messages` prop of a component.
  */
-export interface Messages extends ControlsMessages {
+export interface Messages extends ControlsMessages, DialogMessages {
   /** The accessible name of the board. */
   boardLabel(size: number): string;
   /** The accessible name of a cell. */
@@ -787,18 +788,12 @@ export interface Messages extends ControlsMessages {
   /** The accessible name of the difficulty badge. */
   difficultyLabel(name: string): string;
   newPuzzle: string;
-  resetTitle: string;
   resetMessage: string;
   /** Takes the place of `resetMessage` when a cell has a note. */
   resetMessageWithNotes: string;
-  resetConfirm: string;
-  /** Asks before a game with entries is given up for a new puzzle. */
-  leaveTitle: string;
   leaveMessage: string;
   /** Takes the place of `leaveMessage` when a cell has a note. */
   leaveMessageWithNotes: string;
-  leaveConfirm: string;
-  cancel: string;
   /** What a check found: the number of entries that differ from the solution. */
   checkResult(mistakes: number): string;
   solvedTitle: string;
@@ -1569,9 +1564,7 @@ const hints: HintMessages = {
 const HAND_KEYS = ["R", "P", "S"] as const;
 
 const help: HelpMessages = {
-  title: "How to play",
   mark: "?",
-  close: "Got it",
   goal: (hands) =>
     `Fill every cell with ${alternatives(hands)}. Every puzzle has exactly one solution, ` +
     `and it can be found by logic alone.`,
@@ -1775,16 +1768,12 @@ export const defaultMessages: Messages = {
   difficultyLabel: (name) => `Difficulty: ${name}`,
   newPuzzle: "New puzzle",
   ...controlsMessages,
-  resetTitle: "Reset the puzzle?",
+  ...dialogMessages,
   resetMessage: "All your entries will be removed. This cannot be undone.",
   resetMessageWithNotes:
     "All your entries and notes will be removed. This cannot be undone.",
-  resetConfirm: "Reset",
-  leaveTitle: "Leave this puzzle?",
   leaveMessage: "Your entries will be lost.",
   leaveMessageWithNotes: "Your entries and notes will be lost.",
-  leaveConfirm: "New puzzle",
-  cancel: "Cancel",
   checkResult: (mistakes) =>
     mistakes === 0
       ? "No mistakes so far."

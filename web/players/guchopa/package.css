@@ -1,7 +1,7 @@
-/* The stylesheet of the published package: the site's, and what the controls
-   that every player has need of Tailwind, without its reset. All of it stays in
-   the player's layer and inside the player, whose own rules come after it, as
-   on the site. */
+/* The stylesheet of the published package: the site's, and what the parts that
+   every player has need of Tailwind, without its reset. All of it stays in the
+   player's layer and inside the player, whose own rules come after it, as on the
+   site. */
 @import "./styles.css";
 @import "tailwindcss/theme.css" theme(inline);
 @source "../shared/**/*.{ts,tsx}";

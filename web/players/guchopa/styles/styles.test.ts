@@ -287,7 +287,7 @@ describe("the style sheet", () => {
     expect(drawn).toContain(allowed[2]);
   });
 
-  it("sets itself what the reset of a host may take from its dialogs and lists", () => {
+  it("sets itself what the reset of a host may take from its lists", () => {
     // A reset in an earlier layer has a say only where this sheet has none.
     const sets = (name: string, property: string) =>
       sheet.styles.some(
@@ -298,7 +298,6 @@ describe("the style sheet", () => {
             (declaration) => propertyOf(declaration) === property,
           ),
       );
-    expect(sets("guchopa-dialog", "margin")).toBe(true);
     const lists = listsOfComponents();
     expect(lists).toEqual(
       expect.arrayContaining([

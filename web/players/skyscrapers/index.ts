@@ -2,7 +2,7 @@
 export { Player } from "./components/Player";
 export type { PlayerProps } from "./components/Player";
 
-// Ready-made single-puzzle app: generation form + `<Player>` + How to Play.
+// Ready-made single-puzzle app: generation form + `<Player>` + How to play.
 // Hosts that want the whole demo experience mount this and inject an engine;
 // hosts that only want the board mount `<Player>` directly. Platform-specific
 // concerns (the web app's URL query string) stay outside via callbacks.

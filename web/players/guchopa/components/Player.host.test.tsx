@@ -109,7 +109,7 @@ function toggle(name: string): HTMLElement {
 
 /** The names of the dialogs of the player that are open. */
 function openDialogs(): (string | null)[] {
-  return [...document.querySelectorAll<HTMLDialogElement>(".guchopa-dialog")]
+  return [...document.querySelectorAll("dialog")]
     .filter(({ open }) => open)
     .map((dialog) => dialog.querySelector("h2")?.textContent ?? null);
 }

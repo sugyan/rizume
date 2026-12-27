@@ -1,4 +1,4 @@
-import { controlsMessages } from "../../shared/messages";
+import { controlsMessages, dialogMessages } from "../../shared/messages";
 import type { StepMark, Technique } from "../engine/hint";
 import type { Beside, Blocker, Broken, Gain, Leaving, Messages } from "./types";
 
@@ -149,7 +149,6 @@ const NAMES: Record<Technique, string> = {
  */
 export const defaultMessages: Messages = {
   title: "Zebra Loop",
-  howToPlay: "How to play",
   newPuzzle: "New puzzle",
   nextPuzzle: "Next puzzle",
   board: (n) => `Board, ${n}×${n}`,
@@ -182,18 +181,15 @@ export const defaultMessages: Messages = {
     "The faint × marks are automatic: they go on the remaining sides of a cell that has two lines.",
 
   ...controlsMessages,
+  ...dialogMessages,
 
   help: "Drag to draw, drag back to shorten. Click (tap) between two cells for an ×. Click a line or an × to erase it, or drag along the line again.",
   helpTouch:
     "Drag to draw, drag back to shorten. Tap between two cells for an ×. Tap a line or an × to erase it, or drag along the line again.",
   solved: "Solved!",
   resetDone: "Board reset. Undo brings the lines and × marks back.",
-  resetTitle: "Reset the board?",
   resetMessage: "All lines and × marks go away. Undo brings them back.",
-  leaveTitle: "Start a new puzzle?",
   leaveMessage: "The lines and × marks on this board will be lost.",
-  leaveConfirm: "New puzzle",
-  cancel: "Cancel",
   checkNone: "Nothing on the board is wrong so far.",
   checkSome: (lines, crosses) => {
     const count = (many: number, one: string, more: string) =>
@@ -235,8 +231,6 @@ export const defaultMessages: Messages = {
 
   aboutTechnique: (name) => `About “${name}”`,
 
-  close: "Close",
-  gotIt: "Got it",
   contents: "Contents",
   rules: {
     title: "Rules",
