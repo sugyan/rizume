@@ -75,6 +75,7 @@ describe("a stored play", () => {
       RESET: true,
       CHECK: true,
       UNDO: true,
+      REDO: true,
       FILL_ALL_CANDIDATES: true,
       APPLY_HINT: true,
     };
