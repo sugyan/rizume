@@ -5,7 +5,7 @@ import { fireEvent, render, screen } from "@testing-library/react";
 import { describe, expect, it } from "vitest";
 import { fixtures } from "../testing/fixtures";
 import { Player } from "./Player";
-import "../test-setup";
+import "../../shared/test-setup";
 
 const { easy4, threeHands6 } = fixtures;
 

@@ -4,7 +4,7 @@ import userEvent from "@testing-library/user-event";
 import { describe, expect, it, vi } from "vitest";
 import { defaultMessages } from "../messages";
 import { Controls, type ControlsProps } from "./Controls";
-import "../test-setup";
+import "../../shared/test-setup";
 
 function setup(overrides: Partial<ControlsProps> = {}) {
   const props = {

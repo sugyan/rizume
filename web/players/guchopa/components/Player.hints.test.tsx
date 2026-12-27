@@ -19,7 +19,7 @@ import { createFixtureEngine } from "../testing/fixture-engine";
 import { fixtures, type Fixture } from "../testing/fixtures";
 import { samplePuzzle, sampleSteps, type SampleStep } from "../testing/steps";
 import { Player, type PlayerProps, type SolveResult } from "./Player";
-import "../test-setup";
+import "../../shared/test-setup";
 
 const { easy4, easy6, threeHands6 } = fixtures;
 

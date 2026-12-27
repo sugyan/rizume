@@ -1,6 +1,6 @@
 import { useId, type ReactNode } from "react";
 import type { Texts } from "../messages/types";
-import { ignoreHeldKey, isDoubleClick } from "../utils/press";
+import { ignoreHeldKey, isDoubleClick } from "../../shared/press";
 
 interface CommonControlsProps {
   canUndo: boolean;

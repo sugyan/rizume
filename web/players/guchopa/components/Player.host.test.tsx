@@ -15,7 +15,7 @@ import { fixtures, type Fixture } from "../testing/fixtures";
 import { markedMessages, unmarkedTexts } from "../testing/marked";
 import { sampleSteps } from "../testing/steps";
 import { Player, type PlayerProps, type SolveResult } from "./Player";
-import "../test-setup";
+import "../../shared/test-setup";
 
 const { easy4, easy6, threeHands6, threeSignsHard6 } = fixtures;
 

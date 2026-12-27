@@ -6,6 +6,7 @@ import {
   type FocusEvent,
   type Ref,
 } from "react";
+import { tapHandlers } from "../../shared/tap";
 import type { Action, Cell, Edge, Hand, Line, Puzzle } from "../engine/types";
 import {
   defaultMessages,
@@ -31,7 +32,6 @@ import { classNames, customProperties } from "./css";
 import { Root, type Theme } from "./root";
 import { markedColumns, showCells, showColumns } from "./sideways";
 import { SignView } from "./SignView";
-import { tapHandlers } from "./tap";
 
 /** The hands that a cell is said to be able to take, drawn small in the cell. */
 export interface CellCandidates {

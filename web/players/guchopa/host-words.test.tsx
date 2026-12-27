@@ -72,7 +72,7 @@ import {
 } from "./testing/marked";
 import { sampleSteps, samplePuzzle, type SampleStep } from "./testing/steps";
 import { threeHandSampleSteps } from "./testing/three-hand-samples";
-import "./test-setup";
+import "../shared/test-setup";
 
 /** The members of the messages that a component has read so far, such as `hints.technique.pair.name`. */
 const read = new Set<string>();

@@ -2,7 +2,7 @@
 import { fireEvent, render, screen } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { tapHandlers } from "./tap";
-import "../test-setup";
+import "./test-setup";
 
 function Pad({ onTap }: { onTap: (name: string) => void }) {
   const handlers = tapHandlers(

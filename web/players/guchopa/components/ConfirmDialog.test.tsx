@@ -4,7 +4,7 @@ import userEvent from "@testing-library/user-event";
 import { StrictMode } from "react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { ConfirmDialog, type ConfirmDialogProps } from "./ConfirmDialog";
-import "../test-setup";
+import "../../shared/test-setup";
 
 function setup(overrides: Partial<ConfirmDialogProps> = {}, strict = false) {
   const props = {
