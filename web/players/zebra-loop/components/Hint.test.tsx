@@ -177,8 +177,8 @@ const marksOnBoard = () => ({
   crosses: sides("[data-layer=marks] .zebra-cross:not(.zebra-auto)"),
 });
 const ghosts = () => sides("[data-layer=ghosts] path[data-side]");
-const used = () => {
-  const id = button("Hint").getAttribute("aria-describedby");
+const used = (control = "Hint") => {
+  const id = button(control).getAttribute("aria-describedby");
   return id && document.getElementById(id)!.textContent;
 };
 const wordsOf = ({ hint, puzzle, board }: GivenHint) =>
@@ -480,17 +480,30 @@ describe("mistakes", () => {
     expect(sides("[data-layer=marks] [data-side][data-wrong]")).toEqual([0, 2]);
     expect(ghosts()).toEqual([]);
     expect(buttons(panel())).toEqual(["Remove", "Close"]);
-    // It is no use of Check.
-    expect(button("Check").getAttribute("aria-describedby")).toBeNull();
+  });
+
+  it("count as a check as well, which stays when the hint is closed", async () => {
+    const onHintRequest = vi.fn();
+    open(mistakes, { onHintRequest });
+    await press("Hint");
+    expect([used("Check"), used("Hint")]).toEqual([
+      "Used 1 time",
+      "Used 1 time",
+    ]);
+    expect(onHintRequest).toHaveBeenCalledTimes(1);
+    expect(actions).toEqual([{ type: "CHECK" }]);
     await press("Close");
-    expect(all("[data-side][data-wrong]")).toEqual([]);
+    expect(sides("[data-layer=marks] [data-side][data-wrong]")).toEqual([0, 2]);
+    expect(find("[data-slot=notes]")!.textContent).toContain(
+      defaultMessages.checkSome(1, 1),
+    );
   });
 
   it("are taken off in one step of the history", async () => {
     open(mistakes);
     await press("Hint");
     await press("Remove");
-    expect(actions).toEqual([{ type: "ERASE_MARKS", sides: [0, 2] }]);
+    expect(actions.at(-1)).toEqual({ type: "ERASE_MARKS", sides: [0, 2] });
     expect(marksOnBoard()).toEqual({ lines: [1], crosses: [] });
     expect(panel()).toBeNull();
     await press("Undo");

@@ -23,7 +23,11 @@ import { hintPicture, stepPlace } from "../hints/picture";
 import { hintWords, splitWords } from "../hints/words";
 import { defaultMessages } from "../messages/en";
 import type { Messages } from "../messages/types";
-import { createInitialState, gameReducer } from "../state/reducer";
+import {
+  contradictions,
+  createInitialState,
+  gameReducer,
+} from "../state/reducer";
 import type { GameAction } from "../state/types";
 import type { Assist, Board, Difficulty, Puzzle, Solution } from "../types";
 import { crossingsByKind, splitByColour } from "../utils/colour-split";
@@ -408,6 +412,9 @@ function PuzzleSession({
     setInspected(null);
     callHost(hostRef.current.onHintRequest);
     help.ask();
+    // Where marks are wrong, the hint names them and nothing else. That is what
+    // Check tells, so it is a check as well.
+    if (contradictions(marks, solution).length > 0) dispatch({ type: "CHECK" });
   };
 
   const applyHint = () => {
