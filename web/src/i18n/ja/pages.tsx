@@ -39,8 +39,8 @@ export const pages: Translation<Dictionary> = {
 
   titles: {
     today: (genre) => `今日の${genre}`,
-    day: (genre, date) => `${genre} ${date}`,
-    daily: (genre, date, tier) => `${genre} ${date} ${tier}`,
+    day: (genre, date) => `${genre}（${date}）`,
+    daily: (genre, date, tier) => `${genre}（${date} ${tier}）`,
     archive: (genre) => `${genre}の過去の問題`,
     freePlay: (genre) => `${genre}のフリープレイ`,
     player: (name) => `${name}の記録`,

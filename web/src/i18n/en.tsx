@@ -68,9 +68,9 @@ export const en = {
    */
   titles: {
     today: (genre: string) => `Today's ${genre}`,
-    day: (genre: string, date: string) => `${genre} ${date}`,
+    day: (genre: string, date: string) => `${genre} (${date})`,
     daily: (genre: string, date: string, tier: string) =>
-      `${genre} ${date} ${tier}`,
+      `${genre} (${date}, ${tier})`,
     archive: (genre: string) => `Past ${genre} puzzles`,
     freePlay: (genre: string) => `${genre} free play`,
     player: (name: string) => `${name}'s records`,
