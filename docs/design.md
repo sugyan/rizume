@@ -21,8 +21,9 @@ document keeps the rules and the reasons for them.
 
 Rizume is a daily logic puzzle site. Its name is the Japanese 理詰め, "by pure
 logic". Every player gets the same puzzles each day, then compares times and
-watches replays. Skyscrapers is the first genre, guchopa the second and Zebra
-Loop the third, each with three puzzles a day, one per tier.
+watches replays. The genres are Skyscrapers, Zebra Loop and Guchopa 2, each with
+three puzzles a day, one per tier, and Guchopa 3, which has free play alone so
+far.
 
 Everything runs on Cloudflare's free plan. One Rust Worker handles the API and
 Bluesky login (through atrium-oauth), D1 stores all data, and the React
@@ -42,21 +43,21 @@ solves puzzles. In the browser, each genre's own player and engine
   [guchopa](https://github.com/sugyan/guchopa) and
   [Zebra Loop](https://github.com/sugyan/zebra-loop), each as far as its
   engine and player are ready (2026-12-22). Both are built.
-- guchopa's game of three hands is a puzzle of its own beside the one of two
-  (2026-12-27; 3.2). It starts with free play. Its daily puzzles come once their
-  tiers are settled (section 13).
+- guchopa's two games are puzzles of their own, Guchopa 2 with two hands and
+  Guchopa 3 with three (2026-12-27; 3.2). Guchopa 3 starts with free play. Its
+  daily puzzles come once their tiers are settled (section 13).
 - Three daily puzzles of each genre, one per tier. For a given date, genre
   and tier, every player gets the same puzzle. Difficulty comes mainly from
   the techniques a puzzle needs, as the genre's solver rates it:
 
-  | Tier         | Skyscrapers      | guchopa (2026-12-22) | Zebra Loop (2026-12-23) |
-  | ------------ | ---------------- | -------------------- | ----------------------- |
-  | beginner     | 4×4, Easy–Medium | 6×6, Easy            | 6×6, Easy               |
-  | intermediate | 5×5, Hard        | 6×6, Hard            | 8×8, Hard               |
-  | advanced     | 6×6, Expert      | 8×8, Expert          | 8×8 or 9×9, Expert      |
+  | Tier         | Skyscrapers      | Zebra Loop (2026-12-23) | Guchopa 2 (2026-12-22) |
+  | ------------ | ---------------- | ----------------------- | ---------------------- |
+  | beginner     | 4×4, Easy–Medium | 6×6, Easy               | 6×6, Easy              |
+  | intermediate | 5×5, Hard        | 8×8, Hard               | 6×6, Hard              |
+  | advanced     | 6×6, Expert      | 8×8 or 9×9, Expert      | 8×8, Expert            |
 
   Zebra Loop's advanced board is 9×9 every fourth day. Until 2026-12-26, it
-  was 10×10, and guchopa's beginners had 4×4 (section 14).
+  was 10×10, and Guchopa 2's beginners had 4×4 (section 14).
 - Skyscrapers free play for 7×7 and 8×8.
 - Players can see other players' times.
 - Moves are recorded so a solve can be replayed later.
@@ -119,8 +120,9 @@ paths to pages in the browser.
 Genres (Proposed, built in Phase 2): a genre id is the genre's generic name as
 a lowercase slug (`[a-z0-9-]+`), never a product or brand name. It is
 permanent once it appears in a stored row or a URL; the genre's display name
-is UI text and can change. The genres are `skyscrapers`, `guchopa`, `guchopa-3`
-and `zebra-loop`: all but the first are the owner's own puzzles, so the names the
+is UI text and can change. The genres are `skyscrapers`, `zebra-loop`,
+`guchopa-2` and `guchopa-3`, which is also their order on the site (owner,
+2026-12-27). All but the first are the owner's own puzzles, so the names the
 owner gave them are their generic names.
 All genres share one origin, one Worker, one D1 database, one session cookie
 and one OAuth client: a genre is a value in the data and a segment in URLs,
@@ -143,7 +145,10 @@ own gets a genre id of its own, and so does one that is solved in another way.
 **Decided (owner, 2026-12-27):** guchopa's game of three hands is such a one. It
 has other signs, notes and techniques than the game of two, so its times and
 records are apart, although guchopa's engine and player serve both
-(`web/src/guchopa.ts`). Its id is `guchopa-3` (Proposed).
+(`web/src/guchopa.ts`). Their ids are `guchopa-2` and `guchopa-3`. The game of
+two hands was `guchopa` at first. It got its new id before the launch:
+migration 0012 renamed the stored rows, and each path under `/guchopa` leads to
+the same one under `/guchopa-2`.
 
 Names: **Decided (owner, 2026-12-08):** the Worker is `rizume`, so until the
 custom domain arrives in Phase 5 the site's origin is
@@ -207,8 +212,8 @@ Rules for page URLs (Proposed):
 | `/{genre}/{date}/{tier}/replays/{playId}`     | One play's replay                                                               | 4     |
 | `/{genre}/archive`                            | Past days, played or not, 14 a page, newest first; `?to={date}` starts back     | 4     |
 | `/skyscrapers/free`                           | Free play, with the puzzle in the query string: `?n=7&seed=123&difficulty=hard` | 0     |
-| `/guchopa/free`, `/guchopa-3/free`            | The same: `?size=6&difficulty=hard&style=mixed&seed=123`                        | –     |
 | `/zebra-loop/free`                            | The same: `?n=8&seed=123&difficulty=hard`                                       | –     |
+| `/guchopa-2/free`, `/guchopa-3/free`          | The same: `?size=6&difficulty=hard&style=mixed&seed=123`                        | –     |
 | `/login`                                      | Log in with Bluesky. A login that doesn't finish comes back here (4.3)          | 1     |
 | `/me`                                         | The visitor's records (below), from `GET /api/me/records`                       | 3     |
 | `/players/{id}`                               | A player's records, as others see them, if the player shows their name (6.7)    | 4     |
@@ -1491,7 +1496,7 @@ the genres after Skyscrapers (section 2).
 - **Generating daily puzzles in the Worker, or in the browser from a
   server-derived seed:** see 5.2.
 - **Other boards for the tiers** (2026-12-26; section 2):
-  - 4×4, Easy–Medium for guchopa's beginners, as they had at first: so easy
+  - 4×4, Easy–Medium for Guchopa 2's beginners, as they had at first: so easy
     that the owner found it dull.
   - 10×10 for Zebra Loop's advanced tier, as it had at first: tight on a
     phone's screen. On one 390 pixels wide, a cell is 30 pixels wide on 10×10,
@@ -1502,6 +1507,9 @@ the genres after Skyscrapers (section 2).
   hands as a choice in free play and as tiers of the daily puzzles: records and
   totals by genre would add up two puzzles that have little in common but their
   hands, and a day would have six tiers for one genre and three for the others.
+- **`gupa` and `guchopa` as the ids of guchopa's two games** (2026-12-27; 3.2),
+  from グーパー and グーチョキパー: old links to `/guchopa` would have led to the
+  other game. The owner chose the numbers for now.
 - **Checking answers and giving hints on the server, so the browser never
   gets the solution** (as tryhardpuzzles.com does): hints would have to fit in
   the Worker's 10 ms of CPU, and the open-source solver lets a determined

@@ -18,7 +18,7 @@ export default function GuchopaReplay(props: ReplayPageProps) {
   return (
     <DailyReplay
       {...props}
-      genre="guchopa"
+      genre="guchopa-2"
       solve={solveGuchopa}
       playBack={playBackGuchopa}
       Board={Board}

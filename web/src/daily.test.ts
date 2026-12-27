@@ -111,7 +111,7 @@ describe("tiersOf", () => {
         puzzle("advanced", 6),
         puzzle("weekly", 9),
         puzzle("beginner", 4),
-        puzzle("intermediate", 6, "guchopa"),
+        puzzle("intermediate", 6, "guchopa-2"),
         puzzle("beginner", 6, "zebra-loop"),
       ]),
     ).toEqual(["beginner", "intermediate", "advanced", "weekly"]);
@@ -120,7 +120,7 @@ describe("tiersOf", () => {
 
 describe("allGenres and allTiers", () => {
   it("have what the site has, whether or not an item does", () => {
-    expect(allGenres([])).toEqual(["skyscrapers", "guchopa", "zebra-loop"]);
+    expect(allGenres([])).toEqual(["skyscrapers", "zebra-loop", "guchopa-2"]);
     expect(allTiers([puzzle("advanced", 6)])).toEqual([
       "beginner",
       "intermediate",
@@ -131,7 +131,7 @@ describe("allGenres and allTiers", () => {
   it("have ids that this page doesn't know last, each once", () => {
     const items = [
       puzzle("weekly", 9, "new-genre"),
-      puzzle("weekly", 9, "guchopa"),
+      puzzle("weekly", 9, "guchopa-2"),
       puzzle("daily", 9, "another-genre"),
     ];
     expect(allGenres(items).slice(3)).toEqual(["another-genre", "new-genre"]);
@@ -144,15 +144,15 @@ describe("nextPuzzle", () => {
     puzzles: [
       puzzle("beginner", 4),
       puzzle("advanced", 6),
-      puzzle("advanced", 8, "guchopa"),
-      puzzle("beginner", 4, "guchopa"),
+      puzzle("advanced", 8, "guchopa-2"),
+      puzzle("beginner", 4, "guchopa-2"),
     ],
   };
 
   /** The next puzzle after one of guchopa's, once these are solved. */
   function next(...solved: [genre: string, tier: string][]) {
     const found = nextPuzzle(
-      "guchopa",
+      "guchopa-2",
       day,
       solved.map(([genre, tier]) => ({ genre, tier })),
     );
@@ -160,8 +160,8 @@ describe("nextPuzzle", () => {
   }
 
   it("stays with the genre until all of its puzzles are solved", () => {
-    expect(next(["guchopa", "advanced"])).toEqual(["guchopa", "beginner"]);
-    expect(next(["guchopa", "advanced"], ["guchopa", "beginner"])).toEqual([
+    expect(next(["guchopa-2", "advanced"])).toEqual(["guchopa-2", "beginner"]);
+    expect(next(["guchopa-2", "advanced"], ["guchopa-2", "beginner"])).toEqual([
       "skyscrapers",
       "beginner",
     ]);
@@ -170,8 +170,8 @@ describe("nextPuzzle", () => {
   it("is nothing once the whole day is solved", () => {
     expect(
       next(
-        ["guchopa", "advanced"],
-        ["guchopa", "beginner"],
+        ["guchopa-2", "advanced"],
+        ["guchopa-2", "beginner"],
         ["skyscrapers", "advanced"],
         ["skyscrapers", "beginner"],
       ),
@@ -181,7 +181,7 @@ describe("nextPuzzle", () => {
 
 describe("genreName, tierName and difficultyName", () => {
   it("take the name from the dictionary", () => {
-    expect(genreName("guchopa", en)).toBe("Guchopa");
+    expect(genreName("guchopa-2", en)).toBe("Guchopa 2");
     expect(tierName("beginner", en)).toBe("Beginner");
     expect(difficultyName("hard", en)).toBe("Hard");
   });

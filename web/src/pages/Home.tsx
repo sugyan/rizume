@@ -51,12 +51,20 @@ export default function Home() {
             onShowHowToPlay={() => setRules("skyscrapers")}
           />
           <GenreCard
-            id="guchopa"
+            id="zebra-loop"
+            largest="10×10"
+            rules={t.home.zebraLoop}
+            picture={<ZebraLoopExample />}
+            caption={t.home.zebraLoopCaption}
+            onShowHowToPlay={() => setRules("zebra-loop")}
+          />
+          <GenreCard
+            id="guchopa-2"
             largest="12×12"
-            rules={t.home.guchopa}
+            rules={t.home.guchopa2}
             picture={<GuchopaRow />}
             caption={t.home.guchopaRowCaption}
-            onShowHowToPlay={() => setRules("guchopa")}
+            onShowHowToPlay={() => setRules("guchopa-2")}
           />
           <GenreCard
             id="guchopa-3"
@@ -67,21 +75,13 @@ export default function Home() {
             caption={t.home.guchopaSignCaption}
             onShowHowToPlay={() => setRules("guchopa-3")}
           />
-          <GenreCard
-            id="zebra-loop"
-            largest="10×10"
-            rules={t.home.zebraLoop}
-            picture={<ZebraLoopExample />}
-            caption={t.home.zebraLoopCaption}
-            onShowHowToPlay={() => setRules("zebra-loop")}
-          />
         </div>
         <Features />
       </div>
       {rules === "skyscrapers" && (
         <SkyscrapersHowToPlay onClose={() => setRules(null)} />
       )}
-      {(rules === "guchopa" || rules === "guchopa-3") && (
+      {(rules === "guchopa-2" || rules === "guchopa-3") && (
         <GuchopaHowToPlay genre={rules} onClose={() => setRules(null)} />
       )}
       {rules === "zebra-loop" && (

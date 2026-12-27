@@ -11,12 +11,12 @@ import GuchopaHowToPlay from "../GuchopaHowToPlay";
 import { usePlayerText } from "../i18n/language";
 import { guchopaCodes } from "../replay/guchopa";
 
-/** One daily guchopa puzzle, at /guchopa/{date}/{tier}. */
+/** One daily guchopa puzzle, at /guchopa-2/{date}/{tier}. */
 export default function GuchopaDaily(props: { date: string; tier: string }) {
   return (
     <DailyPlay
       {...props}
-      genre="guchopa"
+      genre="guchopa-2"
       solve={solveGuchopa}
       codes={guchopaCodes}
       Board={Board}
@@ -40,7 +40,7 @@ function Board({
         puzzle={puzzle}
         solution={solution}
         difficulty={difficulty}
-        engine={guchopaEngines.guchopa}
+        engine={guchopaEngines["guchopa-2"]}
         {...usePlayerText("guchopa")}
         theme={useGuchopaTheme()}
         hintPlacement="beside"

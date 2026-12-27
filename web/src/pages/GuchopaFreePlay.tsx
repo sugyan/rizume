@@ -19,7 +19,7 @@ function showRequest(request: GenerateRequest) {
 }
 
 /**
- * Free play of one of guchopa's games, at /guchopa/free and /guchopa-3/free:
+ * Free play of one of guchopa's games, at /guchopa-2/free and /guchopa-3/free:
  * guchopa's `<PuzzleApp>` with the WebAssembly engine. The current puzzle's
  * parameters live in the URL's query string.
  */

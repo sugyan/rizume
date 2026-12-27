@@ -109,7 +109,7 @@ describe("redirectFor", () => {
     "/skyscrapers/archive",
     "/skyscrapers/2026-12-09",
     "/skyscrapers/2026-12-09/advanced",
-    "/guchopa",
+    "/guchopa-2",
     "/guchopa-3/free",
     "/login",
   ])("keeps %s", (pathname) => {
@@ -121,18 +121,25 @@ describe("redirectFor", () => {
     ["/skyscrapers/free/", "/skyscrapers/free"],
     ["/skyscrapers/2026-12-09//", "/skyscrapers/2026-12-09"],
     ["/guchopa-3", "/guchopa-3/free"],
+    ["/guchopa", "/guchopa-2"],
+    ["/guchopa/free/", "/guchopa-2/free"],
+    ["/guchopa/2026-12-09/advanced", "/guchopa-2/2026-12-09/advanced"],
     ["/login/", "/login"],
     ["//", "/"],
   ])("sends %s to %s", (pathname, target) => {
     expect(redirectFor(pathname)).toBe(target);
   });
 
-  it.each(["/nope", "/nope/", "//evil.example/", "/skyscrapers/2026-02-30/"])(
-    "leaves %s, which has no page, alone",
-    (pathname) => {
-      expect(redirectFor(pathname)).toBeNull();
-    },
-  );
+  it.each([
+    "/nope",
+    "/nope/",
+    "//evil.example/",
+    "/skyscrapers/2026-02-30/",
+    "/guchopa/nope",
+    "/guchopas",
+  ])("leaves %s, which has no page, alone", (pathname) => {
+    expect(redirectFor(pathname)).toBeNull();
+  });
 });
 
 describe("isDate", () => {
@@ -148,27 +155,27 @@ describe("isDate", () => {
 
 describe("paths", () => {
   it("round-trips through routeFor", () => {
-    expect(routeFor(dayPath("guchopa", "2026-12-09"))).toEqual({
+    expect(routeFor(dayPath("guchopa-2", "2026-12-09"))).toEqual({
       page: "day",
-      genre: "guchopa",
+      genre: "guchopa-2",
       date: "2026-12-09",
     });
-    expect(routeFor(dailyPath("guchopa", "2026-12-09", "advanced"))).toEqual({
+    expect(routeFor(dailyPath("guchopa-2", "2026-12-09", "advanced"))).toEqual({
       page: "daily",
-      genre: "guchopa",
+      genre: "guchopa-2",
       date: "2026-12-09",
       tier: "advanced",
     });
     const replay = {
-      genre: "guchopa",
+      genre: "guchopa-2",
       date: "2026-12-09",
       tier: "advanced",
       id: PLAY,
     };
     expect(routeFor(replayPath(replay))).toEqual({ page: "replay", ...replay });
-    expect(routeFor(archivePath("guchopa"))).toEqual({
+    expect(routeFor(archivePath("guchopa-2"))).toEqual({
       page: "archive",
-      genre: "guchopa",
+      genre: "guchopa-2",
     });
     expect(routeFor(playerPath(PLAYER))).toEqual({
       page: "player",

@@ -33,7 +33,7 @@ const { games, techniques } = info() as EngineInfo;
 
 /** The site's engine for one of the two games. */
 function engineOf({ hands }: Rules) {
-  return guchopaEngines[hands === 3 ? "guchopa-3" : "guchopa"];
+  return guchopaEngines[hands === 3 ? "guchopa-3" : "guchopa-2"];
 }
 
 /** The steps that the hints lead through, from the givens to the solution. */
@@ -82,7 +82,7 @@ const offers = games.flatMap(({ rules, sizes }) =>
   ),
 );
 
-describe.each(["guchopa", "guchopa-3"] as const)(
+describe.each(["guchopa-2", "guchopa-3"] as const)(
   "the free play of %s",
   (genre) => {
     it("has the puzzles of its own game, and no others", async () => {

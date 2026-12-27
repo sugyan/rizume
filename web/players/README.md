@@ -1,10 +1,10 @@
 # Players
 
 The React components that show and play Rizume's puzzles, with a folder for each
-genre. guchopa's plays `guchopa-3`, too: a puzzle's `rules` say how many hands it
-has. What every player has is in `shared/`. The site takes them in as they are.
-Other pages can install them as the package `puzzle-players`, as the demo page in
-an engine's repository does.
+genre. guchopa's serves two, `guchopa-2` and `guchopa-3`: a puzzle's `rules` say
+how many hands it has. What every player has is in `shared/`. The site takes them
+in as they are. Other pages can install them as the package `puzzle-players`, as
+the demo page in an engine's repository does.
 
 ## On another page
 

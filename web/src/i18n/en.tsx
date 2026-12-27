@@ -45,9 +45,9 @@ export const en = {
   /** What a page shows for each id (3.2). */
   genres: {
     skyscrapers: "Skyscrapers",
-    guchopa: "Guchopa",
-    "guchopa-3": "Guchopa 3",
     "zebra-loop": "Zebra Loop",
+    "guchopa-2": "Guchopa 2",
+    "guchopa-3": "Guchopa 3",
   } satisfies Record<FreePlayGenre, string>,
   tiers: {
     beginner: "Beginner",
@@ -68,9 +68,9 @@ export const en = {
    */
   titles: {
     today: (genre: string) => `Today's ${genre}`,
-    day: (genre: string, date: string) => `${genre} ${date}`,
+    day: (genre: string, date: string) => `${genre} (${date})`,
     daily: (genre: string, date: string, tier: string) =>
-      `${genre} ${date} ${tier}`,
+      `${genre} (${date}, ${tier})`,
     archive: (genre: string) => `Past ${genre} puzzles`,
     freePlay: (genre: string) => `${genre} free play`,
     player: (name: string) => `${name}'s records`,
@@ -122,7 +122,7 @@ export const en = {
       `The row ${heights.join(" ")} seen from the left: ${visible} buildings can be seen`,
     sightLineCaption:
       "From the left you see the 2 and the 4. The 1 and the 3 hide behind taller buildings, so the clue is 2.",
-    guchopa:
+    guchopa2:
       "Fill the grid with rock and paper. Every row and every column holds as many of one as of the other, and never more than two of a kind next to each other. A sign between two cells says whether they hold the same hand (=) or different ones (×).",
     guchopaRow:
       "A 4 by 4 Guchopa puzzle. Its second row has two rocks, and paper in the other two cells.",

@@ -150,4 +150,5 @@ What two of them do in another way can stay:
   returns JavaScript values.
 - guchopa: the WebAssembly has `generate`, `solve`, `hint` and `info`, with
   JavaScript values, and the sizes come from `info`. This one engine serves two
-  genres, `guchopa` and `guchopa-3`: a puzzle's `rules` say how many hands it has.
+  genres, `guchopa-2` and `guchopa-3`: a puzzle's `rules` say how many hands it
+  has.

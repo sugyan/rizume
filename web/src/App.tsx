@@ -138,7 +138,7 @@ function Page({ route }: { route: Route }) {
       if (genre === "zebra-loop") {
         return <ZebraLoopDaily date={date} tier={tier} />;
       }
-      return genre === "guchopa" ? (
+      return genre === "guchopa-2" ? (
         <GuchopaDaily date={date} tier={tier} />
       ) : (
         <SkyscrapersDaily date={date} tier={tier} />
@@ -149,7 +149,7 @@ function Page({ route }: { route: Route }) {
       if (genre === "zebra-loop") {
         return <ZebraLoopReplay date={date} tier={tier} id={id} />;
       }
-      return genre === "guchopa" ? (
+      return genre === "guchopa-2" ? (
         <GuchopaReplay date={date} tier={tier} id={id} />
       ) : (
         <SkyscrapersReplay date={date} tier={tier} id={id} />

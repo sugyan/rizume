@@ -38,6 +38,6 @@ async function offered(genre: GuchopaGenre): Promise<EngineInfo> {
 
 /** In-process guchopa engines backed by the bundled WebAssembly module. */
 export const guchopaEngines: Record<GuchopaGenre, Engine> = {
-  guchopa: { ...engine, info: () => offered("guchopa") },
+  "guchopa-2": { ...engine, info: () => offered("guchopa-2") },
   "guchopa-3": { ...engine, info: () => offered("guchopa-3") },
 };

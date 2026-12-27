@@ -1,7 +1,7 @@
 import { Board } from "../../players/guchopa";
 import { useGuchopaTheme } from "../appearance";
 import { useText } from "../i18n/language";
-import { PUZZLE, SOLUTION } from "./guchopa-example";
+import { PUZZLE, SOLUTION } from "./guchopa-2-example";
 
 /**
  * The example after its first deduction: the second row has its two rocks, so
