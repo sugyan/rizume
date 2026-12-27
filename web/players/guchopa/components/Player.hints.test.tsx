@@ -1226,7 +1226,9 @@ describe("a step", () => {
     await user.click(button("Next"));
     await user.click(button("Apply"));
     expect(onSolved).toHaveBeenCalledWith({ assists: { checks: 0, hints: 1 } });
-    expect(screen.getByText("With 1 hint.")).toBeInTheDocument();
+    // The button and the banner count how often it was asked for.
+    expect(button("Hint")).toHaveAccessibleDescription("Used 2 times");
+    expect(screen.getByText("With 2 hints.")).toBeInTheDocument();
   });
 
   it("counts a hint that was only read", async () => {

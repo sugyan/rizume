@@ -268,22 +268,6 @@
     }
   }
 
-  /* The engine is mostly quick, and then nothing is to flicker. */
-  .zebra-busy {
-    animation: zebra-busy 1s 0.2s ease-in-out infinite;
-
-    @media (prefers-reduced-motion: reduce) {
-      animation: none;
-      opacity: 0.4;
-    }
-  }
-
-  @keyframes zebra-busy {
-    50% {
-      opacity: 0.2;
-    }
-  }
-
   .zebra-background {
     fill: var(--_zebra-background);
   }

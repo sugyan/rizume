@@ -12,6 +12,7 @@ import type {
   HintResult,
   SkyscrapersEngine,
 } from "../engine/types";
+import { Controls } from "../../shared/Controls";
 import { MessagesContext, useMessages } from "../messages/context";
 import { defaultMessages, type Messages } from "../messages/default-messages";
 import { createInitialState, gameReducer } from "../state/reducer";
@@ -24,19 +25,10 @@ import {
 import { PuzzleGrid } from "./PuzzleGrid";
 import { NumberPad } from "./NumberPad";
 import { SkyscrapersTools } from "./SkyscrapersTools";
-import { CommonControls } from "./CommonControls";
 import { HintPanel, type HintProblem } from "./HintPanel";
 import { ConfirmDialog } from "./ConfirmDialog";
 
 const DOUBLE_TAP_MS = 350;
-
-// A hint request the engine hasn't answered yet.
-interface PendingHint {
-  // The board it asks about, memo marks filled in.
-  board: BoardCell[][];
-  // Whether Hint filled in those memo marks.
-  autoFilled: boolean;
-}
 
 export interface PlayerProps {
   /**
@@ -257,14 +249,17 @@ function PuzzleSession({
   const [hint, setHint] = useState<HintResult | null>(null);
   const [hintError, setHintError] = useState<HintProblem | null>(null);
   const [hintAutoFilledMemo, setHintAutoFilledMemo] = useState(false);
-  const [pendingHint, setPendingHint] = useState<PendingHint | null>(null);
+  // The board of a hint request that the engine hasn't answered yet, with the
+  // memo marks that Hint filled in.
+  const [askedBoard, setAskedBoard] = useState<BoardCell[][] | null>(null);
   const [filterValue, setFilterValue] = useState<number | null>(null);
   const [confirmReset, setConfirmReset] = useState(false);
   const lastTapRef = useRef<{ r: number; c: number; t: number } | null>(null);
   const rootRef = useRef<HTMLDivElement>(null);
 
   // Hint requests are numbered, and `handleHint` shows an answer only if its
-  // request is still the latest: a click while the engine works asks again.
+  // request is still the latest: once the board has changed, Hint can be asked
+  // again while the engine works.
   const hintRequestRef = useRef(0);
   // Counts the actions that may have changed the board (see `dispatch`), so
   // `handleHint` can tell whether any came while the engine worked.
@@ -287,7 +282,7 @@ function PuzzleSession({
   // board changes, the answer on its way will be dropped, so there is nothing
   // to wait for; undoing back to that board makes it worth waiting for again.
   const hintPending =
-    pendingHint !== null && boardsEqual(pendingHint.board, state.board);
+    askedBoard !== null && boardsEqual(askedBoard, state.board);
 
   // Tell the host about each completion once, when `completed` turns true.
   // The effect also re-runs while the board stays completed (React re-creates
@@ -344,8 +339,8 @@ function PuzzleSession({
   const handleHint = useCallback(async () => {
     setHintsUsed((count) => count + 1);
     callHost(onHintRequestRef.current);
-    // Each click asks afresh: an answer still due for an earlier click is
-    // dropped when it arrives.
+    // An answer that is still due for an earlier board is dropped when it
+    // arrives.
     const request = ++hintRequestRef.current;
 
     // Pre-check: any user-placed value disagreeing with the solution makes
@@ -361,7 +356,7 @@ function PuzzleSession({
       }
     }
     if (errors.size > 0) {
-      setPendingHint(null);
+      setAskedBoard(null);
       rawDispatch({ type: "CHECK" });
       setHint(null);
       setHintError({ kind: "mistakes" });
@@ -381,22 +376,17 @@ function PuzzleSession({
     // every such cell first and surface that to the user as a notice on the
     // hint panel. Cells the user has already marked are left alone.
     const filledBoard = withAllCandidatesFilled(state.board);
-    const filledNow = filledBoard !== state.board;
-    if (filledNow) {
+    // The auto-fill is a board mutation the user sees regardless of how the
+    // hint request resolves, so keep the notice tied to that fact — not to
+    // whether a hint was actually produced.
+    const autoFilled = filledBoard !== state.board;
+    if (autoFilled) {
       rawDispatch({ type: "FILL_ALL_CANDIDATES" });
     }
 
-    // The auto-fill is a board mutation the user sees regardless of how the
-    // hint request resolves, so keep the notice tied to that fact — not to
-    // whether a hint was actually produced. A click while the previous
-    // request is pending finds the marks that one filled in: the notice
-    // carries over.
-    const autoFilled =
-      filledNow || (hintPending && pendingHint?.autoFilled === true);
-
     const boardEdits = boardEditsRef.current;
     selectionChangedRef.current = false;
-    setPendingHint({ board: filledBoard, autoFilled });
+    setAskedBoard(filledBoard);
     let result: HintResult | null = null;
     let error: HintProblem | null = null;
     try {
@@ -410,9 +400,10 @@ function PuzzleSession({
     } finally {
       // Answered, one way or another: Hint stops looking busy, unless a newer
       // request is pending.
-      if (hintRequestRef.current === request) setPendingHint(null);
+      if (hintRequestRef.current === request) setAskedBoard(null);
     }
-    // A newer click asked again, and its answer is the one to show.
+    // Hint was pressed again for a newer board, and that answer is the one to
+    // show.
     if (hintRequestRef.current !== request) return;
     // The session was unmounted, or an <Activity> hid it, while the engine
     // worked: drop the answer, as no one saw it arrive. Hint has stopped
@@ -441,15 +432,7 @@ function PuzzleSession({
     if (result !== null && !selectionChangedRef.current) {
       rawDispatch({ type: "DESELECT" });
     }
-  }, [
-    engine,
-    puzzle,
-    solution,
-    state.board,
-    hintPending,
-    pendingHint,
-    rawDispatch,
-  ]);
+  }, [engine, puzzle, solution, state.board, rawDispatch]);
 
   const handleApplyHint = useCallback(() => {
     if (!hint) return;
@@ -748,19 +731,30 @@ function PuzzleSession({
         onFillCandidates={() => dispatch({ type: "FILL_ALL_CANDIDATES" })}
       />
       <hr className="my-4 w-full max-w-md border-gray-200 dark:border-slate-700" />
-      <CommonControls
+      <Controls
+        messages={t.controls}
         canUndo={state.history.length > 0}
         onUndo={() => dispatch({ type: "UNDO" })}
         canRedo={state.undone.length > 0}
         onRedo={() => dispatch({ type: "REDO" })}
+        // Every change of the board is a step, taken or undone.
+        canReset={state.history.length > 0 || state.undone.length > 0}
         onReset={() => setConfirmReset(true)}
-        onCheck={() => dispatch({ type: "CHECK" })}
-        onHint={handleHint}
-        hintPending={hintPending}
-        allowCheck={allowCheck}
-        allowHint={allowHint}
-        checksUsed={checksUsed}
-        hintsUsed={hintsUsed}
+        check={
+          allowCheck && {
+            onPress: () => dispatch({ type: "CHECK" }),
+            used: checksUsed,
+            disabled: state.completed,
+          }
+        }
+        hint={
+          allowHint && {
+            onPress: handleHint,
+            used: hintsUsed,
+            disabled: state.completed,
+            busy: hintPending,
+          }
+        }
       />
       <HintPanel
         hint={shownHint}

@@ -2,8 +2,9 @@
 
 The React components that show and play Rizume's puzzles, with a folder for each
 genre. guchopa's plays `guchopa-3`, too: a puzzle's `rules` say how many hands it
-has. The site takes them in as they are. Other pages can install them as the
-package `puzzle-players`, as the demo page in an engine's repository does.
+has. What every player has is in `shared/`. The site takes them in as they are.
+Other pages can install them as the package `puzzle-players`, as the demo page in
+an engine's repository does.
 
 ## On another page
 
@@ -47,7 +48,7 @@ The stylesheets are finished ones:
 - **guchopa's** leaves the rest of the page alone: its rules are in the cascade
   layer `guchopa` and inside `.guchopa-player`. A page changes the colors and the
   sizes with the custom properties in [tokens.css](guchopa/styles/tokens.css),
-  and picks light or dark with `theme`.
+  except in the bar that every player has, and picks light or dark with `theme`.
 
 ## What every player keeps to
 
@@ -60,10 +61,11 @@ The stylesheets are finished ones:
   (docs/design.md, 6.2), so what an action does can't change any more. There
   can be new ones.
 - **Help is apart from the rest.** Under the board comes the genre's own input,
-  and below that the controls that every player has. Undo, Redo and Reset only
-  change the board. Check and Hint use the solution, look different and show how
-  often they were used, and a page can leave them out with `assist`. No other
-  control uses the solution.
+  and below that the bar that every player has
+  ([Controls.tsx](shared/Controls.tsx)). Undo, Redo and Reset only change the
+  board. Check and Hint use the solution, look different and show how often they
+  were used, and a page can leave them out with `assist`. No other control uses
+  the solution.
 - **All its texts can be replaced.** `defaultMessages` has them in English,
   those for screen readers included, and no component has one of its own. A page
   passes others as `messages`: the site's translations are in `src/i18n/`. A

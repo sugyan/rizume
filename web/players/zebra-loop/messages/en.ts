@@ -1,3 +1,4 @@
+import { controlsMessages } from "../../shared/messages";
 import type { StepMark, Technique } from "../engine/hint";
 import type { Beside, Blocker, Broken, Gain, Leaving, Messages } from "./types";
 
@@ -180,12 +181,7 @@ export const defaultMessages: Messages = {
   autoCrossesNote:
     "The faint × marks are automatic: they go on the remaining sides of a cell that has two lines.",
 
-  undo: "Undo",
-  redo: "Redo",
-  reset: "Reset",
-  check: "Check",
-  hint: "Hint",
-  used: (times) => `Used ${times} ${times === 1 ? "time" : "times"}`,
+  ...controlsMessages,
 
   help: "Drag to draw, drag back to shorten. Click (tap) between two cells for an ×. Click a line or an × to erase it, or drag along the line again.",
   helpTouch:

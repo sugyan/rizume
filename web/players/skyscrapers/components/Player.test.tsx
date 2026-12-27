@@ -709,24 +709,27 @@ describe("Undo and Redo", () => {
       />,
     );
   }
-  // Whether Undo and Redo can be pressed.
-  const ready = () => ["Undo", "Redo"].map((name) => !button(name).disabled);
+  // Whether Undo, Redo and Reset can be pressed.
+  const ready = () =>
+    ["Undo", "Redo", "Reset"].map(
+      (name) => button(name).getAttribute("aria-disabled") !== "true",
+    );
 
-  it("can be pressed while there is a step for them", () => {
+  it("can be pressed while there is a step for them, and Reset for either", () => {
     setup();
-    expect(ready()).toEqual([false, false]);
+    expect(ready()).toEqual([false, false, false]);
     enter(1, 1, 3);
-    expect(ready()).toEqual([true, false]);
+    expect(ready()).toEqual([true, false, true]);
     click("Undo");
     expect(values()[4]).toBe("");
-    expect(ready()).toEqual([false, true]);
+    expect(ready()).toEqual([false, true, true]);
     click("Redo");
     expect(values()[4]).toBe("3");
-    expect(ready()).toEqual([true, false]);
+    expect(ready()).toEqual([true, false, true]);
     // A new step takes the place of the one that was undone.
     click("Undo");
     press("2");
-    expect(ready()).toEqual([true, false]);
+    expect(ready()).toEqual([true, false, true]);
   });
 
   it("close the hint on screen", async () => {
@@ -1024,16 +1027,24 @@ describe("a hint that arrives late", () => {
     expect(selected()).toEqual([8]);
   });
 
-  describe("after Hint is clicked again", () => {
+  it("is asked for once, however often Hint is pressed", async () => {
+    const hints = setup();
+    click("Hint");
+    click("Hint");
+    expect(hints.requests).toHaveLength(1);
+    await hints.resolve(placeHint(1, 1));
+    expect(container.textContent).toContain("Place 3 at R2C2");
+  });
+
+  describe("after Hint was pressed for the next board", () => {
     it("is dropped if it comes after the newer answer", async () => {
       const hints = setup();
       click("Hint");
+      enter(2, 2, SOLUTION_A[2][2]);
       click("Hint");
       expect(hints.requests).toHaveLength(2);
       await hints.resolve(placeHint(1, 1), 1);
       expect(container.textContent).toContain("Place 3 at R2C2");
-      // The first click filled in the memo marks.
-      expect(container.textContent).toContain(AUTO_FILLED);
       await hints.resolve(placeHint(2, 2), 0);
       expect(container.textContent).toContain("Place 3 at R2C2");
       expect(container.textContent).not.toContain("Place 2 at R3C3");
@@ -1042,6 +1053,7 @@ describe("a hint that arrives late", () => {
     it("is dropped if it comes first, and Hint keeps waiting", async () => {
       const hints = setup();
       click("Hint");
+      enter(2, 2, SOLUTION_A[2][2]);
       click("Hint");
       await hints.resolve(placeHint(2, 2), 0);
       expect(container.textContent).not.toContain("Place 2 at R3C3");
@@ -1325,6 +1337,7 @@ describe("messages", () => {
     ).not.toBeNull();
     expectNoOther("3");
 
+    click("⟦Fill memo⟧");
     click("⟦Reset⟧");
     expectNoOther("⟦Reset puzzle?⟧");
     click("⟦Cancel⟧");

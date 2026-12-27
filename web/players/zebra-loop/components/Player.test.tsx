@@ -127,7 +127,7 @@ function reset() {
   answer("Reset");
 }
 const disabled = (...names: string[]) =>
-  names.map((name) => button(name).disabled);
+  names.map((name) => button(name).getAttribute("aria-disabled") === "true");
 
 type At = readonly [x: number, y: number];
 
@@ -1419,7 +1419,10 @@ describe("the keys", () => {
     tap(v(0, 0));
     button("Undo").focus();
     press("Undo");
-    expect(document.activeElement).toBe(board());
+    expect(disabled("Undo", "Redo")).toEqual([true, false]);
+    expect(document.activeElement).toBe(button("Undo"));
+    key(button("Undo"), "Z", { ctrlKey: true, shiftKey: true });
+    expect(disabled("Undo", "Redo")).toEqual([false, true]);
   });
 });
 

@@ -202,7 +202,7 @@ export interface ShownButton {
  */
 export function shownButtons(
   page: Page,
-  selector = ".guchopa-button",
+  selector = "button",
 ): Promise<ShownButton[]> {
   return page.locator(selector).evaluateAll((buttons) =>
     buttons.map((button) => {
@@ -275,9 +275,12 @@ export async function expectTouchTargets(elements: Locator) {
   }
 }
 
-/** Expects the buttons under the board in one row, as `expectRow` does. */
+/** The bar under the board, which every player has (../../shared/Controls.tsx). */
+export const CONTROLS = '[role="group"][aria-label="Game controls"]';
+
+/** Expects its buttons in one row, as `expectRow` does. */
 export async function expectOneRow(page: Page) {
-  await expectRow(page, ".guchopa-controls .guchopa-button", 5);
+  await expectRow(page, `${CONTROLS} button`, 5);
 }
 
 /** Where the board is in the window and in its frame, which can scroll sideways, in pixels. */

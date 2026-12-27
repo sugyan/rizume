@@ -47,6 +47,15 @@
     letter-spacing: 0.02em;
   }
 
+  /*
+   * The buttons of the controls that every player has. They bring their looks
+   * along, all but what a page without a reset would leave to the browser.
+   */
+  .guchopa-player button {
+    margin: 0;
+    font-family: inherit;
+  }
+
   .guchopa-player .guchopa-button {
     display: inline-flex;
     align-items: center;
@@ -150,25 +159,14 @@
   }
 
   /*
-   * The buttons share one row for as long as their labels fit into it,
-   * whatever the font of the system makes of them.
-   */
-  .guchopa-player .guchopa-controls {
-    display: flex;
-    flex-wrap: wrap;
-    justify-content: center;
-    gap: 0.5rem;
-  }
-
-  /*
-   * A button with a label in a row that can become too narrow, in the rows
-   * under the board and beside the title of the form, is as wide as the label and the
-   * space beside it. Where there is no room for that, the space gives way,
-   * by the same amount on every button and down to the padding; the label
-   * itself stays on one line.
+   * A button with a label in a row that can become too narrow, in the palette
+   * and beside the title of the form, is as wide as the label and the space
+   * beside it. Where there is no room for that, the space gives way, by the
+   * same amount on every button and down to the padding; the label itself
+   * stays on one line.
    */
   .guchopa-player
-    :is(.guchopa-controls, .guchopa-palette-switches, .guchopa-form-head)
+    :is(.guchopa-palette-switches, .guchopa-form-head)
     .guchopa-button:not([data-icon]) {
     display: grid;
     flex: 1 0 min-content;
@@ -181,17 +179,17 @@
 
   /* The space on either side of the label: the first and the last column. */
   .guchopa-player
-    :is(.guchopa-controls, .guchopa-palette-switches, .guchopa-form-head)
+    :is(.guchopa-palette-switches, .guchopa-form-head)
     .guchopa-button:not([data-icon])::before,
   .guchopa-player
-    :is(.guchopa-controls, .guchopa-palette-switches, .guchopa-form-head)
+    :is(.guchopa-palette-switches, .guchopa-form-head)
     .guchopa-button:not([data-icon])::after {
     content: "";
   }
 
   /* On the narrowest phones the buttons move together as well. */
   @media (max-width: 22.4rem) {
-    .guchopa-player :is(.guchopa-controls, .guchopa-palette-switches) {
+    .guchopa-player .guchopa-palette-switches {
       gap: 0.25rem;
     }
   }

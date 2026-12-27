@@ -50,7 +50,8 @@ function button(name: string): HTMLElement {
 
 /**
  * Records what the page scrolls to from now on, and returns a function that
- * tells it since the last call: each element by its class.
+ * tells it since the last call: a button by its label, and any other element by
+ * its class.
  */
 function scrolls(): () => string[] {
   const scroll = vi
@@ -65,7 +66,11 @@ function scrolls(): () => string[] {
       });
     }
     const targets = scroll.mock.instances.map((element) =>
-      element instanceof Element ? element.className : "",
+      element instanceof HTMLButtonElement
+        ? (element.textContent ?? "")
+        : element instanceof Element
+          ? element.className
+          : "",
     );
     scroll.mockClear();
     return targets;
@@ -813,7 +818,7 @@ describe("the completion banner", () => {
         const status = screen.getByRole("status");
         expect(status).toHaveTextContent("No mistakes so far.");
         expect(status).not.toHaveClass("guchopa-visually-hidden");
-        expect(scrolled()).toEqual(["guchopa-outcome", "guchopa-button"]);
+        expect(scrolled()).toEqual(["guchopa-outcome", "Check"]);
       };
       await check();
       await user.click(cellAt(0, 0));
@@ -848,14 +853,7 @@ describe("the completion banner", () => {
       // banner, the line no further than the focus stays in view.
       expect(button("Hint")).toHaveFocus();
       expect(scrolled()).toEqual(
-        moves
-          ? [
-              "guchopa-button",
-              "guchopa-outcome",
-              "guchopa-outcome",
-              "guchopa-button",
-            ]
-          : [],
+        moves ? ["Hint", "guchopa-outcome", "guchopa-outcome", "Hint"] : [],
       );
     },
   );
@@ -1061,7 +1059,7 @@ describe("feedback", () => {
     for (let press = 0; press < 2; press += 1) {
       await user.click(button("Check"));
       expect(button("Check")).toHaveFocus();
-      expect(scrolled()).toEqual(["guchopa-outcome", "guchopa-button"]);
+      expect(scrolled()).toEqual(["guchopa-outcome", "Check"]);
     }
     expect(
       screen.getByRole("status").closest(".guchopa-outcome"),

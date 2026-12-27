@@ -379,7 +379,7 @@ test.describe("a solved board", { tag: LAYOUT }, () => {
         expect(await overflow(page)).toBe(0);
         // The page can be higher than the window now. Then it scrolls, and nothing covers a button.
         for (const button of await page
-          .locator(".guchopa-button:not([aria-disabled])")
+          .locator("button:not([aria-disabled])")
           .all()) {
           await button.tap({ trial: true });
         }

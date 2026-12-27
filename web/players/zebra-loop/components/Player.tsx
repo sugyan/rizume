@@ -2,7 +2,6 @@ import {
   useCallback,
   useEffect,
   useId,
-  useLayoutEffect,
   useMemo,
   useReducer,
   useRef,
@@ -11,6 +10,7 @@ import {
   type KeyboardEvent,
   type ReactNode,
 } from "react";
+import { Controls } from "../../shared/Controls";
 import type { Technique } from "../engine/hint";
 import type { ZebraLoopEngine } from "../engine/types";
 import type { Line } from "../grid";
@@ -33,9 +33,9 @@ import { boardOf } from "../utils/marks";
 import { countsText, spokenText, type KeyOutcome } from "../utils/speech";
 import { strokeMarks } from "../utils/stroke";
 import { BoardDrawing } from "./BoardView";
-import { CommonControls, NextPuzzleButton } from "./CommonControls";
 import { ConfirmDialog } from "./ConfirmDialog";
 import { HintPanel } from "./HintPanel";
+import { NextPuzzleButton } from "./NextPuzzleButton";
 import { StatusLine, type Notice } from "./StatusLine";
 import { ZebraLoopTools } from "./ZebraLoopTools";
 
@@ -475,21 +475,6 @@ function PuzzleSession({
       ?.querySelector<SVGSVGElement>(".zebra-playable")
       ?.focus({ preventScroll: true });
 
-  // A button that is disabled by its own press loses the focus, and the keys
-  // with it. The board takes both over.
-  useLayoutEffect(() => {
-    const root = rootRef.current;
-    const tree = root?.getRootNode() as Partial<DocumentOrShadowRoot>;
-    const focused = tree?.activeElement;
-    if (
-      focused instanceof HTMLButtonElement &&
-      focused.disabled &&
-      root?.contains(focused)
-    ) {
-      focusBoard();
-    }
-  });
-
   const counts = countsText(puzzle, texts);
   const drawn = layOut(puzzle);
   // The dialogs are siblings of the player and not inside it, so that the keys
@@ -598,22 +583,29 @@ function PuzzleSession({
             <div aria-live="polite" aria-atomic="true" className="sr-only">
               {words && `${words.name}${texts.nameGap}${hintText}`}
             </div>
-            <CommonControls
+            <Controls
+              messages={texts}
               canUndo={canUndo}
               onUndo={() => control({ type: "UNDO" })}
               canRedo={canRedo}
               onRedo={() => control({ type: "REDO" })}
               canReset={hasMarks}
               onReset={() => ask("reset")}
-              onCheck={() => control({ type: "CHECK" })}
-              onHint={requestHint}
-              allowCheck={assist !== "none"}
-              allowHint={assist === "hint"}
-              completed={state.completed}
-              checksUsed={checksUsed}
-              hintsUsed={hintsUsed}
-              hintPending={asked?.stage === "asking"}
-              texts={texts}
+              check={
+                assist !== "none" && {
+                  onPress: () => control({ type: "CHECK" }),
+                  used: checksUsed,
+                  disabled: state.completed,
+                }
+              }
+              hint={
+                assist === "hint" && {
+                  onPress: requestHint,
+                  used: hintsUsed,
+                  disabled: state.completed,
+                  busy: asked?.stage === "asking",
+                }
+              }
             />
             {/* The notes keep their room behind a hint. It stands under the
                 buttons and grows down, so that they and the board stay where

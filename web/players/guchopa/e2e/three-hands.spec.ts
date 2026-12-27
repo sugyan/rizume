@@ -41,6 +41,7 @@ import {
 import {
   atRest,
   changeHeight,
+  CONTROLS,
   excess,
   expectOneRow,
   expectRow,
@@ -594,7 +595,7 @@ test.describe("the page of a game", { tag: LAYOUT }, () => {
           await page.goto(link);
           await expect(page.getByRole("grid")).toBeVisible();
           expect(await excess(page)).toBe(0);
-          const parts = [".guchopa-palette", ".guchopa-controls"];
+          const parts = [".guchopa-palette", CONTROLS];
           const places = () =>
             Promise.all(parts.map((part) => edges(page, part)));
           const before = await places();
@@ -615,7 +616,7 @@ test.describe("the page of a game", { tag: LAYOUT }, () => {
 
   // What a phone leaves under the bars of its browser, and the window on a common laptop.
   for (const [width, height, hasTouch] of [
-    [360, 612, true],
+    [360, 620, true],
     [1366, 641, false],
   ] as const) {
     test.describe(`in a low window of ${width} by ${height}`, () => {

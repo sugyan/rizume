@@ -9,6 +9,7 @@ import type {
   Technique,
 } from "../../../players/zebra-loop";
 import type { Translation } from "../translation";
+import { controls } from "./controls";
 import { difficulties } from "./difficulties";
 
 const BESIDE: Record<Beside, string> = {
@@ -432,12 +433,7 @@ export const zebraLoop: Translation<Messages> = {
   autoCrossesNote:
     "薄い×は自動でついたものです。線が2本入ったマスの残りの辺につきます。",
 
-  undo: "元に戻す",
-  redo: "やり直す",
-  reset: "リセット",
-  check: "チェック",
-  hint: "ヒント",
-  used: (times) => `${times}回使いました`,
+  ...controls,
 
   help: "ドラッグで線を引きます（そのまま戻ると取り消せます）。マスとマスの境目をクリック（タップ）すると×がつきます。線も×も、もう一度同じ操作をすると消えます。",
   helpTouch:

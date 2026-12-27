@@ -1021,7 +1021,7 @@ describe("the storage", () => {
     expect([...items]).toEqual([[KEY, '{"lines":[0],"crosses":[1]}']]);
     await reload(storage);
     expect(marks()).toBe(2);
-    expect(button("Undo").disabled).toBe(true);
+    expect(button("Undo").getAttribute("aria-disabled")).toBe("true");
     expect(text()).not.toContain("Used");
     // Each change is kept, also one of Undo.
     keys("x", "ArrowRight");
