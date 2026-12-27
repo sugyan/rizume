@@ -28,6 +28,18 @@ let suppressClicksUntil = 0;
 let tapped: Element | null = null;
 const guarded = new WeakSet<Document>();
 
+/**
+ * Ignores clicks from now on. The time for it runs from when the page is free
+ * again, which a timer tells: a tap can keep the page busy for longer than that,
+ * with a hint that is worked out in it, and its own click waits as long.
+ */
+function suppressClicks() {
+  suppressClicksUntil = Infinity;
+  setTimeout(() => {
+    suppressClicksUntil = performance.now() + CLICK_SUPPRESSION_MS;
+  }, 0);
+}
+
 /** The mouse events that browsers synthesise for a tap, after its pointer events. */
 const SYNTHESISED = ["mousedown", "mouseup", "click"] as const;
 
@@ -83,11 +95,11 @@ export interface TapHandlers {
  *
  * `find` returns the element a pointer event belongs to, or `null` when the
  * event did not hit anything that can be tapped; `onTap` receives that
- * element.
+ * element, and the event that the tap ended with.
  */
 export function tapHandlers(
   find: (event: SyntheticEvent) => Element | null,
-  onTap: (element: Element) => void,
+  onTap: (element: Element, event: MouseEvent) => void,
 ): TapHandlers {
   return {
     onPointerDown(event) {
@@ -109,10 +121,10 @@ export function tapHandlers(
         Math.hypot(event.clientX - touch.x, event.clientY - touch.y) > TAP_SLOP
       )
         return;
-      suppressClicksUntil = performance.now() + CLICK_SUPPRESSION_MS;
+      suppressClicks();
       tapped = touch.element;
       guard(touch.element.ownerDocument);
-      onTap(touch.element);
+      onTap(touch.element, event);
     },
     onPointerCancel(event) {
       touches.delete(event.pointerId);
@@ -120,7 +132,7 @@ export function tapHandlers(
     onClick(event) {
       if (performance.now() < suppressClicksUntil) return;
       const element = find(event);
-      if (element !== null) onTap(element);
+      if (element !== null) onTap(element, event);
     },
   };
 }

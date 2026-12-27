@@ -134,6 +134,20 @@ describe("tapHandlers", () => {
     expect(onTap).toHaveBeenCalledTimes(2);
   });
 
+  it("ignores the click of a tap that kept the page busy for longer than that", () => {
+    const a = screen.getByText("A");
+    const now = vi.spyOn(performance, "now");
+    onTap.mockImplementationOnce(() => {
+      // Time goes by, and no timer can run meanwhile.
+      now.mockReturnValue(performance.now() + 5000);
+    });
+    down(a);
+    up(a);
+    fireEvent.click(a);
+    expect(onTap).toHaveBeenCalledTimes(1);
+    now.mockRestore();
+  });
+
   it("stops the mouse events of a tap that land on another element", () => {
     const a = screen.getByText("A");
     const b = screen.getByText("B");
