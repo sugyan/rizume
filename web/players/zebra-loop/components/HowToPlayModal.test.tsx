@@ -99,7 +99,7 @@ describe("what is in the window", () => {
     );
     expect(names).toEqual(
       expect.arrayContaining([
-        `${texts.undo} / ${texts.redo}`,
+        texts.undo,
         texts.reset,
         texts.check,
         texts.hint,
@@ -188,7 +188,7 @@ describe("the help that the host allows", () => {
     "Automatic ×",
     "2/4 beside the board",
   ];
-  const after = ["Red", "Undo / Redo", "Reset"];
+  const after = ["Red", "Undo", "Reset"];
   const keys = [
     "Arrow key",
     "Shift + arrow key",

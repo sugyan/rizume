@@ -1,3 +1,4 @@
+import type { ControlsMessages } from "../../shared/messages";
 import type { Case, Colour, StepMark, Technique } from "../engine/hint";
 import type { Dir } from "../grid";
 import type { Difficulty } from "../types";
@@ -53,7 +54,7 @@ export type Broken =
   | { kind: "early-loop"; cells: number; missed: number };
 
 /** Everything the player says but for the hints. */
-export interface Texts {
+export interface Texts extends ControlsMessages {
   title: string;
   howToPlay: string;
   newPuzzle: string;
@@ -86,14 +87,6 @@ export interface Texts {
 
   autoCrosses: string;
   autoCrossesNote: string;
-
-  undo: string;
-  redo: string;
-  reset: string;
-  check: string;
-  hint: string;
-  /** How many times Check or Hint was used. */
-  used: (times: number) => string;
 
   /** How to draw, with a mouse and with a finger. */
   help: string;

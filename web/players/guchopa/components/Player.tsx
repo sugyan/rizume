@@ -8,6 +8,7 @@ import {
   useState,
   type KeyboardEvent,
 } from "react";
+import { Controls } from "../../shared/Controls";
 import { engineErrorCode } from "../engine/errors";
 import { sameValue } from "../engine/equal";
 import type {
@@ -46,7 +47,6 @@ import { Button } from "./Button";
 import { cellOfElement, elementOfCell } from "./cell-element";
 import { CompletionBanner } from "./CompletionBanner";
 import { ConfirmDialog } from "./ConfirmDialog";
-import { Controls } from "./Controls";
 import { classNames } from "./css";
 import { HintPanel, type HintPanelHandle } from "./HintPanel";
 import { callHost } from "./host";
@@ -342,6 +342,11 @@ function Game({
   const [notice, setNotice] = useState<Notice | null>(null);
   const [hint, setHint] = useState<OpenHint | null>(null);
   const [searching, setSearching] = useState(false);
+  /**
+   * How often the person asked for a hint, as the host hears of it. The assists
+   * count the hints that were shown, which can be fewer.
+   */
+  const [hintsUsed, setHintsUsed] = useState(0);
   const [resetting, setResetting] = useState(false);
   const [leaving, setLeaving] = useState(false);
   const [helping, setHelping] = useState(false);
@@ -849,6 +854,7 @@ function Game({
 
   const requestHint = () => {
     if (engine === undefined || !canHint) return;
+    setHintsUsed((count) => count + 1);
     callHost(onHintRequest);
     const asked = state;
     const id = (request.current += 1);
@@ -1110,27 +1116,28 @@ function Game({
       <Controls
         messages={messages}
         canUndo={state.past.length > 0}
-        canRedo={state.future.length > 0}
-        canReset={
-          state.past.length > 0 ||
-          state.future.length > 0 ||
-          hasEntries(state) ||
-          hasNotes(state)
-        }
-        canCheck={!solved}
+        canReset={hasEntries(state) || hasNotes(state)}
         onUndo={() => {
           run({ type: "undo" });
-        }}
-        onRedo={() => {
-          run({ type: "redo" });
         }}
         onReset={() => {
           setResetting(true);
         }}
-        onCheck={offersCheck ? handleCheck : undefined}
-        onHint={offersHint ? requestHint : undefined}
-        canHint={canHint}
-        hintBusy={searching}
+        check={
+          offersCheck && {
+            onPress: handleCheck,
+            used: state.assists.checks,
+            disabled: solved,
+          }
+        }
+        hint={
+          offersHint && {
+            onPress: requestHint,
+            used: hintsUsed,
+            disabled: solved || hint !== null,
+            busy: searching,
+          }
+        }
       />
       {/*
         The banner has the place of the line that reports a check, under the
@@ -1143,7 +1150,11 @@ function Game({
         {showsBanner && (
           <CompletionBanner
             messages={messages}
-            assists={offersCheck ? state.assists : undefined}
+            assists={
+              offersCheck
+                ? { checks: state.assists.checks, hints: hintsUsed }
+                : undefined
+            }
             onNewPuzzle={onNewPuzzle}
           />
         )}

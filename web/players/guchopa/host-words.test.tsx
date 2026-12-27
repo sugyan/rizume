@@ -72,7 +72,7 @@ import {
 } from "./testing/marked";
 import { sampleSteps, samplePuzzle, type SampleStep } from "./testing/steps";
 import { threeHandSampleSteps } from "./testing/three-hand-samples";
-import "./test-setup";
+import "../shared/test-setup";
 
 /** The members of the messages that a component has read so far, such as `hints.technique.pair.name`. */
 const read = new Set<string>();
@@ -389,7 +389,7 @@ describe("the player says nothing but the words of its host", () => {
     },
   );
 
-  it.each(GAMES)("with an entry to undo and to redo, with %s", (_, fixture) => {
+  it.each(GAMES)("with an entry to undo, with %s", (_, fixture) => {
     const { look } = mountPlayer(fixture);
     const [cell] = openCells(fixture);
     if (cell === undefined) throw new Error("the board is full");
@@ -397,9 +397,7 @@ describe("the player says nothing but the words of its host", () => {
     type("1");
     look("something to undo");
     press("Undo");
-    look("something to redo");
-    press("Redo");
-    look("nothing to redo any more");
+    look("nothing to undo any more");
   });
 
   it("on a board that is wider than others", () => {

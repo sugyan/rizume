@@ -6,6 +6,7 @@ import type {
   Style,
   Technique,
 } from "./engine/types";
+import { controlsMessages, type ControlsMessages } from "../shared/messages";
 import type { EntryRefusal } from "./state/reducer";
 import type { Assists } from "./state/types";
 
@@ -772,7 +773,7 @@ export interface AppMessages {
  * to translate or reword the user interface: pass a replacement to the
  * `messages` prop of a component.
  */
-export interface Messages {
+export interface Messages extends ControlsMessages {
   /** The accessible name of the board. */
   boardLabel(size: number): string;
   /** The accessible name of a cell. */
@@ -786,13 +787,6 @@ export interface Messages {
   /** The accessible name of the difficulty badge. */
   difficultyLabel(name: string): string;
   newPuzzle: string;
-  /** The accessible name of the group of buttons under the board. */
-  controls: string;
-  undo: string;
-  redo: string;
-  reset: string;
-  check: string;
-  hint: string;
   resetTitle: string;
   resetMessage: string;
   /** Takes the place of `resetMessage` when a cell has a note. */
@@ -1780,12 +1774,7 @@ export const defaultMessages: Messages = {
   },
   difficultyLabel: (name) => `Difficulty: ${name}`,
   newPuzzle: "New puzzle",
-  controls: "Game controls",
-  undo: "Undo",
-  redo: "Redo",
-  reset: "Reset",
-  check: "Check",
-  hint: "Hint",
+  ...controlsMessages,
   resetTitle: "Reset the puzzle?",
   resetMessage: "All your entries will be removed. This cannot be undone.",
   resetMessageWithNotes:

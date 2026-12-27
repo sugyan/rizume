@@ -716,21 +716,19 @@ describe("a generated puzzle", () => {
     open(engine, { initialRequest: { n: 6, seed: 5n }, storage, onComplete });
     await answer();
     expect(onComplete).not.toHaveBeenCalled();
-    const draw = () =>
+    const key = (init: KeyboardEventInit) =>
       act(() => {
-        container.querySelector(".zebra-playable")!.dispatchEvent(
-          new KeyboardEvent("keydown", {
-            key: "ArrowRight",
-            shiftKey: true,
-            bubbles: true,
-          }),
-        );
+        container
+          .querySelector(".zebra-playable")!
+          .dispatchEvent(
+            new KeyboardEvent("keydown", { bubbles: true, ...init }),
+          );
       });
-    draw();
+    key({ key: "ArrowRight", shiftKey: true });
     expect(text()).toContain("Solved!");
     expect(onComplete).toHaveBeenCalledTimes(1);
     press("Undo");
-    press("Redo");
+    key({ key: "y", ctrlKey: true });
     expect(onComplete).toHaveBeenCalledTimes(2);
   });
 
@@ -1021,7 +1019,7 @@ describe("the storage", () => {
     expect([...items]).toEqual([[KEY, '{"lines":[0],"crosses":[1]}']]);
     await reload(storage);
     expect(marks()).toBe(2);
-    expect(button("Undo").disabled).toBe(true);
+    expect(button("Undo").getAttribute("aria-disabled")).toBe("true");
     expect(text()).not.toContain("Used");
     // Each change is kept, also one of Undo.
     keys("x", "ArrowRight");
@@ -1044,7 +1042,7 @@ describe("the storage", () => {
     expect(items.size).toBe(1);
     press("Undo");
     expect(items.size).toBe(0);
-    press("Redo");
+    markBoard();
     expect(items.size).toBe(1);
     press("Reset");
     answerQuestion();

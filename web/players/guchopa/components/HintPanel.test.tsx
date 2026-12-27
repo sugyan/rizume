@@ -15,7 +15,7 @@ import {
   type HintPanelHandle,
   type HintPanelProps,
 } from "./HintPanel";
-import "../test-setup";
+import "../../shared/test-setup";
 
 function framesOf({ fixture, cells, step }: SampleStep): HintFrame[] {
   return hintFrames(step, {

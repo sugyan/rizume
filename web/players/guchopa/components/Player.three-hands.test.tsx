@@ -12,7 +12,7 @@ import { describe, expect, it, vi } from "vitest";
 import { letterSymbols } from "../symbols/letters";
 import { fixtures } from "../testing/fixtures";
 import { Player, type PlayerProps } from "./Player";
-import "../test-setup";
+import "../../shared/test-setup";
 
 const { easy4, threeHands6 } = fixtures;
 // The three-hand fixture, with the solution on the right:

@@ -7,7 +7,7 @@ import type { Messages } from "../../messages/types";
 import { DIFFICULTIES, type Assist } from "../../types";
 import { derive } from "../../utils/derive";
 import { marksOf } from "../../utils/marks";
-import { ignoreHeldKey } from "../../utils/press";
+import { ignoreHeldKey } from "../../../shared/press";
 import { BoardView } from "../BoardView";
 import { TextLines } from "../TextLines";
 import { SectionTitle } from "./SectionTitle";

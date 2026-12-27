@@ -6,7 +6,7 @@ import { describe, expect, it, vi } from "vitest";
 import { defaultMessages } from "../messages";
 import { letterSymbols } from "../symbols/letters";
 import { HowToPlay, type HowToPlayProps } from "./HowToPlay";
-import "../test-setup";
+import "../../shared/test-setup";
 
 function setup(overrides: Partial<HowToPlayProps> = {}, strict = false) {
   const props = {

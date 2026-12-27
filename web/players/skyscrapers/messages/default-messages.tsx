@@ -7,6 +7,7 @@ import type {
   Line,
   Technique,
 } from "../engine/types";
+import { controlsMessages } from "../../shared/messages";
 
 /** A cell, by its row and column, counted from 1. */
 function cell(row: number, col: number): string {
@@ -81,13 +82,7 @@ export const defaultMessages = {
     highlightNumber: "Highlight a number",
     highlighting: (value: number) => `Highlighting ${value}. Change highlight`,
     clearHighlight: "Clear highlight",
-    undo: "Undo",
-    redo: "Redo",
-    reset: "Reset",
-    check: "Check",
-    hint: "Hint",
-    /** How many times Check or Hint was used in this play. */
-    used: (times: number) => `Used ${times} ${times === 1 ? "time" : "times"}`,
+    ...controlsMessages,
     resetTitle: "Reset puzzle?",
     resetMessage:
       "All entries and memo marks will be cleared. This cannot be undone.",

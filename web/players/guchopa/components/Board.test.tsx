@@ -10,7 +10,7 @@ import { fixtures } from "../testing/fixtures";
 import { parseGrid } from "../testing/text";
 import { Board, type BoardHandle, type BoardHighlight } from "./Board";
 import { Root } from "./root";
-import "../test-setup";
+import "../../shared/test-setup";
 
 const { easy4, easy6, threeHands6 } = fixtures;
 

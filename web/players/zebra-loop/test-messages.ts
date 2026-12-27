@@ -126,13 +126,6 @@ export const keysIn = (text: string): string[] =>
   Array.from(text.matchAll(/ǅ⟦([^⟦¦⟧]*)¦/g), ([, key]) => key);
 
 /**
- * The names of two buttons in one row of How to play. The slash between them is
- * the one sign that is in one piece of text with texts of the host: it has no
- * word in it, and is no part of a sentence.
- */
-const TWO_BUTTONS = `${markedMessages.undo} / ${markedMessages.redo}`;
-
-/**
  * What the player shows that is from no message, each as all that there is in its
  * piece of text: numbers, and the signs that it draws itself.
  */
@@ -164,7 +157,6 @@ const SIGNS = [
  * apart, and its tests compare whole texts for that.
  */
 export function fixedIn(text: string): string[] {
-  if (text === TWO_BUTTONS) return [];
   const inner = /ǅ⟦[^⟦⟧]*⟧/g;
   let rest = text;
   while (rest.search(inner) >= 0) rest = rest.replace(inner, "\0");

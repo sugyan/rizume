@@ -1,8 +1,8 @@
 // @vitest-environment happy-dom
-import { fireEvent, render, screen } from "@testing-library/react";
+import { createEvent, fireEvent, render, screen } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { tapHandlers } from "./tap";
-import "../test-setup";
+import "./test-setup";
 
 function Pad({ onTap }: { onTap: (name: string) => void }) {
   const handlers = tapHandlers(
@@ -86,6 +86,69 @@ describe("tapHandlers", () => {
     expect(onTap.mock.calls).toEqual([["a"], ["b"], ["a"]]);
   });
 
+  it("tells how many taps there were in a row on an element", () => {
+    const counts: number[] = [];
+    render(
+      <button
+        {...tapHandlers(
+          (event) => event.currentTarget,
+          (_element, count) => {
+            counts.push(count);
+          },
+        )}
+      >
+        C
+      </button>,
+    );
+    const c = screen.getByText("C");
+    const a = screen.getByText("A");
+    const tap = (element: Element) => {
+      down(element);
+      up(element);
+    };
+    tap(c);
+    vi.advanceTimersByTime(399);
+    tap(c);
+    vi.advanceTimersByTime(399);
+    tap(c);
+    vi.advanceTimersByTime(400);
+    tap(c);
+    tap(a);
+    tap(c);
+    expect(counts).toEqual([1, 2, 3, 1, 1]);
+    // Of a click the browser tells it, and of a key that it was none.
+    vi.advanceTimersByTime(1000);
+    fireEvent.click(c, { detail: 2 });
+    fireEvent.click(c, { detail: 0 });
+    expect(counts.slice(5)).toEqual([2, 0]);
+  });
+
+  it("goes by when the finger lifted, however long the page was busy since", () => {
+    const counts: number[] = [];
+    const handlers = tapHandlers(
+      (event) => event.currentTarget,
+      (_element, count) => {
+        counts.push(count);
+      },
+    );
+    render(<button {...handlers}>C</button>);
+    const c = screen.getByText("C");
+    const lift = (timeStamp: number) => {
+      down(c);
+      const event = createEvent.pointerUp(c, {
+        pointerId: 1,
+        pointerType: "touch",
+      });
+      Object.defineProperty(event, "timeStamp", { value: timeStamp });
+      fireEvent(c, event);
+    };
+    lift(1000);
+    // The first tap took five seconds of the page, in which the second one came.
+    vi.advanceTimersByTime(5000);
+    lift(1200);
+    expect(counts).toEqual([1, 2]);
+  });
+
   it("keeps two fingers apart", () => {
     const a = screen.getByText("A");
     const b = screen.getByText("B");
@@ -132,6 +195,20 @@ describe("tapHandlers", () => {
     vi.advanceTimersByTime(2);
     fireEvent.click(a);
     expect(onTap).toHaveBeenCalledTimes(2);
+  });
+
+  it("ignores the click of a tap that kept the page busy for longer than that", () => {
+    const a = screen.getByText("A");
+    const now = vi.spyOn(performance, "now");
+    onTap.mockImplementationOnce(() => {
+      // Time goes by, and no timer can run meanwhile.
+      now.mockReturnValue(performance.now() + 5000);
+    });
+    down(a);
+    up(a);
+    fireEvent.click(a);
+    expect(onTap).toHaveBeenCalledTimes(1);
+    now.mockRestore();
   });
 
   it("stops the mouse events of a tap that land on another element", () => {

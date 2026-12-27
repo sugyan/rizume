@@ -13,7 +13,7 @@ interface SkyscrapersToolsProps {
  * The tools that belong to Skyscrapers' number entry, under the number pad:
  * Fill memo, which writes every possible candidate into the empty cells, and
  * Highlight, which marks one digit across the board. Unlike the controls in
- * `CommonControls`, they only make sense for a puzzle filled with numbers.
+ * `Controls`, they only make sense for a puzzle filled with numbers.
  */
 export function SkyscrapersTools({
   n,

@@ -18,6 +18,7 @@ import {
   type ThreeHandHintMessages,
 } from "../../../players/guchopa";
 import type { Translation } from "../translation";
+import { controls } from "./controls";
 import { difficulties } from "./difficulties";
 
 const NEIGHBOURS: Record<SignRelation["neighbour"], string> = {
@@ -891,12 +892,7 @@ export const guchopa: Translation<Messages> = {
   difficulty: difficulties,
   difficultyLabel: (name) => `難易度：${name}`,
   newPuzzle: "新しい問題",
-  controls: "操作",
-  undo: "元に戻す",
-  redo: "やり直す",
-  reset: "リセット",
-  check: "チェック",
-  hint: "ヒント",
+  ...controls,
   resetTitle: "リセットしますか？",
   resetMessage: "入れた手がすべて消えます。元に戻せません。",
   resetMessageWithNotes: "入れた手とメモがすべて消えます。元に戻せません。",

@@ -19,7 +19,7 @@ import { createFixtureEngine } from "../testing/fixture-engine";
 import { fixtures, type Fixture } from "../testing/fixtures";
 import { samplePuzzle, sampleSteps, type SampleStep } from "../testing/steps";
 import { Player, type PlayerProps, type SolveResult } from "./Player";
-import "../test-setup";
+import "../../shared/test-setup";
 
 const { easy4, easy6, threeHands6 } = fixtures;
 
@@ -1226,7 +1226,9 @@ describe("a step", () => {
     await user.click(button("Next"));
     await user.click(button("Apply"));
     expect(onSolved).toHaveBeenCalledWith({ assists: { checks: 0, hints: 1 } });
-    expect(screen.getByText("With 1 hint.")).toBeInTheDocument();
+    // The button and the banner count how often it was asked for.
+    expect(button("Hint")).toHaveAccessibleDescription("Used 2 times");
+    expect(screen.getByText("With 2 hints.")).toBeInTheDocument();
   });
 
   it("counts a hint that was only read", async () => {
@@ -1794,7 +1796,7 @@ describe("a change of the board", () => {
     expect(closed()).toBe(true);
     await user.click(button("Hint"));
     await panel();
-    await user.click(button("Redo"));
+    await user.keyboard("{Control>}y{/Control}");
     expect(closed()).toBe(true);
     expect(content(0, 0)).toBe("rock");
   });

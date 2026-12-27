@@ -28,7 +28,7 @@ export function ControlsSection({
     [controls.tally, controls.tallyText],
     ...only(canHint, [controls.split, controls.splitText]),
     [controls.red, controls.redText],
-    [`${texts.undo} / ${texts.redo}`, controls.undoText],
+    [texts.undo, controls.undoText],
     [texts.reset, controls.resetText],
     ...only(canCheck, [texts.check, controls.checkText]),
     ...only(canHint, [texts.hint, controls.hintText]),

@@ -11,7 +11,7 @@ import {
   unmarkedNames,
   unmarkedTexts,
 } from "./marked";
-import "../test-setup";
+import "../../shared/test-setup";
 
 const { app, hints, undo } = markedMessages(defaultMessages);
 

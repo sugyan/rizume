@@ -409,6 +409,8 @@ test.describe("the board of a game", { tag: LAYOUT }, () => {
           expect(
             await page.evaluate(() => [window.scrollX, window.scrollY]),
           ).toEqual([0, 0]);
+          // Two taps in a moment would be a double tap, which is one press.
+          await page.waitForTimeout(400);
         }
       });
     }
