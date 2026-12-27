@@ -83,4 +83,5 @@ The stylesheets are finished ones:
   leaves out.
 - **The board has few kinds of marks,** so that each is easy to spot. In
   Skyscrapers, a cell's fill says what it is, such as a given, a hint or an
-  error, and a ring that it is selected. Look at a new color in light and dark.
+  error, and a ring that it is selected. A clue that a full row or column breaks
+  has the fill of an error, too. Look at a new color in light and dark.

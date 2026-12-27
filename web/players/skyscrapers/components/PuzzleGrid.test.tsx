@@ -97,6 +97,24 @@ describe("PuzzleGrid", () => {
     expect(after).toEqual(before);
   });
 
+  it("marks the clue that a full row breaks", () => {
+    // From the left, 3 and 4 are visible, and from the right 2 and 4.
+    const row = [3, 4, 1, 2];
+    const full = board.map((cells, r) =>
+      r === 1 ? cells.map((cell, c) => ({ ...cell, value: row[c] })) : cells,
+    );
+    const clues = {
+      ...puzzle.clues,
+      left: [null, 3, 1, null],
+      right: [null, 2, null, null],
+    };
+    act(() =>
+      root.render(<PuzzleGrid puzzle={{ ...puzzle, clues }} board={full} />),
+    );
+    const marked = Array.from(container.querySelectorAll(".bg-error-bg"));
+    expect(marked.map((clue) => clue.textContent)).toEqual(["3"]);
+  });
+
   it("only shows the board without onCellClick", () => {
     act(() => root.render(<PuzzleGrid puzzle={puzzle} board={board} />));
 

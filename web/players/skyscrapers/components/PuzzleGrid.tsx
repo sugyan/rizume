@@ -2,6 +2,7 @@ import type { BoardCell as BoardCellType, Puzzle } from "../state/types";
 import type { HintResult } from "../engine/types";
 import { relevantCells, relevantLines } from "../utils/hint";
 import { computeRowColValues } from "../utils/board";
+import { brokenClues } from "../utils/clues";
 import { ClueCell } from "./ClueCell";
 import { BoardCell } from "./BoardCell";
 
@@ -54,6 +55,7 @@ export function PuzzleGrid({
   }
   const { n, clues } = puzzle;
   const { rowVals, colVals } = computeRowColValues(board);
+  const broken = brokenClues(puzzle, board);
   const cells: React.ReactNode[] = [];
 
   for (let gridRow = 0; gridRow < n + 2; gridRow++) {
@@ -72,7 +74,12 @@ export function PuzzleGrid({
       // Top clues
       if (gridRow === 0 && gridCol >= 1 && gridCol <= n) {
         cells.push(
-          <ClueCell key={key} value={clues.top[gridCol - 1]} direction="top" />,
+          <ClueCell
+            key={key}
+            value={clues.top[gridCol - 1]}
+            direction="top"
+            broken={broken.top[gridCol - 1]}
+          />,
         );
         continue;
       }
@@ -84,6 +91,7 @@ export function PuzzleGrid({
             key={key}
             value={clues.bottom[gridCol - 1]}
             direction="bottom"
+            broken={broken.bottom[gridCol - 1]}
           />,
         );
         continue;
@@ -96,6 +104,7 @@ export function PuzzleGrid({
             key={key}
             value={clues.left[gridRow - 1]}
             direction="left"
+            broken={broken.left[gridRow - 1]}
           />,
         );
         continue;
@@ -108,6 +117,7 @@ export function PuzzleGrid({
             key={key}
             value={clues.right[gridRow - 1]}
             direction="right"
+            broken={broken.right[gridRow - 1]}
           />,
         );
         continue;
