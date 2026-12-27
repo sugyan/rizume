@@ -3,10 +3,11 @@ import type { Technique } from "../engine/hint";
 import { defaultMessages } from "../messages/en";
 import type { Messages } from "../messages/types";
 import type { Assist } from "../types";
+import { closeDialog } from "../utils/dialog";
 import { ControlsSection } from "./how-to-play/ControlsSection";
 import { RulesSection } from "./how-to-play/RulesSection";
 import { TechniquesSection } from "./how-to-play/TechniquesSection";
-import { ModalDialog, closeDialog } from "./ModalDialog";
+import { ModalDialog } from "./ModalDialog";
 
 export interface HowToPlayModalProps {
   /** The texts, for a host that has its own. By default `defaultMessages`. */

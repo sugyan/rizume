@@ -24,10 +24,8 @@ export interface GenerateResult {
 }
 
 /**
- * Engine behind the player.
- *
- * This package ships no implementation: each host injects its own, such as one
- * that runs the Rust crates as WebAssembly or one that asks a remote API.
+ * Engine behind the player, which the host passes in: `wasmEngine`
+ * (engine/wasm.ts), or one of its own.
  *
  * `generatePuzzle` and `requestHint` return promises, so that the player does
  * not have to know how its engine works. `randomSeed` is synchronous: a seed is

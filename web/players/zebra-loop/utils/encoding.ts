@@ -3,9 +3,16 @@ import { countOf, type Puzzle } from "../types";
 
 /*
  * The compact form of a puzzle: one line, safe in a URL. It is
- * `z1.<n>.<black>.<walls>.<counts>`, as the README of the Rust crate
- * `zebra-loop-core` describes it. Both sides write the same text for a puzzle
- * and refuse the same texts.
+ * `z1.<n>.<black>.<walls>.<counts>`: the version of the form, the size in
+ * decimal, and three fields of bits. `black` has a bit for each cell and `walls`
+ * one for each side, by their ids, which is 1 for a black cell and for a wall.
+ * `counts` has five bits for each grid line, the vertical ones first: 0 for no
+ * count, or else half the count and 1, with the highest bit first. The bits of a
+ * field fill bytes from the highest bit down, the rest of the last byte is 0, and
+ * the bytes are in base64url without padding.
+ *
+ * The Rust crate `zebra-loop-core` writes the same text for a puzzle and refuses
+ * the same texts.
  */
 
 /** The version of the form, its first part. */

@@ -1,10 +1,5 @@
-import {
-  useEffect,
-  useRef,
-  type MouseEvent,
-  type ReactNode,
-  type RefObject,
-} from "react";
+import { useEffect, useRef, type ReactNode, type RefObject } from "react";
+import { closeDialog } from "../utils/dialog";
 
 interface ModalDialogProps {
   /** The id of the heading that names the dialog. */
@@ -22,16 +17,11 @@ interface ModalDialogProps {
   children: ReactNode;
 }
 
-/** Closes the dialog that a button is in. */
-export function closeDialog(event: MouseEvent, answer?: string) {
-  event.currentTarget.closest("dialog")?.close(answer);
-}
-
 /**
  * A window over the page, open for as long as it is rendered. It is a native
  * modal `<dialog>`: the browser keeps the focus and the pointer inside, closes
  * it on Escape and gives the focus back to what had it before. The page behind
- * it does not scroll (see `.zebra-dialog` in `styles/app.css`).
+ * it does not scroll (see `.zebra-dialog` in `styles.css`).
  */
 export function ModalDialog({
   labelledBy,

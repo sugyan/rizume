@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { WIRE_HINTS } from "../engine/wire.generated";
+import { WIRE_HINTS } from "../engine/wire";
 import * as fixtures from "../fixtures";
 import { Grid, type Line } from "../grid";
 import { EXAMPLES } from "../hints/examples";
@@ -14,8 +14,6 @@ import {
 } from "../test-boards";
 import { countOf, type Puzzle, type Solution } from "../types";
 import { crossingsByKind, splitByColour } from "./colour-split";
-// What the Rust side generates.
-import wire from "../../../../crates/zebra-loop-wasm/tests/data/wire.json";
 
 const down = (index: number): Line => ({ vertical: true, index });
 const across = (index: number): Line => ({ vertical: false, index });
@@ -99,19 +97,15 @@ describe("the crossings of a grid line by the colour of the cell before it", () 
     puzzle: Puzzle;
     solution: Solution;
   }
-  const generated = wire.calls.filter(
-    (call) => call.function === "generate_puzzle",
-  );
   const solved = Object.entries<unknown>({
     ...fixtures,
     comb4,
     "comb4 with its other loop": { ...comb4, solution: otherLoop4 },
     walled4,
     "the stored plays": golden,
-    ...Object.fromEntries([
-      ...WIRE_HINTS.map((call, i) => [`hint ${i} on the wire`, call.arguments]),
-      ...generated.map((call, i) => [`puzzle ${i} on the wire`, call.result]),
-    ]),
+    ...Object.fromEntries(
+      WIRE_HINTS.map((call, i) => [`hint ${i} on the wire`, call.arguments]),
+    ),
   }) as [name: string, solved: Solved][];
 
   it.each(solved)(

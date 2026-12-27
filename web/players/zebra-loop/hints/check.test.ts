@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import type { Hint, Reason } from "../engine/hint";
-import { WIRE_HINTS } from "../engine/wire.generated";
+import { WIRE_HINTS } from "../engine/wire";
 import { Grid } from "../grid";
 import { WIRE, comb4, walled4 } from "../test-boards";
 import type { Board, Puzzle, Solution } from "../types";

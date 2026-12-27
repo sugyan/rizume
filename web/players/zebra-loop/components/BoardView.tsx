@@ -145,7 +145,7 @@ export function BoardView(props: BoardViewProps) {
 /**
  * The drawing of a board, which `<Player>` also makes playable. It is an SVG
  * that fills the width it is given up to a maximum (see `.zebra-board` in
- * `styles/app.css`, which also has the colours).
+ * `styles.css`, which also has the colours).
  *
  * The top left corner of the board is the origin of the drawing, and a cell is
  * 100 units wide. The layers are groups with a `data-layer`, from the bottom:

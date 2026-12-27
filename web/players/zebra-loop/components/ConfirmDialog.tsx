@@ -1,5 +1,6 @@
 import { useId, useRef } from "react";
-import { ModalDialog, closeDialog } from "./ModalDialog";
+import { closeDialog } from "../utils/dialog";
+import { ModalDialog } from "./ModalDialog";
 
 interface ConfirmDialogProps {
   title: string;

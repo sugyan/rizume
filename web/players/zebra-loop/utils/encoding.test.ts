@@ -2,23 +2,22 @@ import { describe, expect, it } from "vitest";
 import * as fixtures from "../fixtures";
 import { puzzleOf } from "../test-boards";
 import type { Puzzle } from "../types";
+import { COMPACT } from "./compact";
 import {
   PuzzleTextError,
   decodePuzzle,
   encodePuzzle,
   type PuzzleTextErrorKind,
 } from "./encoding";
-// What the Rust side of the codec writes and reads.
-import vectors from "../../../../crates/zebra-loop-core/tests/data/compact.json";
 
 describe("the test vectors of the Rust crate", () => {
   it("are there, from the smallest board to the largest", () => {
-    const sizes = vectors.map(({ puzzle }) => puzzle.n);
+    const sizes = COMPACT.map(({ puzzle }) => puzzle.n);
     expect(Math.min(...sizes)).toBe(2);
     expect(Math.max(...sizes)).toBe(16);
   });
 
-  it.each(vectors)("$compact is written and read", ({ compact, puzzle }) => {
+  it.each(COMPACT)("$compact is written and read", ({ compact, puzzle }) => {
     expect(encodePuzzle(puzzle)).toBe(compact);
     expect(decodePuzzle(compact)).toEqual(puzzle);
   });

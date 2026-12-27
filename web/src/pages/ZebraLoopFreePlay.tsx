@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { PuzzleApp } from "zebra-loop-player";
+import { PuzzleApp } from "../../players/zebra-loop";
 import { zebraLoopEngine } from "../engine/zebra-loop";
 import { parseZebraLoopSearch, zebraLoopSearch } from "../free-play-url";
 import { usePlayerText, useText } from "../i18n/language";
@@ -7,9 +7,9 @@ import SolvedStamp from "../SolvedStamp";
 import { pushSearch, useFreePlayEntry } from "../use-free-play";
 
 /**
- * Zebra Loop free play, at /zebra-loop/free: `<PuzzleApp>` from
- * zebra-loop-player with the WebAssembly engine. The current puzzle's
- * parameters live in the URL's query string.
+ * Zebra Loop free play, at /zebra-loop/free: the player's `<PuzzleApp>` with
+ * the WebAssembly engine. The current puzzle's parameters live in the URL's
+ * query string.
  */
 export default function ZebraLoopFreePlay() {
   const t = useText();

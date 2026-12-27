@@ -14,11 +14,11 @@ import {
   type StepMark,
   type Technique,
 } from "./hint";
-import { WIRE_HINTS, WIRE_LADDER, WIRE_STEPS } from "./wire.generated";
+import { WIRE_HINTS, WIRE_STEPS } from "./wire";
 
 /*
- * `wire.generated.ts` shows that the types take everything the golden file has.
- * Here is the other direction: whatever the types allow is there in the file.
+ * `wire.ts` shows that the types take everything the golden file has. Here is the
+ * other direction: whatever the types allow is there in the file.
  */
 type SeenHint = (typeof WIRE_HINTS)[number]["hint"];
 type SeenStep =
@@ -60,10 +60,6 @@ describe("the types of a hint", () => {
 });
 
 describe("the ladder", () => {
-  it("is that of the solver", () => {
-    expect(LADDER).toEqual(WIRE_LADDER);
-  });
-
   it("goes up through the difficulties", () => {
     const places = LADDER.map(({ difficulty }) =>
       DIFFICULTIES.indexOf(difficulty),

@@ -3,3 +3,4 @@
 @import "tailwindcss" source(none);
 @import "./styles.css";
 @source "./**/*.{ts,tsx}";
+@source not "./**/*.test.{ts,tsx}";

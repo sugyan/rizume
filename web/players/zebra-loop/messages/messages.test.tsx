@@ -4,7 +4,7 @@ import { createRoot, type Root } from "react-dom/client";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { HINT_SETTLE_MS, HintPanel } from "../components/HintPanel";
 import type { Hint } from "../engine/hint";
-import { WIRE_HINTS } from "../engine/wire.generated";
+import { WIRE_HINTS } from "../engine/wire";
 import { tutorial6, type Fixture } from "../fixtures";
 import { hintWords } from "../hints/words";
 // From the entry of the package, as a host that has texts of its own.

@@ -1,6 +1,6 @@
 import type { Texts } from "../../messages/types";
 import type { Assist } from "../../types";
-import { useCoarsePointer } from "../StatusLine";
+import { useCoarsePointer } from "../../hooks/useCoarsePointer";
 import { SectionTitle } from "./SectionTitle";
 
 /**

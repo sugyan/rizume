@@ -4,9 +4,9 @@ import ts from "typescript";
 import { describe, expect, it } from "vitest";
 
 /*
- * Every utility that sets a colour, in the components of this package and in
- * the demo page, needs its counterpart for the dark look: the same variants
- * with `dark` among them, and the same property, in the same list of classes.
+ * Every utility that sets a colour, in the components of this player, needs its
+ * counterpart for the dark look: the same variants with `dark` among them, and
+ * the same property, in the same list of classes.
  */
 
 /** The few that are right in both looks. */
@@ -84,9 +84,6 @@ function coloursIn(classes: string): Utility[] {
 
 /** Every text in a source, which is where its lists of classes are. */
 function textsIn(name: string, source: string): string[] {
-  if (name.endsWith(".html")) {
-    return [...source.matchAll(/class="([^"]*)"/g)].map(([, text]) => text);
-  }
   const texts: string[] = [];
   const visit = (node: ts.Node) => {
     if (ts.isStringLiteral(node) || ts.isNoSubstitutionTemplateLiteral(node)) {
@@ -118,20 +115,15 @@ function unpaired(classes: string): Utility[] {
   return colours.filter((colour) => !colour.dark && !dark.has(colour.key));
 }
 
-const PACKAGES = new URL("../../../", import.meta.url);
-const files = ["zebra-loop-player/src/", "zebra-loop-web/src/"]
-  .flatMap((directory) =>
-    readdirSync(new URL(directory, PACKAGES), {
-      recursive: true,
-      encoding: "utf8",
-    }).map((file) => directory + file),
-  )
-  .filter((file) => /\.tsx?$/.test(file) && !/\.test\.tsx?$/.test(file))
-  .concat("zebra-loop-web/index.html");
+const HERE = new URL("./", import.meta.url);
+const files = readdirSync(HERE, { recursive: true, encoding: "utf8" }).filter(
+  (file) => /\.tsx?$/.test(file) && !/\.test\.tsx?$/.test(file),
+);
 const lists = files.flatMap((file) =>
-  textsIn(file, readFileSync(new URL(file, PACKAGES), "utf8")).map(
-    (classes) => ({ file, classes }),
-  ),
+  textsIn(file, readFileSync(new URL(file, HERE), "utf8")).map((classes) => ({
+    file,
+    classes,
+  })),
 );
 const isException = (classes: string, { text }: Utility) =>
   RIGHT_IN_BOTH.some(

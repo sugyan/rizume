@@ -4,7 +4,7 @@ import type { Difficulty } from "../types";
 /*
  * What the engine answers when it is asked for a hint: the types of the wire
  * format of the Rust crates. They are written by hand, and the type check holds
- * them to the golden file of the Rust side, see `scripts/wire.mjs`.
+ * them to the golden file, `wire.ts`.
  *
  * Cells, sides, rows and columns are counted from 0, grid lines from 1. The
  * chains and the loops are in the order of their lines, all other lists are

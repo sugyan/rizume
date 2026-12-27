@@ -7,10 +7,8 @@
    turned a player's form controls white in dark mode. */
 @import "tailwindcss";
 @import "../players/skyscrapers/styles.css";
-
-/* Zebra Loop's player comes with a source stylesheet, which imports Tailwind as
-   well. Tailwind keeps one copy of what both import. */
-@import "zebra-loop-player/styles.css";
+@import "../players/zebra-loop/styles.css";
+@source not "../**/*.test.{ts,tsx}";
 
 /* guchopa's player has plain CSS in a cascade layer of its own. Imported here,
    that layer comes after Tailwind's, so Tailwind's reset doesn't reach into the

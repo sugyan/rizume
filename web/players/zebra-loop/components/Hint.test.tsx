@@ -11,7 +11,7 @@ import type { GameAction } from "../state/types";
 import { WIRE, comb4, puzzleOf, type GivenHint } from "../test-boards";
 import type { Board, Puzzle, Solution } from "../types";
 import { marksOf, boardOf } from "../utils/marks";
-import { WIRE_HINTS } from "../engine/wire.generated";
+import { WIRE_HINTS } from "../engine/wire";
 import { HINT_SETTLE_MS } from "./HintPanel";
 import { Player, type PlayerProps } from "./Player";
 

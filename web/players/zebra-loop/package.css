@@ -1,0 +1,6 @@
+/* The stylesheet of the published package: a finished build, with Tailwind's
+   reset and the utilities that this player uses. */
+@import "tailwindcss" source(none);
+@import "./styles.css";
+@source "./**/*.{ts,tsx}";
+@source not "./**/*.test.{ts,tsx}";

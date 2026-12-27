@@ -1,5 +1,5 @@
 import type { Hint, Technique } from "./engine/hint";
-import { WIRE_HINTS, WIRE_STEPS } from "./engine/wire.generated";
+import { WIRE_HINTS, WIRE_STEPS } from "./engine/wire";
 import type { Fixture } from "./fixtures";
 import { Grid } from "./grid";
 import type { Marks } from "./state/types";

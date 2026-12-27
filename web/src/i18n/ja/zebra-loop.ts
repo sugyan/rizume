@@ -7,7 +7,7 @@ import type {
   Messages,
   StepMark,
   Technique,
-} from "zebra-loop-player";
+} from "../../../players/zebra-loop";
 import type { Translation } from "../translation";
 import { difficulties } from "./difficulties";
 

@@ -5,7 +5,7 @@ import { defineConfig } from "vite";
 
 // Builds the players as the package `puzzle-players`, for pages outside the
 // site (players/README.md). tsconfig.players.json adds the types.
-const PLAYERS = ["skyscrapers", "guchopa"];
+const PLAYERS = ["skyscrapers", "guchopa", "zebra-loop"];
 const OUT_DIR = "dist-players";
 
 export default defineConfig({

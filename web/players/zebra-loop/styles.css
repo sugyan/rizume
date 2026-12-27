@@ -1,12 +1,6 @@
-@import "tailwindcss";
-
-/*
- * A consumer finds the TSX files of this package under its `node_modules/`,
- * which Tailwind v4 ignores by default. `@source` leads back to the `src/` of
- * this package, so that a consumer has nothing to configure for the classes
- * that are used here.
- */
-@source "../**/*.{ts,tsx}";
+/* The layout and the colors of Zebra Loop's player, beside Tailwind's utilities.
+   For a page with a Tailwind build of its own, such as the site's
+   (src/index.css), which also has to find the classes in the components. */
 
 /*
  * Where the player has the board on the left and everything else in a column

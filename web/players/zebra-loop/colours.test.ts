@@ -3,7 +3,7 @@ import { readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
 
 // An import of it would be empty: the style sheets are left out of the tests.
-const css = readFileSync(new URL("./app.css", import.meta.url), "utf8");
+const css = readFileSync(new URL("./styles.css", import.meta.url), "utf8");
 
 /*
  * The colours of the board in its two looks, as the style sheet has them. The
@@ -200,22 +200,6 @@ it("has the colour of a broken rule on every part that is marked as broken", () 
     ".zebra-lit-end[data-broken]",
     ".zebra-lit[data-broken] .zebra-lit-count",
   ]);
-});
-
-it("has the values that the README gives", () => {
-  const readme = readFileSync(
-    new URL("../../README.md", import.meta.url),
-    "utf8",
-  );
-  const rows = [
-    ...readme.matchAll(/^\| `--zebra-([\w-]+)` +\| `(.+?)` +\| `(.+?)` +\|/gm),
-  ].map(([, ...row]) => row);
-  const byName = (a: string[], b: string[]) => (a[0] < b[0] ? -1 : 1);
-  expect(rows.sort(byName)).toEqual(
-    [...values.light]
-      .map(([name, value]) => [name, value, values.dark.get(name)!])
-      .sort(byName),
-  );
 });
 
 describe.each(LOOKS)("in the %s look", (look) => {
