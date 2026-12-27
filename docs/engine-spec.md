@@ -7,7 +7,7 @@ as WebAssembly in the browser. This document says what every engine has to
 offer, so that a new genre fits the site from its start.
 
 What shows a puzzle and takes the input, the genre's player, is no part of the
-engine. The players move into this repository (design.md, 3.2).
+engine. It belongs in this repository (design.md, 3.2).
 
 Everything here is needed, unless it says *should*: the site can do without
 that, but its players or its own code pay for it. The rest is up to the engine:
@@ -120,8 +120,9 @@ and nothing else is needed for that. It has these functions:
 2. The engine comes first, in its own repository. Zebra Loop's comes closest to
    all of this, and makes a good example. Until daily puzzles, it can do
    without `solve_puzzle`.
-3. Free play comes next, with the genre's player. It stores nothing, so
-   everything can still change.
+3. Free play comes next, with the genre's
+   [player](../web/players/README.md). It stores nothing, so everything can
+   still change.
 4. Then come the daily puzzles and their replays. From the first stored puzzle
    on, its JSON stays as it is (3).
 
@@ -130,7 +131,7 @@ and nothing else is needed for that. It has these functions:
 As of 2026-12-27. A pull request that moves an engine's pin brings its part up
 to date.
 
-**Skyscrapers** (at 635d2cb) lacks:
+**Skyscrapers** lacks:
 
 - `GENERATOR_VERSION`, and tests of what a seed makes (4).
 - A hint for every board. Without a difficulty, `generate` also makes puzzles
@@ -141,7 +142,7 @@ to date.
 - *Should:* seeds that don't depend on the versions of `rand`, `rand_chacha` and
   `latin-sampler` (4).
 
-**guchopa** (at 48410d9) and **Zebra Loop** (at 8f27663) lack nothing.
+**guchopa** and **Zebra Loop** lack nothing.
 
 What two of them do in another way can stay:
 

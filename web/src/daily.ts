@@ -1,4 +1,4 @@
-import type { Difficulty } from "skyscrapers-player";
+import type { Difficulty } from "../players/skyscrapers";
 import type { Dictionary } from "./i18n/en";
 import { GENRES } from "./routes";
 

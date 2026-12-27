@@ -1,5 +1,5 @@
 import type { ReactNode } from "react";
-import type { Difficulty } from "skyscrapers-player";
+import type { Difficulty } from "../../players/skyscrapers";
 import type { LoginError } from "../account";
 import type { Appearance } from "../appearance";
 import type { Genre } from "../routes";

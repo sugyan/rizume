@@ -1,5 +1,9 @@
 import type { Puzzle, BoardCell, ClueValue } from "../state/types";
 
+// A puzzle as a string of 1 + 4n + n² digits, for links: the size n, the clues
+// on top, at the bottom, on the left and on the right, and then the cells, row
+// by row. A clue or a cell that is empty is a 0.
+
 export function decodePuzzle(encoded: string): Puzzle {
   if (!/^\d+$/.test(encoded)) {
     throw new Error("Encoded string must contain only digits");

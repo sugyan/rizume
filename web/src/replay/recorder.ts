@@ -5,7 +5,7 @@ export interface PlayerAction {
   type: string;
 }
 
-/** The actions that check the board: skyscrapers-player's and guchopa-player's. */
+/** The actions that check the board: Skyscrapers' and guchopa's. */
 const CHECKS = ["CHECK", "check"];
 
 /** Whether an action checks the board. */

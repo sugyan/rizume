@@ -1,4 +1,4 @@
-import type { GameAction } from "skyscrapers-player";
+import type { GameAction } from "../../players/skyscrapers";
 import { describe, expect, it } from "vitest";
 import { PlayRecorder } from "./recorder";
 

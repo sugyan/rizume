@@ -21,15 +21,8 @@ export type { Messages } from "./messages/default-messages";
 export { PuzzleGrid } from "./components/PuzzleGrid";
 export type { PuzzleGridProps } from "./components/PuzzleGrid";
 
-// Engine interface + shared engine types.
-//
-// The player package is transport-neutral: it exposes the
-// `SkyscrapersEngine` interface and the JSON shape Rust returns from
-// `generate_puzzle`, but does NOT ship an engine implementation. Each
-// consumer (the web demo, a remote-API client, ...) owns its own
-// engine — e.g. the web demo's `WasmEngine` calls into the
-// `skyscrapers-generator` WebAssembly bindings:
-// https://github.com/sugyan/skyscrapers/blob/main/skyscrapers-web/src/engine/wasm-engine.ts
+// Engine interface + shared engine types, and the engine around the
+// WebAssembly of sugyan/skyscrapers, which the host loads.
 export type {
   SkyscrapersEngine,
   GenerateResult,
@@ -43,9 +36,11 @@ export type {
   Difficulty,
 } from "./engine/types";
 export { DIFFICULTIES, normalizeDifficultyParam } from "./engine/types";
+export { wasmEngine } from "./engine/wasm";
+export type { SkyscrapersModule } from "./engine/wasm";
 
-// Transport-neutral helpers for engines that wrap the Rust solver
-// (whether over WebAssembly or as plain JSON).
+// Helpers for engines that wrap the Rust solver, and for hosts that get a
+// puzzle in its JSON shape.
 export type { PuzzleResult } from "./engine/puzzle-result";
 export { convertPuzzleResult } from "./engine/puzzle-result";
 export { computeRowColValues } from "./utils/board";
@@ -66,5 +61,5 @@ export type {
 // `createInitialState(puzzle, solution)` rebuilds the game.
 export { createInitialState, gameReducer } from "./state/reducer";
 
-// Puzzle text encoding (round-trip with the CLI's compact format).
+// A puzzle as a string of digits, and back.
 export { decodePuzzle, encodePuzzle } from "./utils/encoding";

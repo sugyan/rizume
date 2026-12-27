@@ -1,14 +1,6 @@
-@import "tailwindcss";
-
-/*
- * When this package is consumed via a `file:` symlink (or installed from the
- * dist branch), the player's TSX files live under the consumer's
- * `node_modules/skyscrapers-player/`, which Tailwind v4 ignores by default.
- * `@source` follows symlinks back to this package's own `src/`, so consumers
- * don't need to configure Tailwind to pick up the player's classes.
- */
-@source "../**/*.{ts,tsx}";
-
+/* The colors and classes of Skyscrapers' player, beside Tailwind's utilities.
+   For a page with a Tailwind build of its own, such as the site's
+   (src/index.css), which also has to find the classes in the components. */
 @theme {
   --color-board-bg: #f8f9fb;
   --color-board-border: #9ca3af;

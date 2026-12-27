@@ -7,6 +7,7 @@
   "scripts": {
     "dev": "vite",
     "build": "tsc -b && vite build",
+    "build:players": "vite build --config vite.players.config.ts && tsc -p tsconfig.players.json",
     "typecheck": "tsc -b",
     "lint": "eslint .",
     "format:check": "prettier --check .",
@@ -19,7 +20,6 @@
     "react": "^19.2.4",
     "react-dom": "^19.2.4",
     "skyscrapers-generator": "file:vendor/skyscrapers-generator",
-    "skyscrapers-player": "github:sugyan/skyscrapers#6afaeea875c732cbd7af4f47a8e40a4b40d267a1",
     "zebra-loop-player": "github:sugyan/zebra-loop#player-dist-8f27663d",
     "zebra-loop-wasm": "file:vendor/zebra-loop-wasm"
   },
@@ -34,6 +34,7 @@
     "eslint-plugin-react-hooks": "^7.0.1",
     "eslint-plugin-react-refresh": "^0.5.2",
     "globals": "^17.4.0",
+    "happy-dom": "^21.0.4",
     "prettier": "^3.8.1",
     "tailwindcss": "^4.2.2",
     "typescript": "~5.9.3",

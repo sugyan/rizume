@@ -62,10 +62,9 @@ Each genre has an engine of its own,
 [sugyan/skyscrapers](https://github.com/sugyan/skyscrapers),
 [sugyan/guchopa](https://github.com/sugyan/guchopa) and
 [sugyan/zebra-loop](https://github.com/sugyan/zebra-loop): a generator that
-turns any seed into a puzzle, a logic solver that rates each puzzle by the
-techniques it needs, and a React player. Fresh seeds mean the puzzles never run
-out, and the solver means every daily puzzle has a solution path that can be
-explained step by step.
+turns any seed into a puzzle, and a logic solver that rates each puzzle by the
+techniques it needs. Fresh seeds mean the puzzles never run out, and the solver
+means every daily puzzle has a solution path that can be explained step by step.
 
 The site runs on Cloudflare's free plan: one Rust Worker
 ([workers-rs](https://github.com/cloudflare/workers-rs)) for the API and
@@ -79,6 +78,8 @@ generated ahead of time in GitHub Actions.
   the phase plan.
 - [`docs/engine-spec.md`](docs/engine-spec.md): what the site needs from each
   puzzle's generator and solver.
+- [`web/players/README.md`](web/players/README.md): the React components that
+  show and play the puzzles, and how to use them on another page.
 - [`AGENTS.md`](AGENTS.md): repository layout, commands and conventions for
   contributors, human or agent.
 

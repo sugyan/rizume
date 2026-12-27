@@ -1,19 +1,15 @@
-/* The site's only Tailwind build. It starts from the player's source
-   stylesheet, which imports Tailwind, adds the player's components to the
-   sources and defines its theme colors and component classes, so one build
-   covers the player, index.html and our own components.
+/* The site's only Tailwind build. It covers index.html, the site's components
+   and the players in players/, whose colors and classes it takes in.
 
-   Don't also import the player's pre-built `skyscrapers-player/styles.css`.
-   Two Tailwind builds on one page fight: the later build's copy of a utility
-   such as `bg-white` overrides the earlier build's `dark:bg-slate-800`, which
-   turned the player's form controls white in dark mode.
+   Don't import a finished Tailwind build besides, such as a player's
+   package.css. Two of them on one page fight: the later one's copy of a utility
+   such as `bg-white` overrides the earlier one's `dark:bg-slate-800`, which
+   turned a player's form controls white in dark mode. */
+@import "tailwindcss";
+@import "../players/skyscrapers/styles.css";
 
-   The path reaches into node_modules because the package exports only the
-   pre-built file (docs/design.md, section 10). */
-@import "../node_modules/skyscrapers-player/src/styles/app.css";
-
-/* Zebra Loop's player has a source stylesheet as well, and exports it. Tailwind
-   keeps one copy of what both import. */
+/* Zebra Loop's player comes with a source stylesheet, which imports Tailwind as
+   well. Tailwind keeps one copy of what both import. */
 @import "zebra-loop-player/styles.css";
 
 /* guchopa's player has a finished stylesheet, without Tailwind, in a cascade

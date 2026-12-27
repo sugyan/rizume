@@ -32,13 +32,15 @@ origin (see "Origin and OAuth client id" below).
 - Anti-cheat is deliberately minimal. Getting more people to play every day
   matters more than a perfectly fair leaderboard.
 - The site is in English and Japanese, and a URL never names a language
-  (docs/design.md, 3.5). Every translation is in this repository, the
-  players' texts included, never in a player's own. Japanese text uses the
-  terms in `docs/glossary-ja.md`.
-- A genre's engine (generator, logic solver) and React player come from its
-  own repository: [sugyan/skyscrapers](https://github.com/sugyan/skyscrapers),
+  (docs/design.md, 3.5). Every translation is in `web/src/i18n/`, the
+  players' texts included, never with a player. Japanese text uses the terms in
+  `docs/glossary-ja.md`.
+- A genre's engine (generator, logic solver) comes from its own repository:
+  [sugyan/skyscrapers](https://github.com/sugyan/skyscrapers),
   [sugyan/guchopa](https://github.com/sugyan/guchopa) and
-  [sugyan/zebra-loop](https://github.com/sugyan/zebra-loop).
+  [sugyan/zebra-loop](https://github.com/sugyan/zebra-loop). Its React player
+  belongs here, in `web/players/`: Skyscrapers' is there, and the other two
+  still come from those repositories (docs/design.md, 3.2).
 - Players log in with Bluesky through
   [atrium-oauth](https://github.com/atrium-rs/atrium). Using atrium here is
   intentional dogfooding.
@@ -93,14 +95,17 @@ If the tree and this section disagree, fix this section in the same PR.
 │   └── gen/             daily-gen: native CLI that generates daily puzzles
 │                        and emits SQL for D1. tiers.toml lists the tiers
 ├── web/                 Frontend (Vite + React). web/vendor/ holds the
-│                        engines' wasm that scripts/ builds (gitignored)
+│   │                    engines' wasm that scripts/ builds (gitignored)
+│   ├── src/             The site
+│   └── players/         The genres' React players, which other pages can
+│                        install as a package. README.md says what each keeps to
 ├── migrations/          D1 migrations (`wrangler d1 migrations`)
 ├── scripts/             build-engine-wasm.sh: builds each genre's engine wasm
 │                        from its pinned commit. sample-data.sql: past days
 │                        and made-up players, to try the site with
 ├── package.json         Pins wrangler for the repo root
 ├── wrangler.toml        Worker config: assets, D1 binding, vars, previews
-└── .github/workflows/   ci, preview, deploy, daily-gen
+└── .github/workflows/   ci, preview, deploy, daily-gen, players
 ```
 
 `wrangler.toml` sits at the repository root. Its build command is
@@ -140,6 +145,7 @@ npm run format:check
 npm run typecheck
 npm test
 npm run build
+npm run build:players
 ```
 
 Local development:
@@ -203,6 +209,11 @@ after every deploy and by hand, and inserts the puzzles that are missing for
 today and the next 7 days into the remote D1, with the same secrets. Its log
 shows only counts.
 
+Players: `.github/workflows/players.yml` publishes `web/players/` for the demo
+pages in the engines' repositories. Each change on `main` becomes a build with
+the tag `players-<first 8 digits of the commit>`, which npm can install. The
+site doesn't use these builds.
+
 ## Constraints that are easy to get wrong
 
 - **CPU:** Workers Free allows 10 ms of CPU time per request. Time spent waiting
@@ -258,22 +269,19 @@ first, in a pull request, and then to the repositories that lack it, one issue
 each. When you move an engine's pin, bring its part of the last section up to
 date.
 
-- **sugyan/skyscrapers** provides the generator, the solver and
-  `skyscrapers-player`. They are not on crates.io or npm. The Rust crates are
-  git dependencies pinned by `rev` in the workspace `Cargo.toml`. The player
-  comes from the `player-dist` branch, pinned by commit in `web/package.json`:
-  use the build of the same `rev`, whose commit message names it. The generator
-  WebAssembly is built by `scripts/build-engine-wasm.sh` from the same `rev`,
-  so daily-gen and the browser use the same generator and solver. When the player or the engine needs
-  a change (recording hooks, replay mode, 4×4 encoding), make it upstream
-  instead of copying code into this repository. The design doc's "Upstream
-  changes" section tracks pending work.
+- **sugyan/skyscrapers** provides the generator and the solver. They are not on
+  crates.io or npm. The Rust crates are git dependencies pinned by `rev` in the
+  workspace `Cargo.toml`. The generator WebAssembly is built by
+  `scripts/build-engine-wasm.sh` from the same `rev`, so daily-gen and the
+  browser use the same generator and solver. When the engine needs a change,
+  make it upstream instead of copying code into this repository. The design
+  doc's "Upstream changes" section tracks pending work.
 - **sugyan/guchopa** provides the same for guchopa, under the same rules: the
   `rev` of its crates in the workspace `Cargo.toml`, from which the script
-  builds `guchopa-wasm`, and `guchopa-player` in `web/package.json`, by the
-  `player-dist-…` tag that names the first 8 digits of that `rev`. The
-  player comes with its own stylesheet, without Tailwind; `web/src/index.css`
-  fits it to the site.
+  builds `guchopa-wasm`. It still has the player as well, `guchopa-player` in
+  `web/package.json`, by the `player-dist-…` tag that names the first 8 digits
+  of that `rev`. The player comes with its own stylesheet, without Tailwind;
+  `web/src/index.css` fits it to the site.
 - **sugyan/zebra-loop** provides the same for Zebra Loop, pinned as guchopa is:
   a `rev` for `zebra-loop-wasm`, and the `player-dist-…` tag of the same commit
   for `zebra-loop-player`. Not every commit has a build of the player, so pick

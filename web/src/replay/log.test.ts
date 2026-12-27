@@ -3,7 +3,7 @@ import {
   createInitialState,
   gameReducer,
   type GameAction,
-} from "skyscrapers-player";
+} from "../../players/skyscrapers";
 import { describe, expect, it } from "vitest";
 import * as log from "./log";
 import { skyscrapersCodes } from "./skyscrapers";

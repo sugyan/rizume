@@ -38,8 +38,7 @@ function reasonText(reason: HintReason, t: Messages): string | undefined {
   // looked up by, but the type of the lookup can't tell. There is none for a
   // kind that only a newer engine knows, and the step is shown without it.
   const tell = t.hint.reasons[reason.kind] as
-    | ((reason: HintReason) => string)
-    | undefined;
+    ((reason: HintReason) => string) | undefined;
   return tell?.(reason);
 }
 

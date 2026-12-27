@@ -12,13 +12,12 @@ export default defineConfig({
   optimizeDeps: {
     // The engines: pre-bundling the wasm-pack output trips Vite's dependency
     // analyzer.
-    // skyscrapers-player, zebra-loop-player: they ship TypeScript source,
-    // which Vite compiles like our own.
+    // zebra-loop-player: it ships TypeScript source, which Vite compiles like
+    // our own.
     exclude: [
       "skyscrapers-generator",
       "guchopa-wasm",
       "zebra-loop-wasm",
-      "skyscrapers-player",
       "zebra-loop-player",
     ],
   },
@@ -34,8 +33,8 @@ export default defineConfig({
     environment: "node",
     server: {
       deps: {
-        // Node can't import the players' TypeScript source on its own.
-        inline: ["skyscrapers-player", "zebra-loop-player"],
+        // Node can't import the player's TypeScript source on its own.
+        inline: ["zebra-loop-player"],
       },
     },
   },

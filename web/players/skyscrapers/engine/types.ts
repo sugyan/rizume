@@ -58,10 +58,7 @@ export type Technique =
 export type Line = { row: number } | { col: number };
 
 export type CluePosition =
-  | { top: number }
-  | { bottom: number }
-  | { left: number }
-  | { right: number };
+  { top: number } | { bottom: number } | { left: number } | { right: number };
 
 export type HintAction =
   | { kind: "place"; row: number; col: number; value: number }
@@ -122,16 +119,8 @@ export interface HintResult {
 }
 
 /**
- * Engine backing the Skyscrapers player.
- *
- * This package ships no implementation: each host injects its own, such as
- * `skyscrapers-web`'s `WasmEngine` (in-process WebAssembly) or an adapter
- * that proxies to a remote API.
- *
- * `generatePuzzle` and `requestHint` return promises so a remote-API
- * implementation can plug in without the consuming UI having to know which
- * transport it's using. `randomSeed` is synchronous: implementations draw the
- * seed locally (e.g. from Web Crypto) rather than over the transport.
+ * Engine backing the Skyscrapers player, which the host passes in:
+ * `wasmEngine` (engine/wasm.ts), or one of its own.
  */
 export interface SkyscrapersEngine {
   generatePuzzle(

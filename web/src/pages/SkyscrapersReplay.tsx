@@ -3,12 +3,12 @@ import {
   convertPuzzleResult,
   PuzzleGrid,
   type PuzzleResult,
-} from "skyscrapers-player";
+} from "../../players/skyscrapers";
 import DailyReplay, {
   type ReplayBoardProps,
   type ReplayPageProps,
 } from "../DailyReplay";
-import { solvePuzzle } from "../engine/skyscrapers";
+import { solveSkyscrapers } from "../engine/skyscrapers";
 import {
   playBackSkyscrapers,
   type SkyscrapersView,
@@ -20,7 +20,7 @@ export default function SkyscrapersReplay(props: ReplayPageProps) {
     <DailyReplay
       {...props}
       genre="skyscrapers"
-      solve={solvePuzzle}
+      solve={solveSkyscrapers}
       playBack={playBackSkyscrapers}
       Board={Board}
     />

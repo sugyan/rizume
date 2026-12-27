@@ -15,9 +15,8 @@ export interface PuzzleRequest {
 
 export interface PuzzleAppProps {
   /**
-   * Engine used for generation and hints. This package ships none: pass your
-   * own `SkyscrapersEngine` and keep the reference stable across renders
-   * (e.g. `useMemo(() => new MyEngine(), [])`).
+   * Engine used for generation and hints, such as `wasmEngine`. Keep the
+   * reference stable across renders.
    */
   engine: SkyscrapersEngine;
   /**
@@ -87,10 +86,9 @@ function problemText(problem: GenerateProblem, t: Messages): string {
  * The full single-puzzle app: generation form, `<Player>`, and the How to Play
  * modal.
  *
- * Platform differences stay in the host via plain callbacks, so this component
- * needs no knowledge of URLs, `window.history`, or which transport the engine
- * speaks. `skyscrapers-web` supplies URL read/write; a host with nothing to
- * keep in sync can leave every callback out.
+ * What the host does with a puzzle, such as keeping it in the URL, stays there
+ * via plain callbacks. A host with nothing to keep in sync can leave every
+ * callback out.
  */
 export function PuzzleApp({
   engine,
