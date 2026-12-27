@@ -132,9 +132,9 @@ engine has to offer is in [engine-spec.md](engine-spec.md). **Decided (owner,
 2026-12-27):** the players are in this repository, in
 [`web/players/`](../web/players/README.md). Nearly all that the site needed of
 the genres was about their players, and here a change to all of them is one
-pull request (section 14). Zebra Loop's is still in its engine's repository. This
-repository publishes the players as a package, with which each engine's
-repository can have a simple demo page. Nothing else there depends on Rizume.
+pull request (section 14). This repository publishes the players as a package,
+with which each engine's repository can have a simple demo page. Nothing else
+there depends on Rizume.
 
 Variants (Proposed): a variant of a genre's rules, such as Skyscrapers with
 special cells (section 2), stays under the genre's id when the genre's own
@@ -1390,7 +1390,6 @@ What the engines still lack is in [engine-spec.md](engine-spec.md), section 8.
 
 | Repository         | Change                                                                                                                                                                           | Needed by             |
 | ------------------ | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | --------------------- |
-| sugyan/zebra-loop  | The English texts alone, as `defaultMessages`, which `web/src/i18n/texts.ts` then takes in place of `MESSAGES.en`. The Japanese ones that the player still has are here now (3.5; sugyan/zebra-loop#1) | Any time              |
 | sugyan/skyscrapers | Optional: publish the generator WebAssembly as builds that npm can install. Until then, CI builds it with `wasm-pack` from the pinned commit                         | Any time              |
 | atrium-rs/atrium   | Keep the app state in the error from `OAuthClient::callback`, as `@atproto/oauth-client` does, so a failed login can go back to the page it started on                           | Any time              |
 | atrium-rs/atrium   | Let the client metadata set `client_name` (and `logo_uri`, `tos_uri`, `policy_uri`), which authorization servers show to the player. The Worker adds `client_name` itself         | Any time              |

@@ -1,4 +1,9 @@
-import type { GameAction, Mark, Puzzle, Solution } from "zebra-loop-player";
+import type {
+  GameAction,
+  Mark,
+  Puzzle,
+  Solution,
+} from "../../players/zebra-loop";
 import { describe, expect, it } from "vitest";
 import { decodeLog, encodeLog } from "./log";
 import { viewAt } from "./playback";

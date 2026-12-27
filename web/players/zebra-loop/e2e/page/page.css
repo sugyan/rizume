@@ -1,0 +1,36 @@
+@import "../../package.css";
+
+html {
+  overscroll-behavior-y: contain;
+  /* Nothing moves when a window over the page hides the scroll bar. */
+  scrollbar-gutter: stable;
+}
+
+body {
+  min-height: 100vh;
+  background: var(--color-stone-100);
+  color: var(--color-gray-900);
+}
+
+#root {
+  max-width: 72rem;
+  margin-inline: auto;
+  padding-inline: 0.5rem;
+  /* The height of the window but for the space here. */
+  --zebra-player-max-height: calc(100svh - 0.75rem);
+}
+
+main {
+  padding-block: 0.5rem 0.25rem;
+}
+
+@media (prefers-color-scheme: dark) {
+  html {
+    color-scheme: dark;
+  }
+
+  body {
+    background: var(--color-slate-900);
+    color: var(--color-slate-100);
+  }
+}

@@ -18,7 +18,7 @@ import {
   type Marks,
   type Puzzle,
   type Solution,
-} from "zebra-loop-player";
+} from "../../players/zebra-loop";
 import { isCount, type ActionCodes } from "./log";
 import { playBack, type BoardState, type Playback } from "./playback";
 

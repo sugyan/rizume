@@ -1,4 +1,4 @@
-import type { Messages } from "zebra-loop-player";
+import type { Messages } from "../../../players/zebra-loop";
 import { describe, expect, it } from "vitest";
 import { english } from "../texts";
 import { translated } from "../translation";

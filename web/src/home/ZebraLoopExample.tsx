@@ -1,4 +1,8 @@
-import { BoardView, type Puzzle, type Solution } from "zebra-loop-player";
+import {
+  BoardView,
+  type Puzzle,
+  type Solution,
+} from "../../players/zebra-loop";
 import { useText } from "../i18n/language";
 
 /** An easy 5×5 puzzle with a black cell, a wall and one number. */

@@ -13,6 +13,7 @@
     "format:check": "prettier --check .",
     "test": "vitest run",
     "test:guchopa": "playwright test --config players/guchopa/e2e",
+    "test:zebra-loop": "playwright test --config players/zebra-loop/e2e",
     "preview": "vite preview"
   },
   "dependencies": {
@@ -20,7 +21,6 @@
     "react": "^19.2.4",
     "react-dom": "^19.2.4",
     "skyscrapers-generator": "file:vendor/skyscrapers-generator",
-    "zebra-loop-player": "github:sugyan/zebra-loop#player-dist-8f27663d",
     "zebra-loop-wasm": "file:vendor/zebra-loop-wasm"
   },
   "devDependencies": {

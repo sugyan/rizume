@@ -40,8 +40,7 @@ origin (see "Origin and OAuth client id" below).
   [sugyan/skyscrapers](https://github.com/sugyan/skyscrapers),
   [sugyan/guchopa](https://github.com/sugyan/guchopa) and
   [sugyan/zebra-loop](https://github.com/sugyan/zebra-loop). Its React player
-  belongs here, in `web/players/`: Skyscrapers' and guchopa's are there, and
-  Zebra Loop's still comes from its repository (docs/design.md, 3.2).
+  belongs here, in `web/players/` (docs/design.md, 3.2).
 - Players log in with Bluesky through
   [atrium-oauth](https://github.com/atrium-rs/atrium). Using atrium here is
   intentional dogfooding.
@@ -149,13 +148,14 @@ npm run build
 npm run build:players
 ```
 
-guchopa's player has tests in a browser as well. They take minutes, so CI runs
-them only for a pull request that changes the player, an engine or an npm
-package:
+The players of guchopa and Zebra Loop have tests in a browser as well. They take
+minutes, so CI runs them only for a pull request that changes one of these
+players, an engine or an npm package:
 
 ```bash
 npx playwright install chromium   # once
 npm run test:guchopa
+npm run test:zebra-loop
 ```
 
 Local development:
@@ -286,14 +286,9 @@ date.
   browser use the same generator and solver. When the engine needs a change,
   make it upstream instead of copying code into this repository. The design
   doc's "Upstream changes" section tracks pending work.
-- **sugyan/guchopa** provides the generator and the solver of guchopa, under the
-  same rules. The script builds `guchopa-wasm`.
-- **sugyan/zebra-loop** provides the same for Zebra Loop, and the script builds
-  `zebra-loop-wasm`. It still has the player as well, `zebra-loop-player` in
-  `web/package.json`, by the `player-dist-…` tag of the same commit as the
-  `rev`. Not every commit has a build of the player, so pick the tag first. The
-  player ships its TypeScript and a Tailwind source stylesheet, which the site's
-  own build takes in.
+- **sugyan/guchopa** and **sugyan/zebra-loop** provide the same for guchopa and
+  Zebra Loop, under the same rules. The script builds `guchopa-wasm` and
+  `zebra-loop-wasm`.
 - **atrium-rs/atrium** provides the OAuth client. When atrium gets in the way,
   prefer an upstream issue or PR over a silent workaround, and link it from the
   workaround.
