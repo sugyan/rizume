@@ -69,6 +69,8 @@ read in a sentence is there, too.
 | wall            | 壁       |                  | |
 | black cell      | 黒マス   |                  | |
 | grid line       | 格子線   |                  | A number outside the grid (外の数字) belongs to one. |
+| side (of a cell) | 辺      | 境目             | The loop crosses it or not. It is counted in 本, like the lines on it. |
+| place (on a grid line) | 場所 |                | Where the loop could still cross, counted in か所. |
 
 ## Tiers and difficulty
 

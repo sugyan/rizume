@@ -135,7 +135,7 @@ describe("parseZebraLoopSearch", () => {
     "",
     "?n=8",
     "?seed=1",
-    "?n=7&seed=1",
+    "?n=5&seed=1",
     "?n=8.0&seed=1",
     "?n=8&seed=-1",
     "?n=8&seed=18446744073709551616",

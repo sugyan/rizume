@@ -7,8 +7,8 @@
 # and of page URLs. Removing a table stops new puzzles for that tier; the
 # stored ones stay.
 #
-#   n             Board size: 2 to 9 for Skyscrapers, 4, 6 or 8 for guchopa,
-#                 and 6 to 10 for Zebra Loop.
+#   n             Board size: 2 to 9 for Skyscrapers, 4, 6, 8, 10 or 12 for
+#                 guchopa, and 6 to 10 for Zebra Loop.
 #   every         Another board size on one day in every few, if there is one:
 #                 { days = 4, n = 9 } makes every fourth day's board 9×9.
 #   difficulties  The solver ratings the tier allows: easy, medium, hard,
