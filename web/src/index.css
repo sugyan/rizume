@@ -12,10 +12,13 @@
    well. Tailwind keeps one copy of what both import. */
 @import "zebra-loop-player/styles.css";
 
-/* guchopa's player has a finished stylesheet, without Tailwind, in a cascade
-   layer of its own. Imported here, that layer comes after Tailwind's, so
-   Tailwind's reset doesn't reach into the player. */
-@import "guchopa-player/styles.css";
+/* guchopa's player has plain CSS in a cascade layer of its own. Imported here,
+   that layer comes after Tailwind's, so Tailwind's reset doesn't reach into the
+   player. */
+@import "../players/guchopa/styles.css";
+
+/* That player has none of Tailwind's classes, only words that look like them. */
+@source not "../players/guchopa";
 
 /* `dark:` utilities, the player's too, apply when <html> has the class
    `dark`, not when the system is dark, since the visitor may have picked the

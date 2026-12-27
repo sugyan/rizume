@@ -128,10 +128,9 @@ engine has to offer is in [engine-spec.md](engine-spec.md). **Decided (owner,
 2026-12-27):** the players are in this repository, in
 [`web/players/`](../web/players/README.md). Nearly all that the site needed of
 the genres was about their players, and here a change to all of them is one
-pull request (section 14). Skyscrapers' came first; guchopa's and Zebra Loop's
-are still in their engines' repositories. This repository publishes the players
-as a package, with which each engine's repository can have a simple demo page.
-Nothing else there depends on Rizume.
+pull request (section 14). Zebra Loop's is still in its engine's repository. This
+repository publishes the players as a package, with which each engine's
+repository can have a simple demo page. Nothing else there depends on Rizume.
 
 Variants (Proposed): a variant of a genre's rules, such as Skyscrapers with
 special cells (section 2), stays under the genre's id when the genre's own

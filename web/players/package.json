@@ -1,5 +1,6 @@
 {
   "name": "puzzle-players",
+  "private": true,
   "version": "0.0.0",
   "description": "React components to play the puzzles of Rizume",
   "license": "MIT",

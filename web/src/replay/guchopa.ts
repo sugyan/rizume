@@ -25,7 +25,7 @@ import {
   type Grid,
   type Hand,
   type Puzzle,
-} from "guchopa-player";
+} from "../../players/guchopa";
 import { isCount, type ActionCodes } from "./log";
 import { playBack, type BoardState, type Playback } from "./playback";
 

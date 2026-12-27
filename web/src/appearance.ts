@@ -91,7 +91,7 @@ export function useAppearance(): Appearance {
   return useSyncExternalStore(subscribe, () => current);
 }
 
-/** What the visitor picked, as the `theme` of guchopa-player's components. */
+/** What the visitor picked, as the `theme` of guchopa's player. */
 export function useGuchopaTheme(): "auto" | "light" | "dark" {
   const appearance = useAppearance();
   return appearance === "system" ? "auto" : appearance;

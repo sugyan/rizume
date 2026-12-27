@@ -1,4 +1,4 @@
-import { violations } from "guchopa-player";
+import { violations } from "../../players/guchopa";
 import { describe, expect, it } from "vitest";
 import { PUZZLE, SOLUTION } from "./guchopa-example";
 

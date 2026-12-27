@@ -31,6 +31,8 @@ export default defineConfig({
   },
   test: {
     environment: "node",
+    // The browser tests (*.spec.ts) run in Playwright.
+    include: ["**/*.test.{ts,tsx}"],
     server: {
       deps: {
         // Node can't import the player's TypeScript source on its own.

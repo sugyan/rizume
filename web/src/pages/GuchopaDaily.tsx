@@ -3,7 +3,7 @@ import {
   type GameAction,
   type Hand,
   type Puzzle,
-} from "guchopa-player";
+} from "../../players/guchopa";
 import { useGuchopaTheme } from "../appearance";
 import DailyPlay, { type DailyBoardProps } from "../DailyPlay";
 import { guchopaEngine, solveGuchopa } from "../engine/guchopa";

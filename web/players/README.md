@@ -2,10 +2,11 @@
 
 The React components that show and play Rizume's puzzles, with a folder for each
 genre. The site takes them in as they are. Other pages can install them as the
-npm package `puzzle-players`, as the demo page in an engine's repository does.
+package `puzzle-players`, as the demo page in an engine's repository does.
 
 ## On another page
 
+The package isn't on the npm registry: npm installs it from this repository.
 Every change to the players on `main` is built and tagged with `players-` and
 the first 8 digits of its commit. Pick one of the
 [tags](https://github.com/sugyan/rizume/tags):
@@ -34,10 +35,16 @@ export function App() {
 
 `PuzzleApp` is all of free play: the form for a new puzzle, the game and the
 rules. `Player` is the game alone, for a puzzle that the page has, and
-`PuzzleGrid` a board to look at. Their types say what they take.
+`PuzzleGrid`, `Board` in guchopa, is a board to look at. Their types say what
+they take, and the type of `wasmEngine` what it calls of the WebAssembly.
 
-The stylesheet is a finished one, with Tailwind's reset in it. It is dark when
-the system is.
+The stylesheets are finished ones:
+
+- **Skyscrapers'** has Tailwind's reset in it. It is dark when the system is.
+- **guchopa's** leaves the rest of the page alone: its rules are in the cascade
+  layer `guchopa` and inside `.guchopa-player`. A page changes the colors and the
+  sizes with the custom properties in [tokens.css](guchopa/styles/tokens.css),
+  and picks light or dark with `theme`.
 
 ## What every player keeps to
 
@@ -61,7 +68,8 @@ the system is.
   happened and never the sentence about it, so the texts can change during a
   play.
 - **The page can celebrate instead.** With `celebrate={false}`, a solved board
-  only turns green.
+  only turns green. guchopa also has a banner, which `completionBanner="none"`
+  leaves out.
 - **The board has few kinds of marks,** so that each is easy to spot. In
   Skyscrapers, a cell's fill says what it is, such as a given, a hint or an
   error, and a ring that it is selected. Look at a new color in light and dark.

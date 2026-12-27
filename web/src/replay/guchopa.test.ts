@@ -3,8 +3,8 @@ import {
   CYCLE_MERGE_MS,
   gameReducer,
   type GameAction,
-} from "guchopa-player";
-import { fixtures } from "guchopa-player/testing";
+} from "../../players/guchopa";
+import { fixtures } from "../../players/guchopa/testing";
 import { describe, expect, it } from "vitest";
 import { guchopaCodes, playBackGuchopa } from "./guchopa";
 import { decodeLog, encodeLog, type TimedEvent } from "./log";

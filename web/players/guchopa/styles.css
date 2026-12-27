@@ -1,0 +1,11 @@
+/* The stylesheet of guchopa's player: plain CSS in a cascade layer of its own,
+   without Tailwind. */
+@import "./styles/tokens.css";
+@import "./styles/board.css";
+@import "./styles/controls.css";
+@import "./styles/palette.css";
+@import "./styles/hint.css";
+@import "./styles/dialog.css";
+@import "./styles/help.css";
+@import "./styles/app.css";
+@import "./styles/motion.css";

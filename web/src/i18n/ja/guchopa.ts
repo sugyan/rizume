@@ -10,7 +10,7 @@ import {
   type SignRelation,
   type Style,
   type SymbolSet,
-} from "guchopa-player";
+} from "../../../players/guchopa";
 import type { Translation } from "../translation";
 import { difficulties } from "./difficulties";
 
@@ -450,6 +450,7 @@ const app: Translation<AppMessages> = {
     STYLES[style],
     difficulty ?? NO_DIFFICULTY,
   ],
+  summarySeed: (seed) => `シード：${seed}`,
 };
 
 const [rock, paper, scissors] = handSymbols.hands;

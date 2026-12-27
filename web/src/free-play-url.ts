@@ -6,7 +6,7 @@ import {
   defaultMessages as guchopaMessages,
   parseSeed,
   type GenerateRequest,
-} from "guchopa-player";
+} from "../players/guchopa";
 import {
   normalizeDifficultyParam,
   type Difficulty,

@@ -1,4 +1,4 @@
-import { HowToPlay } from "guchopa-player";
+import { HowToPlay } from "../players/guchopa";
 import { useGuchopaTheme } from "./appearance";
 import { usePlayerText } from "./i18n/language";
 
