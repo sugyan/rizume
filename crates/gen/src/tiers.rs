@@ -17,6 +17,8 @@ pub struct Tiers {
     pub skyscrapers: BTreeMap<String, Tier<skyscrapers_solver::Difficulty>>,
     #[serde(rename = "guchopa-2")]
     pub guchopa_2: BTreeMap<String, Tier<guchopa_solver::logic::Difficulty>>,
+    #[serde(rename = "guchopa-3")]
+    pub guchopa_3: BTreeMap<String, Tier<guchopa_solver::logic::Difficulty>>,
     #[serde(rename = "zebra-loop")]
     pub zebra_loop: BTreeMap<String, Tier<zebra_loop_core::Difficulty>>,
 }
@@ -81,6 +83,7 @@ impl Tiers {
         }
         check("skyscrapers", &tiers.skyscrapers)?;
         check("guchopa-2", &tiers.guchopa_2)?;
+        check("guchopa-3", &tiers.guchopa_3)?;
         check("zebra-loop", &tiers.zebra_loop)?;
         for (id, tier) in &tiers.skyscrapers {
             // The engine's Latin square sampler needs 2 or more, and its
@@ -97,7 +100,7 @@ impl Tiers {
 
     /// The number of tiers, across all genres.
     pub fn len(&self) -> usize {
-        self.skyscrapers.len() + self.guchopa_2.len() + self.zebra_loop.len()
+        self.skyscrapers.len() + self.guchopa_2.len() + self.guchopa_3.len() + self.zebra_loop.len()
     }
 }
 
@@ -171,6 +174,14 @@ mod tests {
             ]
         );
         assert_eq!(
+            summary(&tiers.guchopa_3),
+            [
+                "advanced: 9 expert",
+                "beginner: 6 easy",
+                "intermediate: 6 hard",
+            ]
+        );
+        assert_eq!(
             summary(&tiers.zebra_loop),
             [
                 "advanced: 8 (every 4 days 9) expert",
@@ -178,7 +189,7 @@ mod tests {
                 "intermediate: 8 hard",
             ]
         );
-        assert_eq!(tiers.len(), 9);
+        assert_eq!(tiers.len(), 12);
     }
 
     #[test]
@@ -222,6 +233,7 @@ mod tests {
             "[skyscrapers.a]\nn = 4\ndifficulties = []\n",
             "[guchopa-2.a]\nn = 4\ndifficulties = []\n",
             "[guchopa-2.Beginner]\nn = 4\ndifficulties = [\"easy\"]\n",
+            "[guchopa-3.a]\nn = 6\ndifficulties = []\n",
             "[skyscrapers.a]\nn = 4\ndifficulties = [\"Easy\"]\n",
             "[skyscrapers.a]\nn = 4\ndifficulties = [\"insane\"]\n",
             "[skyscrapers.a]\nn = 4\n",

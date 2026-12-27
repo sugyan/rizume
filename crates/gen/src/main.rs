@@ -23,6 +23,7 @@ use std::process::ExitCode;
 use std::time::{SystemTime, UNIX_EPOCH};
 
 use daily_core::Date;
+use guchopa_core::Hands;
 use rand::TryRngCore;
 use rand::rngs::OsRng;
 
@@ -95,18 +96,23 @@ fn run(output: &str) -> Result<String, String> {
                 created_at: now,
             });
         }
-        for (tier, settings) in &tiers.guchopa_2 {
-            let settings = settings.on(date);
-            rows.push(Row {
-                date,
-                genre: "guchopa-2",
-                tier,
-                n: settings.n,
-                generated: guchopa::generate_puzzle(&settings, &mut rng)
-                    .map_err(|e| format!("{date} guchopa-2.{tier}: {e}"))?,
-                generator_rev: &guchopa_rev,
-                created_at: now,
-            });
+        for (genre, hands, tiers) in [
+            ("guchopa-2", Hands::Two, &tiers.guchopa_2),
+            ("guchopa-3", Hands::Three, &tiers.guchopa_3),
+        ] {
+            for (tier, settings) in tiers {
+                let settings = settings.on(date);
+                rows.push(Row {
+                    date,
+                    genre,
+                    tier,
+                    n: settings.n,
+                    generated: guchopa::generate_puzzle(hands, &settings, &mut rng)
+                        .map_err(|e| format!("{date} {genre}.{tier}: {e}"))?,
+                    generator_rev: &guchopa_rev,
+                    created_at: now,
+                });
+            }
         }
         for (tier, settings) in &tiers.zebra_loop {
             let settings = settings.on(date);
