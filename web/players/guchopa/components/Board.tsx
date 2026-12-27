@@ -22,9 +22,10 @@ import {
   lineCells,
   type Grid,
 } from "../state/geometry";
-import { allHands, handsOf, maskOf } from "../state/notes";
+import { allHands, maskOf } from "../state/notes";
 import { signAt, type ViolationMarks } from "../state/rules";
 import { handSymbols } from "../symbols/hands";
+import { handsInOrder } from "../symbols/order";
 import type { SymbolSet } from "../symbols/types";
 import { cellOfElement, elementOfCell } from "./cell-element";
 import { CellView, type CellHighlight } from "./CellView";
@@ -359,6 +360,7 @@ export function Board({
     if (cell !== null) onCellFocus?.(cell);
   };
 
+  const handOrder = handsInOrder(puzzle.rules, symbols);
   const tabStop = selected ?? { row: 0, col: 0 };
   const indices = Array.from({ length: size }, (_, index) => index);
   const name = label ?? messages.boardLabel(size);
@@ -407,9 +409,9 @@ export function Board({
                   row,
                   col,
                   hand: hand === null ? null : symbols.hands[hand].label,
-                  candidates: handsOf(note).map(
-                    (item) => symbols.hands[item].label,
-                  ),
+                  candidates: handOrder
+                    .filter((item) => (note & maskOf(item)) !== 0)
+                    .map((item) => symbols.hands[item].label),
                   given,
                   flagged: flaggedCells.has(key),
                   conflict: conflictCells.has(key),

@@ -600,9 +600,15 @@ export interface HandWin {
   loser: string;
 }
 
+/** A hand by its name, with the letter that enters it: the first one of rock, paper and scissors. */
+export interface HandKey {
+  hand: string;
+  letter: "R" | "P" | "S";
+}
+
 /**
  * What the dialog with the rules of the game says. `hands` are the names of
- * the hands in play, in ascending order.
+ * the hands in play, in the order of the symbols.
  */
 export interface HelpMessages {
   /**
@@ -643,8 +649,8 @@ export interface HelpMessages {
   autoCandidates: string;
   /** The hands a puzzle starts with never change. */
   givens: string;
-  /** How to play with the keyboard. */
-  keyboard(hands: readonly string[]): string;
+  /** How to play with the keyboard. The first of `keys` is also entered with 1, the next one with 2, and so on. */
+  keyboard(keys: readonly HandKey[]): string;
   /** Follows `keyboard` in the three-hand game: the keys for notes. */
   notesKeyboard: string;
   assistTitle: string;
@@ -779,7 +785,7 @@ export interface Messages extends ControlsMessages, DialogMessages {
   boardLabel(size: number): string;
   /** The accessible name of a cell. */
   cellLabel(cell: CellDescription): string;
-  /** How to play with the keyboard; `hands` are the names of the hands in play. */
+  /** How to play with the keyboard; `hands` are the names of the hands in play, in the order of the keys 1, 2 and 3. */
   keyboardHelp(hands: readonly string[]): string;
   /** Stands between two texts of whole sentences that follow each other in one paragraph. */
   sentenceGap: string;
@@ -1560,9 +1566,6 @@ const hints: HintMessages = {
   unsupported: "Hints are not available for this puzzle.",
 };
 
-/** The letters that place the hands, in the order of the hands. */
-const HAND_KEYS = ["R", "P", "S"] as const;
-
 const help: HelpMessages = {
   mark: "?",
   goal: (hands) =>
@@ -1609,13 +1612,13 @@ const help: HelpMessages = {
     "third one in a row. What follows from a sign is for you to find: with Notes on, you can " +
     "strike out more.",
   givens: "The hands that a puzzle starts with are fixed.",
-  keyboard: (hands) => {
-    const keys = hands.map(
-      (hand, index) => `${index + 1} or ${HAND_KEYS[index] ?? ""} for ${hand}`,
+  keyboard: (keys) => {
+    const enter = keys.map(
+      ({ hand, letter }, index) => `${index + 1} or ${letter} for ${hand}`,
     );
     return (
       `With a keyboard, move between the cells with the arrow keys and press ` +
-      `${keys.join(", ")}, and 0 or Backspace to empty the cell. Ctrl+Z takes a move back.`
+      `${enter.join(", ")}, and 0 or Backspace to empty the cell. Ctrl+Z takes a move back.`
     );
   },
   notesKeyboard:

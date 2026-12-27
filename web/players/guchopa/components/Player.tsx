@@ -39,9 +39,10 @@ import {
   toBoard,
   type EntryRefusal,
 } from "../state/reducer";
-import { handsInPlay, violationMarks, violations } from "../state/rules";
+import { violationMarks, violations } from "../state/rules";
 import type { Assists, GameAction, GameState } from "../state/types";
 import { handSymbols } from "../symbols/hands";
+import { handsInOrder } from "../symbols/order";
 import type { SymbolSet } from "../symbols/types";
 import { Board, type BoardHandle } from "./Board";
 import { Button } from "./Button";
@@ -272,11 +273,12 @@ function start({
  * note of an empty cell, the other one shows automatic candidates.
  *
  * The keyboard works while the focus is anywhere inside the player, so
- * several players can share a page: the arrow keys move the selection; `1`
- * or `R` places rock, `2` or `P` paper and, with three hands, `3` or `S`
- * scissors; `0`, Backspace and Delete empty the cell; Space and Enter cycle
- * it; Ctrl+Z or Cmd+Z undoes and, with Shift or as Ctrl+Y, redoes; `H` asks
- * for a hint; Escape closes an open hint and otherwise removes the selection.
+ * several players can share a page: the arrow keys move the selection; `1`,
+ * `2` and, with three hands, `3` place the hands in the order of the symbols,
+ * and `R` places rock, `P` paper and `S` scissors; `0`, Backspace and Delete
+ * empty the cell; Space and Enter cycle it; Ctrl+Z or Cmd+Z undoes and, with
+ * Shift or as Ctrl+Y, redoes; `H` asks for a hint; Escape closes an open hint
+ * and otherwise removes the selection.
  * With three hands, `N` turns the notes on and off, and the keys of the hands
  * and of erasing do what the buttons of the palette do.
  *
@@ -911,8 +913,8 @@ function Game({
     // The dialogs of the player have keys of their own. One of the host can hold the player.
     const dialog = target.closest("dialog");
     if (dialog !== null && root.current?.contains(dialog) === true) return;
-    const { rules } = state.puzzle;
-    const command = keyCommand(event, rules, performance.now(), noting);
+    const order = handsInOrder(state.puzzle.rules, symbols);
+    const command = keyCommand(event, order, performance.now(), noting);
     if (command === null) return;
     // The keys of the board scroll a long hint while its text has the focus.
     if (command.onBoard && target.closest(".guchopa-hint-text") !== null)
@@ -987,7 +989,7 @@ function Game({
     announce((words) => words.checkResult(mistakes));
   };
 
-  const hands = handsInPlay(state.puzzle.rules).map(
+  const hands = handsInOrder(state.puzzle.rules, symbols).map(
     (hand) => symbols.hands[hand].label,
   );
   const frame = frames?.[hint?.index ?? 0];

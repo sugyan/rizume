@@ -56,7 +56,7 @@ read in a sentence is there, too.
 | English                | Japanese         | Other candidates | Notes |
 | ---------------------- | ---------------- | ---------------- | ----- |
 | hand                   | 手               |                  | |
-| rock, scissors, paper  | グー, チョキ, パー |                | |
+| rock, scissors, paper  | グー, チョキ, パー |                | In this order wherever the three stand side by side. English pages have them as rock, paper, scissors. |
 | sign                   | 記号             | マーク           | What stands between two cells. |
 | = sign, × sign         | =の記号, ×の記号 |                  | Two cells with the same hand (同じ手) or different ones (違う手). |
 | sign that tells who wins | 勝つ手のほうに開いた記号 | 不等号, >の記号 | Only in Guchopa 3, as are the terms below. A text says which cell it opens toward, since on the board it points in four directions. |

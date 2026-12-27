@@ -12,6 +12,7 @@ import DailyReplay, {
 } from "../DailyReplay";
 import { solveGuchopa } from "../engine/guchopa";
 import type { GuchopaGenre } from "../guchopa";
+import { usePlayerText } from "../i18n/language";
 import { playBackGuchopa, type GuchopaView } from "../replay/guchopa";
 
 /** A replay of a daily puzzle of either of guchopa's games. */
@@ -52,6 +53,8 @@ function Board({
         celebrate={false}
         interactive={false}
         label={label}
+        // Their order gives each hand of a note its place, as in the play.
+        symbols={usePlayerText("guchopa").symbols}
         theme={useGuchopaTheme()}
       />
     </div>

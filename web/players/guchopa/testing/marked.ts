@@ -34,10 +34,10 @@ export function markedMessages(messages: Messages): Messages {
 }
 
 /** The same drawings, with the name of every hand between two marks of its own, `⟪rock⟫`. */
-export function markedSymbols({
-  hands: [rock, paper, scissors],
-}: SymbolSet): SymbolSet {
+export function markedSymbols(symbols: SymbolSet): SymbolSet {
+  const [rock, paper, scissors] = symbols.hands;
   return {
+    ...symbols,
     hands: [
       { ...rock, label: `⟪${rock.label}⟫` },
       { ...paper, label: `⟪${paper.label}⟫` },

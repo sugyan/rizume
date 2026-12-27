@@ -17,7 +17,8 @@
  *
  * A tap keeps its `at` as it is, on the page's clock: the reducer takes quick
  * taps on a cell for one step of undo by the difference between two of them.
- * The game of three hands has no taps. It has the toggles instead.
+ * The game of three hands has no taps. It has the toggles instead. A `cycle`
+ * from the keyboard keeps its JSON, with the order of the hands in it.
  */
 import {
   createGame,
@@ -54,7 +55,7 @@ export const guchopaCodes: ActionCodes<GameAction> = {
       case "move":
         return ["m", action.direction];
       case "cycle":
-        return action.cell
+        return action.cell && !action.hands
           ? ["t", action.cell.row, action.cell.col, action.at]
           : null;
       case "place":

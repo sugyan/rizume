@@ -2,6 +2,7 @@ import { describe, expect, it } from "vitest";
 import {
   defaultMessages as messages,
   type CellDescription,
+  type HandKey,
   type HintExclusion,
 } from "./messages";
 
@@ -644,13 +645,19 @@ describe("the rules of the game", () => {
     expect(help.tap(["rock", "paper"])).toBe(
       "Tap or click a cell to change it: empty, rock, paper, and empty again.",
     );
-    expect(help.keyboard(["rock", "paper"])).toBe(
+    const rock: HandKey = { hand: "rock", letter: "R" };
+    const paper: HandKey = { hand: "paper", letter: "P" };
+    const scissors: HandKey = { hand: "scissors", letter: "S" };
+    expect(help.keyboard([rock, paper])).toBe(
       "With a keyboard, move between the cells with the arrow keys and press " +
         "1 or R for rock, 2 or P for paper, and 0 or Backspace to empty the cell. " +
         "Ctrl+Z takes a move back.",
     );
-    expect(help.keyboard(["rock", "paper", "scissors"])).toContain(
+    expect(help.keyboard([rock, paper, scissors])).toContain(
       "1 or R for rock, 2 or P for paper, 3 or S for scissors, and 0 or Backspace",
+    );
+    expect(help.keyboard([rock, scissors, paper])).toContain(
+      "1 or R for rock, 2 or S for scissors, 3 or P for paper, and 0 or Backspace",
     );
   });
 

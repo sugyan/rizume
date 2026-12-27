@@ -432,16 +432,28 @@ function withHint(state: GameState): GameState {
   };
 }
 
-/** The content a cell cycles to: empty, then every hand in play in ascending order, then empty again. */
-function nextContent(state: GameState, cell: Cell): Hand | null {
-  const order: (Hand | null)[] = [null, ...handsInPlay(state.puzzle.rules)];
+/** The content a cell cycles to: empty, then every hand in the order of `hands`, then empty again. */
+function nextContent(
+  state: GameState,
+  cell: Cell,
+  hands: readonly Hand[],
+): Hand | null {
+  const order: (Hand | null)[] = [null, ...hands];
   return (
     order[(order.indexOf(handAt(state.cells, cell)) + 1) % order.length] ?? null
   );
 }
 
-function cycled(state: GameState, cell: Cell, at: number): GameState {
-  const hand = nextContent(state, cell);
+function cycled(
+  state: GameState,
+  cell: Cell,
+  { at, hands }: Extract<GameAction, { type: "cycle" }>,
+): GameState {
+  const hand = nextContent(
+    state,
+    cell,
+    hands ?? handsInPlay(state.puzzle.rules),
+  );
   const run = state.lastCycle;
   const before = state.past.at(-1);
   const joins =
@@ -491,7 +503,7 @@ function withCellChanged(before: GameState, action: CellAction): GameState {
   if (cell === null) return before;
   switch (action.type) {
     case "cycle":
-      return cycled(state, cell, action.at);
+      return cycled(state, cell, action);
     case "place":
       return filled(state, cell, action.hand);
     case "toggleHand":

@@ -255,6 +255,21 @@ describe("cycle", () => {
     expect(seen).toEqual([R, P, S, null, R]);
   });
 
+  test("goes through the hands in the order it is given", () => {
+    let state = start(threeHands6);
+    const seen: (Hand | null)[] = [];
+    for (let tap = 0; tap < 5; tap++) {
+      state = play(state, {
+        type: "cycle",
+        cell: A,
+        at: tap * 10_000,
+        hands: [R, S, P],
+      });
+      seen.push(state.cells[0]?.[0] ?? null);
+    }
+    expect(seen).toEqual([R, S, P, null, R]);
+  });
+
   test("selects the cell it is given", () => {
     const state = play(start(), { type: "cycle", cell: B, at: 0 });
     expect(state.selected).toEqual(B);

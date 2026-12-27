@@ -9,7 +9,9 @@ import {
 } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { describe, expect, it, vi } from "vitest";
+import { handSymbols } from "../symbols/hands";
 import { letterSymbols } from "../symbols/letters";
+import type { SymbolSet } from "../symbols/types";
 import { fixtures } from "../testing/fixtures";
 import { Player, type PlayerProps } from "./Player";
 import "../../shared/test-setup";
@@ -517,6 +519,39 @@ describe("the keyboard", () => {
       "Use the arrow keys to move between cells. Press 1 for rock, 2 for paper, " +
         "or 0 to empty the cell.",
     );
+  });
+});
+
+describe("another order of the hands", () => {
+  const symbols: SymbolSet = { ...handSymbols, order: [0, 2, 1] };
+
+  it("is that of the buttons, the number keys and Space", async () => {
+    const { user } = setup({ symbols });
+    await user.click(cellAt(0, 1));
+    expect(palette()).toEqual(["Rock", "Scissors", "Paper", "Erase disabled"]);
+    expect(screen.getByRole("grid")).toHaveAccessibleDescription(
+      /Press 1 for rock, 2 for scissors, 3 for paper, or 0/,
+    );
+    await user.keyboard("2");
+    expect(palette()).toEqual(["Rock", "Scissors pressed", "Paper", "Erase"]);
+    await user.keyboard("3");
+    expect(content(0, 1)).toBe("paper");
+    const seen: string[] = [];
+    for (let presses = 0; presses < 4; presses++) {
+      await user.keyboard(" ");
+      seen.push(content(0, 1));
+    }
+    expect(seen).toEqual(["empty", "rock", "scissors", "paper"]);
+  });
+
+  it("changes nothing with two hands", async () => {
+    const { user } = setup({ symbols }, easy4);
+    await user.click(cellAt(0, 0));
+    expect(content(0, 0)).toBe("rock");
+    await user.click(cellAt(0, 0));
+    expect(content(0, 0)).toBe("paper");
+    await user.keyboard("1");
+    expect(content(0, 0)).toBe("rock");
   });
 });
 

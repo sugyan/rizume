@@ -77,11 +77,12 @@ export type GameAction =
   /** Moves the selection by one cell; it stops at the edge of the board. */
   | { type: "move"; direction: Direction }
   /**
-   * Advances a cell to its next content: empty, rock, paper (then scissors
-   * with three hands) and back to empty. `at` is the time of the input in
-   * milliseconds; the reducer never reads a clock.
+   * Advances a cell to its next content: empty, then every hand in play and
+   * back to empty. `hands` is the order of the hands; without it, they come as
+   * rock, paper, scissors. `at` is the time of the input in milliseconds; the
+   * reducer never reads a clock.
    */
-  | { type: "cycle"; cell?: Cell; at: number }
+  | { type: "cycle"; cell?: Cell; at: number; hands?: readonly Hand[] }
   /** Puts a hand into a cell. */
   | { type: "place"; cell?: Cell; hand: Hand }
   /** Puts a hand into a cell, or empties the cell when it holds that hand already. */

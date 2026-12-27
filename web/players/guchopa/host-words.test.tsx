@@ -48,6 +48,7 @@ import type {
 } from "./engine/types";
 import {
   defaultMessages,
+  type HandKey,
   type HintBar,
   type HintExclusion,
   type HintFlaw,
@@ -175,6 +176,11 @@ const CODES: Record<string, Record<string, unknown>> = {
     "ruled-out": true,
     "last-candidate": true,
   } satisfies Record<EntryRefusal, true>,
+  /** The letters that enter the hands. */
+  letter: { R: true, P: true, S: true } satisfies Record<
+    HandKey["letter"],
+    true
+  >,
   /** The styles of the engine contract, which the messages have names for. */
   style: defaultMessages.app.styleName,
 };

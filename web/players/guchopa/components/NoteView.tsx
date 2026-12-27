@@ -1,5 +1,6 @@
 import { memo } from "react";
-import { handsOf, maskOf } from "../state/notes";
+import { maskOf } from "../state/notes";
+import { handsInOrder } from "../symbols/order";
 import type { SymbolSet } from "../symbols/types";
 
 /** The properties of `NoteView`. */
@@ -13,10 +14,10 @@ export interface NoteViewProps {
 
 /**
  * The hands that a cell can still take, drawn small. Every hand has a place
- * of its own, from the left rock, paper and scissors, so that the place alone
- * tells the hand where the drawing is too small to be sure of. A hand that is
- * ruled out can be drawn as well, with a line through it. It is decoration for
- * assistive technology: the label of the cell names the hands.
+ * of its own, from the left in the order of the symbols, so that the place
+ * alone tells the hand where the drawing is too small to be sure of. A hand
+ * that is ruled out can be drawn as well, with a line through it. It is
+ * decoration for assistive technology: the label of the cell names the hands.
  */
 export const NoteView = memo(function NoteView({
   note,
@@ -25,16 +26,20 @@ export const NoteView = memo(function NoteView({
 }: NoteViewProps) {
   return (
     <span className="guchopa-note" aria-hidden="true">
-      {handsOf(note | struck).map((hand) => (
-        <span
-          key={hand}
-          className="guchopa-hand"
-          data-hand={hand}
-          data-struck={(struck & maskOf(hand)) !== 0 || undefined}
-        >
-          {symbols.hands[hand].render()}
-        </span>
-      ))}
+      {handsInOrder({ hands: 3 }, symbols).map(
+        (hand, place) =>
+          ((note | struck) & maskOf(hand)) !== 0 && (
+            <span
+              key={hand}
+              className="guchopa-hand"
+              data-hand={hand}
+              data-place={place}
+              data-struck={(struck & maskOf(hand)) !== 0 || undefined}
+            >
+              {symbols.hands[hand].render()}
+            </span>
+          ),
+      )}
     </span>
   );
 });

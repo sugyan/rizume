@@ -4,8 +4,8 @@ import type { Messages } from "../messages";
 import { handAt } from "../state/geometry";
 import { maskOf, shownNote } from "../state/notes";
 import { entryRefusal, type EntryRefusal } from "../state/reducer";
-import { handsInPlay } from "../state/rules";
 import type { GameState } from "../state/types";
+import { handsInOrder } from "../symbols/order";
 import type { SymbolSet } from "../symbols/types";
 import { Button } from "./Button";
 import { NoteView } from "./NoteView";
@@ -98,7 +98,7 @@ export function Palette({
   return (
     <div className="guchopa-palette" role="group" aria-label={palette.label}>
       <div className="guchopa-palette-hands">
-        {handsInPlay(state.puzzle.rules).map((hand) => {
+        {handsInOrder(state.puzzle.rules, symbols).map((hand) => {
           const { label, render } = symbols.hands[hand];
           return (
             <Button
