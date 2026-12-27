@@ -1,12 +1,14 @@
 name: Browser tests
 
-# The browser tests of guchopa's player, with the engine that Cargo.toml pins.
-# They take minutes, so they run only where something that they test changes.
+# The browser tests of guchopa's and Zebra Loop's players, with the engines that
+# Cargo.toml pins. They take minutes, so they run only where something that they
+# test changes.
 on:
   pull_request:
     branches: ["main"]
     paths:
       - "web/players/guchopa/**"
+      - "web/players/zebra-loop/**"
       - "web/package-lock.json"
       - "Cargo.toml"
       - ".github/workflows/browser-tests.yml"
@@ -15,12 +17,17 @@ permissions:
   contents: read
 
 jobs:
-  guchopa:
+  test:
+    name: ${{ matrix.player }} (${{ matrix.project }})
     runs-on: ubuntu-latest
     strategy:
       fail-fast: false
       matrix:
-        project: [chromium, chromium-wide-font]
+        include:
+          - { player: guchopa, project: chromium }
+          - { player: guchopa, project: chromium-wide-font }
+          - { player: zebra-loop, project: desktop }
+          - { player: zebra-loop, project: phone }
     steps:
       - uses: actions/checkout@de0fac2e4500dabe0009e67214ff5f5447ce83dd # v6.0.2
       - name: Set up Rust
@@ -46,11 +53,11 @@ jobs:
           npx playwright install --with-deps --only-shell chromium
       - name: Test
         working-directory: web
-        run: npm run test:guchopa -- --project ${{ matrix.project }}
+        run: npm run test:${{ matrix.player }} -- --project ${{ matrix.project }}
       - name: Keep the report of a failed run
         if: failure()
         uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a # v7.0.1
         with:
-          name: browser-tests-${{ matrix.project }}
+          name: browser-tests-${{ matrix.player }}-${{ matrix.project }}
           path: web/dist-e2e/report
           retention-days: 7

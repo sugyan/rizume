@@ -17,7 +17,7 @@ import {
   parseSeed as parseZebraLoopSeed,
   PUZZLE_SIZES as ZEBRA_LOOP_SIZES,
   type PuzzleRequest as ZebraLoopRequest,
-} from "zebra-loop-player";
+} from "../players/zebra-loop";
 
 /** The board sizes Skyscrapers' `<PuzzleApp>` offers. */
 const MIN_N = 4;

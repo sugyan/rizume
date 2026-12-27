@@ -2,8 +2,8 @@ import {
   defaultMessages as guchopaMessages,
   handSymbols,
 } from "../../players/guchopa";
-import { MESSAGES as zebraLoopMessages } from "zebra-loop-player";
 import { defaultMessages as skyscrapersMessages } from "../../players/skyscrapers";
+import { defaultMessages as zebraLoopMessages } from "../../players/zebra-loop";
 import { en } from "./en";
 
 /**
@@ -14,7 +14,7 @@ export const english = {
   pages: en,
   skyscrapers: { messages: skyscrapersMessages },
   guchopa: { messages: guchopaMessages, symbols: handSymbols },
-  "zebra-loop": { messages: zebraLoopMessages.en },
+  "zebra-loop": { messages: zebraLoopMessages },
 };
 
 /** The shape of every language's texts. */

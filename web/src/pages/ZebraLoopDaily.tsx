@@ -6,7 +6,7 @@ import {
   type Puzzle,
   type Solution,
   type Technique,
-} from "zebra-loop-player";
+} from "../../players/zebra-loop";
 import DailyPlay, { type DailyBoardProps } from "../DailyPlay";
 import { solveZebraLoop, zebraLoopEngine } from "../engine/zebra-loop";
 import { usePlayerText } from "../i18n/language";

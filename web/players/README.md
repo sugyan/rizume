@@ -41,7 +41,9 @@ they take, and the type of `wasmEngine` what it calls of the WebAssembly.
 
 The stylesheets are finished ones:
 
-- **Skyscrapers'** has Tailwind's reset in it. It is dark when the system is.
+- **Skyscrapers' and Zebra Loop's** have Tailwind's reset in them. They are dark
+  when the system is. Zebra Loop's player gets at most as high as the window: a
+  page with something above it sets `--zebra-player-max-height` to what is left.
 - **guchopa's** leaves the rest of the page alone: its rules are in the cascade
   layer `guchopa` and inside `.guchopa-player`. A page changes the colors and the
   sizes with the custom properties in [tokens.css](guchopa/styles/tokens.css),
@@ -50,8 +52,9 @@ The stylesheets are finished ones:
 ## What every player keeps to
 
 - **It stands alone.** Nothing in here imports the site's code, which other
-  pages don't have. A player stores nothing, sends nothing and leaves the URL
-  alone: it calls the page back, and the page does the rest.
+  pages don't have. A player sends nothing, leaves the URL alone and stores
+  nothing but in a `storage` that the page gives it. It calls the page back, and
+  the page does the rest.
 - **A play can be played back.** `onAction` reports every action that reaches
   the reducer. The site stores them and replays them for years
   (docs/design.md, 6.2), so what an action does can't change any more. There
@@ -68,8 +71,9 @@ The stylesheets are finished ones:
   another language may put its parts in another order. The state holds what
   happened and never the sentence about it, so the texts can change during a
   play.
-- **The page can celebrate instead.** With `celebrate={false}`, a solved board
-  only turns green. guchopa also has a banner, which `completionBanner="none"`
+- **The page can celebrate instead.** A solved board turns green. A player that
+  does more, as Skyscrapers' and guchopa's do, leaves it out with
+  `celebrate={false}`. guchopa also has a banner, which `completionBanner="none"`
   leaves out.
 - **The board has few kinds of marks,** so that each is easy to spot. In
   Skyscrapers, a cell's fill says what it is, such as a given, a hint or an

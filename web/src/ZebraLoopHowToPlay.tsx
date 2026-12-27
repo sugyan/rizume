@@ -1,4 +1,4 @@
-import { HowToPlayModal } from "zebra-loop-player";
+import { HowToPlayModal } from "../players/zebra-loop";
 import { usePlayerText } from "./i18n/language";
 
 /** Zebra Loop's rules, in a dialog. */

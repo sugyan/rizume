@@ -12,14 +12,7 @@ export default defineConfig({
   optimizeDeps: {
     // The engines: pre-bundling the wasm-pack output trips Vite's dependency
     // analyzer.
-    // zebra-loop-player: it ships TypeScript source, which Vite compiles like
-    // our own.
-    exclude: [
-      "skyscrapers-generator",
-      "guchopa-wasm",
-      "zebra-loop-wasm",
-      "zebra-loop-player",
-    ],
+    exclude: ["skyscrapers-generator", "guchopa-wasm", "zebra-loop-wasm"],
   },
   server: {
     // The paths `run_worker_first` in wrangler.toml sends to the Worker.
@@ -33,11 +26,5 @@ export default defineConfig({
     environment: "node",
     // The browser tests (*.spec.ts) run in Playwright.
     include: ["**/*.test.{ts,tsx}"],
-    server: {
-      deps: {
-        // Node can't import the player's TypeScript source on its own.
-        inline: ["zebra-loop-player"],
-      },
-    },
   },
 });

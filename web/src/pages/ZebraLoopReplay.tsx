@@ -4,7 +4,7 @@ import {
   derive,
   type Puzzle,
   type Solution,
-} from "zebra-loop-player";
+} from "../../players/zebra-loop";
 import DailyReplay, {
   type ReplayBoardProps,
   type ReplayPageProps,
