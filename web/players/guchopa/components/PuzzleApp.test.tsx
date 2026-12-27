@@ -146,6 +146,12 @@ function seedField(): HTMLInputElement {
   return screen.getByRole("textbox", { name: "Seed" });
 }
 
+/** The line under the player: what was asked for, and the seed. */
+function madeOf(): (string | null)[] {
+  const line = screen.getByText(/ · /).parentElement;
+  return Array.from(line?.children ?? [], (part) => part.textContent);
+}
+
 /** Solves the 4x4 fixture by clicks alone; `beforeEntry` runs before every cell that it fills. */
 async function solveEasy4(
   user: UserEvent,
@@ -477,52 +483,10 @@ describe("generating", () => {
     await form();
     await user.click(button("Generate"));
     await screen.findByRole("grid");
-    const summary = screen.getByRole("list", { name: "This puzzle" });
-    expect(
-      within(summary)
-        .getAllByRole("listitem")
-        .map((item) => item.textContent),
-    ).toEqual(["6×6", "Mixed", "Easy", "Seed 123456789"]);
-  });
-
-  it("puts the seed where the text of the host has it, to be selected as a whole", async () => {
-    const seedIn = async (summarySeed: (seed: string) => string) => {
-      const messages = {
-        ...defaultMessages,
-        app: { ...defaultMessages.app, summarySeed, summarySeparator: "/" },
-      };
-      const initialRequest: GenerateRequest = {
-        rules: { hands: 2 },
-        size: 6,
-        seed: "12",
-      };
-      const { unmount } = setup({ initialRequest, messages });
-      await screen.findByRole("grid");
-      const items = screen
-        .getByRole("list", { name: "This puzzle" })
-        .querySelectorAll("li");
-      const between = Array.from(items, (item) =>
-        item.getAttribute("data-separator"),
-      );
-      expect(between).toEqual([null, "/", "/", "/"]);
-      const last = items[items.length - 1];
-      const seen = [
-        last?.textContent,
-        last?.querySelector(".guchopa-app-seed")?.textContent,
-      ];
-      unmount();
-      return seen;
-    };
-    expect(await seedIn((seed) => `Seed ${seed}`)).toEqual(["Seed 12", "12"]);
-    expect(await seedIn((seed) => `seed:${seed}`)).toEqual(["seed:12", "12"]);
-    expect(await seedIn((seed) => `${seed}, the seed`)).toEqual([
-      "12, the seed",
-      "12",
-    ]);
-    // A text that has the seed in another form is shown as it is.
-    expect(await seedIn(() => "one and two")).toEqual([
-      "one and two",
-      undefined,
+    // The form asks for the game as well where the engine has more than one.
+    expect(madeOf()).toEqual([
+      "Rock and paper · 6×6 · Mixed · Easy",
+      "Seed: 123456789",
     ]);
   });
 
@@ -532,15 +496,9 @@ describe("generating", () => {
     await user.click(radio("Rock, paper and scissors"));
     await user.click(button("Generate"));
     await screen.findByRole("grid");
-    const items = within(
-      screen.getByRole("list", { name: "This puzzle" }),
-    ).getAllByRole("listitem");
-    expect(items.map((item) => item.textContent)).toEqual([
-      "Three hands",
-      "6×6",
-      "Mixed",
-      "Easy",
-      "Seed 7",
+    expect(madeOf()).toEqual([
+      "Rock, paper and scissors · 6×6 · Mixed · Easy",
+      "Seed: 7",
     ]);
     expect(container.firstElementChild).toHaveAccessibleName(
       "Puzzle: Three hands, 6×6, Mixed, Easy, seed 7",
@@ -556,9 +514,7 @@ describe("generating", () => {
     await screen.findByRole("grid");
     // This engine serves an easy puzzle whatever is asked.
     expect(screen.getByText("Difficulty: Easy")).toBeInTheDocument();
-    expect(screen.getByRole("list", { name: "This puzzle" })).toHaveTextContent(
-      "Hard",
-    );
+    expect(madeOf()[0]).toBe("6×6 · Mixed · Hard");
   });
 
   it("shows a rating that cannot be asked for, and asks for no difficulty the next time either", async () => {
@@ -583,11 +539,7 @@ describe("generating", () => {
 
     // The badge has the rating; the settings and the request have none.
     expect(screen.getByText("Difficulty: Master")).toBeInTheDocument();
-    expect(
-      within(screen.getByRole("list", { name: "This puzzle" }))
-        .getAllByRole("listitem")
-        .map((item) => item.textContent),
-    ).toEqual(["4×4", "Mixed", "Any difficulty", "Seed 0"]);
+    expect(madeOf()).toEqual(["4×4 · Mixed · Any difficulty", "Seed: 0"]);
     expect(container.firstElementChild).toHaveAccessibleName(
       "Puzzle: 4×4, Mixed, Any difficulty, seed 0",
     );
@@ -644,7 +596,6 @@ describe("generating", () => {
     expect(screen.queryByText("Solved!")).toBeNull();
     // The only button for a new puzzle is the one above the board.
     const offer = button("New puzzle");
-    expect(offer.closest(".guchopa-header")).not.toBeNull();
     expect(onCleared).not.toHaveBeenCalled();
     await user.click(offer);
     await form();
@@ -743,9 +694,7 @@ describe("a new puzzle", () => {
     await user.click(button("Generate"));
     await screen.findByRole("grid");
     // The seed stays on show under the board.
-    expect(screen.getByRole("list", { name: "This puzzle" })).toHaveTextContent(
-      "Seed 9",
-    );
+    expect(madeOf()[1]).toBe("Seed: 9");
 
     await user.click(button("New puzzle"));
     expect(seedField()).toHaveValue("");
@@ -1006,9 +955,7 @@ describe("an initial request", () => {
     expect(onGenerated.mock.calls[0]?.[0]).toEqual(nearest);
     expect(onCleared).not.toHaveBeenCalled();
     expect(screen.queryByRole("alert")).toBeNull();
-    expect(
-      within(screen.getByRole("list", { name: "This puzzle" })).getByText("8"),
-    ).toBeVisible();
+    expect(madeOf()[1]).toBe("Seed: 8");
 
     // The form shows what was generated, not what was asked for.
     await user.click(button("New puzzle"));

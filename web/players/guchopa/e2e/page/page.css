@@ -23,22 +23,6 @@ body {
   padding: 0.5rem 1rem 1rem;
 }
 
-.app-header {
-  margin-bottom: 0.5rem;
-  text-align: center;
-}
-
-.app-title {
-  margin: 0;
-  font-size: 1.5rem;
-  line-height: 1.2;
-}
-
-.app-tagline {
-  margin: 0.125rem 0 0;
-  font-size: 0.875rem;
-}
-
 /* The board may use the height that the page leaves, so that the whole player
    stays in view on a desktop screen. */
 .guchopa-player {

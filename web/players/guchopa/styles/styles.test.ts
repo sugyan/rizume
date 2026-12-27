@@ -273,18 +273,11 @@ describe("the style sheet", () => {
       type: "token",
       value: { type, value },
     });
-    // What `unmarkedTexts` takes for a text: the separator, which is one of the messages.
-    const separator = {
-      type: "function",
-      value: { name: "attr", arguments: [token("ident", "data-separator")] },
-    };
-    const allowed = [
-      token("string", ""),
-      token("ident", "none"),
-      separator,
-    ].map((value) => JSON.stringify({ name: "content", value: [value] }));
+    const allowed = [token("string", ""), token("ident", "none")].map((value) =>
+      JSON.stringify({ name: "content", value: [value] }),
+    );
     expect(drawn.filter((value) => !allowed.includes(value))).toEqual([]);
-    expect(drawn).toContain(allowed[2]);
+    expect(drawn).toContain(allowed[0]);
   });
 
   it("sets itself what the reset of a host may take from its lists", () => {
@@ -300,11 +293,7 @@ describe("the style sheet", () => {
       );
     const lists = listsOfComponents();
     expect(lists).toEqual(
-      expect.arrayContaining([
-        "guchopa-help-rules",
-        "guchopa-hint-list",
-        "guchopa-app-summary",
-      ]),
+      expect.arrayContaining(["guchopa-help-rules", "guchopa-hint-list"]),
     );
     for (const list of lists) expect(sets(list, "list-style"), list).toBe(true);
   });

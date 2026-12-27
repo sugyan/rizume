@@ -12,6 +12,7 @@ import {
 } from "react";
 import { Controls } from "../../shared/Controls";
 import { ConfirmDialog } from "../../shared/Dialog";
+import { Header } from "../../shared/Frame";
 import type { Technique } from "../engine/hint";
 import type { ZebraLoopEngine } from "../engine/types";
 import type { Line } from "../grid";
@@ -84,11 +85,6 @@ export interface PlayerProps {
    * than English, or in other words. By default `defaultMessages`.
    */
   messages?: Messages;
-  /**
-   * Whether the header has the name of the puzzle as its heading, an `<h1>`,
-   * which it has by default. For a host whose page has a heading of its own.
-   */
-  showTitle?: boolean;
   /**
    * Shows a "New puzzle" link that calls it. While the board has marks and is
    * not completed, the player is asked first.
@@ -204,7 +200,6 @@ function PuzzleSession({
   difficulty,
   assist = "hint",
   messages: texts = defaultMessages,
-  showTitle = true,
   onNewPuzzle,
   onNextPuzzle,
   nextPuzzlePending = false,
@@ -510,45 +505,21 @@ function PuzzleSession({
               {hostNotice}
             </div>
           )}
-          <header
-            data-slot="header"
-            className="flex w-full max-w-md flex-wrap items-center gap-x-2 whitespace-nowrap zebra-low:gap-x-1"
-          >
-            {showTitle && (
-              <h1 className="text-xl font-bold zebra-low:text-base">
-                {texts.title}
-              </h1>
-            )}
-            {difficulty && (
-              <span className="rounded-sm bg-gray-200 px-2 py-0.5 text-xs dark:bg-slate-700">
-                {texts.difficulties[difficulty]}
-              </span>
-            )}
-            {onShowHowToPlay && (
-              <button
-                type="button"
-                onClick={() => onShowHowToPlay(technique)}
-                className="group -mx-1.5 zebra-low:-mr-1 flex size-10 cursor-pointer touch-manipulation items-center justify-center text-sm font-bold text-gray-600 dark:text-slate-300"
-                aria-label={texts.howToPlay}
-              >
-                <span className="flex size-7 items-center justify-center rounded-full border border-gray-400 group-hover:bg-gray-200 dark:border-slate-500 dark:group-hover:bg-slate-700">
-                  ?
-                </span>
-              </button>
-            )}
-            {onNewPuzzle && (
-              <button
-                type="button"
-                onClick={() => {
-                  if (hasMarks && !state.completed) ask("leave");
-                  else onNewPuzzle();
-                }}
-                className="ml-auto min-h-10 min-w-10 cursor-pointer touch-manipulation text-sm text-blue-700 underline hover:text-blue-900 dark:text-blue-400 dark:hover:text-blue-300"
-              >
-                {texts.newPuzzle}
-              </button>
-            )}
-          </header>
+          <Header
+            messages={texts}
+            title={texts.title}
+            difficulty={difficulty && texts.difficulties[difficulty]}
+            onShowHowToPlay={
+              onShowHowToPlay && (() => onShowHowToPlay(technique))
+            }
+            onNewPuzzle={
+              onNewPuzzle &&
+              (() => {
+                if (hasMarks && !state.completed) ask("leave");
+                else onNewPuzzle();
+              })
+            }
+          />
           <BoardDrawing
             puzzle={puzzle}
             board={boardOf(marks)}

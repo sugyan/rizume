@@ -39,6 +39,20 @@ export interface DialogMessages {
   cancel: string;
 }
 
+/** The texts of the lines over and under a board, which every player has. */
+export interface FrameMessages {
+  newPuzzle: string;
+  /** What a screen reader says of the difficulty, which is over the board as it is. */
+  difficultyLabel: (name: string) => string;
+  /**
+   * What the form asked for, in its order: the names of the choices, with that of
+   * the difficulty as the last one, which is `null` if any would do.
+   */
+  madeOf: (choices: readonly string[], difficulty: string | null) => string;
+  /** The seed, as it is, so that one click selects it. */
+  seedOf: (seed: string) => string;
+}
+
 /** The texts of the form for a new puzzle, which every player has as `form`. */
 export interface FormMessages {
   title: string;
@@ -91,6 +105,15 @@ export const dialogMessages: DialogMessages = {
   leaveTitle: "Leave this puzzle?",
   leaveConfirm: "New puzzle",
   cancel: "Cancel",
+};
+
+/** The texts over and under a board in English. */
+export const frameMessages: FrameMessages = {
+  newPuzzle: "New puzzle",
+  difficultyLabel: (name) => `Difficulty: ${name}`,
+  madeOf: (choices, difficulty) =>
+    [...choices, difficulty ?? "Any difficulty"].join(" · "),
+  seedOf: (seed) => `Seed: ${seed}`,
 };
 
 /** The difficulties in English. */

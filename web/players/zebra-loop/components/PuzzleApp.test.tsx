@@ -169,21 +169,6 @@ describe("the title", () => {
     await answer();
     expect(titles()).toEqual(["Zebra Loop"]);
   });
-
-  it("can be left out of both, and nothing else goes with it", async () => {
-    const { engine, answer } = engineOf();
-    await open(engine);
-    const withTitle = text();
-    await open(engine, { showTitle: false });
-    expect(container.querySelector("h1")).toBeNull();
-    expect(`Zebra Loop${text()}`).toBe(withTitle);
-    await press("Generate");
-    await answer();
-    expect(container.querySelector("h1")).toBeNull();
-    expect(container.querySelector("header")!.textContent).toBe(
-      "Easy?New puzzle",
-    );
-  });
 });
 
 describe("the form", () => {
@@ -349,11 +334,9 @@ describe("the focus", () => {
     await answer();
     expect(focused()).toBe(outside);
     await press("New puzzle");
-    expect(focused()).toBe(outside);
-    act(() => seedField().focus());
     await press("Generate");
     await fail(new Error("no"));
-    expect(focused()).toBe(seedField());
+    expect(focused()).toBe(button("Generate"));
   });
 });
 
@@ -366,9 +349,12 @@ describe("a generated puzzle", () => {
     await answer({ ...easy8, difficulty: "medium" });
     expect(boardSize()).toBe(8);
     const header = container.querySelector("[data-slot=header]")!;
-    expect(header.textContent).toBe("Zebra LoopMedium?New puzzle");
+    expect(header.textContent).toBe(
+      "Zebra LoopMediumDifficulty: MediumNew puzzle",
+    );
+    // What was asked for gives this puzzle again, and not what came of it.
     expect(container.querySelector("[data-slot=footer]")!.textContent).toBe(
-      "Seed: 99",
+      "8×8 · ExpertSeed: 99",
     );
   });
 
@@ -486,7 +472,7 @@ describe("a generated puzzle", () => {
     expect(container.querySelectorAll(".zebra-cross")).toHaveLength(1);
     expect(text()).toContain("Graine : 99");
     expect(container.querySelector("[data-slot=header]")!.textContent).toBe(
-      "Zebra LoopEasy?Nouvelle grille",
+      "Zebra LoopEasyDifficulty: EasyNouvelle grille",
     );
     expect(asked).toHaveLength(1);
   });

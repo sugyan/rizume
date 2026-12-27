@@ -14,10 +14,10 @@ const APP = `
     body::before { content: ""; background: gray; }
     #root { overflow: auto; }`;
 
-/** Leaves nothing of the page of the app but the player. */
+/** Leaves nothing of the app but the player: not the line under it. */
 const PLAYER_ALONE = `
     .app { width: 100%; min-height: 0; padding-block: 0; }
-    .app-header, .guchopa-app-summary { display: none; }`;
+    .guchopa-app > p { display: none; }`;
 
 /**
  * What another site can do to the page around the player, as the rules of a

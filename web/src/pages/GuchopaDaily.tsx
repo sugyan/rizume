@@ -9,7 +9,7 @@ import DailyPlay, { type DailyBoardProps } from "../DailyPlay";
 import { guchopaEngine, solveGuchopa } from "../engine/guchopa";
 import type { GuchopaGenre } from "../guchopa";
 import GuchopaHowToPlay from "../GuchopaHowToPlay";
-import { usePlayerText } from "../i18n/language";
+import { usePlayerText, useText } from "../i18n/language";
 import { guchopaCodes } from "../replay/guchopa";
 
 /**
@@ -46,6 +46,7 @@ function Board({
       <Player
         puzzle={puzzle}
         solution={solution}
+        title={useText().genres[`guchopa-${puzzle.rules.hands}` as const]}
         difficulty={difficulty}
         engine={guchopaEngine}
         {...usePlayerText("guchopa")}

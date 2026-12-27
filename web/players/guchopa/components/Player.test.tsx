@@ -791,9 +791,7 @@ describe("the completion banner", () => {
     await user.click(cellAt(0, 0));
     await solveByKeyboard(user, easy4);
     // There is exactly one, and it leaves a solved board without a question.
-    const offer = button("New puzzle");
-    expect(offer.closest(".guchopa-header")).not.toBeNull();
-    await user.click(offer);
+    await user.click(button("New puzzle"));
     expect(screen.queryByRole("dialog")).toBeNull();
     expect(onNewPuzzle).toHaveBeenCalledTimes(1);
   });
@@ -1205,19 +1203,16 @@ describe("the rules of the game", () => {
 });
 
 describe("presentation", () => {
-  it("shows the difficulty when it is given one", () => {
-    const { container, unmount } = setup(easy4, { difficulty: "hard" });
-    const badge = container.querySelector(".guchopa-badge");
-    expect(badge).toHaveTextContent("Hard");
-    expect(badge).toHaveTextContent("Difficulty: Hard");
+  it("has a heading and the difficulty over the board when it is given them", () => {
+    const { unmount } = setup(easy4, { title: "Guchopa", difficulty: "hard" });
+    expect(screen.getByRole("heading", { level: 1 })).toHaveTextContent(
+      "Guchopa",
+    );
+    expect(screen.getByText("Difficulty: Hard")).toBeInTheDocument();
     unmount();
-    const plain = setup();
-    expect(plain.container.querySelector(".guchopa-badge")).toBeNull();
-  });
-
-  it("has no header when there is nothing to put into it", () => {
-    const { container } = setup(easy4, { howToPlay: false });
-    expect(container.querySelector(".guchopa-header")).toBeNull();
+    setup();
+    expect(screen.queryByRole("heading", { level: 1 })).toBeNull();
+    expect(screen.queryByText(/^Difficulty/)).toBeNull();
   });
 
   it("explains the keyboard to assistive technology", () => {

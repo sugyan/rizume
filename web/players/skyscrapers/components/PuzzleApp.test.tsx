@@ -61,7 +61,7 @@ afterEach(() => {
 
 async function click(label: string) {
   const button = Array.from(container.querySelectorAll("button")).find(
-    (b) => b.textContent === label,
+    (b) => (b.textContent || b.getAttribute("aria-label")) === label,
   );
   if (!button) throw new Error(`no "${label}" button`);
   await act(async () => button.click());
@@ -285,7 +285,7 @@ describe("messages", () => {
     await click("⟦Generate⟧");
     expect(container.querySelector("h1")?.textContent).toBe("⟦Skyscrapers⟧");
     expectNoOther("⟦Seed: 7⟧");
-    await click("?");
+    await click("⟦How to play⟧");
     expectNoOther("⟦Goal⟧");
   });
 

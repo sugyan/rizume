@@ -671,29 +671,6 @@ describe("what the app says", () => {
     });
   });
 
-  it("sums up the settings of a puzzle", () => {
-    expect(
-      app.summary({ hands: 2, size: 6, style: "mixed", difficulty: null }),
-    ).toEqual(["6×6", "Mixed", "Any difficulty"]);
-    expect(
-      app.summary({ hands: 2, size: 8, style: "classic", difficulty: "Hard" }),
-    ).toEqual(["8×8", "Hands only", "Hard"]);
-    // A board of six by six cells is one of either game.
-    expect(
-      app.summary({
-        hands: 3,
-        size: 6,
-        style: "sign-heavy",
-        difficulty: "Easy",
-      }),
-    ).toEqual(["Three hands", "6×6", "Mostly signs", "Easy"]);
-  });
-
-  it("tells the seed after the settings, in the words of its label", () => {
-    expect(app.summarySeed("7")).toBe(`${messages.form.seed} 7`);
-    expect(app.summarySeparator).toBe("·");
-  });
-
   it("names the puzzle on show", () => {
     const settings = {
       size: 6,

@@ -11,6 +11,7 @@ import {
   dialogMessages,
   difficultyNames,
   formMessages,
+  frameMessages,
 } from "../../shared/messages";
 
 /** A cell, by its row and column, counted from 1. */
@@ -66,8 +67,8 @@ type ReasonMessages = {
 export const defaultMessages = {
   title: "Skyscrapers",
   difficulties: difficultyNames,
-  newPuzzle: "New puzzle",
   completed: "Completed!",
+  ...frameMessages,
   ...dialogMessages,
   resetMessage:
     "All entries and memo marks will be cleared. This cannot be undone.",
@@ -174,8 +175,6 @@ export const defaultMessages = {
   },
 
   form: formMessages,
-  /** The seed of the puzzle, below it. */
-  seedOf: (seed: string) => `Seed: ${seed}`,
 
   /** How to play. The example's texts are about the grid that it shows. */
   rules: {

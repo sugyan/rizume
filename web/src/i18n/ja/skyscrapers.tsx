@@ -9,6 +9,7 @@ import { controls } from "./controls";
 import { dialogs } from "./dialogs";
 import { difficulties } from "./difficulties";
 import { form } from "./form";
+import { frame } from "./frame";
 
 /** A cell, by its row and column, counted from 1. */
 function cell(row: number, col: number): string {
@@ -70,8 +71,8 @@ function actions(actions: readonly HintAction[]): string {
 export const skyscrapers: Translation<Messages> = {
   title: "Skyscrapers",
   difficulties,
-  newPuzzle: "新しい問題",
   completed: "クリア！",
+  ...frame,
   ...dialogs,
   resetMessage: "入力した数字とメモがすべて消えます。元に戻せません。",
   leaveMessage: "この盤面に入力した数字とメモは失われます。",
@@ -175,7 +176,6 @@ export const skyscrapers: Translation<Messages> = {
   },
 
   form,
-  seedOf: (seed) => `シード：${seed}`,
 
   rules: {
     goal: "マスの埋め方",
