@@ -1,0 +1,1182 @@
+{
+  "puzzle": {
+    "board": {
+      "n": 4,
+      "cells": [
+        [null, null, null, null],
+        [null, null, null, 2],
+        [null, null, null, null],
+        [null, null, null, null]
+      ]
+    },
+    "clues": {
+      "n": 4,
+      "top": [3, 2, null, 2],
+      "bottom": [null, null, 3, null],
+      "left": [null, null, null, null],
+      "right": [null, null, 3, null]
+    }
+  },
+  "solution": {
+    "n": 4,
+    "cells": [
+      [2, 1, 4, 3],
+      [3, 4, 1, 2],
+      [4, 2, 3, 1],
+      [1, 3, 2, 4]
+    ]
+  },
+  "plays": [
+    {
+      "name": "every action, from an empty board to the solution",
+      "start": {
+        "board": [". . . .", ". . . 2", ". . . .", ". . . ."],
+        "selected": null,
+        "errors": [],
+        "completed": false
+      },
+      "steps": [
+        {
+          "what": "nothing to undo",
+          "action": { "type": "UNDO" },
+          "after": {
+            "board": [". . . .", ". . . 2", ". . . .", ". . . ."],
+            "selected": null,
+            "errors": [],
+            "completed": false
+          }
+        },
+        {
+          "what": "no cell is selected",
+          "action": { "type": "SET_VALUE", "value": 1 },
+          "after": {
+            "board": [". . . .", ". . . 2", ". . . .", ". . . ."],
+            "selected": null,
+            "errors": [],
+            "completed": false
+          }
+        },
+        {
+          "what": "selects the given",
+          "action": { "type": "SELECT_CELL", "row": 1, "col": 3 },
+          "after": {
+            "board": [". . . .", ". . . 2", ". . . .", ". . . ."],
+            "selected": [1, 3],
+            "errors": [],
+            "completed": false
+          }
+        },
+        {
+          "what": "a given keeps its value",
+          "action": { "type": "SET_VALUE", "value": 4 },
+          "after": {
+            "board": [". . . .", ". . . 2", ". . . .", ". . . ."],
+            "selected": [1, 3],
+            "errors": [],
+            "completed": false
+          }
+        },
+        {
+          "what": "a given can't be cleared",
+          "action": { "type": "CLEAR_CELL" },
+          "after": {
+            "board": [". . . .", ". . . 2", ". . . .", ". . . ."],
+            "selected": [1, 3],
+            "errors": [],
+            "completed": false
+          }
+        },
+        {
+          "what": "selects an empty cell",
+          "action": { "type": "SELECT_CELL", "row": 1, "col": 0 },
+          "after": {
+            "board": [". . . .", ". . . 2", ". . . .", ". . . ."],
+            "selected": [1, 0],
+            "errors": [],
+            "completed": false
+          }
+        },
+        {
+          "what": "turns to memo marks",
+          "action": { "type": "SET_INPUT_MODE", "mode": "candidate" },
+          "after": {
+            "board": [". . . .", ". . . 2", ". . . .", ". . . ."],
+            "selected": [1, 0],
+            "errors": [],
+            "completed": false
+          }
+        },
+        {
+          "what": "sets a mark",
+          "action": { "type": "TOGGLE_CANDIDATE", "value": 1 },
+          "after": {
+            "board": [". . . .", "(1) . . 2", ". . . .", ". . . ."],
+            "selected": [1, 0],
+            "errors": [],
+            "completed": false
+          }
+        },
+        {
+          "what": "sets another",
+          "action": { "type": "TOGGLE_CANDIDATE", "value": 3 },
+          "after": {
+            "board": [". . . .", "(13) . . 2", ". . . .", ". . . ."],
+            "selected": [1, 0],
+            "errors": [],
+            "completed": false
+          }
+        },
+        {
+          "what": "takes the first one away",
+          "action": { "type": "TOGGLE_CANDIDATE", "value": 1 },
+          "after": {
+            "board": [". . . .", "(3) . . 2", ". . . .", ". . . ."],
+            "selected": [1, 0],
+            "errors": [],
+            "completed": false
+          }
+        },
+        {
+          "what": "takes all marks of the cell away",
+          "action": { "type": "CLEAR_CANDIDATES" },
+          "after": {
+            "board": [". . . .", ". . . 2", ". . . .", ". . . ."],
+            "selected": [1, 0],
+            "errors": [],
+            "completed": false
+          }
+        },
+        {
+          "what": "no marks to take away, which is no step",
+          "action": { "type": "CLEAR_CANDIDATES" },
+          "after": {
+            "board": [". . . .", ". . . 2", ". . . .", ". . . ."],
+            "selected": [1, 0],
+            "errors": [],
+            "completed": false
+          }
+        },
+        {
+          "what": "undoes the last step",
+          "action": { "type": "UNDO" },
+          "after": {
+            "board": [". . . .", "(3) . . 2", ". . . .", ". . . ."],
+            "selected": [1, 0],
+            "errors": [],
+            "completed": false
+          }
+        },
+        {
+          "what": "turns back to values",
+          "action": { "type": "SET_INPUT_MODE", "mode": "answer" },
+          "after": {
+            "board": [". . . .", "(3) . . 2", ". . . .", ". . . ."],
+            "selected": [1, 0],
+            "errors": [],
+            "completed": false
+          }
+        },
+        {
+          "what": "a value that the row has already, in place of the mark",
+          "action": { "type": "SET_VALUE", "value": 2 },
+          "after": {
+            "board": [". . . .", "2 . . 2", ". . . .", ". . . ."],
+            "selected": [1, 0],
+            "errors": ["1,0", "1,3"],
+            "completed": false
+          }
+        },
+        {
+          "what": "a filled cell takes no mark",
+          "action": { "type": "TOGGLE_CANDIDATE", "value": 1 },
+          "after": {
+            "board": [". . . .", "2 . . 2", ". . . .", ". . . ."],
+            "selected": [1, 0],
+            "errors": ["1,0", "1,3"],
+            "completed": false
+          }
+        },
+        {
+          "what": "another value in its place",
+          "action": { "type": "SET_VALUE", "value": 3 },
+          "after": {
+            "board": [". . . .", "3 . . 2", ". . . .", ". . . ."],
+            "selected": [1, 0],
+            "errors": [],
+            "completed": false
+          }
+        },
+        {
+          "what": "the same value again, which is a step",
+          "action": { "type": "SET_VALUE", "value": 3 },
+          "after": {
+            "board": [". . . .", "3 . . 2", ". . . .", ". . . ."],
+            "selected": [1, 0],
+            "errors": [],
+            "completed": false
+          }
+        },
+        {
+          "what": "undoes that step",
+          "action": { "type": "UNDO" },
+          "after": {
+            "board": [". . . .", "3 . . 2", ". . . .", ". . . ."],
+            "selected": [1, 0],
+            "errors": [],
+            "completed": false
+          }
+        },
+        {
+          "what": "undoes the value before",
+          "action": { "type": "UNDO" },
+          "after": {
+            "board": [". . . .", "2 . . 2", ". . . .", ". . . ."],
+            "selected": [1, 0],
+            "errors": ["1,0", "1,3"],
+            "completed": false
+          }
+        },
+        {
+          "what": "undoes the first value, and the mark is back",
+          "action": { "type": "UNDO" },
+          "after": {
+            "board": [". . . .", "(3) . . 2", ". . . .", ". . . ."],
+            "selected": [1, 0],
+            "errors": [],
+            "completed": false
+          }
+        },
+        {
+          "what": "the value again",
+          "action": { "type": "SET_VALUE", "value": 3 },
+          "after": {
+            "board": [". . . .", "3 . . 2", ". . . .", ". . . ."],
+            "selected": [1, 0],
+            "errors": [],
+            "completed": false
+          }
+        },
+        {
+          "what": "clears the cell",
+          "action": { "type": "CLEAR_CELL" },
+          "after": {
+            "board": [". . . .", ". . . 2", ". . . .", ". . . ."],
+            "selected": [1, 0],
+            "errors": [],
+            "completed": false
+          }
+        },
+        {
+          "what": "clears an empty cell, which is a step",
+          "action": { "type": "CLEAR_CELL" },
+          "after": {
+            "board": [". . . .", ". . . 2", ". . . .", ". . . ."],
+            "selected": [1, 0],
+            "errors": [],
+            "completed": false
+          }
+        },
+        {
+          "what": "undoes that step",
+          "action": { "type": "UNDO" },
+          "after": {
+            "board": [". . . .", ". . . 2", ". . . .", ". . . ."],
+            "selected": [1, 0],
+            "errors": [],
+            "completed": false
+          }
+        },
+        {
+          "what": "undoes the clearing",
+          "action": { "type": "UNDO" },
+          "after": {
+            "board": [". . . .", "3 . . 2", ". . . .", ". . . ."],
+            "selected": [1, 0],
+            "errors": [],
+            "completed": false
+          }
+        },
+        {
+          "what": "selects nothing",
+          "action": { "type": "DESELECT" },
+          "after": {
+            "board": [". . . .", "3 . . 2", ". . . .", ". . . ."],
+            "selected": null,
+            "errors": [],
+            "completed": false
+          }
+        },
+        {
+          "what": "fills in the marks of every empty cell",
+          "action": { "type": "FILL_ALL_CANDIDATES" },
+          "after": {
+            "board": [
+              "(124) (1234) (1234) (134)",
+              "3 (14) (14) 2",
+              "(124) (1234) (1234) (134)",
+              "(124) (1234) (1234) (134)"
+            ],
+            "selected": null,
+            "errors": [],
+            "completed": false
+          }
+        },
+        {
+          "what": "no cell without a mark is left, so this is no step",
+          "action": { "type": "FILL_ALL_CANDIDATES" },
+          "after": {
+            "board": [
+              "(124) (1234) (1234) (134)",
+              "3 (14) (14) 2",
+              "(124) (1234) (1234) (134)",
+              "(124) (1234) (1234) (134)"
+            ],
+            "selected": null,
+            "errors": [],
+            "completed": false
+          }
+        },
+        {
+          "what": "undoes the marks",
+          "action": { "type": "UNDO" },
+          "after": {
+            "board": [". . . .", "3 . . 2", ". . . .", ". . . ."],
+            "selected": null,
+            "errors": [],
+            "completed": false
+          }
+        },
+        {
+          "what": "selects a corner",
+          "action": { "type": "SELECT_CELL", "row": 0, "col": 0 },
+          "after": {
+            "board": [". . . .", "3 . . 2", ". . . .", ". . . ."],
+            "selected": [0, 0],
+            "errors": [],
+            "completed": false
+          }
+        },
+        {
+          "what": "marks it",
+          "action": { "type": "TOGGLE_CANDIDATE", "value": 2 },
+          "after": {
+            "board": ["(2) . . .", "3 . . 2", ". . . .", ". . . ."],
+            "selected": [0, 0],
+            "errors": [],
+            "completed": false
+          }
+        },
+        {
+          "what": "fills in the marks of the other cells",
+          "action": { "type": "FILL_ALL_CANDIDATES" },
+          "after": {
+            "board": [
+              "(2) (1234) (1234) (134)",
+              "3 (14) (14) 2",
+              "(124) (1234) (1234) (134)",
+              "(124) (1234) (1234) (134)"
+            ],
+            "selected": [0, 0],
+            "errors": [],
+            "completed": false
+          }
+        },
+        {
+          "what": "selects a cell with marks",
+          "action": { "type": "SELECT_CELL", "row": 0, "col": 2 },
+          "after": {
+            "board": [
+              "(2) (1234) (1234) (134)",
+              "3 (14) (14) 2",
+              "(124) (1234) (1234) (134)",
+              "(124) (1234) (1234) (134)"
+            ],
+            "selected": [0, 2],
+            "errors": [],
+            "completed": false
+          }
+        },
+        {
+          "what": "a wrong value that breaks no rule",
+          "action": { "type": "SET_VALUE", "value": 1 },
+          "after": {
+            "board": [
+              "(2) (1234) 1 (134)",
+              "3 (14) (14) 2",
+              "(124) (1234) (1234) (134)",
+              "(124) (1234) (1234) (134)"
+            ],
+            "selected": [0, 2],
+            "errors": [],
+            "completed": false
+          }
+        },
+        {
+          "what": "checks the board",
+          "action": { "type": "CHECK" },
+          "after": {
+            "board": [
+              "(2) (1234) 1 (134)",
+              "3 (14) (14) 2",
+              "(124) (1234) (1234) (134)",
+              "(124) (1234) (1234) (134)"
+            ],
+            "selected": [0, 2],
+            "errors": ["0,2"],
+            "completed": false
+          }
+        },
+        {
+          "what": "selects another cell, and the error stays",
+          "action": { "type": "SELECT_CELL", "row": 0, "col": 0 },
+          "after": {
+            "board": [
+              "(2) (1234) 1 (134)",
+              "3 (14) (14) 2",
+              "(124) (1234) (1234) (134)",
+              "(124) (1234) (1234) (134)"
+            ],
+            "selected": [0, 0],
+            "errors": ["0,2"],
+            "completed": false
+          }
+        },
+        {
+          "what": "undoes the wrong value, and its error goes",
+          "action": { "type": "UNDO" },
+          "after": {
+            "board": [
+              "(2) (1234) (1234) (134)",
+              "3 (14) (14) 2",
+              "(124) (1234) (1234) (134)",
+              "(124) (1234) (1234) (134)"
+            ],
+            "selected": [0, 0],
+            "errors": [],
+            "completed": false
+          }
+        },
+        {
+          "what": "a hint puts in a value, and sets the marks of the cells that it is about",
+          "action": {
+            "type": "APPLY_HINT",
+            "actions": [{ "kind": "place", "row": 0, "col": 2, "value": 4 }],
+            "sync": {
+              "cells": [
+                [0, 2],
+                [2, 2],
+                [1, 3]
+              ],
+              "candidates": [
+                [[1, 2], [1, 2, 3], [4], [1, 3]],
+                [[], [1, 4], [1], []],
+                [
+                  [1, 2, 4],
+                  [1, 2, 3],
+                  [1, 2, 3],
+                  [1, 3, 4]
+                ],
+                [
+                  [1, 2, 4],
+                  [1, 2, 3],
+                  [1, 2, 3],
+                  [1, 3, 4]
+                ]
+              ]
+            }
+          },
+          "after": {
+            "board": [
+              "(2) (1234) 4 (134)",
+              "3 (14) (14) 2",
+              "(124) (1234) (123) (134)",
+              "(124) (1234) (1234) (134)"
+            ],
+            "selected": [0, 0],
+            "errors": [],
+            "completed": false
+          }
+        },
+        {
+          "what": "a hint takes a mark away",
+          "action": {
+            "type": "APPLY_HINT",
+            "actions": [{ "kind": "eliminate", "row": 1, "col": 2, "value": 4 }]
+          },
+          "after": {
+            "board": [
+              "(2) (1234) 4 (134)",
+              "3 (14) (1) 2",
+              "(124) (1234) (123) (134)",
+              "(124) (1234) (1234) (134)"
+            ],
+            "selected": [0, 0],
+            "errors": [],
+            "completed": false
+          }
+        },
+        {
+          "what": "a hint leaves givens and filled cells as they are, which is a step",
+          "action": {
+            "type": "APPLY_HINT",
+            "actions": [
+              { "kind": "place", "row": 1, "col": 3, "value": 1 },
+              { "kind": "eliminate", "row": 0, "col": 2, "value": 4 }
+            ]
+          },
+          "after": {
+            "board": [
+              "(2) (1234) 4 (134)",
+              "3 (14) (1) 2",
+              "(124) (1234) (123) (134)",
+              "(124) (1234) (1234) (134)"
+            ],
+            "selected": [0, 0],
+            "errors": [],
+            "completed": false
+          }
+        },
+        {
+          "what": "undoes that step",
+          "action": { "type": "UNDO" },
+          "after": {
+            "board": [
+              "(2) (1234) 4 (134)",
+              "3 (14) (1) 2",
+              "(124) (1234) (123) (134)",
+              "(124) (1234) (1234) (134)"
+            ],
+            "selected": [0, 0],
+            "errors": [],
+            "completed": false
+          }
+        },
+        {
+          "what": "undoes the hint before",
+          "action": { "type": "UNDO" },
+          "after": {
+            "board": [
+              "(2) (1234) 4 (134)",
+              "3 (14) (14) 2",
+              "(124) (1234) (123) (134)",
+              "(124) (1234) (1234) (134)"
+            ],
+            "selected": [0, 0],
+            "errors": [],
+            "completed": false
+          }
+        },
+        {
+          "what": "resets the board",
+          "action": { "type": "RESET" },
+          "after": {
+            "board": [". . . .", ". . . 2", ". . . .", ". . . ."],
+            "selected": null,
+            "errors": [],
+            "completed": false
+          }
+        },
+        {
+          "what": "nothing to undo after a reset",
+          "action": { "type": "UNDO" },
+          "after": {
+            "board": [". . . .", ". . . 2", ". . . .", ". . . ."],
+            "selected": null,
+            "errors": [],
+            "completed": false
+          }
+        },
+        {
+          "what": "a hint puts in all values but one",
+          "action": {
+            "type": "APPLY_HINT",
+            "actions": [
+              { "kind": "place", "row": 0, "col": 0, "value": 2 },
+              { "kind": "place", "row": 0, "col": 1, "value": 1 },
+              { "kind": "place", "row": 0, "col": 2, "value": 4 },
+              { "kind": "place", "row": 0, "col": 3, "value": 3 },
+              { "kind": "place", "row": 1, "col": 0, "value": 3 },
+              { "kind": "place", "row": 1, "col": 1, "value": 4 },
+              { "kind": "place", "row": 1, "col": 2, "value": 1 },
+              { "kind": "place", "row": 2, "col": 0, "value": 4 },
+              { "kind": "place", "row": 2, "col": 1, "value": 2 },
+              { "kind": "place", "row": 2, "col": 2, "value": 3 },
+              { "kind": "place", "row": 2, "col": 3, "value": 1 },
+              { "kind": "place", "row": 3, "col": 0, "value": 1 },
+              { "kind": "place", "row": 3, "col": 1, "value": 3 },
+              { "kind": "place", "row": 3, "col": 2, "value": 2 }
+            ]
+          },
+          "after": {
+            "board": ["2 1 4 3", "3 4 1 2", "4 2 3 1", "1 3 2 ."],
+            "selected": null,
+            "errors": [],
+            "completed": false
+          }
+        },
+        {
+          "what": "selects the last empty cell",
+          "action": { "type": "SELECT_CELL", "row": 3, "col": 3 },
+          "after": {
+            "board": ["2 1 4 3", "3 4 1 2", "4 2 3 1", "1 3 2 ."],
+            "selected": [3, 3],
+            "errors": [],
+            "completed": false
+          }
+        },
+        {
+          "what": "a wrong value in it",
+          "action": { "type": "SET_VALUE", "value": 1 },
+          "after": {
+            "board": ["2 1 4 3", "3 4 1 2", "4 2 3 1", "1 3 2 1"],
+            "selected": [3, 3],
+            "errors": ["2,3", "3,0", "3,3"],
+            "completed": false
+          }
+        },
+        {
+          "what": "the right one solves the puzzle",
+          "action": { "type": "SET_VALUE", "value": 4 },
+          "after": {
+            "board": ["2 1 4 3", "3 4 1 2", "4 2 3 1", "1 3 2 4"],
+            "selected": [3, 3],
+            "errors": [],
+            "completed": true
+          }
+        },
+        {
+          "what": "undoes it",
+          "action": { "type": "UNDO" },
+          "after": {
+            "board": ["2 1 4 3", "3 4 1 2", "4 2 3 1", "1 3 2 1"],
+            "selected": [3, 3],
+            "errors": ["2,3", "3,0", "3,3"],
+            "completed": false
+          }
+        },
+        {
+          "what": "undoes the wrong one",
+          "action": { "type": "UNDO" },
+          "after": {
+            "board": ["2 1 4 3", "3 4 1 2", "4 2 3 1", "1 3 2 ."],
+            "selected": [3, 3],
+            "errors": [],
+            "completed": false
+          }
+        },
+        {
+          "what": "solves the puzzle again",
+          "action": { "type": "SET_VALUE", "value": 4 },
+          "after": {
+            "board": ["2 1 4 3", "3 4 1 2", "4 2 3 1", "1 3 2 4"],
+            "selected": [3, 3],
+            "errors": [],
+            "completed": true
+          }
+        }
+      ]
+    },
+    {
+      "name": "undo and redo",
+      "start": {
+        "board": [". . . .", ". . . 2", ". . . .", ". . . ."],
+        "selected": null,
+        "errors": [],
+        "completed": false
+      },
+      "steps": [
+        {
+          "what": "nothing to redo",
+          "action": { "type": "REDO" },
+          "after": {
+            "board": [". . . .", ". . . 2", ". . . .", ". . . ."],
+            "selected": null,
+            "errors": [],
+            "completed": false
+          }
+        },
+        {
+          "what": "selects an empty cell",
+          "action": { "type": "SELECT_CELL", "row": 1, "col": 0 },
+          "after": {
+            "board": [". . . .", ". . . 2", ". . . .", ". . . ."],
+            "selected": [1, 0],
+            "errors": [],
+            "completed": false
+          }
+        },
+        {
+          "what": "sets a mark",
+          "action": { "type": "TOGGLE_CANDIDATE", "value": 3 },
+          "after": {
+            "board": [". . . .", "(3) . . 2", ". . . .", ". . . ."],
+            "selected": [1, 0],
+            "errors": [],
+            "completed": false
+          }
+        },
+        {
+          "what": "a value that the row has already, in place of the mark",
+          "action": { "type": "SET_VALUE", "value": 2 },
+          "after": {
+            "board": [". . . .", "2 . . 2", ". . . .", ". . . ."],
+            "selected": [1, 0],
+            "errors": ["1,0", "1,3"],
+            "completed": false
+          }
+        },
+        {
+          "what": "undoes the value",
+          "action": { "type": "UNDO" },
+          "after": {
+            "board": [". . . .", "(3) . . 2", ". . . .", ". . . ."],
+            "selected": [1, 0],
+            "errors": [],
+            "completed": false
+          }
+        },
+        {
+          "what": "undoes the mark",
+          "action": { "type": "UNDO" },
+          "after": {
+            "board": [". . . .", ". . . 2", ". . . .", ". . . ."],
+            "selected": [1, 0],
+            "errors": [],
+            "completed": false
+          }
+        },
+        {
+          "what": "nothing more to undo",
+          "action": { "type": "UNDO" },
+          "after": {
+            "board": [". . . .", ". . . 2", ". . . .", ". . . ."],
+            "selected": [1, 0],
+            "errors": [],
+            "completed": false
+          }
+        },
+        {
+          "what": "redoes the mark",
+          "action": { "type": "REDO" },
+          "after": {
+            "board": [". . . .", "(3) . . 2", ". . . .", ". . . ."],
+            "selected": [1, 0],
+            "errors": [],
+            "completed": false
+          }
+        },
+        {
+          "what": "selects another cell, which leaves the value to redo",
+          "action": { "type": "SELECT_CELL", "row": 0, "col": 2 },
+          "after": {
+            "board": [". . . .", "(3) . . 2", ". . . .", ". . . ."],
+            "selected": [0, 2],
+            "errors": [],
+            "completed": false
+          }
+        },
+        {
+          "what": "turns to memo marks, which leaves it as well",
+          "action": { "type": "SET_INPUT_MODE", "mode": "candidate" },
+          "after": {
+            "board": [". . . .", "(3) . . 2", ". . . .", ". . . ."],
+            "selected": [0, 2],
+            "errors": [],
+            "completed": false
+          }
+        },
+        {
+          "what": "redoes the value with its errors, and the selection stays",
+          "action": { "type": "REDO" },
+          "after": {
+            "board": [". . . .", "2 . . 2", ". . . .", ". . . ."],
+            "selected": [0, 2],
+            "errors": ["1,0", "1,3"],
+            "completed": false
+          }
+        },
+        {
+          "what": "nothing more to redo",
+          "action": { "type": "REDO" },
+          "after": {
+            "board": [". . . .", "2 . . 2", ". . . .", ". . . ."],
+            "selected": [0, 2],
+            "errors": ["1,0", "1,3"],
+            "completed": false
+          }
+        },
+        {
+          "what": "undoes the value again",
+          "action": { "type": "UNDO" },
+          "after": {
+            "board": [". . . .", "(3) . . 2", ". . . .", ". . . ."],
+            "selected": [0, 2],
+            "errors": [],
+            "completed": false
+          }
+        },
+        {
+          "what": "marks another cell, so the value can't be redone",
+          "action": { "type": "TOGGLE_CANDIDATE", "value": 4 },
+          "after": {
+            "board": [". . (4) .", "(3) . . 2", ". . . .", ". . . ."],
+            "selected": [0, 2],
+            "errors": [],
+            "completed": false
+          }
+        },
+        {
+          "what": "nothing to redo after a new step",
+          "action": { "type": "REDO" },
+          "after": {
+            "board": [". . (4) .", "(3) . . 2", ". . . .", ". . . ."],
+            "selected": [0, 2],
+            "errors": [],
+            "completed": false
+          }
+        },
+        {
+          "what": "undoes the new step",
+          "action": { "type": "UNDO" },
+          "after": {
+            "board": [". . . .", "(3) . . 2", ". . . .", ". . . ."],
+            "selected": [0, 2],
+            "errors": [],
+            "completed": false
+          }
+        },
+        {
+          "what": "redoes it, and not the value before it",
+          "action": { "type": "REDO" },
+          "after": {
+            "board": [". . (4) .", "(3) . . 2", ". . . .", ". . . ."],
+            "selected": [0, 2],
+            "errors": [],
+            "completed": false
+          }
+        },
+        {
+          "what": "a wrong value that breaks no rule",
+          "action": { "type": "SET_VALUE", "value": 1 },
+          "after": {
+            "board": [". . 1 .", "(3) . . 2", ". . . .", ". . . ."],
+            "selected": [0, 2],
+            "errors": [],
+            "completed": false
+          }
+        },
+        {
+          "what": "checks the board",
+          "action": { "type": "CHECK" },
+          "after": {
+            "board": [". . 1 .", "(3) . . 2", ". . . .", ". . . ."],
+            "selected": [0, 2],
+            "errors": ["0,2"],
+            "completed": false
+          }
+        },
+        {
+          "what": "undoes the wrong value, and its error goes",
+          "action": { "type": "UNDO" },
+          "after": {
+            "board": [". . (4) .", "(3) . . 2", ". . . .", ". . . ."],
+            "selected": [0, 2],
+            "errors": [],
+            "completed": false
+          }
+        },
+        {
+          "what": "checks the board, which leaves the value to redo",
+          "action": { "type": "CHECK" },
+          "after": {
+            "board": [". . (4) .", "(3) . . 2", ". . . .", ". . . ."],
+            "selected": [0, 2],
+            "errors": [],
+            "completed": false
+          }
+        },
+        {
+          "what": "redoes the wrong value, and the error is back",
+          "action": { "type": "REDO" },
+          "after": {
+            "board": [". . 1 .", "(3) . . 2", ". . . .", ". . . ."],
+            "selected": [0, 2],
+            "errors": ["0,2"],
+            "completed": false
+          }
+        },
+        {
+          "what": "undoes it again",
+          "action": { "type": "UNDO" },
+          "after": {
+            "board": [". . (4) .", "(3) . . 2", ". . . .", ". . . ."],
+            "selected": [0, 2],
+            "errors": [],
+            "completed": false
+          }
+        },
+        {
+          "what": "selects the given",
+          "action": { "type": "SELECT_CELL", "row": 1, "col": 3 },
+          "after": {
+            "board": [". . (4) .", "(3) . . 2", ". . . .", ". . . ."],
+            "selected": [1, 3],
+            "errors": [],
+            "completed": false
+          }
+        },
+        {
+          "what": "a given keeps its value, which is no step",
+          "action": { "type": "SET_VALUE", "value": 4 },
+          "after": {
+            "board": [". . (4) .", "(3) . . 2", ". . . .", ". . . ."],
+            "selected": [1, 3],
+            "errors": [],
+            "completed": false
+          }
+        },
+        {
+          "what": "so the wrong value can still be redone",
+          "action": { "type": "REDO" },
+          "after": {
+            "board": [". . 1 .", "(3) . . 2", ". . . .", ". . . ."],
+            "selected": [1, 3],
+            "errors": ["0,2"],
+            "completed": false
+          }
+        },
+        {
+          "what": "selects the wrong value",
+          "action": { "type": "SELECT_CELL", "row": 0, "col": 2 },
+          "after": {
+            "board": [". . 1 .", "(3) . . 2", ". . . .", ". . . ."],
+            "selected": [0, 2],
+            "errors": ["0,2"],
+            "completed": false
+          }
+        },
+        {
+          "what": "clears it",
+          "action": { "type": "CLEAR_CELL" },
+          "after": {
+            "board": [". . . .", "(3) . . 2", ". . . .", ". . . ."],
+            "selected": [0, 2],
+            "errors": [],
+            "completed": false
+          }
+        },
+        {
+          "what": "undoes the clearing, and the error is back",
+          "action": { "type": "UNDO" },
+          "after": {
+            "board": [". . 1 .", "(3) . . 2", ". . . .", ". . . ."],
+            "selected": [0, 2],
+            "errors": ["0,2"],
+            "completed": false
+          }
+        },
+        {
+          "what": "redoes the clearing",
+          "action": { "type": "REDO" },
+          "after": {
+            "board": [". . . .", "(3) . . 2", ". . . .", ". . . ."],
+            "selected": [0, 2],
+            "errors": [],
+            "completed": false
+          }
+        },
+        {
+          "what": "fills in the marks of the other empty cells",
+          "action": { "type": "FILL_ALL_CANDIDATES" },
+          "after": {
+            "board": [
+              "(1234) (1234) (1234) (134)",
+              "(3) (134) (134) 2",
+              "(1234) (1234) (1234) (134)",
+              "(1234) (1234) (1234) (134)"
+            ],
+            "selected": [0, 2],
+            "errors": [],
+            "completed": false
+          }
+        },
+        {
+          "what": "a hint puts in a value",
+          "action": {
+            "type": "APPLY_HINT",
+            "actions": [{ "kind": "place", "row": 0, "col": 2, "value": 4 }]
+          },
+          "after": {
+            "board": [
+              "(1234) (1234) 4 (134)",
+              "(3) (134) (134) 2",
+              "(1234) (1234) (1234) (134)",
+              "(1234) (1234) (1234) (134)"
+            ],
+            "selected": [0, 2],
+            "errors": [],
+            "completed": false
+          }
+        },
+        {
+          "what": "undoes the hint",
+          "action": { "type": "UNDO" },
+          "after": {
+            "board": [
+              "(1234) (1234) (1234) (134)",
+              "(3) (134) (134) 2",
+              "(1234) (1234) (1234) (134)",
+              "(1234) (1234) (1234) (134)"
+            ],
+            "selected": [0, 2],
+            "errors": [],
+            "completed": false
+          }
+        },
+        {
+          "what": "undoes the marks",
+          "action": { "type": "UNDO" },
+          "after": {
+            "board": [". . . .", "(3) . . 2", ". . . .", ". . . ."],
+            "selected": [0, 2],
+            "errors": [],
+            "completed": false
+          }
+        },
+        {
+          "what": "redoes the marks",
+          "action": { "type": "REDO" },
+          "after": {
+            "board": [
+              "(1234) (1234) (1234) (134)",
+              "(3) (134) (134) 2",
+              "(1234) (1234) (1234) (134)",
+              "(1234) (1234) (1234) (134)"
+            ],
+            "selected": [0, 2],
+            "errors": [],
+            "completed": false
+          }
+        },
+        {
+          "what": "redoes the hint",
+          "action": { "type": "REDO" },
+          "after": {
+            "board": [
+              "(1234) (1234) 4 (134)",
+              "(3) (134) (134) 2",
+              "(1234) (1234) (1234) (134)",
+              "(1234) (1234) (1234) (134)"
+            ],
+            "selected": [0, 2],
+            "errors": [],
+            "completed": false
+          }
+        },
+        {
+          "what": "undoes the hint again",
+          "action": { "type": "UNDO" },
+          "after": {
+            "board": [
+              "(1234) (1234) (1234) (134)",
+              "(3) (134) (134) 2",
+              "(1234) (1234) (1234) (134)",
+              "(1234) (1234) (1234) (134)"
+            ],
+            "selected": [0, 2],
+            "errors": [],
+            "completed": false
+          }
+        },
+        {
+          "what": "resets the board",
+          "action": { "type": "RESET" },
+          "after": {
+            "board": [". . . .", ". . . 2", ". . . .", ". . . ."],
+            "selected": null,
+            "errors": [],
+            "completed": false
+          }
+        },
+        {
+          "what": "nothing to redo after a reset",
+          "action": { "type": "REDO" },
+          "after": {
+            "board": [". . . .", ". . . 2", ". . . .", ". . . ."],
+            "selected": null,
+            "errors": [],
+            "completed": false
+          }
+        },
+        {
+          "what": "a hint puts in all values but one",
+          "action": {
+            "type": "APPLY_HINT",
+            "actions": [
+              { "kind": "place", "row": 0, "col": 0, "value": 2 },
+              { "kind": "place", "row": 0, "col": 1, "value": 1 },
+              { "kind": "place", "row": 0, "col": 2, "value": 4 },
+              { "kind": "place", "row": 0, "col": 3, "value": 3 },
+              { "kind": "place", "row": 1, "col": 0, "value": 3 },
+              { "kind": "place", "row": 1, "col": 1, "value": 4 },
+              { "kind": "place", "row": 1, "col": 2, "value": 1 },
+              { "kind": "place", "row": 2, "col": 0, "value": 4 },
+              { "kind": "place", "row": 2, "col": 1, "value": 2 },
+              { "kind": "place", "row": 2, "col": 2, "value": 3 },
+              { "kind": "place", "row": 2, "col": 3, "value": 1 },
+              { "kind": "place", "row": 3, "col": 0, "value": 1 },
+              { "kind": "place", "row": 3, "col": 1, "value": 3 },
+              { "kind": "place", "row": 3, "col": 2, "value": 2 }
+            ]
+          },
+          "after": {
+            "board": ["2 1 4 3", "3 4 1 2", "4 2 3 1", "1 3 2 ."],
+            "selected": null,
+            "errors": [],
+            "completed": false
+          }
+        },
+        {
+          "what": "selects the last empty cell",
+          "action": { "type": "SELECT_CELL", "row": 3, "col": 3 },
+          "after": {
+            "board": ["2 1 4 3", "3 4 1 2", "4 2 3 1", "1 3 2 ."],
+            "selected": [3, 3],
+            "errors": [],
+            "completed": false
+          }
+        },
+        {
+          "what": "the last value solves the puzzle",
+          "action": { "type": "SET_VALUE", "value": 4 },
+          "after": {
+            "board": ["2 1 4 3", "3 4 1 2", "4 2 3 1", "1 3 2 4"],
+            "selected": [3, 3],
+            "errors": [],
+            "completed": true
+          }
+        },
+        {
+          "what": "undoes it",
+          "action": { "type": "UNDO" },
+          "after": {
+            "board": ["2 1 4 3", "3 4 1 2", "4 2 3 1", "1 3 2 ."],
+            "selected": [3, 3],
+            "errors": [],
+            "completed": false
+          }
+        },
+        {
+          "what": "redoes it, which solves the puzzle again",
+          "action": { "type": "REDO" },
+          "after": {
+            "board": ["2 1 4 3", "3 4 1 2", "4 2 3 1", "1 3 2 4"],
+            "selected": [3, 3],
+            "errors": [],
+            "completed": true
+          }
+        }
+      ]
+    }
+  ]
+}

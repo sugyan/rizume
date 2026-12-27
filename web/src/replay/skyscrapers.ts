@@ -12,6 +12,7 @@
  * | `e`  | `CLEAR_CANDIDATES` |             |
  * | `m`  | `SET_INPUT_MODE`   | mode        |
  * | `u`  | `UNDO`             |             |
+ * | `y`  | `REDO`             |             |
  */
 import {
   convertPuzzleResult,
@@ -43,6 +44,8 @@ export const skyscrapersCodes: ActionCodes<GameAction> = {
         return ["m", action.mode];
       case "UNDO":
         return ["u"];
+      case "REDO":
+        return ["y"];
       default:
         return null;
     }
@@ -73,6 +76,8 @@ export const skyscrapersCodes: ActionCodes<GameAction> = {
           : null;
       case "u/0":
         return { type: "UNDO" };
+      case "y/0":
+        return { type: "REDO" };
       default:
         return null;
     }

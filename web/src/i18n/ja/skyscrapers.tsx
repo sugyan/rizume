@@ -81,6 +81,7 @@ export const skyscrapers: Translation<Messages> = {
     highlighting: (value) => `${value}をハイライト中。ほかの数字に変える`,
     clearHighlight: "ハイライトをやめる",
     undo: "元に戻す",
+    redo: "やり直す",
     reset: "リセット",
     check: "チェック",
     hint: "ヒント",

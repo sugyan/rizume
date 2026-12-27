@@ -82,6 +82,7 @@ export const defaultMessages = {
     highlighting: (value: number) => `Highlighting ${value}. Change highlight`,
     clearHighlight: "Clear highlight",
     undo: "Undo",
+    redo: "Redo",
     reset: "Reset",
     check: "Check",
     hint: "Hint",

@@ -16,17 +16,16 @@ function deepCopyBoard(board: BoardCell[][]): BoardCell[][] {
   );
 }
 
-function pushHistory(state: GameState): HistorySnapshot[] {
-  const next = [
-    ...state.history,
-    {
-      board: state.board,
-      errors: state.errors,
-      completed: state.completed,
-    },
-  ];
-  if (next.length > MAX_HISTORY) next.shift();
-  return next;
+function snapshotOf({ board, errors, completed }: GameState): HistorySnapshot {
+  return { board, errors, completed };
+}
+
+/** What a step that changes the board leaves to undo and to redo. */
+function recorded(state: GameState): Pick<GameState, "history" | "undone"> {
+  return {
+    history: [...state.history, snapshotOf(state)].slice(-MAX_HISTORY),
+    undone: [],
+  };
 }
 
 export function createInitialState(
@@ -45,6 +44,7 @@ export function createInitialState(
     completed: false,
     inputMode: "answer",
     history: [],
+    undone: [],
   };
 }
 
@@ -87,7 +87,7 @@ export function gameReducer(state: GameState, action: GameAction): GameState {
         board: newBoard,
         errors,
         completed: checkCompleted(newBoard, state.solution),
-        history: pushHistory(state),
+        ...recorded(state),
       };
     }
 
@@ -103,7 +103,7 @@ export function gameReducer(state: GameState, action: GameAction): GameState {
         board: newBoard,
         errors,
         completed: false,
-        history: pushHistory(state),
+        ...recorded(state),
       };
     }
 
@@ -119,7 +119,7 @@ export function gameReducer(state: GameState, action: GameAction): GameState {
       } else {
         candidates.add(action.value);
       }
-      return { ...state, board: newBoard, history: pushHistory(state) };
+      return { ...state, board: newBoard, ...recorded(state) };
     }
 
     case "CLEAR_CANDIDATES": {
@@ -129,7 +129,7 @@ export function gameReducer(state: GameState, action: GameAction): GameState {
       if (state.board[r][c].candidates.size === 0) return state;
       const newBoard = deepCopyBoard(state.board);
       newBoard[r][c].candidates = new Set();
-      return { ...state, board: newBoard, history: pushHistory(state) };
+      return { ...state, board: newBoard, ...recorded(state) };
     }
 
     case "SET_INPUT_MODE": {
@@ -158,14 +158,24 @@ export function gameReducer(state: GameState, action: GameAction): GameState {
     }
 
     case "UNDO": {
-      if (state.history.length === 0) return state;
-      const last = state.history[state.history.length - 1];
+      const before = state.history.at(-1);
+      if (before === undefined) return state;
       return {
         ...state,
-        board: last.board,
-        errors: last.errors,
-        completed: last.completed,
+        ...before,
         history: state.history.slice(0, -1),
+        undone: [...state.undone, snapshotOf(state)],
+      };
+    }
+
+    case "REDO": {
+      const after = state.undone.at(-1);
+      if (after === undefined) return state;
+      return {
+        ...state,
+        ...after,
+        history: [...state.history, snapshotOf(state)],
+        undone: state.undone.slice(0, -1),
       };
     }
 
@@ -197,14 +207,14 @@ export function gameReducer(state: GameState, action: GameAction): GameState {
         board: newBoard,
         errors,
         completed: checkCompleted(newBoard, state.solution),
-        history: pushHistory(state),
+        ...recorded(state),
       };
     }
 
     case "FILL_ALL_CANDIDATES": {
       const newBoard = withAllCandidatesFilled(state.board);
       if (newBoard === state.board) return state;
-      return { ...state, board: newBoard, history: pushHistory(state) };
+      return { ...state, board: newBoard, ...recorded(state) };
     }
 
     default:

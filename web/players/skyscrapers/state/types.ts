@@ -33,7 +33,10 @@ export interface GameState {
   errors: Set<string>;
   completed: boolean;
   inputMode: InputMode;
+  /** The board before each step that Undo takes back, the latest last. */
   history: HistorySnapshot[];
+  /** The board after each step that was undone, the next to redo last. */
+  undone: HistorySnapshot[];
 }
 
 export type GameAction =
@@ -47,6 +50,7 @@ export type GameAction =
   | { type: "RESET" }
   | { type: "CHECK" }
   | { type: "UNDO" }
+  | { type: "REDO" }
   | { type: "FILL_ALL_CANDIDATES" }
   | {
       type: "APPLY_HINT";

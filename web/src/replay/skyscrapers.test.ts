@@ -79,6 +79,24 @@ describe("playBackSkyscrapers", () => {
     ]);
   });
 
+  it("shows what Undo took back and Redo put in again", () => {
+    const playback = play([
+      select(0, 1),
+      value(2),
+      { type: "UNDO" },
+      { type: "REDO" },
+      select(1, 0),
+      value(2),
+      select(1, 1),
+      value(1),
+    ]);
+    const shown = [1, 2, 3].map(
+      (second) => viewAt(playback!, second * 1000).board[0][1].value,
+    );
+    expect(shown).toEqual([2, null, 2]);
+    expect(viewAt(playback!, 7000).solved).toBe(true);
+  });
+
   it("refuses digits and cells that the board doesn't have", () => {
     const rest = [select(0, 1), value(2), select(1, 0), value(2)];
     const end = [select(1, 1), value(1)];
