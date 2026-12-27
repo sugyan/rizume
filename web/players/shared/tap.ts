@@ -13,6 +13,12 @@ const TAP_SLOP = 10;
  */
 const CLICK_SUPPRESSION_MS = 500;
 
+/**
+ * How soon after a tap the next one on the same element makes a double tap of
+ * the two, in milliseconds, from one lift of the finger to the other.
+ */
+const DOUBLE_TAP_MS = 400;
+
 interface Touch {
   element: Element;
   x: number;
@@ -26,6 +32,12 @@ const touches = new Map<number, Touch>();
 let suppressClicksUntil = 0;
 /** The element of the last handled tap, until the next pointer goes down. */
 let tapped: Element | null = null;
+/** The last handled tap, and how many there were in a row with it. */
+let last: { element: Element | null; time: number; count: number } = {
+  element: null,
+  time: 0,
+  count: 0,
+};
 const guarded = new WeakSet<Document>();
 
 /**
@@ -94,12 +106,13 @@ export interface TapHandlers {
  * assistive technology that activate an element.
  *
  * `find` returns the element a pointer event belongs to, or `null` when the
- * event did not hit anything that can be tapped; `onTap` receives that
- * element, and the event that the tap ended with.
+ * event did not hit anything that can be tapped. `onTap` receives that
+ * element, and how many taps or clicks in a row this is, as `detail` tells it
+ * of a click: 2 for the second one of a double tap, and 0 for a key.
  */
 export function tapHandlers(
   find: (event: SyntheticEvent) => Element | null,
-  onTap: (element: Element, event: MouseEvent) => void,
+  onTap: (element: Element, count: number) => void,
 ): TapHandlers {
   return {
     onPointerDown(event) {
@@ -124,7 +137,17 @@ export function tapHandlers(
       suppressClicks();
       tapped = touch.element;
       guard(touch.element.ownerDocument);
-      onTap(touch.element, event);
+      last = {
+        element: touch.element,
+        // When the finger lifted, however long the page was busy since.
+        time: event.timeStamp,
+        count:
+          touch.element === last.element &&
+          event.timeStamp - last.time < DOUBLE_TAP_MS
+            ? last.count + 1
+            : 1,
+      };
+      onTap(touch.element, last.count);
     },
     onPointerCancel(event) {
       touches.delete(event.pointerId);
@@ -132,7 +155,7 @@ export function tapHandlers(
     onClick(event) {
       if (performance.now() < suppressClicksUntil) return;
       const element = find(event);
-      if (element !== null) onTap(element, event);
+      if (element !== null) onTap(element, event.detail);
     },
   };
 }
