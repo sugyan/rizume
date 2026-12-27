@@ -132,6 +132,18 @@
   --board-least: 26.75rem;
 }
 
+/* A game of three hands has the buttons for its hands and notes under the
+   board as well, so the board leaves them their room. Its cells are at least
+   44 pixels wide with 6×6 and 32 with 9×9. */
+.guchopa-game[data-hands="3"] > .guchopa-stage {
+  --board-least: 20rem;
+  --guchopa-board-max: min(35rem, max(var(--board-least), 100dvh - 23rem));
+}
+
+.guchopa-game[data-hands="3"][data-size="6"] > .guchopa-stage {
+  --board-least: 17.75rem;
+}
+
 /* On a phone such a board first takes the margins of the page, as far as it
    needs them. One that doesn't fit even then scrolls sideways in its frame,
    which goes on to the edge of the window to show that there is more. */

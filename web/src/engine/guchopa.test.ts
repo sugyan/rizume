@@ -11,6 +11,7 @@ import {
   type EngineInfo,
   type Hand,
   type Puzzle,
+  type Rules,
   type Step,
 } from "../../players/guchopa";
 import {
@@ -20,15 +21,20 @@ import {
   threeHandSampleSteps,
   verifyStep,
 } from "../../players/guchopa/testing";
-import { guchopaEngine, solveGuchopa } from "./guchopa";
+import { GUCHOPA_RULES } from "../guchopa";
+import { guchopaEngines, solveGuchopa } from "./guchopa";
 
 // Node can't fetch the module by its URL, as a page does.
 await init({ module_or_path: wasm });
 
 // The engine comes from another repository than the player. This notices when a
-// new one returns something that the player doesn't know. It looks at the game of
-// three hands as well: the site leaves that out for now, but the player has it.
+// new one returns something that the player doesn't know.
 const { games, techniques } = info() as EngineInfo;
+
+/** The site's engine for one of the two games. */
+function engineOf({ hands }: Rules) {
+  return guchopaEngines[hands === 3 ? "guchopa-3" : "guchopa"];
+}
 
 /** The steps that the hints lead through, from the givens to the solution. */
 async function stepsOf(puzzle: Puzzle, solution: Hand[][]): Promise<Step[]> {
@@ -36,7 +42,7 @@ async function stepsOf(puzzle: Puzzle, solution: Hand[][]): Promise<Step[]> {
   let game = createGame(puzzle, solution);
   while (game.status !== "solved") {
     const board = toBoard(game);
-    const answer = await guchopaEngine.hint(puzzle, board);
+    const answer = await engineOf(puzzle.rules).hint(puzzle, board);
     if (answer.kind !== "step") {
       throw new Error(
         `no step on an unfinished board: ${JSON.stringify(answer)}`,
@@ -76,10 +82,21 @@ const offers = games.flatMap(({ rules, sizes }) =>
   ),
 );
 
+describe.each(["guchopa", "guchopa-3"] as const)(
+  "the free play of %s",
+  (genre) => {
+    it("has the puzzles of its own game, and no others", async () => {
+      const { games } = await guchopaEngines[genre].info();
+      expect(games.map(({ rules }) => rules)).toEqual([GUCHOPA_RULES[genre]]);
+    });
+  },
+);
+
 describe.each(offers)(
   "with a puzzle of the engine, $rules.hands hands, $size cells, $style, $difficulty",
   (request) => {
-    const generate = () => guchopaEngine.generate({ ...request, seed: "1" });
+    const generate = () =>
+      engineOf(request.rules).generate({ ...request, seed: "1" });
 
     it("finds the solution from the puzzle alone", async () => {
       const { puzzle, solution } = await generate();

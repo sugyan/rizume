@@ -9,6 +9,7 @@ import {
   type Hand,
   type Puzzle,
 } from "../../players/guchopa";
+import { GUCHOPA_RULES, type GuchopaGenre } from "../guchopa";
 import { loadOnce } from "./load";
 
 const ensureInit = loadOnce(() => init());
@@ -28,14 +29,15 @@ const engine = wasmEngine(async () => {
   return { generate, hint, info };
 });
 
-/**
- * What the engine offers to free play, without its game of three hands, which
- * the site leaves out for now (docs/design.md, 3.3).
- */
-async function offered(): Promise<EngineInfo> {
+/** What the engine offers to the free play of a genre: puzzles of its game. */
+async function offered(genre: GuchopaGenre): Promise<EngineInfo> {
   const { games, ...rest } = await engine.info();
-  return { ...rest, games: games.filter(({ rules }) => rules.hands === 2) };
+  const { hands } = GUCHOPA_RULES[genre];
+  return { ...rest, games: games.filter(({ rules }) => rules.hands === hands) };
 }
 
-/** In-process guchopa engine backed by the bundled WebAssembly module. */
-export const guchopaEngine: Engine = { ...engine, info: offered };
+/** In-process guchopa engines backed by the bundled WebAssembly module. */
+export const guchopaEngines: Record<GuchopaGenre, Engine> = {
+  guchopa: { ...engine, info: () => offered("guchopa") },
+  "guchopa-3": { ...engine, info: () => offered("guchopa-3") },
+};

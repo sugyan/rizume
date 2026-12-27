@@ -32,6 +32,7 @@ read in a sentence is there, too.
 | Rizume      | Rizume      | 理詰め                                 | The site's name stays in Latin letters in both languages. The Japanese top page says what it means. |
 | Skyscrapers | Skyscrapers | ビルディングパズル, スカイスクレイパー | A genre's name stays in Latin letters, too (Decided, owner, 2026-12-23). ビルディングパズル is the title of the puzzle's Japanese Wikipedia article. |
 | Guchopa     | Guchopa     |                                        | From グー, チョキ and パー. |
+| Guchopa 3   | Guchopa 3   |                                        | Guchopa with all three hands. |
 | Zebra Loop  | Zebra Loop  |                                        | |
 
 ## Skyscrapers
@@ -58,6 +59,10 @@ read in a sentence is there, too.
 | rock, scissors, paper  | グー, チョキ, パー |                | |
 | sign                   | 記号             | マーク           | What stands between two cells. |
 | = sign, × sign         | =の記号, ×の記号 |                  | Two cells with the same hand (同じ手) or different ones (違う手). |
+| sign that tells who wins | 勝つ手のほうに開いた記号 | 不等号, >の記号 | Only in Guchopa 3, as are the terms below. A text says which cell it opens toward, since on the board it points in four directions. |
+| note                   | メモ             |                  | As in Skyscrapers, the marks a player writes. What a cell can still hold is 候補 there, too. |
+| Auto candidates        | 候補を自動で表示 | 自動メモ         | The switch under the board. |
+| group                  | 組               | グループ         | Empty cells of a line that signs join, so that one hand decides the others. |
 
 ## Zebra Loop
 

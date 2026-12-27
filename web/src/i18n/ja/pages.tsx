@@ -27,6 +27,7 @@ export const pages: Translation<Dictionary> = {
   genres: {
     skyscrapers: "Skyscrapers",
     guchopa: "Guchopa",
+    "guchopa-3": "Guchopa 3",
     "zebra-loop": "Zebra Loop",
   },
   tiers: {
@@ -88,6 +89,12 @@ export const pages: Translation<Dictionary> = {
       "4×4のGuchopaの問題。2行目にグーが2つあり、残りの2マスにパーが入っています",
     guchopaRowCaption:
       "2行目にはもうグーが2つあるので、残りの2マスはパーです。",
+    guchopa3:
+      "マスをグー、チョキ、パーで埋めます。どの行と列にも、3つの手が同じ数ずつ入ります。同じ手が3つ以上続くことはありません。マスの間の記号は、両どなりが同じ手（=）か、どちらが勝つかを表します。開いているほうが、勝つ手です。",
+    guchopaSign:
+      "グー、チョキ、パーを使う6×6のGuchopaの問題。4行目の記号がパーのほうに開いていて、その反対側のマスにグーが入っています",
+    guchopaSignCaption:
+      "4行目の記号は、勝つほうのパーに向かって開いています。パーに負けるのはグーなので、となりのマスはグーです。",
     zebraLoop:
       "黒マス以外のすべてのマスを1回ずつ通る、1本の輪を描きます。線は上下左右に進みます。黒マスには入れず、壁は越えられません。盤面の外の数字は、その位置の格子線を、端から端までの間に輪が横切る回数です。",
     zebraLoopExample:

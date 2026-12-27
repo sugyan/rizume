@@ -59,8 +59,16 @@ describe("routeFor", () => {
     });
   });
 
+  it("shows free play alone for guchopa-3, which has no daily puzzles", () => {
+    const freePlay = { page: "free-play", genre: "guchopa-3" };
+    expect(routeFor("/guchopa-3")).toEqual(freePlay);
+    expect(routeFor("/guchopa-3/free")).toEqual(freePlay);
+  });
+
   it.each([
     "/nope",
+    "/guchopa-3/archive",
+    "/guchopa-3/2026-12-27",
     "/skyscrapers/free/extra",
     "/skyscrapers/archive/2026-12-09",
     "/archive",
@@ -102,6 +110,7 @@ describe("redirectFor", () => {
     "/skyscrapers/2026-12-09",
     "/skyscrapers/2026-12-09/advanced",
     "/guchopa",
+    "/guchopa-3/free",
     "/login",
   ])("keeps %s", (pathname) => {
     expect(redirectFor(pathname)).toBeNull();
@@ -111,6 +120,7 @@ describe("redirectFor", () => {
     ["/skyscrapers/", "/skyscrapers"],
     ["/skyscrapers/free/", "/skyscrapers/free"],
     ["/skyscrapers/2026-12-09//", "/skyscrapers/2026-12-09"],
+    ["/guchopa-3", "/guchopa-3/free"],
     ["/login/", "/login"],
     ["//", "/"],
   ])("sends %s to %s", (pathname, target) => {

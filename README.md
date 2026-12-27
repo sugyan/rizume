@@ -24,6 +24,10 @@ many of one as of the other, and never more than two of a kind next to each
 other. A sign between two cells tells whether their hands are the same (`=`)
 or different (`×`).
 
+**Guchopa 3** is the same with scissors, too. Each row and each column holds as
+many of each hand, and a sign between two different hands opens toward the one
+that wins. It has free play alone so far.
+
 ## Zebra Loop
 
 Draw one closed loop that passes through every open cell exactly once, moving
@@ -49,7 +53,8 @@ line.
 - **Replays:** moves on the daily puzzles are recorded, so a solve can be
   played back. Players choose whether others can watch theirs.
 - **Free play** on 7×7 and 8×8 Skyscrapers boards, on guchopa boards from 4×4
-  to 12×12, and on Zebra Loop boards from 6×6 to 10×10.
+  to 12×12, on 6×6 and 9×9 Guchopa 3 boards, and on Zebra Loop boards from 6×6 to
+  10×10.
 - **Bluesky login** to keep your records across devices. Playing doesn't
   require an account.
 

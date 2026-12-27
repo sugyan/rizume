@@ -5,7 +5,7 @@ import { tierName } from "./daily";
 import type { Dictionary } from "./i18n/en";
 import { useText } from "./i18n/language";
 import LanguageSwitch from "./LanguageSwitch";
-import { GENRES, type Route } from "./routes";
+import { FREE_PLAY_GENRES, GENRES, type Route } from "./routes";
 import Admin from "./pages/Admin";
 import Archive from "./pages/Archive";
 import Day from "./pages/Day";
@@ -102,11 +102,14 @@ function SiteFooter() {
           </span>
         </p>
         <nav className="flex flex-wrap gap-x-5 gap-y-1">
-          {GENRES.map((genre) => (
+          {FREE_PLAY_GENRES.map((genre) => (
             <Fragment key={genre}>
-              <a href={`/${genre}`} className={link}>
-                {t.genres[genre]}
-              </a>
+              {/* One without daily puzzles has only the second link. */}
+              {GENRES.some((daily) => daily === genre) && (
+                <a href={`/${genre}`} className={link}>
+                  {t.genres[genre]}
+                </a>
+              )}
               <a href={`/${genre}/free`} className={link}>
                 {t.titles.freePlay(t.genres[genre])}
               </a>
@@ -156,10 +159,10 @@ function Page({ route }: { route: Route }) {
       return <Archive genre={route.genre} />;
     case "free-play":
       if (route.genre === "zebra-loop") return <ZebraLoopFreePlay />;
-      return route.genre === "guchopa" ? (
-        <GuchopaFreePlay />
-      ) : (
+      return route.genre === "skyscrapers" ? (
         <SkyscrapersFreePlay />
+      ) : (
+        <GuchopaFreePlay genre={route.genre} />
       );
     case "login":
       return <Login />;

@@ -65,14 +65,17 @@ function knownId<T extends string>(
   return id !== null && Object.hasOwn(names, id) ? (id as T) : undefined;
 }
 
+/** A guchopa puzzle, but for the game it is of, which the page's path names. */
+type GuchopaRequest = Omit<GenerateRequest, "rules">;
+
 /**
  * Reads a guchopa puzzle from a query string such as
- * `?size=6&difficulty=hard&style=mixed&seed=123`, which guchopa's own web app
- * reads too. Returns null when the query doesn't name a puzzle. An unknown
- * difficulty or style is dropped, as for Skyscrapers. The size isn't checked:
- * `<PuzzleApp>` generates the nearest puzzle that the engine offers.
+ * `?size=6&difficulty=hard&style=mixed&seed=123`. Returns null when the query
+ * doesn't name a puzzle. An unknown difficulty or style is dropped, as for
+ * Skyscrapers. The size isn't checked: `<PuzzleApp>` generates the nearest
+ * puzzle that the engine offers.
  */
-export function parseGuchopaSearch(search: string): GenerateRequest | null {
+export function parseGuchopaSearch(search: string): GuchopaRequest | null {
   const params = new URLSearchParams(search);
   const size = params.get("size") ?? "";
   const seed = parseSeed(params.get("seed") ?? "");
@@ -84,7 +87,6 @@ export function parseGuchopaSearch(search: string): GenerateRequest | null {
   );
   const style = knownId(guchopaMessages.app.styleName, params.get("style"));
   return {
-    rules: { hands: params.get("hands") === "3" ? 3 : 2 },
     size: Number(size),
     seed,
     ...(difficulty && { difficulty }),
@@ -93,11 +95,9 @@ export function parseGuchopaSearch(search: string): GenerateRequest | null {
 }
 
 /** The query string that `parseGuchopaSearch` reads back as this puzzle. */
-export function guchopaSearch(request: GenerateRequest): string {
-  const { rules, size, seed, difficulty, style } = request;
-  const params = new URLSearchParams();
-  if (rules.hands !== 2) params.set("hands", String(rules.hands));
-  params.set("size", String(size));
+export function guchopaSearch(request: GuchopaRequest): string {
+  const { size, seed, difficulty, style } = request;
+  const params = new URLSearchParams({ size: String(size) });
   if (difficulty) params.set("difficulty", difficulty);
   if (style) params.set("style", style);
   params.set("seed", seed);

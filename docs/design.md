@@ -42,6 +42,9 @@ solves puzzles. In the browser, each genre's own player and engine
   [guchopa](https://github.com/sugyan/guchopa) and
   [Zebra Loop](https://github.com/sugyan/zebra-loop), each as far as its
   engine and player are ready (2026-12-22). Both are built.
+- guchopa's game of three hands is a puzzle of its own beside the one of two
+  (2026-12-27; 3.2). It starts with free play. Its daily puzzles come once their
+  tiers are settled (section 13).
 - Three daily puzzles of each genre, one per tier. For a given date, genre
   and tier, every player gets the same puzzle. Difficulty comes mainly from
   the techniques a puzzle needs, as the genre's solver rates it:
@@ -116,9 +119,9 @@ paths to pages in the browser.
 Genres (Proposed, built in Phase 2): a genre id is the genre's generic name as
 a lowercase slug (`[a-z0-9-]+`), never a product or brand name. It is
 permanent once it appears in a stored row or a URL; the genre's display name
-is UI text and can change. The genres are `skyscrapers`, `guchopa` and
-`zebra-loop`: the last two are the owner's own puzzles, so the names the owner
-gave them are their generic names.
+is UI text and can change. The genres are `skyscrapers`, `guchopa`, `guchopa-3`
+and `zebra-loop`: all but the first are the owner's own puzzles, so the names the
+owner gave them are their generic names.
 All genres share one origin, one Worker, one D1 database, one session cookie
 and one OAuth client: a genre is a value in the data and a segment in URLs,
 never a subdomain or a separate deployment.
@@ -136,7 +139,11 @@ Variants (Proposed): a variant of a genre's rules, such as Skyscrapers with
 special cells (section 2), stays under the genre's id when the genre's own
 player can play it. A daily variant is then a tier of its own, and free play
 names the variant in its query string. A variant that needs a player of its
-own gets a genre id of its own.
+own gets a genre id of its own, and so does one that is solved in another way.
+**Decided (owner, 2026-12-27):** guchopa's game of three hands is such a one. It
+has other signs, notes and techniques than the game of two, so its times and
+records are apart, although guchopa's engine and player serve both
+(`web/src/guchopa.ts`). Its id is `guchopa-3` (Proposed).
 
 Names: **Decided (owner, 2026-12-08):** the Worker is `rizume`, so until the
 custom domain arrives in Phase 5 the site's origin is
@@ -200,7 +207,7 @@ Rules for page URLs (Proposed):
 | `/{genre}/{date}/{tier}/replays/{playId}`     | One play's replay                                                               | 4     |
 | `/{genre}/archive`                            | Past days, played or not, 14 a page, newest first; `?to={date}` starts back     | 4     |
 | `/skyscrapers/free`                           | Free play, with the puzzle in the query string: `?n=7&seed=123&difficulty=hard` | 0     |
-| `/guchopa/free`                               | The same: `?size=6&difficulty=hard&style=mixed&seed=123`                        | –     |
+| `/guchopa/free`, `/guchopa-3/free`            | The same: `?size=6&difficulty=hard&style=mixed&seed=123`                        | –     |
 | `/zebra-loop/free`                            | The same: `?n=8&seed=123&difficulty=hard`                                       | –     |
 | `/login`                                      | Log in with Bluesky. A login that doesn't finish comes back here (4.3)          | 1     |
 | `/me`                                         | The visitor's records (below), from `GET /api/me/records`                       | 3     |
@@ -215,8 +222,9 @@ Rules for page URLs (Proposed):
   it stays on that day.
 - The genres share these pages, and a daily puzzle's page takes its board from
   the genre's own player (`web/src/DailyPlay.tsx`). Free play is each player's
-  own app. guchopa's app also has a game of three hands, which the site leaves
-  out until the owner has decided about it (2026-12-26).
+  own app.
+- guchopa-3 has no daily puzzles yet, so `/guchopa-3` leads to its free play, and
+  the top page and the footer link only to that.
 - **Decided (owner, 2026-12-18):** the player's records live at `/me`, outside
   any genre, since a streak spans genres. Every page's header links to it,
   beside the account, and a visitor who hasn't logged in has records too.
@@ -1456,6 +1464,7 @@ the genres after Skyscrapers (section 2).
 | Anti-cheat beyond keeping the solution out of the API, such as confirming on the server that a puzzle was solved step by step by replaying its move log (5.4, 6.1) | Separate work |
 | Whether the advanced tier may include Master (5.1). Until then, Expert only    | Before the launch (Phase 5)         |
 | Tier filters for extreme puzzles (5.1). Until then, only Zebra Loop's          | Before the launch (Phase 5)         |
+| The tiers of guchopa-3's daily puzzles (section 2). Proposed: 6×6 Easy, 6×6 Hard and 9×9 Expert | After the owner has played them in free play |
 | Free play links: seed links, the engine version or the puzzle in the link (3.4) | Phase 5, before free play sharing   |
 | Link cards of their own for shared pages (3.3)                                 | Phase 5, with the share text        |
 | Domain (one origin for all genres, 3.2)                                        | Phase 5                             |
@@ -1490,6 +1499,10 @@ the genres after Skyscrapers (section 2).
     34 on 9×9 and 38 on 8×8. The tier shares 8×8 with the intermediate one now,
     but an Expert puzzle has about twice as many steps that need Hard techniques
     or harder ones.
+- **guchopa's two games as one genre** (2026-12-27; 3.2), with the number of
+  hands as a choice in free play and as tiers of the daily puzzles: records and
+  totals by genre would add up two puzzles that have little in common but their
+  hands, and a day would have six tiers for one genre and three for the others.
 - **Checking answers and giving hints on the server, so the browser never
   gets the solution** (as tryhardpuzzles.com does): hints would have to fit in
   the Worker's 10 ms of CPU, and the open-source solver lets a determined

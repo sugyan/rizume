@@ -70,7 +70,6 @@ describe("parseGuchopaSearch", () => {
     expect(
       parseGuchopaSearch("?size=6&difficulty=hard&style=sign-heavy&seed=0123"),
     ).toEqual({
-      rules: { hands: 2 },
       size: 6,
       difficulty: "hard",
       style: "sign-heavy",
@@ -79,7 +78,7 @@ describe("parseGuchopaSearch", () => {
   });
 
   it("leaves the difficulty and the style out when missing or unknown", () => {
-    const plain = { rules: { hands: 2 }, size: 8, seed: "1" };
+    const plain = { size: 8, seed: "1" };
     expect(parseGuchopaSearch("?size=8&seed=1")).toEqual(plain);
     expect(
       parseGuchopaSearch("?size=8&seed=1&difficulty=insane&style=toString"),
@@ -105,7 +104,7 @@ describe("guchopaSearch", () => {
   it.each([
     "?size=6&difficulty=hard&style=mixed&seed=18446744073709551615",
     "?size=4&seed=0",
-    "?hands=3&size=9&seed=7",
+    "?size=9&style=classic&seed=7",
   ])("writes %s as parseGuchopaSearch reads it", (search) => {
     const request = parseGuchopaSearch(search);
     expect(request && guchopaSearch(request)).toBe(search);

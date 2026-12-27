@@ -3,6 +3,7 @@ import { formatDayStart } from "../daily";
 import GuchopaHowToPlay from "../GuchopaHowToPlay";
 import { useLanguage, useText } from "../i18n/language";
 import GuchopaRow from "../home/GuchopaRow";
+import GuchopaSign from "../home/GuchopaSign";
 import SightLine from "../home/SightLine";
 import SolvedBoards from "../home/SolvedBoards";
 import TodayPuzzles from "../home/TodayPuzzles";
@@ -13,7 +14,7 @@ import {
   SolvedIcon,
   StopwatchIcon,
 } from "../icons";
-import type { Genre } from "../routes";
+import type { FreePlayGenre } from "../routes";
 import SkyscrapersHowToPlay from "../SkyscrapersHowToPlay";
 import { useDaily, useNow } from "../use-daily";
 import ZebraLoopHowToPlay from "../ZebraLoopHowToPlay";
@@ -34,7 +35,7 @@ export default function Home() {
   const t = useText();
   const today = useDaily(null);
   /** The genre whose rules are open. */
-  const [rules, setRules] = useState<Genre | null>(null);
+  const [rules, setRules] = useState<FreePlayGenre | null>(null);
   return (
     <main>
       <Hero date={today.status === "ok" ? today.daily.date : null} />
@@ -58,6 +59,15 @@ export default function Home() {
             onShowHowToPlay={() => setRules("guchopa")}
           />
           <GenreCard
+            id="guchopa-3"
+            daily={false}
+            largest="9×9"
+            rules={t.home.guchopa3}
+            picture={<GuchopaSign />}
+            caption={t.home.guchopaSignCaption}
+            onShowHowToPlay={() => setRules("guchopa-3")}
+          />
+          <GenreCard
             id="zebra-loop"
             largest="10×10"
             rules={t.home.zebraLoop}
@@ -71,8 +81,8 @@ export default function Home() {
       {rules === "skyscrapers" && (
         <SkyscrapersHowToPlay onClose={() => setRules(null)} />
       )}
-      {rules === "guchopa" && (
-        <GuchopaHowToPlay onClose={() => setRules(null)} />
+      {(rules === "guchopa" || rules === "guchopa-3") && (
+        <GuchopaHowToPlay genre={rules} onClose={() => setRules(null)} />
       )}
       {rules === "zebra-loop" && (
         <ZebraLoopHowToPlay onClose={() => setRules(null)} />
@@ -120,13 +130,16 @@ function Hero({ date }: { date: string | null }) {
 /** A genre: its rules, with a picture that explains one, and where to play it. */
 function GenreCard({
   id,
+  daily = true,
   largest,
   rules,
   picture,
   caption,
   onShowHowToPlay,
 }: {
-  id: Genre;
+  id: FreePlayGenre;
+  /** Whether it has daily puzzles, and not only free play. */
+  daily?: boolean;
   /** The size of free play's largest boards. */
   largest: string;
   rules: ReactNode;
@@ -142,7 +155,7 @@ function GenreCard({
     >
       <div>
         <p className="text-sm font-semibold text-seal-600 dark:text-seal-400">
-          {t.home.everyDay}
+          {daily ? t.home.everyDay : t.common.freePlay}
         </p>
         <h2 id={id} className="mt-1 text-2xl font-bold tracking-tight">
           {t.genres[id]}
@@ -156,9 +169,11 @@ function GenreCard({
           >
             {t.common.howToPlay}
           </button>
-          <a href={`/${id}`} className={LINK}>
-            {t.common.todaysPuzzles}
-          </a>
+          {daily && (
+            <a href={`/${id}`} className={LINK}>
+              {t.common.todaysPuzzles}
+            </a>
+          )}
           <a href={`/${id}/free`} className={LINK}>
             {t.home.freePlay(largest)}
           </a>
