@@ -1356,9 +1356,9 @@ in open beta (since September 2026).
   their databases read and write. On 2026-12-26, eleven pushes read 8.3 million
   rows to fill them, and D1 refused the real site's queries for the rest of the
   day. So `scripts/sample-data.sql` has to read and write little. Filling a new
-  database reads about 40,000 rows and writes 2,800, so the limit on writes
-  allows about 35 new ones a day. A later push on the same day reads about
-  1,400 rows and writes none.
+  database reads about 41,000 rows and writes 3,600, so the limit on writes
+  allows about 27 new ones a day. A later push on the same day reads about
+  2,800 rows and writes none.
 
 Pull requests from forks have no preview, since GitHub keeps the Cloudflare
 token from them. Neither do those that change only documentation.
