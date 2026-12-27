@@ -9,19 +9,25 @@
  * | `m`  | `move`                | direction                        |
  * | `t`  | `cycle`, a tap        | row, column, the action's `at`   |
  * | `v`  | `place`               | hand                             |
+ * | `g`  | `toggleHand`          | hand                             |
+ * | `n`  | `toggleNote`          | hand                             |
  * | `x`  | `clear`               |                                  |
  * | `u`  | `undo`                |                                  |
  * | `y`  | `redo`                |                                  |
  *
  * A tap keeps its `at` as it is, on the page's clock: the reducer takes quick
  * taps on a cell for one step of undo by the difference between two of them.
+ * The game of three hands has no taps. It has the toggles instead.
  */
 import {
   createGame,
   gameReducer,
+  sameBoard,
+  shownNotes,
   type Cell,
   type Direction,
   type GameAction,
+  type GameState,
   type Grid,
   type Hand,
   type Puzzle,
@@ -53,6 +59,10 @@ export const guchopaCodes: ActionCodes<GameAction> = {
           : null;
       case "place":
         return action.cell ? null : ["v", action.hand];
+      case "toggleHand":
+        return action.cell ? null : ["g", action.hand];
+      case "toggleNote":
+        return action.cell ? null : ["n", action.hand];
       case "clear":
         return action.cell ? null : ["x"];
       case "undo":
@@ -85,6 +95,14 @@ export const guchopaCodes: ActionCodes<GameAction> = {
         return HANDS.includes(first)
           ? { type: "place", hand: first as Hand }
           : null;
+      case "g/1":
+        return HANDS.includes(first)
+          ? { type: "toggleHand", hand: first as Hand }
+          : null;
+      case "n/1":
+        return HANDS.includes(first)
+          ? { type: "toggleNote", hand: first as Hand }
+          : null;
       case "x/0":
         return { type: "clear" };
       case "u/0":
@@ -99,8 +117,12 @@ export const guchopaCodes: ActionCodes<GameAction> = {
 
 /** What the board shows in a replay. */
 export interface GuchopaView extends BoardState {
-  /** The hands on the board. */
-  board: Grid;
+  board: {
+    /** The hands on the board. */
+    cells: Grid;
+    /** The hands that each empty cell shows as its note, in bit masks. */
+    notes: readonly (readonly number[])[];
+  };
   selected: Cell | null;
   flagged: readonly Cell[];
 }
@@ -111,15 +133,24 @@ export function playBackGuchopa(
   solution: Hand[][],
   { log, timeMs }: { log: unknown; timeMs: number },
 ): Playback<GuchopaView> | null {
+  /** The board that was shown last, and a game that showed it. */
+  let last: { game: GameState; board: GuchopaView["board"] } | null = null;
   return playBack(log, timeMs, guchopaCodes, {
     start: createGame(puzzle, solution),
     // It refuses hands and cells that the game doesn't have.
     reduce: gameReducer,
-    view: ({ cells, selected, flagged, status }) => ({
-      board: cells,
-      selected,
-      flagged,
-      solved: status === "solved",
-    }),
+    view: (game) => {
+      if (last === null || !sameBoard(last.game, game)) {
+        const { cells } = game;
+        last = { game, board: { cells, notes: shownNotes(game) } };
+      }
+      const { selected, flagged, status } = game;
+      return {
+        board: last.board,
+        selected,
+        flagged,
+        solved: status === "solved",
+      };
+    },
   });
 }

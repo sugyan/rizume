@@ -5,7 +5,7 @@ import { tierName } from "./daily";
 import type { Dictionary } from "./i18n/en";
 import { useText } from "./i18n/language";
 import LanguageSwitch from "./LanguageSwitch";
-import { FREE_PLAY_GENRES, GENRES, type Route } from "./routes";
+import { GENRES, type Route } from "./routes";
 import Admin from "./pages/Admin";
 import Archive from "./pages/Archive";
 import Day from "./pages/Day";
@@ -102,14 +102,11 @@ function SiteFooter() {
           </span>
         </p>
         <nav className="flex flex-wrap gap-x-5 gap-y-1">
-          {FREE_PLAY_GENRES.map((genre) => (
+          {GENRES.map((genre) => (
             <Fragment key={genre}>
-              {/* One without daily puzzles has only the second link. */}
-              {GENRES.some((daily) => daily === genre) && (
-                <a href={`/${genre}`} className={link}>
-                  {t.genres[genre]}
-                </a>
-              )}
+              <a href={`/${genre}`} className={link}>
+                {t.genres[genre]}
+              </a>
               <a href={`/${genre}/free`} className={link}>
                 {t.titles.freePlay(t.genres[genre])}
               </a>
@@ -138,10 +135,10 @@ function Page({ route }: { route: Route }) {
       if (genre === "zebra-loop") {
         return <ZebraLoopDaily date={date} tier={tier} />;
       }
-      return genre === "guchopa-2" ? (
-        <GuchopaDaily date={date} tier={tier} />
-      ) : (
+      return genre === "skyscrapers" ? (
         <SkyscrapersDaily date={date} tier={tier} />
+      ) : (
+        <GuchopaDaily genre={genre} date={date} tier={tier} />
       );
     }
     case "replay": {
@@ -149,10 +146,10 @@ function Page({ route }: { route: Route }) {
       if (genre === "zebra-loop") {
         return <ZebraLoopReplay date={date} tier={tier} id={id} />;
       }
-      return genre === "guchopa-2" ? (
-        <GuchopaReplay date={date} tier={tier} id={id} />
-      ) : (
+      return genre === "skyscrapers" ? (
         <SkyscrapersReplay date={date} tier={tier} id={id} />
+      ) : (
+        <GuchopaReplay genre={genre} date={date} tier={tier} id={id} />
       );
     }
     case "archive":

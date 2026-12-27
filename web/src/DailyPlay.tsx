@@ -54,8 +54,8 @@ export interface DailyBoardProps<Puzzle, Solution, Action> {
 }
 
 /** What a genre brings to its daily puzzles. */
-interface GenreProps<Puzzle, Solution, Action> {
-  genre: Genre;
+interface GenreProps<G extends Genre, Puzzle, Solution, Action> {
+  genre: G;
   /**
    * Works out a puzzle's solution, which the API doesn't send, in the shape
    * it is stored in. Resolves to null if there isn't exactly one.
@@ -66,7 +66,7 @@ interface GenreProps<Puzzle, Solution, Action> {
   /** The genre's player, set up for a daily puzzle. */
   Board: ComponentType<DailyBoardProps<Puzzle, Solution, Action>>;
   /** The genre's rules, in a dialog. */
-  HowToPlay: ComponentType<{ onClose: () => void }>;
+  HowToPlay: ComponentType<{ genre: G; onClose: () => void }>;
 }
 
 /**
@@ -74,6 +74,7 @@ interface GenreProps<Puzzle, Solution, Action> {
  * player.
  */
 export default function DailyPlay<
+  G extends Genre,
   Puzzle,
   Solution,
   Action extends PlayerAction,
@@ -81,7 +82,7 @@ export default function DailyPlay<
   date,
   tier,
   ...genreProps
-}: GenreProps<Puzzle, Solution, Action> & { date: string; tier: string }) {
+}: GenreProps<G, Puzzle, Solution, Action> & { date: string; tier: string }) {
   const { genre, solve } = genreProps;
   const t = useText();
   const state = useDaily(date);
@@ -149,14 +150,20 @@ export interface Finish {
  * board is covered until Start, which starts the timer, and while the page
  * is hidden or has lost focus, which pauses it (docs/design.md, 6.1).
  */
-function DailyPlayer<Puzzle, Solution, Action extends PlayerAction>({
+function DailyPlayer<
+  G extends Genre,
+  Puzzle,
+  Solution,
+  Action extends PlayerAction,
+>({
+  genre,
   codes,
   Board,
   HowToPlay,
   daily,
   puzzle,
   solution,
-}: GenreProps<Puzzle, Solution, Action> & {
+}: GenreProps<G, Puzzle, Solution, Action> & {
   daily: Daily;
   puzzle: DailyPuzzle;
   solution: Solution;
@@ -356,7 +363,9 @@ function DailyPlayer<Puzzle, Solution, Action extends PlayerAction>({
           onClose={() => setResult("closed")}
         />
       )}
-      {showHowToPlay && <HowToPlay onClose={() => setShowHowToPlay(false)} />}
+      {showHowToPlay && (
+        <HowToPlay genre={genre} onClose={() => setShowHowToPlay(false)} />
+      )}
     </>
   );
 }

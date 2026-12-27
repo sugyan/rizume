@@ -8,7 +8,7 @@
 # stored ones stay.
 #
 #   n             Board size: 2 to 9 for Skyscrapers, 4, 6, 8, 10 or 12 for
-#                 guchopa-2, and 6 to 10 for Zebra Loop.
+#                 guchopa-2, 6 or 9 for guchopa-3, and 6 to 10 for Zebra Loop.
 #   every         Another board size on one day in every few, if there is one:
 #                 { days = 4, n = 9 } makes every fourth day's board 9×9.
 #   difficulties  The solver ratings the tier allows: easy, medium, hard,
@@ -37,6 +37,18 @@ difficulties = ["hard"]
 
 [guchopa-2.advanced]
 n = 8
+difficulties = ["expert"]
+
+[guchopa-3.beginner]
+n = 6
+difficulties = ["easy"]
+
+[guchopa-3.intermediate]
+n = 6
+difficulties = ["hard"]
+
+[guchopa-3.advanced]
+n = 9
 difficulties = ["expert"]
 
 [zebra-loop.beginner]

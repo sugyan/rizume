@@ -24,20 +24,24 @@ export async function solveGuchopa(puzzle: Puzzle): Promise<Hand[][]> {
   return solve({ puzzle }) as Hand[][];
 }
 
-const engine = wasmEngine(async () => {
+/**
+ * The in-process guchopa engine backed by the bundled WebAssembly module, for
+ * both games.
+ */
+export const guchopaEngine = wasmEngine(async () => {
   await ensureInit();
   return { generate, hint, info };
 });
 
 /** What the engine offers to the free play of a genre: puzzles of its game. */
 async function offered(genre: GuchopaGenre): Promise<EngineInfo> {
-  const { games, ...rest } = await engine.info();
+  const { games, ...rest } = await guchopaEngine.info();
   const { hands } = GUCHOPA_RULES[genre];
   return { ...rest, games: games.filter(({ rules }) => rules.hands === hands) };
 }
 
-/** In-process guchopa engines backed by the bundled WebAssembly module. */
+/** The engine as each genre's free play has it. */
 export const guchopaEngines: Record<GuchopaGenre, Engine> = {
-  "guchopa-2": { ...engine, info: () => offered("guchopa-2") },
-  "guchopa-3": { ...engine, info: () => offered("guchopa-3") },
+  "guchopa-2": { ...guchopaEngine, info: () => offered("guchopa-2") },
+  "guchopa-3": { ...guchopaEngine, info: () => offered("guchopa-3") },
 };

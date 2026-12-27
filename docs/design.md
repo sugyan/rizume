@@ -21,9 +21,8 @@ document keeps the rules and the reasons for them.
 
 Rizume is a daily logic puzzle site. Its name is the Japanese 理詰め, "by pure
 logic". Every player gets the same puzzles each day, then compares times and
-watches replays. The genres are Skyscrapers, Zebra Loop and Guchopa 2, each with
-three puzzles a day, one per tier, and Guchopa 3, which has free play alone so
-far.
+watches replays. The genres are Skyscrapers, Zebra Loop, Guchopa 2 and Guchopa 3,
+each with three puzzles a day, one per tier.
 
 Everything runs on Cloudflare's free plan. One Rust Worker handles the API and
 Bluesky login (through atrium-oauth), D1 stores all data, and the React
@@ -44,17 +43,16 @@ solves puzzles. In the browser, each genre's own player and engine
   [Zebra Loop](https://github.com/sugyan/zebra-loop), each as far as its
   engine and player are ready (2026-12-22). Both are built.
 - guchopa's two games are puzzles of their own, Guchopa 2 with two hands and
-  Guchopa 3 with three (2026-12-27; 3.2). Guchopa 3 starts with free play. Its
-  daily puzzles come once their tiers are settled (section 13).
+  Guchopa 3 with three (2026-12-27; 3.2).
 - Three daily puzzles of each genre, one per tier. For a given date, genre
   and tier, every player gets the same puzzle. Difficulty comes mainly from
   the techniques a puzzle needs, as the genre's solver rates it:
 
-  | Tier         | Skyscrapers      | Zebra Loop (2026-12-23) | Guchopa 2 (2026-12-22) |
-  | ------------ | ---------------- | ----------------------- | ---------------------- |
-  | beginner     | 4×4, Easy–Medium | 6×6, Easy               | 6×6, Easy              |
-  | intermediate | 5×5, Hard        | 8×8, Hard               | 6×6, Hard              |
-  | advanced     | 6×6, Expert      | 8×8 or 9×9, Expert      | 8×8, Expert            |
+  | Tier         | Skyscrapers      | Zebra Loop (2026-12-23) | Guchopa 2 (2026-12-22) | Guchopa 3 (2026-12-27) |
+  | ------------ | ---------------- | ----------------------- | ---------------------- | ---------------------- |
+  | beginner     | 4×4, Easy–Medium | 6×6, Easy               | 6×6, Easy              | 6×6, Easy              |
+  | intermediate | 5×5, Hard        | 8×8, Hard               | 6×6, Hard              | 6×6, Hard              |
+  | advanced     | 6×6, Expert      | 8×8 or 9×9, Expert      | 8×8, Expert            | 9×9, Expert            |
 
   Zebra Loop's advanced board is 9×9 every fourth day. Until 2026-12-26, it
   was 10×10, and Guchopa 2's beginners had 4×4 (section 14).
@@ -228,8 +226,6 @@ Rules for page URLs (Proposed):
 - The genres share these pages, and a daily puzzle's page takes its board from
   the genre's own player (`web/src/DailyPlay.tsx`). Free play is each player's
   own app.
-- guchopa-3 has no daily puzzles yet, so `/guchopa-3` leads to its free play, and
-  the top page and the footer link only to that.
 - **Decided (owner, 2026-12-18):** the player's records live at `/me`, outside
   any genre, since a streak spans genres. Every page's header links to it,
   beside the account, and a visitor who hasn't logged in has records too.
@@ -239,7 +235,7 @@ things (`web/src/records/`), side by side on a wide screen.
 
 - **What the plays add up to:** the puzzles solved, the streak and the longest
   one so far (6.4), as three numbers of one size. Below them, the puzzles
-  solved by genre and by tier.
+  solved, with a row for each genre and a column for each tier.
 - **The plays, day by day,** on one card for each of the latest 30 days with
   any. It is laid out like the top page's stamp card, with a row for each genre
   the player solved that day, so a day stays together however many genres there
@@ -623,7 +619,7 @@ agrees about them.
   the stored puzzles of its two tiers that aren't out yet, and the run after
   the deploy makes new ones. If that deploy fails after its migrations, the
   workflow has to be run by hand.
-- Native generation is quick: the whole week, 72 puzzles, takes about two
+- Native generation is quick: the whole week, 96 puzzles, takes about two
   seconds, so daily-gen makes it again on every run and lets
   `INSERT OR IGNORE` keep the puzzles already stored.
 - GitHub disables scheduled workflows in a public repository after 60 days
@@ -675,7 +671,7 @@ and daily-gen. `Date::at(now)` gives the date at a moment. `Date::at` and
   whatever `to` says.
 - Every query reads the primary key of `daily_puzzles`. A date's response
   reads that date's rows, as many as it has puzzles, and one row each for
-  `previous` and `next`. A page of the archive reads about 126 rows, for nine
+  `previous` and `next`. A page of the archive reads about 168 rows, for twelve
   puzzles a day over 14 days, and one for `older`.
 - **Decided (owner, 2026-12-11):** the response leaves out the solution, so
   reading it from the network response no longer gives the answer away.
@@ -1378,9 +1374,9 @@ in open beta (since September 2026).
   their databases read and write. On 2026-12-26, eleven pushes read 8.3 million
   rows to fill them, and D1 refused the real site's queries for the rest of the
   day. So `scripts/sample-data.sql` has to read and write little. Filling a new
-  database reads about 41,000 rows and writes 3,600, so the limit on writes
-  allows about 27 new ones a day. A later push on the same day reads about
-  2,800 rows and writes none.
+  database reads about 55,000 rows and writes 4,600, so the limit on writes
+  allows about 21 new ones a day. A later push on the same day reads about
+  3,700 rows and writes none.
 
 Pull requests from forks have no preview, since GitHub keeps the Cloudflare
 token from them. Neither do those that change only documentation.
@@ -1404,9 +1400,10 @@ What the engines still lack is in [engine-spec.md](engine-spec.md), section 8.
 ## 11. Platform limits and budget
 
 Free-plan limits, with estimates for 1,000 daily players who each solve the
-three puzzles of one genre. A player who solves both genres' takes about twice
-as much of each. Rows read grow faster, since each streak then reads twice the
-plays: about 6,800 rows a day for such a player, so 700 of them reach the limit.
+three puzzles of one genre. A player who solves those of all four takes about
+four times as much of each. Rows read grow faster, since each streak then reads
+four times the plays: about 22,000 rows a day for such a player, so 220 of them
+reach the limit.
 
 | Resource        | Free limit                             | Estimate                                                                                                        |
 | --------------- | -------------------------------------- | --------------------------------------------------------------------------------------------------------------- |
@@ -1468,7 +1465,6 @@ the genres after Skyscrapers (section 2).
 | Anti-cheat beyond keeping the solution out of the API, such as confirming on the server that a puzzle was solved step by step by replaying its move log (5.4, 6.1) | Separate work |
 | Whether the advanced tier may include Master (5.1). Until then, Expert only    | Before the launch (Phase 5)         |
 | Tier filters for extreme puzzles (5.1). Until then, only Zebra Loop's          | Before the launch (Phase 5)         |
-| The tiers of guchopa-3's daily puzzles (section 2). Proposed: 6×6 Easy, 6×6 Hard and 9×9 Expert | After the owner has played them in free play |
 | Free play links: seed links, the engine version or the puzzle in the link (3.4) | Phase 5, before free play sharing   |
 | Link cards of their own for shared pages (3.3)                                 | Phase 5, with the share text        |
 | Domain (one origin for all genres, 3.2)                                        | Phase 5                             |
