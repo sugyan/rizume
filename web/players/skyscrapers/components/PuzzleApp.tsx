@@ -43,7 +43,7 @@ export interface PuzzleAppProps {
   /** Called when the user completes a puzzle, as for `<Player>`. */
   onComplete?: () => void;
   /**
-   * Every text of the form, the player and How to Play. English by default.
+   * Every text of the form, the player and How to play. English by default.
    * They can change at any time, during a play as well.
    */
   messages?: Messages;
@@ -83,7 +83,7 @@ function problemText(problem: GenerateProblem, t: Messages): string {
 }
 
 /**
- * The full single-puzzle app: generation form, `<Player>`, and the How to Play
+ * The full single-puzzle app: generation form, `<Player>`, and the How to play
  * modal.
  *
  * What the host does with a puzzle, such as keeping it in the URL, stays there

@@ -1,4 +1,4 @@
-import type { ControlsMessages } from "../../shared/messages";
+import type { ControlsMessages, DialogMessages } from "../../shared/messages";
 import type { Case, Colour, StepMark, Technique } from "../engine/hint";
 import type { Dir } from "../grid";
 import type { Difficulty } from "../types";
@@ -54,9 +54,8 @@ export type Broken =
   | { kind: "early-loop"; cells: number; missed: number };
 
 /** Everything the player says but for the hints. */
-export interface Texts extends ControlsMessages {
+export interface Texts extends ControlsMessages, DialogMessages {
   title: string;
-  howToPlay: string;
   newPuzzle: string;
   /** The button beside "Solved!". */
   nextPuzzle: string;
@@ -93,13 +92,8 @@ export interface Texts extends ControlsMessages {
   helpTouch: string;
   solved: string;
   resetDone: string;
-  /** The questions before Reset and before the puzzle is left. */
-  resetTitle: string;
   resetMessage: string;
-  leaveTitle: string;
   leaveMessage: string;
-  leaveConfirm: string;
-  cancel: string;
   checkNone: string;
   /** How many lines and how many crosses on the board are wrong. */
   checkSome: (lines: number, crosses: number) => string;
@@ -141,8 +135,6 @@ export interface Texts extends ControlsMessages {
   /** The accessible name of the button on the name of a technique. */
   aboutTechnique: (name: string) => string;
 
-  close: string;
-  gotIt: string;
   /** The accessible name of the links to the sections of How to play. */
   contents: string;
   /** The rules in How to play. */

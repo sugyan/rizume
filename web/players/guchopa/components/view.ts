@@ -3,6 +3,7 @@
  * view: a host may scroll the window, or put the player into a box that
  * scrolls by itself, such as the part of an app under a bar of its own.
  */
+import { parentOf } from "../../shared/dom";
 
 /**
  * Scrolls as little as it takes to show an element. It is done at once, also
@@ -63,25 +64,6 @@ function viewIn(shown: number, styled: Element, { top, bottom }: Edges): View {
     top: Math.max(0, top),
     bottom: Math.min(bottom, window.innerHeight),
   };
-}
-
-/** What an element lies in on the page. In a shadow tree that can be an element outside of it. */
-function parentOf(element: Element): Element | null {
-  const root = element.getRootNode();
-  const host = root instanceof ShadowRoot ? root.host : null;
-  return element.assignedSlot ?? element.parentElement ?? host;
-}
-
-/** Whether an element lies in another one on the page, or is that one. */
-export function liesIn(element: Element, other: Element): boolean {
-  for (
-    let around: Element | null = element;
-    around !== null;
-    around = parentOf(around)
-  ) {
-    if (around === other) return true;
-  }
-  return false;
 }
 
 /** The boxes around an element whose overflow is their own, from the inside to the outside. */

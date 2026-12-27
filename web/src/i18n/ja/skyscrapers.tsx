@@ -6,6 +6,7 @@ import type {
 } from "../../../players/skyscrapers";
 import type { Translation } from "../translation";
 import { controls } from "./controls";
+import { dialogs } from "./dialogs";
 import { difficulties } from "./difficulties";
 
 /** A cell, by its row and column, counted from 1. */
@@ -68,11 +69,11 @@ function actions(actions: readonly HintAction[]): string {
 export const skyscrapers: Translation<Messages> = {
   title: "Skyscrapers",
   difficulties,
-  howToPlay: "遊び方",
   newPuzzle: "新しい問題",
   completed: "クリア！",
-  close: "閉じる",
-  cancel: "キャンセル",
+  ...dialogs,
+  resetMessage: "入力した数字とメモがすべて消えます。元に戻せません。",
+  leaveMessage: "この盤面に入力した数字とメモは失われます。",
 
   controls: {
     clearMemo: "メモを消す",
@@ -82,8 +83,6 @@ export const skyscrapers: Translation<Messages> = {
     highlighting: (value) => `${value}をハイライト中。ほかの数字に変える`,
     clearHighlight: "ハイライトをやめる",
     ...controls,
-    resetTitle: "リセットしますか？",
-    resetMessage: "入力した数字とメモがすべて消えます。元に戻せません。",
   },
 
   hint: {
@@ -230,6 +229,5 @@ export const skyscrapers: Translation<Messages> = {
       </>,
     ],
     exampleResult: "見えるビルは2つなので、外の数字と合っています。",
-    gotIt: "わかりました",
   },
 };

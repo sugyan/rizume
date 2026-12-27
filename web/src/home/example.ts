@@ -1,6 +1,6 @@
 /**
  * The solved 4×4 Skyscrapers board that the top page draws. It is the board
- * of the player's How to Play, whose second row, 2 1 4 3, the top page also
+ * of the player's How to play, whose second row, 2 1 4 3, the top page also
  * draws from the side.
  */
 export const EXAMPLE_BOARD: readonly (readonly number[])[] = [

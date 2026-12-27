@@ -43,7 +43,7 @@ read in a sentence is there, too.
 | top, bottom, left and right clue      | 3列目の上の数字, 下の数字, 2行目の左の数字, 右の数字 |    | A hint names a clue by its place. |
 | building                              | ビル                                       |                    | |
 | cell                                  | マス                                       |                    | |
-| row                                   | 行                                         | ヨコの列           | 行 runs across and 列 runs down, as in 行列; How to Play says so once. Japanese puzzle rules often write タテ and ヨコ instead. |
+| row                                   | 行                                         | ヨコの列           | 行 runs across and 列 runs down, as in 行列; How to play says so once. Japanese puzzle rules often write タテ and ヨコ instead. |
 | column                                | 列                                         | タテの列           | |
 | row 2, column 3 (in a sentence)       | 2行目, 3列目                               |                    | |
 | R2C3 (a cell)                         | 2行3列                                     | R2C3               | The hint panel lists cells by these labels. R2C3 is shorter, and it is what sudoku solvers print, but 2行3列 needs no explaining. |
@@ -127,9 +127,9 @@ assuming a value is 仮定, as in Zebra Loop's hints.
 | Reset               | リセット                 | 最初から         | Its dialog: 「リセットしますか？」 「入力した数字とメモがすべて消えます。元に戻せません。」 |
 | Highlight           | ハイライト               |                  | |
 | Apply (a hint)      | 反映                     | 適用             | Zebra Loop says 書き込む, since a step there draws lines and crosses, or 消す where it takes some off. |
-| How to Play         | 遊び方                   | ルール           | |
-| Got it              | わかりました             |                  | Closes How to Play. |
-| New puzzle          | 新しい問題               |                  | |
+| How to play         | 遊び方                   | ルール           | |
+| Got it              | わかりました             |                  | Closes How to play. |
+| New puzzle          | 新しい問題               |                  | Its dialog, on a board with something on it: 「新しい問題に移りますか？」 「この盤面に入力した数字とメモは失われます。」 The button there: 新しい問題へ. |
 | Generate            | 問題を作る               | 生成             | Free play's form. |
 | Size, Difficulty    | サイズ, 難易度           |                  | |
 | Seed                | シード                   |                  | |

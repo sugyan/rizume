@@ -1148,7 +1148,7 @@ describe("the question before something is thrown away", () => {
       question().querySelector("h2")!.id,
     );
     expect(question().textContent).toBe(
-      "Reset the board?All lines and × marks go away. Undo brings them back.CancelReset",
+      "Reset the puzzle?All lines and × marks go away. Undo brings them back.CancelReset",
     );
     expect(document.activeElement?.textContent).toBe("Cancel");
     answer("Cancel");
@@ -1184,7 +1184,7 @@ describe("the question before something is thrown away", () => {
     drag([0, 1]);
     press("New puzzle");
     expect(question().textContent).toBe(
-      "Start a new puzzle?The lines and × marks on this board will be lost.CancelNew puzzle",
+      "Leave this puzzle?The lines and × marks on this board will be lost.CancelNew puzzle",
     );
     answer("Cancel");
     expect([question(), lines()]).toEqual([null, [v(0, 0)]]);

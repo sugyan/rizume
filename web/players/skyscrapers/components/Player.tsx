@@ -13,6 +13,8 @@ import type {
   SkyscrapersEngine,
 } from "../engine/types";
 import { Controls } from "../../shared/Controls";
+import { ConfirmDialog } from "../../shared/Dialog";
+import { liesIn } from "../../shared/dom";
 import { MessagesContext, useMessages } from "../messages/context";
 import { defaultMessages, type Messages } from "../messages/default-messages";
 import { createInitialState, gameReducer } from "../state/reducer";
@@ -26,7 +28,6 @@ import { PuzzleGrid } from "./PuzzleGrid";
 import { NumberPad } from "./NumberPad";
 import { SkyscrapersTools } from "./SkyscrapersTools";
 import { HintPanel, type HintProblem } from "./HintPanel";
-import { ConfirmDialog } from "./ConfirmDialog";
 
 const DOUBLE_TAP_MS = 350;
 
@@ -124,7 +125,7 @@ function puzzleKey({ board, clues }: Puzzle, solution: number[][]): string {
 /**
  * Whether a key pressed on `target` is meant for something other than the
  * board: a text field, select or contenteditable anywhere on the page, or an
- * open dialog such as How to Play or the Reset confirmation. The shortcuts
+ * open dialog such as How to play or the question before a Reset. The shortcuts
  * listen on window, so they hear those keys too, and must leave them alone:
  * acting on them would change the board behind the field or dialog, and
  * preventing their default would stop Backspace, Space, Tab and the arrows
@@ -146,22 +147,7 @@ function isForAnotherElement(
     return true;
   }
   const dialog = target.closest("dialog[open]");
-  return dialog !== null && !containsAcrossShadowRoots(dialog, player);
-}
-
-/**
- * Whether `node` is `ancestor` or inside it. Unlike `Node.contains`, this
- * also looks through shadow roots, treating a shadow root's host as its
- * parent.
- */
-function containsAcrossShadowRoots(ancestor: Node, node: Node | null): boolean {
-  let current = node;
-  while (current !== null) {
-    if (ancestor.contains(current)) return true;
-    const root = current.getRootNode();
-    current = root instanceof ShadowRoot ? root.host : null;
-  }
-  return false;
+  return dialog !== null && !(player !== null && liesIn(player, dialog));
 }
 
 /**
@@ -253,7 +239,8 @@ function PuzzleSession({
   // memo marks that Hint filled in.
   const [askedBoard, setAskedBoard] = useState<BoardCell[][] | null>(null);
   const [filterValue, setFilterValue] = useState<number | null>(null);
-  const [confirmReset, setConfirmReset] = useState(false);
+  // The question on screen, before Reset or before the puzzle is left.
+  const [asking, setAsking] = useState<"reset" | "leave" | null>(null);
   const lastTapRef = useRef<{ r: number; c: number; t: number } | null>(null);
   const rootRef = useRef<HTMLDivElement>(null);
 
@@ -454,6 +441,8 @@ function PuzzleSession({
 
   const handleKeyDown = useCallback(
     (e: KeyboardEvent) => {
+      // Escape closes a dialog of the player, which marks the key as used.
+      if (e.defaultPrevented) return;
       if (isForAnotherElement(e.target, rootRef.current)) return;
 
       const n = puzzle.n;
@@ -631,7 +620,11 @@ function PuzzleSession({
         {onNewPuzzle && (
           <div className="grow basis-[min-content] text-right">
             <button
-              onClick={onNewPuzzle}
+              onClick={() => {
+                // A game in progress is not thrown away without a question.
+                if (hasEntries && !state.completed) setAsking("leave");
+                else onNewPuzzle();
+              }}
               className="text-sm text-blue-600 dark:text-blue-400 underline cursor-pointer hover:text-blue-800 dark:hover:text-blue-300"
             >
               {t.newPuzzle}
@@ -743,7 +736,7 @@ function PuzzleSession({
         canUndo={state.history.length > 0}
         onUndo={() => dispatch({ type: "UNDO" })}
         canReset={hasEntries}
-        onReset={() => setConfirmReset(true)}
+        onReset={() => setAsking("reset")}
         check={
           allowCheck && {
             onPress: () => dispatch({ type: "CHECK" }),
@@ -768,18 +761,30 @@ function PuzzleSession({
         onApply={handleApplyHint}
         onClose={handleCloseHint}
       />
-      {confirmReset && (
+      {asking === "reset" && (
         <ConfirmDialog
-          title={t.controls.resetTitle}
-          message={t.controls.resetMessage}
+          title={t.resetTitle}
+          message={t.resetMessage}
           confirmLabel={t.controls.reset}
           cancelLabel={t.cancel}
-          destructive
           onConfirm={() => {
+            setAsking(null);
             dispatch({ type: "RESET" });
-            setConfirmReset(false);
           }}
-          onCancel={() => setConfirmReset(false)}
+          onCancel={() => setAsking(null)}
+        />
+      )}
+      {asking === "leave" && (
+        <ConfirmDialog
+          title={t.leaveTitle}
+          message={t.leaveMessage}
+          confirmLabel={t.leaveConfirm}
+          cancelLabel={t.cancel}
+          onConfirm={() => {
+            setAsking(null);
+            onNewPuzzle?.();
+          }}
+          onCancel={() => setAsking(null)}
         />
       )}
     </div>

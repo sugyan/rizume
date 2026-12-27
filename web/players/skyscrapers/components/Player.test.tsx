@@ -125,13 +125,27 @@ function press(key: string, init: KeyboardEventInit = {}) {
   pressOn(document.body, key, init);
 }
 
-// Presses `key` in the open dialog: on its first button, where focus starts,
-// and on the dialog itself, where clicking its text moves focus.
-function pressInDialog(key: string) {
-  const dialog = container.querySelector("dialog[open]");
+function openDialog(): HTMLDialogElement {
+  const dialog = container.querySelector<HTMLDialogElement>("dialog[open]");
   if (!dialog) throw new Error("no open dialog");
+  return dialog;
+}
+
+// Presses `key` in the open dialog: on one of its buttons, and on the dialog
+// itself, where clicking its text moves focus.
+function pressInDialog(key: string) {
+  const dialog = openDialog();
   pressOn(dialog.querySelector("button")!, key);
   pressOn(dialog, key);
+}
+
+// Presses the button with this text in the open dialog.
+function answer(label: string) {
+  const button = Array.from(openDialog().querySelectorAll("button")).find(
+    (button) => button.textContent === label,
+  );
+  if (!button) throw new Error(`no "${label}" in the dialog`);
+  act(() => button.click());
 }
 
 // The button with this text or aria-label.
@@ -856,7 +870,27 @@ describe("keyboard shortcuts", () => {
     expect(calls).toBe(0);
   });
 
-  it("ignore keys pressed in How to Play", () => {
+  it("leave the Escape that closes a dialog to it", () => {
+    render(
+      <Player
+        puzzle={puzzleOf(SOLUTION_A, CLUES_A)}
+        solution={SOLUTION_A}
+        engine={engine}
+      />,
+    );
+    enter(1, 1, 3);
+    // With focus in the dialog, and with nothing focused.
+    for (const focused of [() => openDialog(), () => document.body]) {
+      click("Reset");
+      pressOn(focused(), "Escape");
+      expect(container.querySelector("dialog")).toBeNull();
+      expect(selected()).toEqual([4]);
+    }
+    press("Escape");
+    expect(selected()).toEqual([]);
+  });
+
+  it("ignore keys pressed in How to play", () => {
     // As <PuzzleApp> shows it: beside the player, not inside it.
     render(
       <>
@@ -1108,16 +1142,6 @@ describe("the Check and Hint counts", () => {
     return id ? (document.getElementById(id)?.textContent ?? null) : null;
   }
 
-  function confirmReset() {
-    act(() => button("Reset").click());
-    const dialog = container.querySelector("dialog[open]");
-    if (!dialog) throw new Error("no open dialog");
-    const confirm = Array.from(dialog.querySelectorAll("button")).find(
-      (b) => b.textContent === "Reset",
-    );
-    act(() => confirm!.click());
-  }
-
   it("count each check and hint in the play, including the checks Hint runs", async () => {
     const hints = deferredEngine();
     render(
@@ -1161,7 +1185,8 @@ describe("the Check and Hint counts", () => {
     press("y", { ctrlKey: true });
     expect(values()[4]).toBe("1");
     expect(used("Check")).toBe("Used 1 time");
-    confirmReset();
+    click("Reset");
+    answer("Reset");
     expect(values()[4]).toBe("");
     expect(used("Check")).toBe("Used 1 time");
   });
@@ -1184,6 +1209,66 @@ describe("the Check and Hint counts", () => {
       />,
     );
     expect(used("Check")).toBeNull();
+  });
+});
+
+describe("the question before something is thrown away", () => {
+  function setup() {
+    const calls = { actions: [] as string[], newPuzzles: 0 };
+    render(
+      <Player
+        puzzle={puzzleOf(SOLUTION_A, CLUES_A)}
+        solution={SOLUTION_A}
+        engine={engine}
+        onAction={({ type }) => calls.actions.push(type)}
+        onNewPuzzle={() => calls.newPuzzles++}
+      />,
+    );
+    return calls;
+  }
+  const asked = () =>
+    container.querySelector("dialog[open] h2")?.textContent ?? null;
+
+  it("comes before Reset, and only its answer resets the board", () => {
+    const calls = setup();
+    enter(1, 1, 3);
+    click("Reset");
+    expect(asked()).toBe("Reset the puzzle?");
+    answer("Cancel");
+    expect([asked(), values()[4]]).toEqual([null, "3"]);
+    click("Reset");
+    answer("Reset");
+    expect([asked(), values()[4]]).toEqual([null, ""]);
+    expect(calls.actions.filter((type) => type === "RESET")).toHaveLength(1);
+  });
+
+  it("comes before a new puzzle while there are entries or marks to lose", () => {
+    const calls = setup();
+    for (const mark of [() => enter(1, 1, 3), () => click("Fill memo")]) {
+      mark();
+      click("New puzzle");
+      expect(asked()).toBe("Leave this puzzle?");
+      answer("Cancel");
+      expect([asked(), calls.newPuzzles]).toEqual([null, 0]);
+      click("Reset");
+      answer("Reset");
+    }
+    click("Fill memo");
+    click("New puzzle");
+    answer("New puzzle");
+    expect([asked(), calls.newPuzzles]).toEqual([null, 1]);
+  });
+
+  it("does not come when there is nothing to lose", () => {
+    const calls = setup();
+    // An untouched board, one whose only entry is undone, and a solved one.
+    click("New puzzle");
+    enter(1, 1, 3);
+    click("Undo");
+    click("New puzzle");
+    fill(SOLUTION_A);
+    click("New puzzle");
+    expect([asked(), calls.newPuzzles]).toEqual([null, 3]);
   });
 });
 
@@ -1311,7 +1396,7 @@ describe("messages", () => {
         .map((b) => b.getAttribute("aria-label") ?? b.textContent)
         .filter((name) => !/^[\d×]$/.test(name)),
     ).toEqual([
-      "How to Play",
+      "How to play",
       "New puzzle",
       "Clear candidates",
       "Fill memo",
@@ -1347,7 +1432,10 @@ describe("messages", () => {
 
     click("⟦Fill memo⟧");
     click("⟦Reset⟧");
-    expectNoOther("⟦Reset puzzle?⟧");
+    expectNoOther("⟦Reset the puzzle?⟧");
+    click("⟦Cancel⟧");
+    click("⟦New puzzle⟧");
+    expectNoOther("⟦Leave this puzzle?⟧");
     click("⟦Cancel⟧");
 
     // A step, and each reason for there being none.

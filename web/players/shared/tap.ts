@@ -159,3 +159,10 @@ export function tapHandlers(
     },
   };
 }
+
+/** `tapHandlers` for a button by itself. */
+export function pressHandlers(
+  onPress: (button: Element, count: number) => void,
+): TapHandlers {
+  return tapHandlers((event) => event.currentTarget, onPress);
+}

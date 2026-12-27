@@ -11,6 +11,7 @@ import {
   type ReactNode,
 } from "react";
 import { Controls } from "../../shared/Controls";
+import { ConfirmDialog } from "../../shared/Dialog";
 import type { Technique } from "../engine/hint";
 import type { ZebraLoopEngine } from "../engine/types";
 import type { Line } from "../grid";
@@ -33,7 +34,6 @@ import { boardOf } from "../utils/marks";
 import { countsText, spokenText, type KeyOutcome } from "../utils/speech";
 import { strokeMarks } from "../utils/stroke";
 import { BoardDrawing } from "./BoardView";
-import { ConfirmDialog } from "./ConfirmDialog";
 import { HintPanel } from "./HintPanel";
 import { NextPuzzleButton } from "./NextPuzzleButton";
 import { StatusLine, type Notice } from "./StatusLine";

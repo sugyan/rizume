@@ -514,7 +514,7 @@ test.describe("the rules of the game", () => {
   test.describe("on a phone", { tag: LAYOUT }, () => {
     test.use({ hasTouch: true, viewport: { width: 360, height: 740 } });
 
-    test("fit the window, with the button that closes them in view", async ({
+    test("fit the window, with a button that closes them in view", async ({
       page,
     }) => {
       await page.goto("/");
@@ -525,7 +525,7 @@ test.describe("the rules of the game", () => {
       expect(box?.x).toBeGreaterThanOrEqual(0);
       expect((box?.x ?? 0) + (box?.width ?? 0)).toBeLessThanOrEqual(360);
       expect((box?.y ?? 0) + (box?.height ?? 0)).toBeLessThanOrEqual(740);
-      const close = dialog.getByRole("button", { name: "Got it" });
+      const close = dialog.getByRole("button", { name: "Close" });
       await expect(close).toBeInViewport();
       await close.tap();
       await expect(dialog).toHaveCount(0);
@@ -634,7 +634,7 @@ test.describe("the rules of the game on a tablet", () => {
     await page.getByRole("button", { name: "How to play" }).tap();
     const dialog = page.getByRole("dialog", { name: "How to play" });
     await expect(dialog).toBeVisible();
-    await expect(dialog.locator(".guchopa-help-body")).toBeFocused();
+    await expect(dialog.getByRole("region")).toBeFocused();
     await dialog.getByRole("button", { name: "Got it" }).tap();
     await expect(dialog).toHaveCount(0);
     await expect(page.locator(".guchopa-cell[data-selected]")).toHaveCount(0);

@@ -148,26 +148,17 @@
      where the browser can tell them, so that no line begins inside a word.
      That is where the host has set `lang="ja"`, on the page or on an element
      around the player; the player sets no language. */
-  :is(.zebra-app, .zebra-player, .zebra-dialog):lang(ja) {
+  :is(.zebra-app, .zebra-player):lang(ja) {
     word-break: auto-phrase;
   }
 
   /* The controls that the browser draws, and the scroll bars. */
-  :is(.zebra-app, .zebra-player, .zebra-dialog) {
+  :is(.zebra-app, .zebra-player) {
     color-scheme: light;
 
     @variant dark {
       color-scheme: dark;
     }
-  }
-
-  /* The page behind an open dialog does not scroll. Room that it keeps for a
-     scroll bar would stay bright beside the veil, which cannot cover it, also
-     where a utility of the host asks for it. The dialog says how wide it was. */
-  :root:has(.zebra-dialog[open]) {
-    overflow: hidden;
-    scrollbar-gutter: auto !important;
-    padding-right: var(--zebra-scroll-bar, 0);
   }
 
   .zebra-board {

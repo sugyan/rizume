@@ -110,7 +110,7 @@ describe("PuzzleApp", () => {
 });
 
 describe("messages", () => {
-  it("are every text of the form, the player and How to Play", async () => {
+  it("are every text of the form, the player and How to play", async () => {
     const expectNoOther = (shown: string) => {
       expect(container.textContent).toContain(shown);
       expect(unmarkedWords(container)).toEqual([]);
@@ -122,9 +122,9 @@ describe("messages", () => {
       />,
     );
     expectNoOther("⟦Size:⟧");
-    await click("⟦How to Play⟧");
+    await click("⟦How to play⟧");
     expectNoOther("⟦Goal⟧");
-    await click("⟦Got it!⟧");
+    await click("⟦Got it⟧");
 
     await click("⟦Generate⟧");
     expect(container.querySelector("h1")?.textContent).toBe("⟦Skyscrapers⟧");

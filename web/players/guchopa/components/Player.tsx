@@ -9,6 +9,7 @@ import {
   type KeyboardEvent,
 } from "react";
 import { Controls } from "../../shared/Controls";
+import { ConfirmDialog } from "../../shared/Dialog";
 import { engineErrorCode } from "../engine/errors";
 import { sameValue } from "../engine/equal";
 import type {
@@ -46,7 +47,6 @@ import { Board, type BoardHandle } from "./Board";
 import { Button } from "./Button";
 import { cellOfElement, elementOfCell } from "./cell-element";
 import { CompletionBanner } from "./CompletionBanner";
-import { ConfirmDialog } from "./ConfirmDialog";
 import { classNames } from "./css";
 import { HintPanel, type HintPanelHandle } from "./HintPanel";
 import { callHost } from "./host";
@@ -1030,7 +1030,7 @@ function Game({
             {howToPlay && (
               <Button
                 variant="quiet"
-                label={messages.help.title}
+                label={messages.howToPlay}
                 onPress={() => {
                   setHelping(true);
                 }}
@@ -1184,9 +1184,8 @@ function Game({
               ? messages.resetMessageWithNotes
               : messages.resetMessage
           }
-          confirmLabel={messages.resetConfirm}
+          confirmLabel={messages.reset}
           cancelLabel={messages.cancel}
-          destructive
           onConfirm={() => {
             setResetting(false);
             run({ type: "reset" });
@@ -1206,7 +1205,6 @@ function Game({
           }
           confirmLabel={messages.leaveConfirm}
           cancelLabel={messages.cancel}
-          destructive
           onConfirm={() => {
             setLeaving(false);
             onNewPuzzle();

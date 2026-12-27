@@ -741,13 +741,14 @@ const breakRules = (page: Page) =>
     );
   });
 
-// The player sets no language, and its style sheet has a rule for that of the
-// host. The test opens the form, the help, a hint, a what-if, How to play,
-// something red, the answer of Check and a mistake, and looks at every text that
-// is seen there. It does not open the others, such as the split of a number, the
-// question before Reset, a failure of the form and "Solved!". For those it reads
-// the style sheets of the page, in which no other rule may say how words or lines
-// break. They hold every such class that is in the sources.
+// The player sets no language. Its style sheet has a rule for that of the host,
+// and the dialogs that every player has a class. The test opens the form, the
+// help, a hint, a what-if, How to play, something red, the answer of Check and a
+// mistake, and looks at every text that is seen there. It does not open the
+// others, such as the split of a number, the question before Reset, a failure of
+// the form and "Solved!". For those it reads the style sheets of the page, in
+// which nothing else may say how words or lines break. They hold every such class
+// that is in the sources.
 test("the lines break between phrases where the page is in Japanese", async ({
   page,
 }) => {
@@ -831,7 +832,8 @@ test("the lines break between phrases where the page is in Japanese", async ({
   expect
     .soft(await breakRules(page), "the style sheets")
     .toEqual([
-      "@layer components > :is(.zebra-app, .zebra-player, .zebra-dialog):lang(ja) > word-break: auto-phrase",
+      "@layer components > :is(.zebra-app, .zebra-player):lang(ja) > word-break: auto-phrase",
+      String.raw`@layer utilities > .\[\&\:lang\(ja\)\]\:\[word-break\:auto-phrase\]:lang(ja) > word-break: auto-phrase`,
     ]);
 
   const game = await generate(7, "2", "master");

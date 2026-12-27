@@ -4,9 +4,10 @@ import ts from "typescript";
 import { describe, expect, it } from "vitest";
 
 /*
- * Every utility that sets a colour, in the components of this player, needs its
- * counterpart for the dark look: the same variants with `dark` among them, and
- * the same property, in the same list of classes.
+ * Every utility that sets a colour, in the components of this player and in those
+ * that every player has, needs its counterpart for the dark look: the same
+ * variants with `dark` among them, and the same property, in the same list of
+ * classes.
  */
 
 /** The few that are right in both looks. */
@@ -115,15 +116,18 @@ function unpaired(classes: string): Utility[] {
   return colours.filter((colour) => !colour.dark && !dark.has(colour.key));
 }
 
-const HERE = new URL("./", import.meta.url);
-const files = readdirSync(HERE, { recursive: true, encoding: "utf8" }).filter(
-  (file) => /\.tsx?$/.test(file) && !/\.test\.tsx?$/.test(file),
+const files = ["./", "../shared/"].flatMap((folder) =>
+  readdirSync(new URL(folder, import.meta.url), {
+    recursive: true,
+    encoding: "utf8",
+  })
+    .filter((file) => /\.tsx?$/.test(file) && !/\.test\.tsx?$/.test(file))
+    .map((file) => folder + file),
 );
 const lists = files.flatMap((file) =>
-  textsIn(file, readFileSync(new URL(file, HERE), "utf8")).map((classes) => ({
-    file,
-    classes,
-  })),
+  textsIn(file, readFileSync(new URL(file, import.meta.url), "utf8")).map(
+    (classes) => ({ file, classes }),
+  ),
 );
 const isException = (classes: string, { text }: Utility) =>
   RIGHT_IN_BOTH.some(

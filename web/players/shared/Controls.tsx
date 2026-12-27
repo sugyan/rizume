@@ -1,7 +1,8 @@
 import { useId, type ReactNode } from "react";
+import { Icon } from "./Icon";
 import type { ControlsMessages } from "./messages";
 import { ignoreHeldKey } from "./press";
-import { tapHandlers } from "./tap";
+import { pressHandlers } from "./tap";
 
 /** Check or Hint, as a player offers it. */
 export interface HelpButton {
@@ -24,23 +25,6 @@ interface ControlsProps {
   /** `false` leaves the button out, as the page may ask for (`assist`). */
   check: HelpButton | false;
   hint: HelpButton | false;
-}
-
-function Icon({ children }: { children: ReactNode }) {
-  return (
-    <svg
-      viewBox="0 0 24 24"
-      fill="none"
-      stroke="currentColor"
-      strokeWidth={2}
-      strokeLinecap="round"
-      strokeLinejoin="round"
-      className="block size-5"
-      aria-hidden="true"
-    >
-      {children}
-    </svg>
-  );
 }
 
 const undoIcon = (
@@ -90,13 +74,6 @@ const plainColors =
   "border-gray-400 bg-white text-gray-700 not-aria-disabled:hover:bg-gray-200 dark:border-slate-600 dark:bg-slate-800 dark:text-slate-200 dark:not-aria-disabled:hover:bg-slate-700";
 const helpColors =
   "border-amber-500 bg-amber-50 font-semibold text-amber-900 not-aria-disabled:hover:bg-amber-100 dark:border-amber-600 dark:bg-amber-900/30 dark:text-amber-100 dark:not-aria-disabled:hover:bg-amber-900/50";
-
-/** The handlers for the presses of a button: `count` of them in a row. */
-const pressHandlers = (onPress: (count: number) => void) =>
-  tapHandlers(
-    (event) => event.currentTarget,
-    (_button, count) => onPress(count),
-  );
 
 /**
  * A button of the bar. One that is disabled only says so and takes no press. It
@@ -161,7 +138,7 @@ function CountedButton({
         aria-disabled={disabled || busy || undefined}
         aria-busy={busy || undefined}
         aria-describedby={used > 0 ? usedId : undefined}
-        {...pressHandlers((count) => {
+        {...pressHandlers((_button, count) => {
           if (!disabled && !busy && count !== 2) onPress();
         })}
       >

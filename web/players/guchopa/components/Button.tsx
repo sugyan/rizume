@@ -1,5 +1,5 @@
 import { useId, type ReactNode, type Ref } from "react";
-import { tapHandlers } from "../../shared/tap";
+import { pressHandlers } from "../../shared/tap";
 
 /** The properties of `Button`. */
 export interface ButtonProps {
@@ -22,7 +22,7 @@ export interface ButtonProps {
   pressed?: boolean | undefined;
   /** Makes the button a switch, and says whether it is on. */
   checked?: boolean | undefined;
-  variant?: "primary" | "danger" | "quiet" | undefined;
+  variant?: "primary" | "quiet" | undefined;
   /** The accessible name of a button that shows only an icon; also its tooltip. */
   label?: string | undefined;
   ref?: Ref<HTMLButtonElement> | undefined;
@@ -44,13 +44,10 @@ export function Button({
 }: ButtonProps) {
   const descriptionId = useId();
   const inert = disabled || busy;
-  const taps = tapHandlers(
-    (event) => event.currentTarget,
-    () => {
-      if (!inert) onPress();
-      else if (disabled) onRefused?.();
-    },
-  );
+  const taps = pressHandlers(() => {
+    if (!inert) onPress();
+    else if (disabled) onRefused?.();
+  });
   return (
     <button
       ref={ref}

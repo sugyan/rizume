@@ -19,6 +19,7 @@ import {
 } from "../../../players/guchopa";
 import type { Translation } from "../translation";
 import { controls } from "./controls";
+import { dialogs } from "./dialogs";
 import { difficulties } from "./difficulties";
 
 const NEIGHBOURS: Record<SignRelation["neighbour"], string> = {
@@ -691,8 +692,6 @@ const hints: HintMessages = {
 const HAND_KEYS = ["R", "P", "S"] as const;
 
 const help: Translation<HelpMessages> = {
-  title: "遊び方",
-  close: "わかりました",
   goal: (hands) =>
     `すべてのマスを${anyOf(hands)}で埋めます。どの問題にも解答は1つだけで、理詰めで解けます。`,
   rulesTitle: "ルール",
@@ -893,15 +892,11 @@ export const guchopa: Translation<Messages> = {
   difficultyLabel: (name) => `難易度：${name}`,
   newPuzzle: "新しい問題",
   ...controls,
-  resetTitle: "リセットしますか？",
+  ...dialogs,
   resetMessage: "入れた手がすべて消えます。元に戻せません。",
   resetMessageWithNotes: "入れた手とメモがすべて消えます。元に戻せません。",
-  resetConfirm: "リセット",
-  leaveTitle: "新しい問題に移りますか？",
   leaveMessage: "この盤面に入れた手は失われます。",
   leaveMessageWithNotes: "この盤面に入れた手とメモは失われます。",
-  leaveConfirm: "新しい問題へ",
-  cancel: "キャンセル",
   checkResult: (mistakes) =>
     mistakes === 0
       ? "いまのところ、間違いはありません。"

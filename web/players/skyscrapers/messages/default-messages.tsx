@@ -7,7 +7,7 @@ import type {
   Line,
   Technique,
 } from "../engine/types";
-import { controlsMessages } from "../../shared/messages";
+import { controlsMessages, dialogMessages } from "../../shared/messages";
 
 /** A cell, by its row and column, counted from 1. */
 function cell(row: number, col: number): string {
@@ -68,11 +68,12 @@ export const defaultMessages = {
     expert: "Expert",
     master: "Master",
   } satisfies Record<Difficulty, string>,
-  howToPlay: "How to Play",
   newPuzzle: "New puzzle",
   completed: "Completed!",
-  close: "Close",
-  cancel: "Cancel",
+  ...dialogMessages,
+  resetMessage:
+    "All entries and memo marks will be cleared. This cannot be undone.",
+  leaveMessage: "The entries and memo marks on this board will be lost.",
 
   /** The controls under the board. */
   controls: {
@@ -83,9 +84,6 @@ export const defaultMessages = {
     highlighting: (value: number) => `Highlighting ${value}. Change highlight`,
     clearHighlight: "Clear highlight",
     ...controlsMessages,
-    resetTitle: "Reset puzzle?",
-    resetMessage:
-      "All entries and memo marks will be cleared. This cannot be undone.",
   },
 
   hint: {
@@ -196,7 +194,7 @@ export const defaultMessages = {
     lastSeed: (seed: string) => `Last seed: ${seed}`,
   },
 
-  /** How to Play. The example's texts are about the grid that it shows. */
+  /** How to play. The example's texts are about the grid that it shows. */
   rules: {
     goal: "Goal",
     goalText: (
@@ -238,7 +236,6 @@ export const defaultMessages = {
       </>,
     ] as ReactNode[],
     exampleResult: "2 buildings are visible, matching the clue.",
-    gotIt: "Got it!",
   },
 };
 

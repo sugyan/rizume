@@ -5,39 +5,8 @@
     display: contents;
   }
 
-  /* The dialog with the rules: a title, a text that scrolls and a button that stays in view. */
-  .guchopa-player .guchopa-dialog.guchopa-help {
-    width: min(30rem, calc(100vw - 1.5rem));
-    max-width: none;
-    max-height: calc(100dvh - 1.5rem);
-    overflow: hidden;
-  }
-
-  .guchopa-player .guchopa-help[open] {
-    display: flex;
-    flex-direction: column;
-  }
-
-  .guchopa-player .guchopa-help-title {
-    padding: 1.125rem 1.25rem 0.75rem;
-  }
-
-  .guchopa-player .guchopa-help-body {
-    flex: 1;
-    min-height: 0;
-    padding: 0 1.25rem 0.5rem;
-    overflow-y: auto;
-    overscroll-behavior: contain;
-    font-size: 0.9375rem;
-    line-height: 1.45;
-  }
-
-  .guchopa-player .guchopa-help-body:focus-visible {
-    outline: 2px solid var(--guchopa-color-select);
-    outline-offset: -2px;
-  }
-
-  .guchopa-player .guchopa-help-body p {
+  /* The rules, in the dialog that every player has. */
+  .guchopa-player .guchopa-help p {
     margin: 0 0 0.5rem;
   }
 
@@ -79,13 +48,7 @@
   }
 
   /* The boards of the three-hand game have six columns and take the same room with smaller cells. */
-  .guchopa-player .guchopa-help-three .guchopa-help-board {
+  .guchopa-player .guchopa-help[data-hands="3"] .guchopa-help-board {
     --guchopa-board-max: 9.375rem;
-  }
-
-  .guchopa-player .guchopa-help-actions {
-    margin: 0;
-    padding: 0.75rem 1.25rem 1.125rem;
-    border-top: 1px solid var(--guchopa-color-line);
   }
 }

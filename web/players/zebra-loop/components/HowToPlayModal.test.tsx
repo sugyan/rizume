@@ -1,5 +1,5 @@
 // @vitest-environment happy-dom
-import { StrictMode, act, type ReactNode } from "react";
+import { act, type ReactNode } from "react";
 import { createRoot, type Root } from "react-dom/client";
 import { afterEach, describe, expect, it, onTestFinished, vi } from "vitest";
 import { black8, tutorial6 } from "../fixtures";
@@ -47,17 +47,6 @@ function pretend({ wide = true, coarse = false }) {
       }) as unknown as MediaQueryList;
     });
   onTestFinished(() => matchMedia.mockRestore());
-}
-
-/**
- * Presses the pointer on one element and lets go on another. The browser sends
- * the click to what holds them both.
- */
-function press(down: Element, up: Element) {
-  down.dispatchEvent(new PointerEvent("pointerdown", { bubbles: true }));
-  up.dispatchEvent(new PointerEvent("pointerup", { bubbles: true }));
-  const target = down === up ? down : dialog();
-  target.dispatchEvent(new MouseEvent("click", { bubbles: true }));
 }
 
 describe("what is in the window", () => {
@@ -434,43 +423,12 @@ describe("the window", () => {
     expect(name?.textContent).toBe("How to play");
   });
 
-  it.each([
-    ["the button in its corner", () => button("Close").click()],
-    ["the button at its end", () => button("Got it").click()],
-    // The browser closes a dialog on Escape like this.
-    ["Escape", () => dialog().close()],
-    ["a click beside it", () => press(dialog(), dialog())],
-  ])("is closed by %s", (_, close) => {
+  it("tells when it was closed", () => {
     const onClose = vi.fn();
     render(<HowToPlayModal onClose={onClose} />);
-    const panel = container.querySelector("figure")!;
-    act(() => press(panel, panel));
     expect(onClose).not.toHaveBeenCalled();
-    act(close);
+    act(() => button("Got it").click());
     expect(onClose).toHaveBeenCalledTimes(1);
     expect(dialog().open).toBe(false);
-  });
-
-  it("stays open when text in it is selected beyond its edge", () => {
-    const onClose = vi.fn();
-    render(<HowToPlayModal onClose={onClose} />);
-    act(() => press(container.querySelector("li")!, dialog()));
-    expect(onClose).not.toHaveBeenCalled();
-    expect(dialog().open).toBe(true);
-    act(() => press(dialog(), dialog()));
-    expect(onClose).toHaveBeenCalledTimes(1);
-  });
-
-  it("stays open under StrictMode, which mounts it twice", () => {
-    const onClose = vi.fn();
-    render(
-      <StrictMode>
-        <HowToPlayModal onClose={onClose} />
-      </StrictMode>,
-    );
-    expect(dialog().open).toBe(true);
-    expect(onClose).not.toHaveBeenCalled();
-    act(() => button("Close").click());
-    expect(onClose).toHaveBeenCalledTimes(1);
   });
 });

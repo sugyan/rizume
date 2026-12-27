@@ -69,7 +69,7 @@ describe("HowToPlayModal", () => {
   it("tells the rules in English unless the host passes its own texts", () => {
     render();
     const dialog = container.querySelector("dialog");
-    expect(dialog?.querySelector("h2")?.textContent).toBe("How to Play");
+    expect(dialog?.querySelector("h2")?.textContent).toBe("How to play");
     expect(dialog?.querySelector("li")?.textContent).toBe(
       "2 — visible (first building)",
     );
@@ -78,7 +78,7 @@ describe("HowToPlayModal", () => {
   it("takes every text from the messages", () => {
     render(markedMessages);
     const dialog = container.querySelector("dialog");
-    expect(dialog?.querySelector("h2")?.textContent).toBe("⟦How to Play⟧");
+    expect(dialog?.querySelector("h2")?.textContent).toBe("⟦How to play⟧");
     expect(dialog?.querySelector("li")?.textContent).toBe(
       "⟦2 — visible (first building)⟧",
     );
