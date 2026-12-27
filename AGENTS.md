@@ -27,7 +27,8 @@ origin (see "Origin and OAuth client id" below).
   guchopa, and 6×6, 8×8 and 8×8 for Zebra Loop, whose advanced board is 9×9
   every fourth day. Everyone gets the same puzzle for a given date, genre and
   tier.
-- Free play for 7×7 and 8×8 Skyscrapers, for guchopa and for Zebra Loop.
+- Free play for 7×7 and 8×8 Skyscrapers, for guchopa and for Zebra Loop, and for
+  guchopa's game of three hands, `guchopa-3`, which has no daily puzzles yet.
 - Players can see other people's times and replay how they solved a puzzle.
 - Anti-cheat is deliberately minimal. Getting more people to play every day
   matters more than a perfectly fair leaderboard.

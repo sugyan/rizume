@@ -149,4 +149,5 @@ What two of them do in another way can stay:
 - Skyscrapers: the WebAssembly is in `skyscrapers-generator`, and takes and
   returns JavaScript values.
 - guchopa: the WebAssembly has `generate`, `solve`, `hint` and `info`, with
-  JavaScript values, and the sizes come from `info`.
+  JavaScript values, and the sizes come from `info`. This one engine serves two
+  genres, `guchopa` and `guchopa-3`: a puzzle's `rules` say how many hands it has.
