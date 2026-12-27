@@ -10,11 +10,11 @@ function glyph(shapes: ReactNode): ReactNode {
 }
 
 /**
- * The default symbols: bold silhouettes of a fist, an open hand and a hand
- * with two fingers up. The three differ in shape, so they can be told apart
- * without colour and at small sizes. The scissors are the fist with two of its
- * fingers up: the other two stay folded beside them, with the thumb across. A V
- * on a plain palm looks like a rabbit.
+ * The default symbols: bold silhouettes of a fist, an open hand and a hand with
+ * two fingers up, all of them right hands seen from the palm. The three differ
+ * in shape, so they can be told apart without colour and at small sizes. The
+ * scissors have the V wide open, and the other two fingers folded with the thumb
+ * across: a V on a plain palm looks like a rabbit.
  */
 export const handSymbols: SymbolSet = {
   hands: [
@@ -32,24 +32,10 @@ export const handSymbols: SymbolSet = {
       label: "paper",
       render: () =>
         glyph(
-          <>
-            <g
-              fill="none"
-              stroke="currentColor"
-              strokeLinecap="round"
-              strokeWidth="5.4"
-            >
-              <path d="M18.1 27 15.9 9.5" />
-              <path d="M24.5 26 23.9 6" />
-              <path d="M30.9 26 32.1 7.5" />
-              <path d="M37.1 28 39.9 12.5" />
-              <path d="M16.5 36 8 26" strokeWidth="5.8" />
-            </g>
-            <path
-              fill="currentColor"
-              d="M14.5 25H40v9.5a8.5 8.5 0 0 1-8.5 8.5H24a9.5 9.5 0 0 1-9.5-9.5Z"
-            />
-          </>,
+          <path
+            fill="currentColor"
+            d="M8 27.13L5.44 12.98A2.7 2.7 0 0 1 10.76 12.02L12.84 23.53A.7 .7 0 0 0 14.22 23.36L13.21 7.67A2.7 2.7 0 0 1 18.6 7.33L19.53 21.74A.7 .7 0 0 0 20.93 21.71L21.4 5.92A2.7 2.7 0 0 1 26.8 6.08L26.3 22.82A.7 .7 0 0 0 27.69 22.93L29.42 9.16A2.7 2.7 0 0 1 34.78 9.84L32.97 24.26A1.4 1.4 0 0 0 35.4 25.37L37.64 22.87A2.9 2.9 0 0 1 42.03 26.65L31.31 39.57A9.5 9.5 0 0 1 24 43H16.5A8.5 8.5 0 0 1 8 34.5Z"
+          />,
         ),
     },
     {
@@ -58,7 +44,7 @@ export const handSymbols: SymbolSet = {
         glyph(
           <path
             fill="currentColor"
-            d="M36.59 24.28L39.93 8.54A3.5 3.5 0 0 0 33.07 7.07L29.99 21.66A1.2 1.2 0 0 1 27.66 21.73L23.68 7.09A3.5 3.5 0 0 0 16.92 8.92L19.1 16.94A.6 .6 0 0 0 19.64 17.38A5.3 5.3 0 0 1 23.99 22.31L24.28 27.65A.6 .6 0 0 0 24.97 28.21L32.87 26.96A1 1 0 0 1 33.19 28.94L17.99 31.34A3.3 3.3 0 0 0 19.05 37.86L24.95 36.92A1 1 0 0 1 25.26 38.9L19.29 39.84A5.3 5.3 0 0 1 14.5 31.12A.6 .6 0 0 0 14.61 30.72L14.19 25.17A3.1 3.1 0 0 0 8 25.64L8.76 35.54A9.8 9.8 0 0 0 18.53 44.6H28.9A10.4 10.4 0 0 0 37.39 28.2A5 5 0 0 1 36.59 24.28ZM22.3 28.09L22 22.42A3.3 3.3 0 0 0 15.4 22.6A.6 .6 0 0 0 15.5 22.82A5.1 5.1 0 0 1 16.19 25.01L16.48 28.92A.6 .6 0 0 0 17.17 29.46L21.8 28.71A.6 .6 0 0 0 22.3 28.09Z"
+            d="M36.6 6.73L29.24 24.94A1.6 1.6 0 0 1 26.22 24.79L20.9 6.23A3.3 3.3 0 0 0 14.55 8.05L17.89 19.65A.6 .6 0 0 0 18.4 20A5.1 5.1 0 0 1 22.49 24.71L22.78 29.54A.6 .6 0 0 0 23.46 30L30.89 28.94A1 1 0 0 1 31.17 30.93L16.97 32.93A3.1 3.1 0 0 0 17.83 39.08L23.38 38.28A1 1 0 0 1 23.66 40.27L18.11 41.05A5.1 5.1 0 0 1 13.66 32.53A.6 .6 0 0 0 13.76 32.14L13.4 27.37A2.9 2.9 0 0 0 7.61 27.83L8.29 36.49A8.8 8.8 0 0 0 17.06 44.6H27.8A9.2 9.2 0 0 0 35.81 30.87A4.5 4.5 0 0 1 35.55 26.96L42.73 9.2A3.3 3.3 0 0 0 36.6 6.73ZM20.78 29.82L20.49 24.82A3.1 3.1 0 0 0 14.37 24.36A.6 .6 0 0 0 14.55 24.84A4.9 4.9 0 0 1 15.39 27.22L15.65 30.56A.6 .6 0 0 0 16.34 31L20.36 30.43A.6 .6 0 0 0 20.78 29.82Z"
           />,
         ),
     },
