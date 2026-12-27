@@ -83,7 +83,7 @@ export {
   isBlack,
   normalizeDifficultyParam,
 } from "./types";
-export { parseSeed } from "./utils/seed";
+export { parseSeed } from "../shared/seed";
 
 // The compact form of a puzzle, one line that is safe in a URL. The Rust crates
 // read and write the same.

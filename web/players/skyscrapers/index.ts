@@ -35,7 +35,12 @@ export type {
   CluePosition,
   Difficulty,
 } from "./engine/types";
-export { DIFFICULTIES, normalizeDifficultyParam } from "./engine/types";
+export {
+  DIFFICULTIES,
+  normalizeDifficultyParam,
+  PUZZLE_SIZES,
+} from "./engine/types";
+export { parseSeed } from "../shared/seed";
 export { wasmEngine } from "./engine/wasm";
 export type { SkyscrapersModule } from "./engine/wasm";
 

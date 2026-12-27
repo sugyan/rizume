@@ -1,3 +1,4 @@
+import { randomSeed } from "../../shared/seed";
 import type { BoardCell, Puzzle } from "../state/types";
 import { computeRowColValues } from "../utils/board";
 import { convertPuzzleResult, type PuzzleResult } from "./puzzle-result";
@@ -35,7 +36,7 @@ export function wasmEngine(
       );
       return (hint as HintResult | null) ?? null;
     },
-    randomSeed: () => crypto.getRandomValues(new BigUint64Array(1))[0],
+    randomSeed,
   };
 }
 

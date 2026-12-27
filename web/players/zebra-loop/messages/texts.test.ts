@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { MAX_SEED } from "../utils/seed";
+import { MAX_SEED } from "../../shared/seed";
 import { defaultMessages } from "./en";
 import type { Messages } from "./types";
 

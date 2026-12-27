@@ -140,4 +140,4 @@ export {
   engineErrorCode,
   toEngineError,
 } from "./engine/errors";
-export { isSeed, MAX_SEED, parseSeed, randomSeed } from "./engine/seed";
+export { isSeed, parseSeed, randomSeed } from "./engine/seed";

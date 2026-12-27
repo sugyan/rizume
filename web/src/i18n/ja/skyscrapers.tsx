@@ -179,6 +179,8 @@ export const skyscrapers: Translation<Messages> = {
     sizeName: (n) => `${n}×${n}`,
     seed: "シード",
     randomSeed: "ランダム",
+    seedInvalid:
+      "シードは0から18446744073709551615までの整数です。空欄にするとランダムに決まります。",
     difficulty: "難易度",
     anyDifficulty: "指定なし",
     submit: "問題を作る",

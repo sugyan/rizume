@@ -4,46 +4,45 @@
  */
 import {
   defaultMessages as guchopaMessages,
-  parseSeed,
+  parseSeed as parseGuchopaSeed,
   type GenerateRequest,
 } from "../players/guchopa";
+import { parseSeed } from "../players/shared/seed";
 import {
-  normalizeDifficultyParam,
+  normalizeDifficultyParam as skyscrapersDifficulty,
+  PUZZLE_SIZES as SKYSCRAPERS_SIZES,
   type Difficulty,
   type PuzzleRequest,
 } from "../players/skyscrapers";
 import {
   normalizeDifficultyParam as zebraLoopDifficulty,
-  parseSeed as parseZebraLoopSeed,
   PUZZLE_SIZES as ZEBRA_LOOP_SIZES,
   type PuzzleRequest as ZebraLoopRequest,
 } from "../players/zebra-loop";
 
-/** The board sizes Skyscrapers' `<PuzzleApp>` offers. */
-const MIN_N = 4;
-const MAX_N = 8;
-
-/** Seeds are u64 values: `generate_puzzle` rejects anything else. */
-const MAX_SEED = 2n ** 64n - 1n;
-
 /**
- * Reads a Skyscrapers puzzle from a query string such as
- * `?n=7&seed=123&difficulty=hard`. Returns null when the query doesn't name a
- * puzzle `<PuzzleApp>` can generate. An unknown difficulty is dropped, so the
- * puzzle is generated at any difficulty.
+ * Reads a puzzle from a query string such as `?n=7&seed=123&difficulty=hard`,
+ * for a genre whose `<PuzzleApp>` offers these `sizes`. Returns null when the
+ * query doesn't name a puzzle that it can generate. An unknown difficulty is
+ * dropped, so the puzzle is generated at any difficulty.
  */
-export function parseSkyscrapersSearch(search: string): PuzzleRequest | null {
+function parseSearch<D extends string>(
+  search: string,
+  sizes: readonly number[],
+  readDifficulty: (raw: string | null) => D | undefined,
+) {
   const params = new URLSearchParams(search);
-  const n = Number(params.get("n"));
-  if (!Number.isInteger(n) || n < MIN_N || n > MAX_N) return null;
+  const n = sizes.find((size) => String(size) === params.get("n"));
+  const seed = parseSeed(params.get("seed") ?? "");
+  if (n === undefined || seed === null) return null;
 
-  const seedParam = params.get("seed");
-  if (!seedParam || !/^\d+$/.test(seedParam)) return null;
-  const seed = BigInt(seedParam);
-  if (seed > MAX_SEED) return null;
+  const difficulty = readDifficulty(params.get("difficulty"));
+  return { n, seed, ...(difficulty && { difficulty }) };
+}
 
-  const difficulty = normalizeDifficultyParam(params.get("difficulty"));
-  return difficulty ? { n, seed, difficulty } : { n, seed };
+/** Reads a Skyscrapers puzzle from a query string. */
+export function parseSkyscrapersSearch(search: string): PuzzleRequest | null {
+  return parseSearch(search, SKYSCRAPERS_SIZES, skyscrapersDifficulty);
 }
 
 /** The query string that `parseSkyscrapersSearch` reads back as this puzzle. */
@@ -78,7 +77,7 @@ type GuchopaRequest = Omit<GenerateRequest, "rules">;
 export function parseGuchopaSearch(search: string): GuchopaRequest | null {
   const params = new URLSearchParams(search);
   const size = params.get("size") ?? "";
-  const seed = parseSeed(params.get("seed") ?? "");
+  const seed = parseGuchopaSeed(params.get("seed") ?? "");
   if (!/^[1-9]\d?$/.test(size) || seed === null) return null;
 
   const difficulty = knownId(
@@ -104,20 +103,9 @@ export function guchopaSearch(request: GuchopaRequest): string {
   return `?${params}`;
 }
 
-/**
- * Reads a Zebra Loop puzzle from a query string such as
- * `?n=8&seed=123&difficulty=hard`, which Zebra Loop's own web app reads too.
- * Returns null when the query doesn't name a puzzle `<PuzzleApp>` offers. An
- * unknown difficulty is dropped, as for Skyscrapers.
- */
+/** Reads a Zebra Loop puzzle from a query string. */
 export function parseZebraLoopSearch(search: string): ZebraLoopRequest | null {
-  const params = new URLSearchParams(search);
-  const n = ZEBRA_LOOP_SIZES.find((size) => String(size) === params.get("n"));
-  const seed = parseZebraLoopSeed(params.get("seed") ?? "");
-  if (n === undefined || seed === null) return null;
-
-  const difficulty = zebraLoopDifficulty(params.get("difficulty"));
-  return { n, seed, ...(difficulty && { difficulty }) };
+  return parseSearch(search, ZEBRA_LOOP_SIZES, zebraLoopDifficulty);
 }
 
 /** The query string that `parseZebraLoopSearch` reads back as this puzzle. */

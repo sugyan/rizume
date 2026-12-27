@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { parseSeed } from "./seed";
+import { MAX_SEED, parseSeed, randomSeed } from "./seed";
 
 describe("parseSeed", () => {
   it("takes any 64-bit number, in full-width digits too", () => {
@@ -7,6 +7,7 @@ describe("parseSeed", () => {
       ["0", 0n],
       ["42", 42n],
       [" 007 ", 7n],
+      ["000", 0n],
       ["18446744073709551615", 2n ** 64n - 1n],
       ["１２３", 123n],
     ] as const) {
@@ -29,5 +30,15 @@ describe("parseSeed", () => {
     ]) {
       expect(parseSeed(text), text).toBeNull();
     }
+  });
+});
+
+describe("randomSeed", () => {
+  it("gives another 64-bit number every time", () => {
+    const seeds = Array.from({ length: 20 }, () => randomSeed());
+    for (const seed of seeds) {
+      expect(seed >= 0n && seed <= MAX_SEED, String(seed)).toBe(true);
+    }
+    expect(new Set(seeds).size).toBe(seeds.length);
   });
 });
