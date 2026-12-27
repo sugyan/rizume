@@ -123,6 +123,15 @@ All genres share one origin, one Worker, one D1 database, one session cookie
 and one OAuth client: a genre is a value in the data and a segment in URLs,
 never a subdomain or a separate deployment.
 
+Where a genre's code lives: its engine has a repository of its own, and what an
+engine has to offer is in [engine-spec.md](engine-spec.md). **Decided (owner,
+2026-12-27):** the players move from those repositories into this one,
+Skyscrapers' first. Nearly all that the site needed of the genres was about
+their players, and here a change to all of them is one pull request (section
+14). This repository publishes the players as a package, with which each
+engine's repository can have a simple demo page. Nothing else there depends on
+Rizume.
+
 Variants (Proposed): a variant of a genre's rules, such as Skyscrapers with
 special cells (section 2), stays under the genre's id when the genre's own
 player can play it. A daily variant is then a tier of its own, and free play
@@ -1621,6 +1630,12 @@ the genres after Skyscrapers (section 2).
     on two sizes don't compare.
   - The streak in every page's header: each page would read up to 400 days of
     plays for it (section 11).
+- **Players in the genres' own repositories** (until 2026-12-27; 3.2): each
+  need of the site took a change, a build and a new pin for every genre, and the
+  players still drifted apart. They had little to do with the engines next to
+  them: of the 422 commits that changed a player, 6 changed its engine too. One
+  document with rules for all players would have worded a need once, but left
+  the work in three places.
 - **An analytics service for the owner's numbers** (2026-12-26; 6.8): the
   database has every play already, while a script in the page misses the
   visitors who block it. Either of these can still be added for what the site

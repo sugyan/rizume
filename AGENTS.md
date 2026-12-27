@@ -82,6 +82,7 @@ If the tree and this section disagree, fix this section in the same PR.
 ├── README.md            Project overview for visitors
 ├── LICENSE              MIT
 ├── docs/design.md       Design document
+├── docs/engine-spec.md  What every genre's engine has to offer
 ├── docs/glossary-ja.md  Japanese terms for the UI
 ├── Cargo.toml           Workspace; default-members leaves out crates/server
 ├── crates/
@@ -250,6 +251,12 @@ shows only counts.
   when you add Rust dependencies, and mention notable growth in the PR.
 
 ## Upstream projects
+
+What the site needs from a genre's generator, solver and WebAssembly module is
+in `docs/engine-spec.md`, with what today's still lack. A new need goes there
+first, in a pull request, and then to the repositories that lack it, one issue
+each. When you move an engine's pin, bring its part of the last section up to
+date.
 
 - **sugyan/skyscrapers** provides the generator, the solver and
   `skyscrapers-player`. They are not on crates.io or npm. The Rust crates are
