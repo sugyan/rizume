@@ -10,9 +10,10 @@ function glyph(shapes: ReactNode): ReactNode {
 }
 
 /**
- * The default symbols: bold silhouettes of a fist, an open hand and a
- * two-finger V. The three differ in shape, so they can be told apart without
- * colour and at small sizes.
+ * The default symbols: bold silhouettes of a fist, an open hand and a hand
+ * with two fingers up. The three differ in shape, so they can be told apart
+ * without colour and at small sizes. The scissors show the folded fingers and
+ * the thumb across them, because a V on a plain palm looks like a rabbit.
  */
 export const handSymbols: SymbolSet = {
   hands: [
@@ -54,25 +55,10 @@ export const handSymbols: SymbolSet = {
       label: "scissors",
       render: () =>
         glyph(
-          <>
-            <g
-              fill="none"
-              stroke="currentColor"
-              strokeLinecap="round"
-              strokeWidth="6.8"
-            >
-              <path d="M19.5 29 12.6 8" />
-              <path d="M28.5 29 35.4 8" />
-            </g>
-            <rect
-              fill="currentColor"
-              x="11"
-              y="25.5"
-              width="26"
-              height="17.5"
-              rx="8"
-            />
-          </>,
+          <path
+            fill="currentColor"
+            d="M5.66 8.82L12.49 26.73A1.6 1.6 0 0 1 12.55 27.69L10.57 35.63A5.6 5.6 0 0 0 13.12 41.8L17.92 44.69A5 5 0 0 0 20.49 45.4H31.49A5 5 0 0 0 35.79 42.97L37.08 40.8A5.4 5.4 0 0 1 33.05 39.08A5.5 5.5 0 0 1 31.34 40.02L21.47 43.31A1 1 0 1 1 20.84 41.41L30.71 38.12A3.5 3.5 0 0 0 28.49 31.48L15.59 35.78A1 1 0 0 1 14.96 33.88L23.4 31.07V28A5.8 5.8 0 0 1 33.88 24.57A1.6 1.6 0 0 1 33.9 23.54L39.37 8.15A4 4 0 0 0 31.83 5.45L25.67 22.79A1.6 1.6 0 0 1 23.97 23.84L20.7 23.43A1.6 1.6 0 0 1 19.41 22.41L13.14 5.98A4 4 0 0 0 5.66 8.82ZM35 28V33.76A5.5 5.5 0 0 1 34.36 37.55A3.4 3.4 0 0 0 40.4 35.4V29.8A3.4 3.4 0 0 0 34.93 27.1A5.8 5.8 0 0 1 35 28ZM25.4 30.4L27.88 29.58A5.5 5.5 0 0 1 33 30.48V28A3.8 3.8 0 0 0 25.4 28Z"
+          />,
         ),
     },
   ],
