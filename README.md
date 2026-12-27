@@ -77,8 +77,8 @@ generated ahead of time in GitHub Actions.
 
 - [`docs/design.md`](docs/design.md): architecture, data model, HTTP API and
   the phase plan.
-- [`docs/puzzle-spec.md`](docs/puzzle-spec.md): what the site needs from each
-  puzzle's generator, solver and player.
+- [`docs/engine-spec.md`](docs/engine-spec.md): what the site needs from each
+  puzzle's generator and solver.
 - [`AGENTS.md`](AGENTS.md): repository layout, commands and conventions for
   contributors, human or agent.
 
