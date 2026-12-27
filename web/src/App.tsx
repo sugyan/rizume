@@ -6,6 +6,7 @@ import type { Dictionary } from "./i18n/en";
 import { useText } from "./i18n/language";
 import LanguageSwitch from "./LanguageSwitch";
 import { GENRES, type Route } from "./routes";
+import Admin from "./pages/Admin";
 import Archive from "./pages/Archive";
 import Day from "./pages/Day";
 import GuchopaDaily from "./pages/GuchopaDaily";
@@ -25,8 +26,8 @@ import ZebraLoopFreePlay from "./pages/ZebraLoopFreePlay";
 import ZebraLoopReplay from "./pages/ZebraLoopReplay";
 import { pageTitle } from "./title";
 
-/** A player's page puts the player's name in its title itself. */
-type TitledRoute = Exclude<Route, { page: "player" }>;
+/** A player's page and the owner's set their titles themselves. */
+type TitledRoute = Exclude<Route, { page: "player" | "admin" }>;
 
 /** What the title calls the page. The top page is the site itself. */
 function pageName(route: TitledRoute, t: Dictionary): string | null {
@@ -168,6 +169,8 @@ function Page({ route }: { route: Route }) {
       return <PlayerRecords id={route.id} />;
     case "settings":
       return <Settings />;
+    case "admin":
+      return <Admin />;
     case "not-found":
       return <NotFound />;
   }
@@ -176,7 +179,9 @@ function Page({ route }: { route: Route }) {
 export default function App({ route }: { route: Route }) {
   const t = useText();
   useEffect(() => {
-    if (route.page !== "player") document.title = pageTitle(pageName(route, t));
+    if (route.page !== "player" && route.page !== "admin") {
+      document.title = pageTitle(pageName(route, t));
+    }
   }, [route, t]);
 
   return (

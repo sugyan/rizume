@@ -34,9 +34,13 @@ database_name = "daily-puzzles"
 # PUBLIC_URL=http://127.0.0.1:8787 and OAUTH_CLIENT_MODE=loopback. The
 # secrets OAUTH_PRIVATE_JWK and SESSION_SECRET are set with
 # `wrangler secret put`, never here.
+#
+# ADMIN_DIDS has the accounts that can open /admin, which shows how the site is
+# used (section 6.8): the owner's, @sugyan.com.
 [vars]
 PUBLIC_URL = "https://rizume.sugyan.workers.dev"
 OAUTH_CLIENT_MODE = "confidential"
+ADMIN_DIDS = "did:plc:4ee6oesrsbtmuln4gqsqf6fp"
 
 # Previews: a copy of the site for each pull request, to try it in a browser
 # before merging (docs/design.md, section 9.1). A preview gets none of the vars,
@@ -45,6 +49,7 @@ OAUTH_CLIENT_MODE = "confidential"
 # PUBLIC_URL and login secrets of its own.
 [previews.vars]
 OAUTH_CLIENT_MODE = "confidential"
+ADMIN_DIDS = "did:plc:4ee6oesrsbtmuln4gqsqf6fp"
 
 # Workers Logs, which record each request's CPU time: login has to stay under
 # the free plan's 10 ms (docs/design.md, section 12, Phase 1). The Worker

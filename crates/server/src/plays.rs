@@ -365,8 +365,9 @@ pub async fn day(env: &Env, visitor: &Visitor, date: Date, now_ms: i64) -> Resul
 /// Moves the plays of `from`, a user who never logged in, to `to`, when the
 /// browser logs in to `to` (4.4). A play of a puzzle that `to` has played too
 /// is dropped with its log. What `from` chose about replays goes along if `to`
-/// hasn't chosen (6.7). Then `from`'s row goes, which nothing refers to any
-/// more.
+/// hasn't chosen (6.7), and so do their visits and starts, or the owner's page
+/// would count them as another person (6.8). Then `from`'s row goes, which
+/// nothing refers to any more.
 pub async fn merge(db: &D1Database, from: &str, to: &str) -> Result<()> {
     let users = [from.into(), to.into()];
     db.batch(vec![
@@ -393,6 +394,10 @@ pub async fn merge(db: &D1Database, from: &str, to: &str) -> Result<()> {
              WHERE id = ?2 AND show_replays IS NULL",
         )
         .bind(&users)?,
+        db.prepare("UPDATE OR REPLACE visits SET user_id = ?2 WHERE user_id = ?1")
+            .bind(&users)?,
+        db.prepare("UPDATE OR REPLACE starts SET user_id = ?2 WHERE user_id = ?1")
+            .bind(&users)?,
         db.prepare("DELETE FROM users WHERE id = ?1")
             .bind(&[from.into()])?,
     ])

@@ -25,6 +25,7 @@ describe("routeFor", () => {
     ["/me/", { page: "me" }],
     ["/settings", { page: "settings" }],
     ["/settings/", { page: "settings" }],
+    ["/admin", { page: "admin" }],
     [`/players/${PLAYER}`, { page: "player", id: PLAYER }],
     [`/players/${PLAYER}/`, { page: "player", id: PLAYER }],
   ])("shows %s as %j", (pathname, route) => {

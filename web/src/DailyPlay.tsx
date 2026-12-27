@@ -28,6 +28,7 @@ import { useLeaderboard, type LeaderboardState } from "./use-leaderboard";
 import { usePageActive } from "./use-page-active";
 import { useMyDay } from "./use-plays";
 import { useSolution } from "./use-solution";
+import { recordStart } from "./visits";
 
 const LINK =
   "text-blue-600 underline hover:text-blue-800 dark:text-blue-400 dark:hover:text-blue-300";
@@ -181,6 +182,7 @@ function DailyPlayer<Puzzle, Solution, Action extends PlayerAction>({
 
   const start = () => {
     setRecorder(new PlayRecorder(() => performance.now()));
+    recordStart(daily.date, puzzle.genre, puzzle.tier);
     // "Play again" is below everyone's times, which leave the page now.
     window.scrollTo(0, 0);
   };

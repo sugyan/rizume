@@ -197,7 +197,8 @@ Rules for page URLs (Proposed):
 | `/me`                                         | The visitor's records (below), from `GET /api/me/records`                       | 3     |
 | `/players/{id}`                               | A player's records, as others see them, if the player shows their name (6.7)    | 4     |
 | `/settings`                                   | The visitor's settings, kept in the browser or with the account (below)         | 4     |
-| `/privacy`, `/terms`                          | Privacy policy and terms of use. The site keeps logins and every play's moves   | 5     |
+| `/admin`                                      | How many people come and play, for the owner only (6.8)                         | –     |
+| `/privacy`, `/terms`                          | Privacy policy and terms of use. The site keeps logins, every play's moves, and who comes from where (6.8) | 5     |
 
 - `{date}` is `YYYY-MM-DD` in the site's day (5.3). A future date's page says
   that its puzzles aren't out yet; the API doesn't serve them (5.4).
@@ -383,8 +384,8 @@ server redirects back to `/oauth/callback`.
 Endpoints that need an identity (marked in section 8) verify the HMAC without
 a database read, and mint a fresh `uid` when the cookie is missing or invalid.
 Public endpoints neither read nor set the cookie, so their responses stay
-cacheable. The `users` row is created lazily, at the first login or play, so
-crawlers and one-off visits cost no D1 writes.
+cacheable. The `users` row is created lazily, at the first login or play. A
+one-off visit leaves only a row in `visits`, and a crawler none (6.8).
 
 Trade-off: an issued cookie can't be revoked on its own. If that is ever
 needed, add `users.session_version` and include it in the payload. To rotate
@@ -512,10 +513,10 @@ When the browser becomes another user, and the user it leaves never logged
 in, the plays of the user it leaves move over, except where the other user
 already has a play for the same date, genre and tier; those are dropped with
 their logs, and so is the row of the user it leaves. What that user chose about
-their replays (6.7) moves too, unless the other user has chosen. A user who had
-logged in keeps their plays. The same move happens when two browsers log in
-with a new identity at once and the other one stores it first (`plays::merge`
-in the Worker).
+their replays (6.7) moves too, unless the other user has chosen, and so do
+their visits and starts (6.8). A user who had logged in keeps their plays. The
+same move happens when two browsers log in with a new identity at once and the
+other one stores it first (`plays::merge` in the Worker).
 
 `identities.handle` is refreshed from the DID document at every login.
 
@@ -677,7 +678,7 @@ and daily-gen. `Date::at(now)` gives the date at a moment. `Date::at` and
 ### 6.1 Recording a play (Proposed, built in Phase 3)
 
 - The timer starts when the player presses Start and stops when the puzzle is
-  complete.
+  complete. The page also tells the Worker about the start (6.8).
 - **Decided (owner, 2026-12-23):** until Start, the puzzle shows behind a
   dialog that holds the Start button, too blurred to read. A player sees what
   is coming, and the timer still covers all of the solving. A glimpse of the
@@ -1098,6 +1099,55 @@ be cached for good, as the puzzle itself is (5.4).
 Not in v1: nicknames, friends and follows (section 2), and a setting for
 each play or each page.
 
+### 6.8 How many people come and play (built)
+
+The owner wants to see how many people play and how much (2026-12-26).
+`/admin` (`web/src/pages/Admin.tsx`) counts the people who solved a daily puzzle
+today, in the last 7 days and in the last 30, and beside them those who opened
+the site and those who started a puzzle. Two charts show each of the 30 days:
+the people who solved a puzzle, with those who solved their first one apart,
+and the visitors, with those who started none apart. Below them, the page says:
+
+- on how many days people came back, since growing the number of daily players
+  comes first (section 2);
+- for each genre and tier, how often it was solved in the last week, in what
+  time, and how often with a hint or a check, and how many of the puzzles
+  started were solved;
+- which sites the visitors of the last week came from, and how many of them
+  solved a puzzle.
+
+Only a visitor who logged in with an account in `ADMIN_DIDS` (section 9) gets
+the numbers. For anyone else, there is no such page or endpoint. The page names
+nobody.
+
+What people solved comes from the plays that the site stores anyway, back to
+the first one. **Decided (owner, 2026-12-27):** the site also records who opens
+it, from where, and who starts a puzzle, since nobody can count that
+afterwards.
+
+- `visits` has a row for each visitor and day, with the host of the site whose
+  link led to the day's first page. The rest of that address never leaves the
+  browser. The page sends the visit three seconds after it opens, or as soon as
+  the visitor leaves (`web/src/visits.ts`). The visit has to come after the
+  page's first requests, because a new visitor's browser gets a `uid` from each
+  of them and keeps the last (4.1).
+- `starts` has a row for each daily puzzle that a visitor started, from the
+  first time they pressed Start. One that they had solved before leaves none.
+- Crawlers that name themselves, browsers that a program drives and browsers
+  without cookies send nothing.
+- Without a login, a person is a browser: whoever plays on a phone and on a
+  computer counts twice, as in the plays.
+- Free play and the pages that a visitor sees are not recorded, and neither is
+  anything about their device.
+- The privacy policy (Phase 5) has to say what the site records.
+
+The page reads the rows of its 30 days when the owner opens it, and never on
+its own. At 1,000 players a day that is too much for the free plan (section
+11). Past days hardly change, so they can then be counted once and stored.
+
+This is not the analysis of play data that v1 leaves out (section 2): that one
+would learn from the moves which puzzles are hard.
+
 ## 7. Data model (D1)
 
 The migrations in `migrations/` are the schema, with a comment on each table
@@ -1110,8 +1160,10 @@ new one. Built so far:
 | `users`         | `id`, the session's `uid`; `public_id` too     | Player who logged in or submitted a play (4.1), and whether they show their name and their replays (6.7) | 0003, 0006, 0007 |
 | `identities`    | `provider, subject`; `user_id, provider` too   | Login: for Bluesky, a DID, and the handle verified at its last login | 0003      |
 | `oauth_states`  | `key`                                          | Login in progress, for at most 10 minutes (atrium's `StateStore`)  | 0003      |
-| `plays`         | `id`; `user_id, date, genre, tier` too         | A player's first completion of a daily puzzle (6.1)                | 0004, 0005, 0008 |
+| `plays`         | `id`; `user_id, date, genre, tier` too         | A player's first completion of a daily puzzle (6.1)                | 0004, 0005, 0008, 0010 |
 | `play_logs`     | `play_id`                                      | Replay log of a play (6.2), apart so ranking queries never read it | 0004      |
+| `visits`        | `user_id, date`                                | Visitor and day on which they opened the site, with where they came from (6.8) | 0011      |
+| `starts`        | `user_id, date, genre, tier`                   | Daily puzzle that a visitor started, solved or not (6.8)           | 0011      |
 
 Why it looks this way:
 
@@ -1135,7 +1187,13 @@ Why it looks this way:
 - SQLite works out `plays.help`, the help level (6.5), from the counts of
   hints and checks, so it can't disagree with them. The index
   `plays_ranking` holds a puzzle's plays in the order its leaderboard lists
-  them (6.3).
+  them (6.3), and `plays_created` holds all plays in the order they were stored,
+  so the owner's page reads only the latest (6.8).
+- `visits` and `starts` have such an index as well. The statements that put each
+  person's days together name it (`INDEXED BY`): left to itself, SQLite reads
+  the whole table in the order of the users, to save itself the sorting.
+- `visits` and `starts` don't refer to `users`, where a visitor has no row
+  before their first login or play (4.1).
 - `plays.n` repeats the board size of the play's puzzle, which the usual time
   needs (6.3). Joining `daily_puzzles` for it would double the rows that a
   player's list of plays reads (section 11).
@@ -1169,6 +1227,9 @@ All of these endpoints are built.
 | `GET /api/plays/{id}/replay`                 | yes     | A play and its move log, for those who can watch it (6.3): `{ play, player, mine, solved, log }` | 4     |
 | `POST /api/me/settings`                      | yes     | Change a setting kept with the account: `{ showName }` or `{ showReplays }` (6.7) | 4     |
 | `GET /api/players/{id}`                      | –       | A player's page: `{ player, showReplays }` and their records; 404 while they hide their name | 4     |
+| `POST /api/visits`                           | yes     | Record that the visitor opened the site: `{ referrer }`, a host or null (6.8)   | –     |
+| `POST /api/starts`                           | yes     | Record that the visitor started a puzzle: `{ date, genre, tier }` (6.8)         | –     |
+| `GET /api/admin/stats`                       | yes     | How many people come and play, for the owner (6.8); 404 for anyone else         | –     |
 
 `GET /api/me` lists the user's logins, oldest first. A visitor without a
 login gets an empty list, and one whose cookie was just minted gets it
@@ -1221,12 +1282,21 @@ as `GET /api/me` lists it, so another provider's names need no new shape.
 `GET /api/players/{id}` answers 404 (`not_found`) alike for an id never issued
 and for a player who hides their name.
 
+`POST /api/visits` and `POST /api/starts` answer 204, whether or not they
+stored anything: the first visit of a day and the first start of a puzzle stand,
+and a puzzle that doesn't exist or isn't out yet leaves nothing. Only a body of
+another shape gets 400 (`bad_request`).
+
+The owner's numbers cover the days `from` to `to`, which is today.
+`web/src/stats.ts` says what each of them counts.
+
 ## 9. Configuration (built in Phases 0 and 1)
 
 | Name                                            | Kind              | Purpose                                                               |
 | ----------------------------------------------- | ----------------- | --------------------------------------------------------------------- |
 | `PUBLIC_URL`                                    | var               | Site origin, used for `client_id` and redirects                       |
 | `OAUTH_CLIENT_MODE`                             | var               | `confidential` when deployed, `loopback` for `wrangler dev`           |
+| `ADMIN_DIDS`                                    | var (optional)    | DIDs of the accounts that can open `/admin` (6.8), with spaces between them. Without it, nobody can |
 | `OAUTH_PRIVATE_JWK`                             | secret            | ES256 private key as a JWK with `kid`                                 |
 | `SESSION_SECRET`                                | secret            | HMAC key for the `session` cookie                                     |
 | `SESSION_SECRET_PREVIOUS`                       | secret (optional) | Previous key, accepted during rotation                                |
@@ -1286,9 +1356,9 @@ in open beta (since September 2026).
   their databases read and write. On 2026-12-26, eleven pushes read 8.3 million
   rows to fill them, and D1 refused the real site's queries for the rest of the
   day. So `scripts/sample-data.sql` has to read and write little. Filling a new
-  database reads about 40,000 rows and writes 2,800, so the limit on writes
-  allows about 35 new ones a day. A later push on the same day reads about
-  1,400 rows and writes none.
+  database reads about 41,000 rows and writes 3,600, so the limit on writes
+  allows about 27 new ones a day. A later push on the same day reads about
+  2,800 rows and writes none.
 
 Pull requests from forks have no preview, since GitHub keeps the Cloudflare
 token from them. Neither do those that change only documentation.
@@ -1325,11 +1395,11 @@ plays: about 6,800 rows a day for such a player, so 700 of them reach the limit.
 
 | Resource        | Free limit                             | Estimate                                                                                                        |
 | --------------- | -------------------------------------- | --------------------------------------------------------------------------------------------------------------- |
-| Worker requests | 100,000 per day                        | About 27,000 (around 27 API calls per player; static assets are free)                                           |
+| Worker requests | 100,000 per day                        | About 31,000 (around 31 API calls per player, with a visit and three starts; static assets are free)            |
 | Worker CPU      | 10 ms per request                      | Typical calls: 1–2 ms locally on a warm isolate, more on a new one. Login: 53 ms on the live site (4.3)         |
-| D1 rows written | 100,000 per day                        | About 20,000 (each play writes about six rows: the play, its index entries and its log)                         |
-| D1 rows read    | 5,000,000 per day                      | About 3,200,000 at most once each player has a month of plays: the leaderboards read up to 1,800,000 of them, if every player shows their name. Opening a player's page reads about 270 more, and a replay about 20. It grows with their history, since a streak reads up to 400 days of plays (6.4), and a page of records reads them all |
-| D1 storage      | 500 MB per database (5 GB per account) | About 7 KB a player: a log of 1–3 KB for each of three plays (6.2), and the plays' rows. About 7 MB a day, which fills the database in about 10 weeks; see below |
+| D1 rows written | 100,000 per day                        | About 30,000 (each play writes about seven rows: the play, its index entries and its log; a visit and a start write two each) |
+| D1 rows read    | 5,000,000 per day                      | About 3,200,000 at most once each player has a month of plays: the leaderboards read up to 1,800,000 of them, if every player shows their name. Opening a player's page reads about 270 more, and a replay about 20. It grows with their history, since a streak reads up to 400 days of plays (6.4), and a page of records reads them all. The owner's page (6.8) reads about 830,000 each time it is opened, if three times as many people come as play, and 8,500 at 10 players a day |
+| D1 storage      | 500 MB per database (5 GB per account) | About 7 KB a player: a log of 1–3 KB for each of three plays (6.2), and the plays' rows, with 0.6 KB for a visit and three starts. About 7 MB a day, which fills the database in about 10 weeks; see below |
 
 The limits are for the whole account, so previews use them up too (9.1). Once
 an account has read or written a day's rows, D1 refuses its queries until
@@ -1553,6 +1623,14 @@ the genres after Skyscrapers (section 2).
     on two sizes don't compare.
   - The streak in every page's header: each page would read up to 400 days of
     plays for it (section 11).
+- **An analytics service for the owner's numbers** (2026-12-26; 6.8): the
+  database has every play already, while a script in the page misses the
+  visitors who block it. Either of these can still be added for what the site
+  doesn't store, such as countries and devices.
+  - Google Analytics: it keeps cookies, for which a site has to ask visitors
+    from the European Economic Area first.
+  - Cloudflare Web Analytics: free and without cookies, but it counts visits,
+    not people, and after 7 days it keeps only about a tenth of its data.
 - **Other names for the tiers** (2026-12-24; 3.5): Starter, Standard and
   Challenge (入門, 標準, 難問), which are about the puzzle and not about the
   person, or Small, Medium and Large (小, 中, 大). The owner kept the names,
@@ -1569,6 +1647,8 @@ the genres after Skyscrapers (section 2).
 - D1 limits: https://developers.cloudflare.com/d1/platform/limits/
 - D1 past the free plan's daily limits: https://developers.cloudflare.com/changelog/post/2026-09-01-d1-free-tier-limit-enforcement/
 - D1 indexes and rows read: https://developers.cloudflare.com/d1/best-practices/use-indexes/
+- Cloudflare Web Analytics, FAQ: https://developers.cloudflare.com/web-analytics/faq/
+- Google Analytics, consent in the European Economic Area: https://support.google.com/analytics/answer/14009343
 - KV pricing: https://developers.cloudflare.com/kv/platform/pricing/
 - atrium: https://github.com/atrium-rs/atrium
 - skyscrapers: https://github.com/sugyan/skyscrapers
