@@ -3,8 +3,8 @@
  * the board marks with them, and whole games that are played by hints alone.
  */
 import { expect, type Locator, type Page } from "@playwright/test";
-import type { Cell, Hand } from "../../player/src/engine/types.js";
-import { cellAt, HAND_NAMES } from "./contract.js";
+import type { Cell, Hand } from "../engine/types";
+import { cellAt, HAND_NAMES } from "./support";
 
 /** A frame of a hint as the panel shows it. */
 export interface ShownFrame {
@@ -41,22 +41,24 @@ interface Change {
 
 /** What the step on show does, as the board shows it with the last frame. */
 function changesOnShow(page: Page): Promise<Change[]> {
-  return page.locator(".guchopa-cell[data-highlight='target']").evaluateAll((cells) =>
-    cells.map((cell) => {
-      const hands = (selector: string) =>
-        [...cell.querySelectorAll(selector)].map(
-          (hand) => Number(hand.getAttribute("data-hand")) as Hand,
-        );
-      return {
-        cell: {
-          row: Number(cell.getAttribute("data-row")),
-          col: Number(cell.getAttribute("data-col")),
-        },
-        placed: hands("[data-ghost]")[0] ?? null,
-        out: hands("[data-struck]"),
-      };
-    }),
-  );
+  return page
+    .locator(".guchopa-cell[data-highlight='target']")
+    .evaluateAll((cells) =>
+      cells.map((cell) => {
+        const hands = (selector: string) =>
+          [...cell.querySelectorAll(selector)].map(
+            (hand) => Number(hand.getAttribute("data-hand")) as Hand,
+          );
+        return {
+          cell: {
+            row: Number(cell.getAttribute("data-row")),
+            col: Number(cell.getAttribute("data-col")),
+          },
+          placed: hands("[data-ghost]")[0] ?? null,
+          out: hands("[data-struck]"),
+        };
+      }),
+    );
 }
 
 /** How the tests press a button: with the mouse, a finger or the keyboard. */
@@ -95,7 +97,9 @@ export async function stepThrough(
     frames.push(frame);
     await look?.(frame, at);
     // Only the last frame offers the step.
-    await expect(panel.getByRole("button", { name: "Apply" })).toHaveCount(at === count ? 1 : 0);
+    await expect(panel.getByRole("button", { name: "Apply" })).toHaveCount(
+      at === count ? 1 : 0,
+    );
     if (at < count) await press(panel.getByRole("button", { name: "Next" }));
   }
   return frames;
@@ -127,7 +131,9 @@ export async function applyHint(page: Page, press: Press = click) {
   await expect(empty).toHaveCount(before - filled.length);
   for (const { cell, placed, out } of changes) {
     if (placed !== null) {
-      await expect(cellAt(page, cell)).toHaveAccessibleName(new RegExp(`, ${HAND_NAMES[placed]}`));
+      await expect(cellAt(page, cell)).toHaveAccessibleName(
+        new RegExp(`, ${HAND_NAMES[placed]}`),
+      );
       continue;
     }
     expect(out.length, "hands that the step rules out").toBeGreaterThan(0);
@@ -158,8 +164,12 @@ export async function followHints(
 ): Promise<ShownFrame[][]> {
   const hints: ShownFrame[][] = [];
   // A hint fills a cell or rules a hand out, and a cell can lose two hands at most.
-  const limit = 3 * (await page.getByRole("gridcell", { name: /, empty/ }).count());
-  while (hints.length < most && !(await page.getByText("Solved!").isVisible())) {
+  const limit =
+    3 * (await page.getByRole("gridcell", { name: /, empty/ }).count());
+  while (
+    hints.length < most &&
+    !(await page.getByText("Solved!").isVisible())
+  ) {
     expect(hints.length).toBeLessThan(limit);
     await askForHint(page, press);
     hints.push(await stepThrough(page, look, press));

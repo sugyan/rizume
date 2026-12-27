@@ -1,12 +1,12 @@
 /*
- * What the browser tests know about the engine: the calls of the contract
- * file with their answers, which the Rust side pins, and what follows from
- * them for the page. A test opens the link of a call and finds its puzzle
- * and its solution here, so no test carries a board of its own, and the
- * tests keep passing when the Rust side writes the file anew.
+ * What the browser tests know about the puzzles: the engine makes them in Node,
+ * from the seeds that are written down here, and tells what else it offers. A
+ * test opens the link of a puzzle and finds its board and its solution here, so
+ * no test carries a board of its own.
  */
-import { expect, type Locator, type Page } from "@playwright/test";
 import { readFileSync } from "node:fs";
+import { expect, type Locator, type Page } from "@playwright/test";
+import { generate, info, initSync } from "guchopa-wasm";
 import type {
   Cell,
   Difficulty,
@@ -20,26 +20,15 @@ import type {
   SizeInfo,
   Style,
   Technique,
-} from "../../player/src/engine/types.js";
-import { defaultMessages, type SignRelation } from "../../player/src/messages.js";
+} from "../engine/types";
+import { defaultMessages, type SignRelation } from "../messages";
 
-interface Entry {
-  method: string;
-  params: unknown;
-  result?: unknown;
-}
+const ENGINE = new URL(
+  "../../../vendor/guchopa-wasm/guchopa_wasm_bg.wasm",
+  import.meta.url,
+);
 
-const FILE = new URL("../../../crates/guchopa-wasm/tests/fixtures/contract.json", import.meta.url);
-
-const entries = JSON.parse(readFileSync(FILE, "utf8")) as Record<string, Entry | undefined>;
-
-function answered(name: string, method: string): Required<Entry> {
-  const entry = entries[name];
-  if (entry?.method !== method || entry.result === undefined) {
-    throw new Error(`the contract file has no call "${name}" of ${method} with a result`);
-  }
-  return { ...entry, result: entry.result };
-}
+initSync({ module: readFileSync(ENGINE) });
 
 /** The names of the hands as the board reads them out. */
 export const HAND_NAMES = ["rock", "paper", "scissors"] as const;
@@ -60,77 +49,144 @@ export const STYLE_NAMES: Record<Style, string> = {
   classic: "Hands only",
 };
 
-/** A puzzle of the contract file. */
+const TWO: Rules = { hands: 2 };
+const THREE: Rules = { hands: 3 };
+
+/**
+ * The puzzles that the tests play. The three-hand game has one of every size
+ * and style that the form offers, in one of their difficulties.
+ */
+const PUZZLES = {
+  small: { rules: TWO, size: 4, seed: "0" },
+  easy: {
+    rules: TWO,
+    size: 6,
+    difficulty: "easy",
+    style: "classic",
+    seed: "1",
+  },
+  hard: { rules: TWO, size: 6, difficulty: "hard", style: "mixed", seed: "1" },
+  expert: {
+    rules: TWO,
+    size: 4,
+    difficulty: "expert",
+    style: "sign-heavy",
+    seed: "3",
+  },
+  master: {
+    rules: TWO,
+    size: 6,
+    difficulty: "master",
+    style: "sign-heavy",
+    seed: "4",
+  },
+  large: {
+    rules: TWO,
+    size: 10,
+    difficulty: "expert",
+    style: "sign-heavy",
+    seed: "1",
+  },
+  largest: { rules: TWO, size: 12, seed: "1" },
+  "three-hands-small-mixed": {
+    rules: THREE,
+    size: 6,
+    difficulty: "medium",
+    style: "mixed",
+    seed: "0",
+  },
+  "three-hands-small-sign-heavy": {
+    rules: THREE,
+    size: 6,
+    difficulty: "hard",
+    style: "sign-heavy",
+    seed: "3",
+  },
+  "three-hands-small-classic": {
+    rules: THREE,
+    size: 6,
+    difficulty: "easy",
+    style: "classic",
+    seed: "2",
+  },
+  "three-hands-large-mixed": {
+    rules: THREE,
+    size: 9,
+    difficulty: "easy",
+    style: "mixed",
+    seed: "1",
+  },
+  "three-hands-large-sign-heavy": {
+    rules: THREE,
+    size: 9,
+    difficulty: "expert",
+    style: "sign-heavy",
+    seed: "4",
+  },
+  "three-hands-large-classic": {
+    rules: THREE,
+    size: 9,
+    difficulty: "hard",
+    style: "classic",
+    // The largest one there is.
+    seed: "18446744073709551615",
+  },
+} as const satisfies Record<string, GenerateRequest>;
+
+type Name = keyof typeof PUZZLES;
+
+/** A puzzle that the engine makes. */
 export interface Generated {
+  name: Name;
   request: GenerateRequest;
   result: GenerateResult;
   puzzle: Puzzle;
   solution: Hand[][];
-  /**
-   * The link that opens the puzzle in the app. It is relative, like every
-   * address of these tests, so that it also leads to an app that is served
-   * under a sub-path.
-   */
+  /** The link that opens the puzzle. */
   link: string;
 }
 
-/** The query of the link to a request, as the app writes it. */
-export function queryOf(request: GenerateRequest): string {
+/** The link that opens the puzzle of a request on the page of the tests. */
+export function linkTo(request: GenerateRequest): string {
   const query = new URLSearchParams();
-  if (request.rules.hands !== 2) query.set("hands", String(request.rules.hands));
+  if (request.rules.hands !== 2)
+    query.set("hands", String(request.rules.hands));
   query.set("size", String(request.size));
-  if (request.difficulty !== undefined) query.set("difficulty", request.difficulty);
+  if (request.difficulty !== undefined)
+    query.set("difficulty", request.difficulty);
   if (request.style !== undefined) query.set("style", request.style);
   query.set("seed", request.seed);
-  return `?${query.toString()}`;
+  return `/?${query}`;
 }
 
-/** The call of `generate` with the given name in the contract file. */
-export function generated(name: string): Generated {
-  const entry = answered(name, "generate");
-  const request = entry.params as GenerateRequest;
-  const result = entry.result as GenerateResult;
+/** The puzzle of that name in `PUZZLES`. */
+export function generated(name: Name): Generated {
+  const request: GenerateRequest = PUZZLES[name];
+  const result = generate(request) as GenerateResult;
   return {
+    name,
     request,
     result,
     puzzle: result.puzzle,
     solution: result.solution,
-    link: `./${queryOf(request)}`,
+    link: linkTo(request),
   };
 }
 
-/** Every call of `generate` in the contract file that has a puzzle, with its name. */
-export function allGenerated(): (Generated & { name: string })[] {
-  return Object.entries(entries).flatMap(([name, entry]) =>
-    entry?.method === "generate" && entry.result !== undefined
-      ? [{ name, ...generated(name) }]
-      : [],
-  );
+/** All of `PUZZLES`. */
+export function allGenerated(): Generated[] {
+  return (Object.keys(PUZZLES) as Name[]).map(generated);
 }
 
 /**
- * Puzzles that the contract file does not hold. Each shows something that
- * only some seeds show, so the tests name the seed; all were found with one
+ * More puzzles. Each shows something that only some seeds show, so they were
+ * searched for; all were found with one
  * version of the generator, and `foundPuzzles` says so plainly when the
  * engine has another one, instead of letting a test fail on a board that is
  * no longer there.
  */
 const FOUND = {
   generatorVersion: 3,
-  /**
-   * Puzzles that are made without a difficulty and rated with one that
-   * cannot be asked for with their size and style. They were found by
-   * generating the seeds from 0 on for every size and style, 3,000 of them
-   * for the sizes 4 and 6 and 400 for the size 8: such a rating comes up for
-   * 4x4 mixed (3 seeds), 4x4 sign-heavy (34), 6x6 classic (44) and 8x8
-   * classic (14, hard or master). With larger boards every difficulty can be
-   * asked for. These are the first seeds of the smallest and of the largest
-   * board that has such puzzles.
-   */
-  unlisted: [
-    { request: { rules: { hands: 2 }, size: 4, style: "sign-heavy", seed: "0" }, rating: "master" },
-    { request: { rules: { hands: 2 }, size: 8, style: "classic", seed: "16" }, rating: "hard" },
-  ],
   /**
    * A puzzle and a right entry after which every what-if of the board is
    * longer than the 12 deductions that a rating follows: the hint is a
@@ -141,7 +197,13 @@ const FOUND = {
    * fixture `master6`.
    */
   beyond: {
-    request: { rules: { hands: 2 }, size: 6, difficulty: "master", style: "mixed", seed: "3891" },
+    request: {
+      rules: { hands: 2 },
+      size: 6,
+      difficulty: "master",
+      style: "mixed",
+      seed: "3891",
+    },
     entry: { cell: { row: 3, col: 2 }, hand: 1 },
     deductions: 13,
     placed: { cell: { row: 0, col: 0 }, hand: 1 },
@@ -176,8 +238,20 @@ const FOUND = {
    * come to steps that rule hands out, to a `line-count` and to a what-if.
    */
   hinted: [
-    { rules: { hands: 3 }, size: 6, difficulty: "expert", style: "mixed", seed: "1" },
-    { rules: { hands: 3 }, size: 9, difficulty: "expert", style: "mixed", seed: "39" },
+    {
+      rules: { hands: 3 },
+      size: 6,
+      difficulty: "expert",
+      style: "mixed",
+      seed: "1",
+    },
+    {
+      rules: { hands: 3 },
+      size: 9,
+      difficulty: "expert",
+      style: "mixed",
+      seed: "39",
+    },
   ],
   /**
    * A three-hand game whose hint after `followed` others has a frame that is
@@ -188,19 +262,27 @@ const FOUND = {
    * pixels are known, all of them deeper in a game.
    */
   long: {
-    request: { rules: { hands: 3 }, size: 6, difficulty: "expert", style: "mixed", seed: "59" },
+    request: {
+      rules: { hands: 3 },
+      size: 6,
+      difficulty: "expert",
+      style: "mixed",
+      seed: "59",
+    },
     followed: 3,
   },
 } as const satisfies {
   generatorVersion: number;
-  unlisted: readonly { request: GenerateRequest; rating: Difficulty }[];
   beyond: {
     request: GenerateRequest;
     entry: { cell: Cell; hand: Hand };
     deductions: number;
     placed: { cell: Cell; hand: Hand };
   };
-  staged: Record<Extract<Technique, "last-pair" | "group-count">, GenerateRequest>;
+  staged: Record<
+    Extract<Technique, "last-pair" | "group-count">,
+    GenerateRequest
+  >;
   hinted: readonly GenerateRequest[];
   long: { request: GenerateRequest; followed: number };
 };
@@ -209,7 +291,7 @@ const FOUND = {
 export function foundPuzzles(): Omit<typeof FOUND, "generatorVersion"> {
   expect(
     engineInfo().generatorVersion,
-    "the seeds of e2e/contract.ts were chosen for another version of the generator: " +
+    "the seeds of e2e/support.ts were chosen for another version of the generator: " +
       "look for new ones and write the version down with them",
   ).toBe(FOUND.generatorVersion);
   return FOUND;
@@ -222,21 +304,23 @@ export function whatIfDifficulties(): Difficulty[] {
     .map(({ difficulty }) => difficulty);
 }
 
-/** What the engine offers, from the call of `info` in the contract file. */
+/** What the engine offers. */
 export function engineInfo(): EngineInfo {
-  return answered("info", "info").result as EngineInfo;
+  return info() as EngineInfo;
 }
 
 /** The sizes of a game that the engine offers, in its order; those of the two-hand game unless stated. */
 export function offeredSizes(hands: Rules["hands"] = 2): SizeInfo[] {
   const game = engineInfo().games.find(({ rules }) => rules.hands === hands);
-  if (game === undefined) throw new Error(`the engine offers no game with ${hands} hands`);
+  if (game === undefined)
+    throw new Error(`the engine offers no game with ${hands} hands`);
   return game.sizes;
 }
 
 /** The difficulties that the engine offers for a size and a style; none where it has no such puzzles. */
 export function offeredDifficulties(size: number, style: Style): Difficulty[] {
-  const styles = offeredSizes().find((item) => item.size === size)?.styles ?? [];
+  const styles =
+    offeredSizes().find((item) => item.size === size)?.styles ?? [];
   return styles.find((item) => item.style === style)?.difficulties ?? [];
 }
 
@@ -277,34 +361,53 @@ export function startSettings(): StartSettings {
 }
 
 /** The difficulties, easiest first. */
-export const TIERS: readonly Difficulty[] = ["easy", "medium", "hard", "expert", "master"];
+export const TIERS: readonly Difficulty[] = [
+  "easy",
+  "medium",
+  "hard",
+  "expert",
+  "master",
+];
 
 /**
  * The difficulty that takes the place of one that a size and a style do not
  * offer: the hardest offered one below it, or else the easiest one.
  */
-export function nearestDifficulty(offered: readonly Difficulty[], wanted: Difficulty): Difficulty {
-  const below = offered.filter((tier) => TIERS.indexOf(tier) < TIERS.indexOf(wanted));
+export function nearestDifficulty(
+  offered: readonly Difficulty[],
+  wanted: Difficulty,
+): Difficulty {
+  const below = offered.filter(
+    (tier) => TIERS.indexOf(tier) < TIERS.indexOf(wanted),
+  );
   return below.at(-1) ?? first(offered, "difficulty in what the engine offers");
 }
 
 /** The cell of the board on show at a place. */
 export function cellAt(page: Page, { row, col }: Cell): Locator {
-  return page.getByRole("gridcell", { name: new RegExp(`^Row ${row + 1}, column ${col + 1},`) });
+  return page.getByRole("gridcell", {
+    name: new RegExp(`^Row ${row + 1}, column ${col + 1},`),
+  });
 }
 
 function cellsOf(puzzle: Puzzle): Cell[] {
-  return puzzle.givens.flatMap((cells, row) => cells.map((_, col) => ({ row, col })));
+  return puzzle.givens.flatMap((cells, row) =>
+    cells.map((_, col) => ({ row, col })),
+  );
 }
 
 /** The cells without a given, in row-major order. */
 export function emptyCells(puzzle: Puzzle): Cell[] {
-  return cellsOf(puzzle).filter(({ row, col }) => puzzle.givens[row]?.[col] == null);
+  return cellsOf(puzzle).filter(
+    ({ row, col }) => puzzle.givens[row]?.[col] == null,
+  );
 }
 
 /** The cells with a given, in row-major order. */
 export function givenCells(puzzle: Puzzle): Cell[] {
-  return cellsOf(puzzle).filter(({ row, col }) => puzzle.givens[row]?.[col] != null);
+  return cellsOf(puzzle).filter(
+    ({ row, col }) => puzzle.givens[row]?.[col] != null,
+  );
 }
 
 /** The first item of a list that the test cannot do without. */
@@ -315,9 +418,13 @@ export function first<T>(items: readonly T[], what: string): T {
 }
 
 /** The hand of a cell in a full board. */
-export function handAt(solution: readonly (readonly Hand[])[], { row, col }: Cell): Hand {
+export function handAt(
+  solution: readonly (readonly Hand[])[],
+  { row, col }: Cell,
+): Hand {
   const hand = solution[row]?.[col];
-  if (hand === undefined) throw new Error(`the solution has no cell in row ${row}, column ${col}`);
+  if (hand === undefined)
+    throw new Error(`the solution has no cell in row ${row}, column ${col}`);
   return hand;
 }
 
@@ -353,7 +460,11 @@ function signsAround(puzzle: Puzzle, { row, col }: Cell): SignRelation[] {
  * The accessible name of a cell without a note that holds `hand`, which is
  * the given of the puzzle unless the test says what was entered.
  */
-export function cellName(puzzle: Puzzle, cell: Cell, entered?: Hand | null): string {
+export function cellName(
+  puzzle: Puzzle,
+  cell: Cell,
+  entered?: Hand | null,
+): string {
   const given = puzzle.givens[cell.row]?.[cell.col] ?? null;
   const hand = given ?? entered ?? null;
   return defaultMessages.cellLabel({
@@ -373,24 +484,36 @@ export function boardNames(puzzle: Puzzle): string[] {
 }
 
 /** The accessible names of all cells of a puzzle with its solution entered, in row-major order. */
-export function solvedNames(puzzle: Puzzle, solution: readonly (readonly Hand[])[]): string[] {
-  return cellsOf(puzzle).map((cell) => cellName(puzzle, cell, handAt(solution, cell)));
+export function solvedNames(
+  puzzle: Puzzle,
+  solution: readonly (readonly Hand[])[],
+): string[] {
+  return cellsOf(puzzle).map((cell) =>
+    cellName(puzzle, cell, handAt(solution, cell)),
+  );
 }
 
 /** The accessible names of all cells of the board on show, in row-major order. */
 export function shownNames(page: Page): Promise<(string | null)[]> {
   return page
     .getByRole("gridcell")
-    .evaluateAll((cells) => cells.map((item) => item.getAttribute("aria-label")));
+    .evaluateAll((cells) =>
+      cells.map((item) => item.getAttribute("aria-label")),
+    );
 }
 
 /** The signs of a puzzle as the board marks them: "row,col,dir,sign", sorted. */
 export function signMarks(puzzle: Puzzle): string[] {
   const marks = (grid: readonly (readonly (string | null)[])[], dir: string) =>
     grid.flatMap((signs, row) =>
-      signs.flatMap((sign, col) => (sign === null ? [] : [`${row},${col},${dir},${sign}`])),
+      signs.flatMap((sign, col) =>
+        sign === null ? [] : [`${row},${col},${dir},${sign}`],
+      ),
     );
-  return [...marks(puzzle.signs.right, "right"), ...marks(puzzle.signs.down, "down")].sort();
+  return [
+    ...marks(puzzle.signs.right, "right"),
+    ...marks(puzzle.signs.down, "down"),
+  ].sort();
 }
 
 /** The signs of the board on show, in the form of `signMarks`. */
@@ -399,7 +522,9 @@ export async function shownSigns(page: Page): Promise<string[]> {
     .locator(".guchopa-sign")
     .evaluateAll((signs) =>
       signs.map((sign) =>
-        ["row", "col", "dir", "sign"].map((name) => sign.getAttribute(`data-${name}`)).join(","),
+        ["row", "col", "dir", "sign"]
+          .map((name) => sign.getAttribute(`data-${name}`))
+          .join(","),
       ),
     );
   return marks.sort();
@@ -410,12 +535,18 @@ export async function shownSigns(page: Page): Promise<string[]> {
  * top left cell: the selection walks the rows like a snake, and every cell
  * gets the key of its hand. Givens ignore the keys.
  */
-export async function typeFromCorner(page: Page, solution: readonly (readonly Hand[])[]) {
+export async function typeFromCorner(
+  page: Page,
+  solution: readonly (readonly Hand[])[],
+) {
   for (const [row, hands] of solution.entries()) {
     const leftToRight = row % 2 === 0;
-    const columns = hands.map((_, col) => (leftToRight ? col : hands.length - 1 - col));
+    const columns = hands.map((_, col) =>
+      leftToRight ? col : hands.length - 1 - col,
+    );
     for (const [step, col] of columns.entries()) {
-      if (step > 0) await page.keyboard.press(leftToRight ? "ArrowRight" : "ArrowLeft");
+      if (step > 0)
+        await page.keyboard.press(leftToRight ? "ArrowRight" : "ArrowLeft");
       const hand = handAt(solution, { row, col });
       await page.keyboard.press(String(hand + 1));
       await expect(cellAt(page, { row, col })).toHaveAccessibleName(
@@ -427,7 +558,10 @@ export async function typeFromCorner(page: Page, solution: readonly (readonly Ha
 }
 
 /** Types the whole solution into the board with the keys of `typeFromCorner`. */
-export async function typeSolution(page: Page, solution: readonly (readonly Hand[])[]) {
+export async function typeSolution(
+  page: Page,
+  solution: readonly (readonly Hand[])[],
+) {
   await cellAt(page, { row: 0, col: 0 }).focus();
   await typeFromCorner(page, solution);
 }

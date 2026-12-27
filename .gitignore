@@ -5,6 +5,7 @@
 # Node and the frontend build
 node_modules/
 /web/dist/
+/web/dist-e2e/
 /web/dist-players/
 # Built by scripts/build-engine-wasm.sh
 /web/vendor/

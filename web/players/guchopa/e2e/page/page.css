@@ -1,0 +1,95 @@
+@import "../../package.css";
+
+:root {
+  color-scheme: light dark;
+}
+
+html {
+  background: #f3f4f7;
+  color: #1d2330;
+  /* The tests of the layout run in two fonts: see playwright.config.ts. */
+  font-family: system-ui, sans-serif;
+}
+
+body {
+  margin: 0;
+}
+
+.app {
+  box-sizing: border-box;
+  max-width: 42rem;
+  min-height: 100dvh;
+  margin: 0 auto;
+  padding: 1rem 1rem 1.5rem;
+}
+
+.app-header {
+  margin-bottom: 0.75rem;
+  text-align: center;
+}
+
+.app-title {
+  margin: 0;
+  font-size: 1.5rem;
+  line-height: 1.2;
+}
+
+.app-tagline {
+  margin: 0.125rem 0 0;
+  font-size: 0.875rem;
+}
+
+/* The board may use the height that the page leaves, so that the whole player
+   stays in view on a desktop screen. */
+.guchopa-player {
+  --guchopa-board-max: min(35rem, max(18rem, 100dvh - 20rem));
+}
+
+/* A cell of the two-hand game is never smaller than 2rem, 32 pixels, however low
+   or narrow the window is. The larger boards have a least width for that, which
+   is the one of such cells with the space between them. This is about the board
+   that is played and not about the pictures in the description of the rules. */
+.guchopa-game[data-hands="2"] > .guchopa-stage {
+  --board-least: 18rem;
+  --guchopa-cell-min: 2rem;
+  --guchopa-board-max: min(35rem, max(var(--board-least), 100dvh - 20rem));
+}
+
+.guchopa-game[data-hands="2"][data-size="10"] > .guchopa-stage {
+  --board-least: 22.25rem;
+}
+
+.guchopa-game[data-hands="2"][data-size="12"] > .guchopa-stage {
+  --board-least: 26.75rem;
+}
+
+/* Where the page is narrower than that, the frame of the board takes the margins
+   of the page as well, as far as the board needs them. A board that does not fit
+   even then scrolls inside its frame. It starts in line with the rest of the
+   page and goes on to the edge of the window, which shows that there is more. */
+.guchopa-game[data-hands="2"] > .guchopa-stage > .guchopa-board-frame {
+  --board-lack: (var(--board-least) - 100%);
+  max-width: none;
+  margin-inline: calc(-1 * clamp(0rem, var(--board-lack) / 2, 1rem));
+  padding-inline: clamp(0rem, (var(--board-lack) - 2rem) * 1000, 1rem);
+  overscroll-behavior-x: contain;
+}
+
+/* With three hands the palette stands under the board. The board leaves it room,
+   so that everything from the board to the controls is in view in a window of 360
+   by 740 pixels, and has cells of 32 pixels at least. */
+.guchopa-game[data-hands="3"] {
+  --guchopa-board-max: min(35rem, max(20rem, 100dvh - 26rem));
+}
+
+/* The small board has cells for a finger, 44 pixels, in a lower window as well. */
+.guchopa-game[data-hands="3"][data-size="6"] {
+  --guchopa-board-max: min(35rem, max(17.75rem, 100dvh - 26rem));
+}
+
+@media (prefers-color-scheme: dark) {
+  html {
+    background: #14161b;
+    color: #e8ebf1;
+  }
+}

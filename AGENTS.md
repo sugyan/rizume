@@ -105,7 +105,7 @@ If the tree and this section disagree, fix this section in the same PR.
 │                        and made-up players, to try the site with
 ├── package.json         Pins wrangler for the repo root
 ├── wrangler.toml        Worker config: assets, D1 binding, vars, previews
-└── .github/workflows/   ci, preview, deploy, daily-gen, players
+└── .github/workflows/   ci, browser-tests, preview, deploy, daily-gen, players
 ```
 
 `wrangler.toml` sits at the repository root. Its build command is
@@ -146,6 +146,15 @@ npm run typecheck
 npm test
 npm run build
 npm run build:players
+```
+
+guchopa's player has tests in a browser as well. They take minutes, so CI runs
+them only for a pull request that changes the player, an engine or an npm
+package:
+
+```bash
+npx playwright install chromium   # once
+npm run test:guchopa
 ```
 
 Local development:

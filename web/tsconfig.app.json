@@ -25,5 +25,5 @@
     "noUncheckedSideEffectImports": true
   },
   "include": ["src", "players"],
-  "exclude": ["players/*/styles/*.test.ts"]
+  "exclude": ["players/*/e2e", "players/*/styles/*.test.ts"]
 }

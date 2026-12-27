@@ -165,7 +165,9 @@ export async function atRest(page: Page) {
 /** How far the page is wider than the window, in pixels. */
 export function overflow(page: Page): Promise<number> {
   return page.evaluate(
-    () => document.documentElement.scrollWidth - document.documentElement.clientWidth,
+    () =>
+      document.documentElement.scrollWidth -
+      document.documentElement.clientWidth,
   );
 }
 
@@ -175,7 +177,9 @@ export function lines(element: Locator): Promise<number> {
     const content = document.createRange();
     content.selectNodeContents(node);
     // One box for every line of the text.
-    return new Set([...content.getClientRects()].map(({ top }) => Math.round(top))).size;
+    return new Set(
+      [...content.getClientRects()].map(({ top }) => Math.round(top)),
+    ).size;
   });
 }
 
@@ -196,7 +200,10 @@ export interface ShownButton {
  * well as the overflow: a centred label that is too wide sticks out on both
  * sides, and the browser counts only the end of the line as overflow.
  */
-export function shownButtons(page: Page, selector = ".guchopa-button"): Promise<ShownButton[]> {
+export function shownButtons(
+  page: Page,
+  selector = ".guchopa-button",
+): Promise<ShownButton[]> {
   return page.locator(selector).evaluateAll((buttons) =>
     buttons.map((button) => {
       const box = button.getBoundingClientRect();
@@ -222,7 +229,10 @@ export function shownButtons(page: Page, selector = ".guchopa-button"): Promise<
 export async function expectRow(page: Page, selector: string, count: number) {
   const buttons = await shownButtons(page, selector);
   expect(buttons).toHaveLength(count);
-  expect(new Set(buttons.map(({ top }) => top)).size, `rows of ${selector}`).toBe(1);
+  expect(
+    new Set(buttons.map(({ top }) => top)).size,
+    `rows of ${selector}`,
+  ).toBe(1);
   for (const { name, side, space, hidden } of buttons) {
     expect(side, `the shorter side of ${name}`).toBeGreaterThanOrEqual(44);
     expect(space, `the space beside the label of ${name}`).toBeGreaterThan(4);
@@ -237,7 +247,8 @@ export async function expectRow(page: Page, selector: string, count: number) {
 export async function expectTouchTargets(elements: Locator) {
   const targets = await elements.evaluateAll((all) =>
     all.map((element) => {
-      const { left, right, top, bottom, width, height } = element.getBoundingClientRect();
+      const { left, right, top, bottom, width, height } =
+        element.getBoundingClientRect();
       const [x, y] = [(left + right) / 2, (top + bottom) / 2];
       const edges: [number, number][] = [
         [left + 1, y],
@@ -251,7 +262,8 @@ export async function expectTouchTargets(elements: Locator) {
         // What lies below the window cannot be hit before the page scrolls.
         hit: edges.filter(
           ([across, down]) =>
-            down >= window.innerHeight || document.elementFromPoint(across, down) === element,
+            down >= window.innerHeight ||
+            document.elementFromPoint(across, down) === element,
         ).length,
       };
     }),
@@ -317,7 +329,9 @@ export async function settled(page: Page) {
   await page.evaluate(async () => {
     // One can start others, such as that of a box that gets its size from another one.
     while (document.getAnimations().length > 0) {
-      await Promise.allSettled(document.getAnimations().map((animation) => animation.finished));
+      await Promise.allSettled(
+        document.getAnimations().map((animation) => animation.finished),
+      );
     }
   });
 }
@@ -332,5 +346,7 @@ export function spareRoom(page: Page): Promise<number> {
 
 /** How far the page is higher than the window, in pixels. */
 export function excess(page: Page): Promise<number> {
-  return page.evaluate(() => document.documentElement.scrollHeight - window.innerHeight);
+  return page.evaluate(
+    () => document.documentElement.scrollHeight - window.innerHeight,
+  );
 }

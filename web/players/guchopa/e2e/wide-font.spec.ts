@@ -6,25 +6,35 @@
  * system there.
  */
 import { expect, test } from "@playwright/test";
-import { LAYOUT } from "./layout.js";
+import { LAYOUT } from "./layout";
 
-test("the page is drawn in the wide font", { tag: LAYOUT }, async ({ page }) => {
-  test.skip(process.platform !== "linux", "the fonts are chosen by fontconfig on Linux only");
-  test.skip(process.env.FONTCONFIG_FILE !== undefined, "FONTCONFIG_FILE names other fonts");
-  await page.goto("./");
-  const widths = await page.evaluate(() => {
-    const context = document.createElement("canvas").getContext("2d");
-    if (context === null) throw new Error("the browser has no canvas");
-    const widthIn = (family: string) => {
-      context.font = `100px ${family}`;
-      return context.measureText("Reset, Check and Hint").width;
-    };
-    return {
-      page: widthIn(getComputedStyle(document.documentElement).fontFamily),
-      wide: widthIn('"DejaVu Sans", monospace'),
-      other: widthIn("monospace"),
-    };
-  });
-  test.skip(widths.wide === widths.other, "DejaVu Sans is not installed");
-  expect(widths.page).toBe(widths.wide);
-});
+test(
+  "the page is drawn in the wide font",
+  { tag: LAYOUT },
+  async ({ page }) => {
+    test.skip(
+      process.platform !== "linux",
+      "the fonts are chosen by fontconfig on Linux only",
+    );
+    test.skip(
+      process.env.FONTCONFIG_FILE !== undefined,
+      "FONTCONFIG_FILE names other fonts",
+    );
+    await page.goto("/");
+    const widths = await page.evaluate(() => {
+      const context = document.createElement("canvas").getContext("2d");
+      if (context === null) throw new Error("the browser has no canvas");
+      const widthIn = (family: string) => {
+        context.font = `100px ${family}`;
+        return context.measureText("Reset, Check and Hint").width;
+      };
+      return {
+        page: widthIn(getComputedStyle(document.documentElement).fontFamily),
+        wide: widthIn('"DejaVu Sans", monospace'),
+        other: widthIn("monospace"),
+      };
+    });
+    test.skip(widths.wide === widths.other, "DejaVu Sans is not installed");
+    expect(widths.page).toBe(widths.wide);
+  },
+);
