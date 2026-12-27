@@ -245,10 +245,4 @@ describe("the board of Zebra Loop in Japanese", () => {
       "上が薄いマス：",
     ]);
   });
-
-  it("takes the same seeds as in English", () => {
-    expect(numbersIn(messages.seedInvalid)).toEqual(
-      numbersIn(original.seedInvalid),
-    );
-  });
 });

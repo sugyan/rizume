@@ -1,11 +1,5 @@
 import { describe, expect, it } from "vitest";
-import {
-  countOf,
-  hasWall,
-  isBlack,
-  normalizeDifficultyParam,
-  type Puzzle,
-} from "./types";
+import { countOf, hasWall, isBlack, type Puzzle } from "./types";
 
 const PUZZLE: Puzzle = {
   n: 4,
@@ -34,19 +28,5 @@ describe("the parts of a puzzle", () => {
       [1, 2, 3].map((index) => countOf(PUZZLE, { vertical, index }));
     expect(counts(true)).toEqual([2, null, 4]);
     expect(counts(false)).toEqual([null, 0, null]);
-  });
-});
-
-describe("normalizeDifficultyParam", () => {
-  it("takes a difficulty in any case", () => {
-    expect(normalizeDifficultyParam("easy")).toBe("easy");
-    expect(normalizeDifficultyParam("Expert")).toBe("expert");
-    expect(normalizeDifficultyParam("master")).toBe("master");
-  });
-
-  it("gives undefined for anything else", () => {
-    for (const raw of [undefined, null, "", "extreme", " easy"]) {
-      expect(normalizeDifficultyParam(raw)).toBeUndefined();
-    }
   });
 });

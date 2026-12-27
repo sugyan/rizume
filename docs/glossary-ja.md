@@ -132,6 +132,7 @@ assuming a value is 仮定, as in Zebra Loop's hints.
 | New puzzle          | 新しい問題               |                  | Its dialog, on a board with something on it: 「新しい問題に移りますか？」 「この盤面に入力した数字とメモは失われます。」 The button there: 新しい問題へ. |
 | Generate            | 問題を作る               | 生成             | Free play's form. |
 | Size, Difficulty    | サイズ, 難易度           |                  | |
+| Any (difficulty)    | 指定なし                 | おまかせ         | The puzzle can turn out to have any of them. |
 | Seed                | シード                   |                  | |
 | Completed!          | クリア！                 | 完成！           | |
 | Close, Cancel       | 閉じる, キャンセル       |                  | |

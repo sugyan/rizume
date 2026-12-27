@@ -21,8 +21,8 @@ test("a typed seed gives the same puzzle twice", async ({ page }) => {
   await page.goto("/");
   const puzzles = [];
   for (let k = 0; k < 2; k++) {
-    await page.getByLabel("Size").selectOption("8");
-    await page.getByLabel("Difficulty").selectOption("medium");
+    await page.getByRole("radio", { name: "8×8" }).check();
+    await page.getByRole("radio", { name: "Medium" }).check();
     await page.getByLabel("Seed", { exact: true }).fill("12345678901234567890");
     await page.keyboard.press("Enter");
     puzzles.push(await puzzleOn(page));
@@ -37,14 +37,16 @@ test("a seed that is no number is refused in words", async ({ page }) => {
   await page.goto("/");
   await page.getByLabel("Seed", { exact: true }).fill("12a");
   await page.getByRole("button", { name: "Generate" }).click();
-  await expect(page.getByRole("alert")).toHaveText(defaultMessages.seedInvalid);
+  await expect(page.getByRole("alert")).toHaveText(
+    defaultMessages.form.seedInvalid,
+  );
   await expect(boardOf(page)).toHaveCount(0);
 });
 
 test("every difficulty gives a puzzle that has it", async ({ page }) => {
   await page.goto("/");
   for (const name of ["Easy", "Medium", "Hard", "Expert", "Master"]) {
-    await page.getByLabel("Difficulty").selectOption(name);
+    await page.getByRole("radio", { name }).check();
     await page.getByRole("button", { name: "Generate" }).click();
     await expect(headerOf(page)).toContainText(name);
     expect((await puzzleOn(page)).n).toBe(6);

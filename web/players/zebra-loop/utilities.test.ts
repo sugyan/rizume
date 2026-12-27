@@ -35,6 +35,15 @@ const RIGHT_IN_BOTH: {
   {
     utilities: [
       "text-white",
+      "bg-blue-600",
+      "not-aria-disabled:hover:bg-blue-700",
+    ],
+    within: "border-transparent bg-blue-600",
+    why: "white on the blue of the site's own buttons, which is the same in both looks",
+  },
+  {
+    utilities: [
+      "text-white",
       "bg-red-700",
       "border-red-700",
       "hover:bg-red-800",

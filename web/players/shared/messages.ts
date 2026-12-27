@@ -1,3 +1,5 @@
+import type { Difficulty } from "./difficulty";
+
 /** The texts of `Controls`, which every player has among its messages. */
 export interface ControlsMessages {
   /** What a screen reader calls the group of the buttons. */
@@ -31,6 +33,35 @@ export interface DialogMessages {
   cancel: string;
 }
 
+/** The texts of the form for a new puzzle, which every player has as `form`. */
+export interface FormMessages {
+  title: string;
+  size: string;
+  sizeName: (n: number) => string;
+  difficulty: string;
+  /** The choice of a puzzle that may have any. */
+  anyDifficulty: string;
+  seed: string;
+  /** Stands in the field for the seed while it is empty. */
+  seedRandom: string;
+  /** Stands under the field, and tells what a seed is. */
+  seedHelp: string;
+  /** The field holds something else. It names the largest seed. */
+  seedInvalid: string;
+  generate: string;
+  /** The same button while the engine works. */
+  generating: string;
+  /** The puzzle that a link names is on its way. */
+  preparing: string;
+  /**
+   * No puzzle came up that has the difficulty asked for, by its name. The seed is
+   * `null` if it was drawn at random.
+   */
+  notFound: (difficulty: string, seed: string | null) => string;
+  /** The engine failed. */
+  failed: string;
+}
+
 /** The texts of `Controls` in English. */
 export const controlsMessages: ControlsMessages = {
   controlsLabel: "Game controls",
@@ -50,4 +81,34 @@ export const dialogMessages: DialogMessages = {
   leaveTitle: "Leave this puzzle?",
   leaveConfirm: "New puzzle",
   cancel: "Cancel",
+};
+
+/** The difficulties in English. */
+export const difficultyNames: Record<Difficulty, string> = {
+  easy: "Easy",
+  medium: "Medium",
+  hard: "Hard",
+  expert: "Expert",
+  master: "Master",
+};
+
+/** The texts of the form in English. */
+export const formMessages: FormMessages = {
+  title: "New puzzle",
+  size: "Size",
+  sizeName: (n) => `${n}×${n}`,
+  difficulty: "Difficulty",
+  anyDifficulty: "Any",
+  seed: "Seed",
+  seedRandom: "random",
+  seedHelp: "Optional. The same seed and settings always give the same puzzle.",
+  seedInvalid: "A seed is a whole number from 0 to 18446744073709551615.",
+  generate: "Generate",
+  generating: "Generating…",
+  preparing: "Preparing the puzzle…",
+  notFound: (difficulty, seed) =>
+    seed === null
+      ? `No ${difficulty.toLowerCase()} puzzle came up. Try again, or choose another difficulty.`
+      : `No ${difficulty.toLowerCase()} puzzle came up for seed ${seed}. Try another seed or another difficulty.`,
+  failed: "The puzzle could not be generated. Try again, or reload the page.",
 };

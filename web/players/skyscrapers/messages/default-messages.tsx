@@ -1,13 +1,17 @@
 import type { ReactNode } from "react";
 import type {
   CluePosition,
-  Difficulty,
   HintAction,
   HintReason,
   Line,
   Technique,
 } from "../engine/types";
-import { controlsMessages, dialogMessages } from "../../shared/messages";
+import {
+  controlsMessages,
+  dialogMessages,
+  difficultyNames,
+  formMessages,
+} from "../../shared/messages";
 
 /** A cell, by its row and column, counted from 1. */
 function cell(row: number, col: number): string {
@@ -61,13 +65,7 @@ type ReasonMessages = {
  */
 export const defaultMessages = {
   title: "Skyscrapers",
-  difficulties: {
-    easy: "Easy",
-    medium: "Medium",
-    hard: "Hard",
-    expert: "Expert",
-    master: "Master",
-  } satisfies Record<Difficulty, string>,
+  difficulties: difficultyNames,
   newPuzzle: "New puzzle",
   completed: "Completed!",
   ...dialogMessages,
@@ -174,27 +172,9 @@ export const defaultMessages = {
       "Memo marks were filled in automatically while requesting the hint.",
   },
 
-  /** `<PuzzleApp>`'s form, and the seed below the puzzle it made. */
-  generate: {
-    heading: "Generate",
-    size: "Size:",
-    sizeName: (n: number) => `${n}x${n}`,
-    seed: "Seed:",
-    randomSeed: "random",
-    seedInvalid:
-      "A seed is a whole number from 0 to 18446744073709551615. Leave the field empty for a random one.",
-    difficulty: "Difficulty:",
-    anyDifficulty: "Any",
-    submit: "Generate",
-    generating: "Generating...",
-    /** With the engine's own message, whatever its language. */
-    failed: (message: string) => message,
-    /** `attempts` is null when the engine doesn't say how many it made. */
-    notFound: (difficulty: Difficulty, n: number, attempts: string | null) =>
-      `Couldn't find a ${difficulty} puzzle for size ${n} in ${attempts === null ? "the configured number of" : attempts} attempts. Try another seed, a different size, or a lower difficulty.`,
-    seedOf: (seed: string) => `Seed: ${seed}`,
-    lastSeed: (seed: string) => `Last seed: ${seed}`,
-  },
+  form: formMessages,
+  /** The seed of the puzzle, below it. */
+  seedOf: (seed: string) => `Seed: ${seed}`,
 
   /** How to play. The example's texts are about the grid that it shows. */
   rules: {

@@ -1,35 +1,14 @@
+import type { Difficulty } from "../../shared/difficulty";
 import type { BoardCell, Puzzle } from "../state/types";
+
+export {
+  DIFFICULTIES,
+  normalizeDifficultyParam,
+  type Difficulty,
+} from "../../shared/difficulty";
 
 /** The board sizes that `<PuzzleApp>` offers. */
 export const PUZZLE_SIZES = [4, 5, 6, 7, 8] as const;
-
-/** Supported difficulty levels, matching the Rust `Difficulty` enum. */
-export const DIFFICULTIES = [
-  "easy",
-  "medium",
-  "hard",
-  "expert",
-  "master",
-] as const;
-
-export type Difficulty = (typeof DIFFICULTIES)[number];
-
-/**
- * Normalize a difficulty value coming from a URL/saved param.
- *
- * Returns the canonical {@link Difficulty} string, or `undefined` if the
- * input is missing or not one of {@link DIFFICULTIES}. Matching is
- * case-insensitive.
- */
-export function normalizeDifficultyParam(
-  raw: string | undefined | null,
-): Difficulty | undefined {
-  if (!raw) return undefined;
-  const lower = raw.toLowerCase();
-  return DIFFICULTIES.includes(lower as Difficulty)
-    ? (lower as Difficulty)
-    : undefined;
-}
 
 export interface GenerateResult {
   puzzle: Puzzle;

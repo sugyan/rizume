@@ -8,6 +8,7 @@ import type { Translation } from "../translation";
 import { controls } from "./controls";
 import { dialogs } from "./dialogs";
 import { difficulties } from "./difficulties";
+import { form } from "./form";
 
 /** A cell, by its row and column, counted from 1. */
 function cell(row: number, col: number): string {
@@ -173,24 +174,8 @@ export const skyscrapers: Translation<Messages> = {
     autoFilledWithout: "ヒントを求めたときに、メモを自動で埋めました。",
   },
 
-  generate: {
-    heading: "問題を作る",
-    size: "サイズ",
-    sizeName: (n) => `${n}×${n}`,
-    seed: "シード",
-    randomSeed: "ランダム",
-    seedInvalid:
-      "シードは0から18446744073709551615までの整数です。空欄にするとランダムに決まります。",
-    difficulty: "難易度",
-    anyDifficulty: "指定なし",
-    submit: "問題を作る",
-    generating: "作成中…",
-    failed: (message) => `問題を作れませんでした（${message}）。`,
-    notFound: (difficulty, n, attempts) =>
-      `${n}×${n}の「${difficulties[difficulty]}」の問題は、${attempts === null ? "何度か" : `${attempts}回`}試しても見つかりませんでした。シード、サイズ、難易度のどれかを変えてみてください。`,
-    seedOf: (seed) => `シード：${seed}`,
-    lastSeed: (seed) => `前回のシード：${seed}`,
-  },
+  form,
+  seedOf: (seed) => `シード：${seed}`,
 
   rules: {
     goal: "マスの埋め方",

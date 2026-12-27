@@ -41,7 +41,7 @@ const start = startSettings();
 
 /** The name of a size in the form. */
 function sizeName(size: number): string {
-  return `${size} × ${size}`;
+  return `${size}×${size}`;
 }
 
 /** The start of the name of a cell: its place and what it holds. */
@@ -80,7 +80,7 @@ test.describe("the start screen", () => {
     ).toBeChecked();
     const tiers = start.difficulties.map((tier) => TIER_NAMES[tier]);
     await expect(
-      form.getByRole("group", { name: "Difficulty" }).locator(".guchopa-chip"),
+      form.getByRole("group", { name: "Difficulty" }).locator("label"),
     ).toHaveText(["Any", ...tiers]);
     await expect(form.getByRole("textbox", { name: "Seed" })).toHaveValue("");
     await expect(page.getByRole("grid")).toHaveCount(0);

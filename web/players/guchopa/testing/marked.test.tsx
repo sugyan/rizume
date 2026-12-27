@@ -22,7 +22,7 @@ describe("the marked messages", () => {
     expect(hints.progress(1, 2)).toBe("⟦Step 1 of 2⟧");
     expect(
       app.summary({ hands: 2, size: 6, style: "mixed", difficulty: null }),
-    ).toEqual(["⟦6\u00a0×\u00a06⟧", "⟦Mixed⟧", "⟦Any difficulty⟧"]);
+    ).toEqual(["⟦6×6⟧", "⟦Mixed⟧", "⟦Any difficulty⟧"]);
     const parts = {
       cells: [{ row: 0, col: 0 }],
       hand: "rock",

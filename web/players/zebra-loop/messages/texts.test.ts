@@ -1,5 +1,4 @@
 import { describe, expect, it } from "vitest";
-import { MAX_SEED } from "../../shared/seed";
 import { defaultMessages } from "./en";
 import type { Messages } from "./types";
 
@@ -30,8 +29,14 @@ const REACHED = { drawn: 1, open: 1, case: "reached" } as const;
 
 const CALLS: Calls<Messages> = {
   board: ONE_OR_TWO,
+  form: {
+    sizeName: ONE_OR_TWO,
+    notFound: [
+      ["NAME", null],
+      ["NAME", "OTHER"],
+    ],
+  },
   seedOf: NAME,
-  lastSeed: NAME,
   notExact: [["NAME", "OTHER"]],
   used: ONE_OR_TWO,
   checkSome: [[1, 0], [0, 1], ...BOTH],
@@ -281,9 +286,5 @@ describe("the texts", () => {
         expect(`${text}`.toUpperCase(), `${key}`).toContain(name);
       }
     }
-  });
-
-  it("name the largest seed that the form takes", () => {
-    expect(defaultMessages.seedInvalid).toContain(` ${MAX_SEED}`);
   });
 });

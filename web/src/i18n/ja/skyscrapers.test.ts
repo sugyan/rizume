@@ -4,10 +4,7 @@ import { english } from "../texts";
 import { translated } from "../translation";
 import { skyscrapers } from "./skyscrapers";
 
-const { hint, generate } = translated(
-  english.skyscrapers.messages,
-  skyscrapers,
-);
+const { hint } = translated(english.skyscrapers.messages, skyscrapers);
 
 // Every kind of reason, with its sentence.
 const REASONS: [reason: HintReason, text: string][] = [
@@ -157,17 +154,6 @@ describe("a hint of Skyscrapers in Japanese", () => {
       ]),
     ).toBe(
       "1行1列の候補から4・5を消す、1行2列の候補から5を消す、2行2列の候補から5を消す",
-    );
-  });
-});
-
-describe("the form of Skyscrapers in Japanese", () => {
-  it("says what it looked for in vain, and how often where it knows", () => {
-    expect(generate.notFound("expert", 4, "100")).toBe(
-      "4×4の「激ムズ」の問題は、100回試しても見つかりませんでした。シード、サイズ、難易度のどれかを変えてみてください。",
-    );
-    expect(generate.notFound("easy", 8, null)).toMatch(
-      /^8×8の「簡単」の問題は、何度か試しても見つかりませんでした。/,
     );
   });
 });

@@ -1,4 +1,8 @@
-import type { ControlsMessages, DialogMessages } from "../../shared/messages";
+import type {
+  ControlsMessages,
+  DialogMessages,
+  FormMessages,
+} from "../../shared/messages";
 import type { Case, Colour, StepMark, Technique } from "../engine/hint";
 import type { Dir } from "../grid";
 import type { Difficulty } from "../types";
@@ -64,20 +68,10 @@ export interface Texts extends ControlsMessages, DialogMessages {
   /** How to read the tally of a count. */
   tallyNote: string;
 
-  size: string;
-  difficulty: string;
+  form: FormMessages;
   difficulties: Record<Difficulty, string>;
-  seed: string;
-  /** What stands in the field for the seed while it is empty. */
-  seedRandom: string;
-  generate: string;
-  generating: string;
-  /** The seed of the puzzle on the board, and that of the one before. */
+  /** The seed of the puzzle on the board. */
   seedOf: (seed: string) => string;
-  lastSeed: (seed: string) => string;
-  /** A text for the field for the seed. It names the largest seed. */
-  seedInvalid: string;
-  generateFailed: string;
   /**
    * The puzzle has another difficulty than the one asked for. The names of both
    * come as `difficulties` has them.

@@ -2,7 +2,7 @@ import { describe, expect, it } from "vitest";
 import type { HintAction, HintReason, Technique } from "../engine/types";
 import { defaultMessages } from "./default-messages";
 
-const { generate, hint } = defaultMessages;
+const { hint } = defaultMessages;
 
 // Every kind of reason, with its sentence.
 const REASONS: [reason: HintReason, text: string][] = [
@@ -131,17 +131,6 @@ describe("a hint's actions", () => {
   it("tells what is eliminated", () => {
     expect(hint.actions([eliminate(0, 0, 4), eliminate(1, 1, 5)])).toBe(
       "Eliminate 4 from R1C1, Eliminate 5 from R2C2",
-    );
-  });
-});
-
-describe("a failed generation", () => {
-  it("says how many puzzles were tried, where the engine does", () => {
-    expect(generate.notFound("expert", 4, "100")).toBe(
-      "Couldn't find a expert puzzle for size 4 in 100 attempts. Try another seed, a different size, or a lower difficulty.",
-    );
-    expect(generate.notFound("easy", 8, null)).toBe(
-      "Couldn't find a easy puzzle for size 8 in the configured number of attempts. Try another seed, a different size, or a lower difficulty.",
     );
   });
 });

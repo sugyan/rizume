@@ -661,15 +661,14 @@ describe("the rules of the game", () => {
   });
 });
 
-describe("the form and the notices of the app", () => {
+describe("what the app says", () => {
   const { app } = messages;
 
-  it("names games, sizes and clue styles", () => {
+  it("names games and clue styles", () => {
     expect(app.gameName(["rock", "paper"])).toBe("Rock and paper");
     expect(app.gameName(["rock", "paper", "scissors"])).toBe(
       "Rock, paper and scissors",
     );
-    expect(app.sizeName(10)).toBe("10\u00a0×\u00a010");
     expect(app.styleName).toEqual({
       mixed: "Mixed",
       "sign-heavy": "Mostly signs",
@@ -677,27 +676,13 @@ describe("the form and the notices of the app", () => {
     });
   });
 
-  it("gives advice that fits where the seed came from", () => {
-    expect(
-      app.targetNotReached({ difficulty: "Hard", seed: "123", fixed: true }),
-    ).toBe(
-      "No hard puzzle came up for seed 123. Try another seed or another difficulty.",
-    );
-    expect(
-      app.targetNotReached({ difficulty: "Expert", seed: "123", fixed: false }),
-    ).toBe(
-      "No expert puzzle came up for this seed. " +
-        "Generate again for another seed, or choose another difficulty.",
-    );
-  });
-
   it("sums up the settings of a puzzle", () => {
     expect(
       app.summary({ hands: 2, size: 6, style: "mixed", difficulty: null }),
-    ).toEqual(["6\u00a0×\u00a06", "Mixed", "Any difficulty"]);
+    ).toEqual(["6×6", "Mixed", "Any difficulty"]);
     expect(
       app.summary({ hands: 2, size: 8, style: "classic", difficulty: "Hard" }),
-    ).toEqual(["8\u00a0×\u00a08", "Hands only", "Hard"]);
+    ).toEqual(["8×8", "Hands only", "Hard"]);
     // A board of six by six cells is one of either game.
     expect(
       app.summary({
@@ -706,11 +691,11 @@ describe("the form and the notices of the app", () => {
         style: "sign-heavy",
         difficulty: "Easy",
       }),
-    ).toEqual(["Three hands", "6\u00a0×\u00a06", "Mostly signs", "Easy"]);
+    ).toEqual(["Three hands", "6×6", "Mostly signs", "Easy"]);
   });
 
   it("tells the seed after the settings, in the words of its label", () => {
-    expect(app.summarySeed("7")).toBe(`${app.seed} 7`);
+    expect(app.summarySeed("7")).toBe(`${messages.form.seed} 7`);
     expect(app.summarySeparator).toBe("·");
   });
 
@@ -722,10 +707,10 @@ describe("the form and the notices of the app", () => {
       seed: "7",
     } as const;
     expect(app.shownLabel({ hands: 2, ...settings })).toBe(
-      "Puzzle: 6\u00a0×\u00a06, Mixed, Hard, seed 7",
+      "Puzzle: 6×6, Mixed, Hard, seed 7",
     );
     expect(app.shownLabel({ hands: 3, ...settings, difficulty: null })).toBe(
-      "Puzzle: Three hands, 6\u00a0×\u00a06, Mixed, Any difficulty, seed 7",
+      "Puzzle: Three hands, 6×6, Mixed, Any difficulty, seed 7",
     );
   });
 });

@@ -1,15 +1,21 @@
-import { useEffect, useId, useState } from "react";
-import { parseSeed } from "../../shared/seed";
+import { useState } from "react";
+import {
+  DifficultyChoice,
+  GenerateForm,
+  Notice,
+  SizeChoice,
+} from "../../shared/GenerateForm";
+import { useGenerator } from "../../shared/use-generator";
 import { Player } from "./Player";
 import { HowToPlayModal } from "./HowToPlayModal";
 import {
   DIFFICULTIES,
   PUZZLE_SIZES,
   type Difficulty,
+  type GenerateResult,
   type SkyscrapersEngine,
 } from "../engine/types";
 import { defaultMessages, type Messages } from "../messages/default-messages";
-import type { Puzzle } from "../state/types";
 
 /** A puzzle to generate: grid size, RNG seed, and an optional target difficulty. */
 export interface PuzzleRequest {
@@ -54,46 +60,33 @@ export interface PuzzleAppProps {
   messages?: Messages;
 }
 
-/** Why no puzzle came: a kind, so that the messages shown can tell it. */
-type GenerateProblem =
-  /** What is in the field for the seed is none. */
-  | { kind: "seed" }
-  /** No puzzle had the difficulty asked for, in the attempts the engine made. */
-  | {
-      kind: "not-found";
-      difficulty: Difficulty;
-      n: number;
-      attempts: string | null;
-    }
-  /** Anything else, with the engine's own message. */
-  | { kind: "failed"; message: string };
-
-function generateProblem(
-  e: unknown,
-  n: number,
-  difficulty: Difficulty | null,
-): GenerateProblem {
-  const message = e instanceof Error ? e.message : String(e);
-  if (difficulty && message.includes("failed to generate puzzle at target")) {
-    const attempts = message.match(/(\d+)\s+attempts?/i)?.[1] ?? null;
-    return { kind: "not-found", difficulty, n, attempts };
-  }
-  return { kind: "failed", message };
+/** What the engine is asked for. */
+interface Asked {
+  n: number;
+  /** `null` is one drawn at random. */
+  seed: bigint | null;
+  /** `null` is any. */
+  difficulty: Difficulty | null;
+  /** Where the request comes from. The host knows that of a link already. */
+  from: "link" | "form";
 }
 
-function problemText(problem: GenerateProblem, t: Messages): string {
-  switch (problem.kind) {
-    case "seed":
-      return t.generate.seedInvalid;
-    case "not-found":
-      return t.generate.notFound(
-        problem.difficulty,
-        problem.n,
-        problem.attempts,
-      );
-    case "failed":
-      return t.generate.failed(problem.message);
-  }
+/** The puzzle on the screen. */
+interface Game extends GenerateResult {
+  seed: string;
+}
+
+/** Why no puzzle came, in words. */
+function problemText(
+  { request, error }: { request: Asked; error: unknown },
+  t: Messages,
+): string {
+  const { difficulty, seed } = request;
+  const message = error instanceof Error ? error.message : String(error);
+  // The engine tried many boards, and none gave the difficulty asked for.
+  return difficulty && message.includes("failed to generate puzzle at target")
+    ? t.form.notFound(t.difficulties[difficulty], seed?.toString() ?? null)
+    : t.form.failed;
 }
 
 /**
@@ -113,223 +106,103 @@ export function PuzzleApp({
   onComplete,
   messages: t = defaultMessages,
 }: PuzzleAppProps) {
-  // Snapshot the initial request on the first render, via a lazy state
-  // initializer that is never updated. This keeps the generation effect below
-  // from re-firing if the host passes a freshly-built object on every render,
-  // and lets the form fields derive their initial values here rather than via
-  // setState inside an effect (which would trip
-  // `react-hooks/set-state-in-effect` and cascade renders).
-  const [request] = useState<PuzzleRequest | null>(
-    () => initialRequest ?? null,
+  const [size, setSize] = useState<number>(
+    PUZZLE_SIZES.find((n) => n === initialRequest?.n) ?? 5,
   );
-
-  const [current, setCurrent] = useState<{
-    puzzle: Puzzle;
-    solution: number[][];
-  } | null>(null);
-  const [generating, setGenerating] = useState<boolean>(request !== null);
-  const [size, setSize] = useState<number>(request?.n ?? 5);
-  const [seedInput, setSeedInput] = useState<string>(
-    request ? request.seed.toString() : "",
+  const [difficulty, setDifficulty] = useState<Difficulty | null>(
+    initialRequest ? (initialRequest.difficulty ?? null) : DIFFICULTIES[0],
   );
-  const [difficulty, setDifficulty] = useState<Difficulty | "">(
-    request?.difficulty ?? "",
-  );
-  const [lastSeed, setLastSeed] = useState<string | null>(null);
-  const [lastDifficulty, setLastDifficulty] = useState<Difficulty | null>(null);
-  const [error, setError] = useState<GenerateProblem | null>(null);
+  const [game, setGame] = useState<Game | null>(null);
   const [showHowToPlay, setShowHowToPlay] = useState(false);
-  const errorId = useId();
 
-  // Generate the initial request on mount. The effect body itself performs no
-  // synchronous setState — all updates happen in async callbacks once the
-  // engine call settles. An engine that throws right away counts as one that
-  // failed later.
-  useEffect(() => {
-    if (!request) return;
-    Promise.resolve()
-      .then(() =>
-        engine.generatePuzzle(request.n, request.seed, request.difficulty),
-      )
-      .then((result) => {
-        setLastSeed(request.seed.toString());
-        // Label reflects the puzzle's actual (solver-detected) difficulty, not
-        // the requested target — so "Any" generation still gets a label.
-        setLastDifficulty(result.difficulty);
-        setCurrent(result);
-      })
-      .catch((e) => {
-        setError(
-          generateProblem(
-            e,
-            request.n,
-            request.difficulty ? request.difficulty : null,
-          ),
-        );
-      })
-      .finally(() => setGenerating(false));
-  }, [engine, request]);
+  const generator = useGenerator<Asked, Game>({
+    first: initialRequest && { ...initialRequest, difficulty, from: "link" },
+    generate: async ({ n, seed: asked, difficulty }) => {
+      const seed = asked ?? engine.randomSeed();
+      const puzzle = engine.generatePuzzle(n, seed, difficulty ?? undefined);
+      return { ...(await puzzle), seed: seed.toString() };
+    },
+    onGenerated: (game, { n, difficulty, from }) => {
+      setGame(game);
+      // The host is told the difficulty asked for, which makes the same puzzle
+      // again. The player shows the one that the puzzle has.
+      if (from === "form") onGenerated?.(n, game.seed, difficulty);
+    },
+  });
 
-  const handleGenerate = async () => {
-    setGenerating(true);
-    setError(null);
-    // Clear the previous label so a failed generation can't show the new seed
-    // alongside a stale difficulty from an earlier success.
-    setLastDifficulty(null);
-    const target: Difficulty | null = difficulty || null;
-    try {
-      const seed =
-        seedInput.trim() === "" ? engine.randomSeed() : parseSeed(seedInput);
-      if (seed === null) {
-        setError({ kind: "seed" });
-        return;
-      }
-      const seedStr = seed.toString();
-      setLastSeed(seedStr);
-      const result = await engine.generatePuzzle(
-        size,
-        seed,
-        target ?? undefined,
-      );
-      // Label reflects the puzzle's actual (solver-detected) difficulty; the
-      // host is told the requested target so a restored request reproduces it.
-      setLastDifficulty(result.difficulty);
-      setCurrent(result);
-      onGenerated?.(size, seedStr, target);
-    } catch (e) {
-      setError(generateProblem(e, size, target));
-    } finally {
-      setGenerating(false);
-    }
-  };
+  const howToPlay = showHowToPlay && (
+    <HowToPlayModal onClose={() => setShowHowToPlay(false)} messages={t} />
+  );
 
-  const handleNewPuzzle = () => {
-    setCurrent(null);
-    onCleared?.();
-  };
-
-  if (current) {
+  if (game) {
     return (
       <>
         <Player
-          key={`${current.puzzle.n}-${lastSeed}`}
-          puzzle={current.puzzle}
-          solution={current.solution}
+          key={`${game.puzzle.n}-${game.seed}`}
+          puzzle={game.puzzle}
+          solution={game.solution}
           engine={engine}
-          difficulty={lastDifficulty}
+          difficulty={game.difficulty}
           celebrate={celebrate}
           messages={t}
-          onNewPuzzle={handleNewPuzzle}
+          onNewPuzzle={() => {
+            setGame(null);
+            onCleared?.();
+          }}
           onShowHowToPlay={() => setShowHowToPlay(true)}
           onComplete={onComplete}
         />
-        {lastSeed && (
-          <p className="text-center text-xs text-gray-500 dark:text-gray-400 -mt-2 mb-6">
-            {t.generate.seedOf(lastSeed)}
-          </p>
-        )}
-        {showHowToPlay && (
-          <HowToPlayModal
-            onClose={() => setShowHowToPlay(false)}
-            messages={t}
-          />
-        )}
+        <p className="text-center text-xs text-gray-500 dark:text-gray-400 -mt-2 mb-6">
+          {t.seedOf(game.seed)}
+        </p>
+        {howToPlay}
       </>
     );
   }
 
   return (
-    <div className="flex flex-col items-center pt-10 px-5">
-      <h1 className="text-2xl font-bold mb-3">{t.title}</h1>
-      <button
-        onClick={() => setShowHowToPlay(true)}
-        className="mb-6 text-sm text-blue-600 dark:text-blue-400 underline cursor-pointer hover:text-blue-800 dark:hover:text-blue-300"
-      >
-        {t.howToPlay}
-      </button>
-      {showHowToPlay && (
-        <HowToPlayModal onClose={() => setShowHowToPlay(false)} messages={t} />
-      )}
-
-      <section className="mb-8 w-full max-w-sm">
-        <h2 className="text-lg font-semibold mb-3">{t.generate.heading}</h2>
-        <div className="flex items-center gap-3 mb-3">
-          <label htmlFor="size-select" className="text-sm">
-            {t.generate.size}
-          </label>
-          <select
-            id="size-select"
-            value={size}
-            onChange={(e) => setSize(Number(e.target.value))}
-            className="px-3 py-1.5 border border-gray-400 dark:border-slate-600 rounded bg-white dark:bg-slate-800"
-          >
-            {PUZZLE_SIZES.map((n) => (
-              <option key={n} value={n}>
-                {t.generate.sizeName(n)}
-              </option>
-            ))}
-          </select>
-        </div>
-        <div className="flex items-center gap-3 mb-3">
-          <label htmlFor="seed-input" className="text-sm">
-            {t.generate.seed}
-          </label>
-          <input
-            id="seed-input"
-            type="text"
-            inputMode="numeric"
-            autoComplete="off"
-            value={seedInput}
-            onChange={(e) => {
-              setSeedInput(e.target.value);
-              if (error?.kind === "seed") setError(null);
-            }}
-            placeholder={t.generate.randomSeed}
-            aria-invalid={error?.kind === "seed"}
-            aria-describedby={error?.kind === "seed" ? errorId : undefined}
-            className="flex-1 min-w-0 px-3 py-1.5 border border-gray-400 dark:border-slate-600 rounded bg-white dark:bg-slate-800 text-sm"
-          />
-        </div>
-        <div className="flex items-center gap-3 mb-3">
-          <label htmlFor="difficulty-select" className="text-sm">
-            {t.generate.difficulty}
-          </label>
-          <select
-            id="difficulty-select"
-            value={difficulty}
-            onChange={(e) => setDifficulty(e.target.value as Difficulty | "")}
-            className="px-3 py-1.5 border border-gray-400 dark:border-slate-600 rounded bg-white dark:bg-slate-800"
-          >
-            <option value="">{t.generate.anyDifficulty}</option>
-            {DIFFICULTIES.map((d) => (
-              <option key={d} value={d}>
-                {t.difficulties[d]}
-              </option>
-            ))}
-          </select>
-        </div>
-        <button
-          onClick={handleGenerate}
-          disabled={generating}
-          className="w-full px-4 py-2 text-sm font-medium border border-gray-400 dark:border-slate-600 rounded-lg bg-white dark:bg-slate-800 cursor-pointer hover:bg-gray-200 dark:hover:bg-slate-700 disabled:opacity-50 disabled:cursor-not-allowed"
+    <div className="px-5 pt-5 pb-10 sm:pt-8">
+      <h1 className="mb-4 text-center text-2xl font-bold">{t.title}</h1>
+      {generator.request?.from === "link" ? (
+        <Notice
+          button={
+            generator.slow && {
+              label: t.cancel,
+              onPress: () => {
+                generator.stop();
+                onCleared?.();
+              },
+            }
+          }
         >
-          {generating ? t.generate.generating : t.generate.submit}
-        </button>
-        {error && (
-          <p
-            id={errorId}
-            role="alert"
-            className="mt-2 text-sm text-red-600 dark:text-red-400"
-          >
-            {problemText(error, t)}
-          </p>
-        )}
-        {lastSeed && !current && (
-          <p className="mt-2 text-xs text-gray-500">
-            {t.generate.lastSeed(lastSeed)}
-          </p>
-        )}
-      </section>
+          {t.form.preparing}
+        </Notice>
+      ) : (
+        <GenerateForm
+          messages={t}
+          generator={generator}
+          problem={generator.failed && problemText(generator.failed, t)}
+          onGenerate={(seed) =>
+            generator.start({ n: size, seed, difficulty, from: "form" })
+          }
+          onShowHowToPlay={() => setShowHowToPlay(true)}
+        >
+          <SizeChoice
+            messages={t}
+            sizes={PUZZLE_SIZES}
+            value={size}
+            onChange={setSize}
+          />
+          <DifficultyChoice
+            messages={t}
+            names={t.difficulties}
+            difficulties={DIFFICULTIES}
+            value={difficulty}
+            onChange={setDifficulty}
+          />
+        </GenerateForm>
+      )}
+      {howToPlay}
     </div>
   );
 }

@@ -107,12 +107,10 @@ test.describe("the form", () => {
         form.getByRole("radio", { name: TWO, exact: true }),
       ).toBeChecked();
       await form.getByRole("radio", { name: THREE }).check();
-      await form.getByRole("radio", { name: `${size} × ${size}` }).check();
+      await form.getByRole("radio", { name: `${size}×${size}` }).check();
       await form.getByRole("radio", { name: STYLE_NAMES[style] }).check();
       await expect(
-        form
-          .getByRole("group", { name: "Difficulty" })
-          .locator(".guchopa-chip"),
+        form.getByRole("group", { name: "Difficulty" }).locator("label"),
       ).toHaveText(["Any", ...difficulties.map((tier) => TIER_NAMES[tier])]);
       await form
         .getByRole("radio", { name: TIER_NAMES[result.difficulty] })
@@ -131,7 +129,7 @@ test.describe("the form", () => {
         page.getByRole("list", { name: "This puzzle" }).getByRole("listitem"),
       ).toHaveText([
         "Three hands",
-        `${size} × ${size}`,
+        `${size}×${size}`,
         STYLE_NAMES[style],
         TIER_NAMES[result.difficulty],
         `Seed ${request.seed}`,
@@ -146,22 +144,22 @@ test.describe("the form", () => {
     const problems = consoleProblems(page);
     await page.goto("/");
     const form = page.getByRole("form", { name: "New puzzle" });
-    const chips = (name: string) =>
-      form.getByRole("group", { name }).locator(".guchopa-chip");
+    const optionsOf = (name: string) =>
+      form.getByRole("group", { name }).locator("label");
     const sizes = (hands: 2 | 3) =>
-      offeredSizes(hands).map(({ size }) => `${size} × ${size}`);
+      offeredSizes(hands).map(({ size }) => `${size}×${size}`);
     const start = startSettings();
-    await expect(chips("Size")).toHaveText(sizes(2));
+    await expect(optionsOf("Size")).toHaveText(sizes(2));
 
     // Neither the size nor the difficulty is there with three hands.
-    await form.getByRole("radio", { name: "8 × 8" }).check();
+    await form.getByRole("radio", { name: "8×8" }).check();
     await form.getByRole("radio", { name: "Master" }).check();
     await form.getByRole("radio", { name: THREE }).check();
-    await expect(chips("Size")).toHaveText(sizes(3));
-    await expect(form.getByRole("radio", { name: "9 × 9" })).toBeChecked();
+    await expect(optionsOf("Size")).toHaveText(sizes(3));
+    await expect(form.getByRole("radio", { name: "9×9" })).toBeChecked();
     await expect(form.getByRole("radio", { name: "Expert" })).toBeChecked();
     await expect(form.getByRole("radio", { name: "Master" })).toHaveCount(0);
-    await form.getByRole("radio", { name: "6 × 6" }).check();
+    await form.getByRole("radio", { name: "6×6" }).check();
     await form.getByRole("radio", { name: "Easy" }).check();
     await form.getByRole("button", { name: "Generate" }).click();
     await expect(page.getByRole("grid")).toBeVisible();
@@ -175,8 +173,8 @@ test.describe("the form", () => {
 
     // Back to two hands: the form is the one it was, and so is the page of the puzzle.
     await form.getByRole("radio", { name: TWO, exact: true }).check();
-    await expect(chips("Size")).toHaveText(sizes(2));
-    await expect(chips("Difficulty")).toHaveText([
+    await expect(optionsOf("Size")).toHaveText(sizes(2));
+    await expect(optionsOf("Difficulty")).toHaveText([
       "Any",
       ...start.difficulties.map((tier) => TIER_NAMES[tier]),
     ]);
@@ -185,7 +183,7 @@ test.describe("the form", () => {
     await expect(page.getByRole("grid")).toBeVisible();
     await expect(
       page.getByRole("list", { name: "This puzzle" }).getByRole("listitem"),
-    ).toHaveText(["6 × 6", "Mixed", "Easy", "Seed 7"]);
+    ).toHaveText(["6×6", "Mixed", "Easy", "Seed 7"]);
     await expect(palette.group).toHaveCount(0);
     await expect(page.getByRole("switch")).toHaveCount(0);
     await expect(page.locator(".guchopa-note")).toHaveCount(0);
