@@ -1,18 +1,11 @@
-/**
- * The genres with daily puzzles, in the order the site lists them, by id
- * (docs/design.md, 3.2).
- */
-export const GENRES = ["skyscrapers", "zebra-loop", "guchopa-2"] as const;
-export type Genre = (typeof GENRES)[number];
-
-/** The genres with free play. guchopa-3 has no daily puzzles yet. */
-export const FREE_PLAY_GENRES = [
+/** The genres, in the order the site lists them, by id (docs/design.md, 3.2). */
+export const GENRES = [
   "skyscrapers",
   "zebra-loop",
   "guchopa-2",
   "guchopa-3",
 ] as const;
-export type FreePlayGenre = (typeof FREE_PLAY_GENRES)[number];
+export type Genre = (typeof GENRES)[number];
 
 /**
  * The site's pages and their paths (docs/design.md, section 3). Each page is
@@ -30,7 +23,7 @@ export type Route =
   | { page: "replay"; genre: Genre; date: string; tier: string; id: string }
   /** Past days' puzzles of a genre. The query string says from which day. */
   | { page: "archive"; genre: Genre }
-  | { page: "free-play"; genre: FreePlayGenre }
+  | { page: "free-play"; genre: Genre }
   /** Logging in with Bluesky. The Worker's paths are under /oauth. */
   | { page: "login" }
   /** The visitor's records: their streak and latest plays. */
@@ -76,13 +69,12 @@ function match(path: string): Route | null {
       ? { page: "player", id: rest[0] }
       : null;
   }
-  if (rest.length === 1 && rest[0] === "free") {
-    const genre = FREE_PLAY_GENRES.find((genre) => genre === top);
-    return genre === undefined ? null : { page: "free-play", genre };
-  }
   const genre = GENRES.find((genre) => genre === top);
   if (genre === undefined) return null;
   if (rest.length === 0) return { page: "day", genre, date: null };
+  if (rest.length === 1 && rest[0] === "free") {
+    return { page: "free-play", genre };
+  }
   if (rest.length === 1 && rest[0] === "archive") {
     return { page: "archive", genre };
   }
@@ -99,12 +91,11 @@ function match(path: string): Route | null {
 
 /** `pathname` as links to its page have it, without trailing slashes. */
 function canonical(pathname: string): string {
-  const path = (pathname.replace(/\/+$/, "") || "/")
-    // guchopa-2 was called guchopa before there was guchopa-3.
-    .replace(/^\/guchopa(?=\/|$)/, "/guchopa-2");
-  // guchopa-3's own path is kept for its daily puzzles. Until there are any,
-  // it leads to free play.
-  return path === "/guchopa-3" ? "/guchopa-3/free" : path;
+  return (
+    (pathname.replace(/\/+$/, "") || "/")
+      // guchopa-2 was called guchopa before there was guchopa-3.
+      .replace(/^\/guchopa(?=\/|$)/, "/guchopa-2")
+  );
 }
 
 /** The page to show for `pathname`. */

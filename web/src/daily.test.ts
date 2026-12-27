@@ -120,7 +120,12 @@ describe("tiersOf", () => {
 
 describe("allGenres and allTiers", () => {
   it("have what the site has, whether or not an item does", () => {
-    expect(allGenres([])).toEqual(["skyscrapers", "zebra-loop", "guchopa-2"]);
+    expect(allGenres([])).toEqual([
+      "skyscrapers",
+      "zebra-loop",
+      "guchopa-2",
+      "guchopa-3",
+    ]);
     expect(allTiers([puzzle("advanced", 6)])).toEqual([
       "beginner",
       "intermediate",
@@ -134,7 +139,7 @@ describe("allGenres and allTiers", () => {
       puzzle("weekly", 9, "guchopa-2"),
       puzzle("daily", 9, "another-genre"),
     ];
-    expect(allGenres(items).slice(3)).toEqual(["another-genre", "new-genre"]);
+    expect(allGenres(items).slice(4)).toEqual(["another-genre", "new-genre"]);
     expect(allTiers(items).slice(3)).toEqual(["daily", "weekly"]);
   });
 });

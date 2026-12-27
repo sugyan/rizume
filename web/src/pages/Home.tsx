@@ -14,7 +14,7 @@ import {
   SolvedIcon,
   StopwatchIcon,
 } from "../icons";
-import type { FreePlayGenre } from "../routes";
+import type { Genre } from "../routes";
 import SkyscrapersHowToPlay from "../SkyscrapersHowToPlay";
 import { useDaily, useNow } from "../use-daily";
 import ZebraLoopHowToPlay from "../ZebraLoopHowToPlay";
@@ -35,7 +35,7 @@ export default function Home() {
   const t = useText();
   const today = useDaily(null);
   /** The genre whose rules are open. */
-  const [rules, setRules] = useState<FreePlayGenre | null>(null);
+  const [rules, setRules] = useState<Genre | null>(null);
   return (
     <main>
       <Hero date={today.status === "ok" ? today.daily.date : null} />
@@ -68,7 +68,6 @@ export default function Home() {
           />
           <GenreCard
             id="guchopa-3"
-            daily={false}
             largest="9×9"
             rules={t.home.guchopa3}
             picture={<GuchopaSign />}
@@ -130,16 +129,13 @@ function Hero({ date }: { date: string | null }) {
 /** A genre: its rules, with a picture that explains one, and where to play it. */
 function GenreCard({
   id,
-  daily = true,
   largest,
   rules,
   picture,
   caption,
   onShowHowToPlay,
 }: {
-  id: FreePlayGenre;
-  /** Whether it has daily puzzles, and not only free play. */
-  daily?: boolean;
+  id: Genre;
   /** The size of free play's largest boards. */
   largest: string;
   rules: ReactNode;
@@ -155,7 +151,7 @@ function GenreCard({
     >
       <div>
         <p className="text-sm font-semibold text-seal-600 dark:text-seal-400">
-          {daily ? t.home.everyDay : t.common.freePlay}
+          {t.home.everyDay}
         </p>
         <h2 id={id} className="mt-1 text-2xl font-bold tracking-tight">
           {t.genres[id]}
@@ -169,11 +165,9 @@ function GenreCard({
           >
             {t.common.howToPlay}
           </button>
-          {daily && (
-            <a href={`/${id}`} className={LINK}>
-              {t.common.todaysPuzzles}
-            </a>
-          )}
+          <a href={`/${id}`} className={LINK}>
+            {t.common.todaysPuzzles}
+          </a>
           <a href={`/${id}/free`} className={LINK}>
             {t.home.freePlay(largest)}
           </a>

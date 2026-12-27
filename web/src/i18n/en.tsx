@@ -2,7 +2,7 @@ import type { ReactNode } from "react";
 import type { Difficulty } from "../../players/skyscrapers";
 import type { LoginError } from "../account";
 import type { Appearance } from "../appearance";
-import type { FreePlayGenre } from "../routes";
+import type { Genre } from "../routes";
 
 /** A number of things, such as "1 day" or "3 days". */
 function count(n: number, noun: string): string {
@@ -48,7 +48,7 @@ export const en = {
     "zebra-loop": "Zebra Loop",
     "guchopa-2": "Guchopa 2",
     "guchopa-3": "Guchopa 3",
-  } satisfies Record<FreePlayGenre, string>,
+  } satisfies Record<Genre, string>,
   tiers: {
     beginner: "Beginner",
     intermediate: "Intermediate",
@@ -143,7 +143,7 @@ export const en = {
     features: "How Rizume works",
     daily: "A new set every day",
     dailyText: (time: string) =>
-      `New puzzles come out every day at ${time} your time, from a quick 4×4 to a tough 8×8. Everyone gets the same ones.`,
+      `New puzzles come out every day at ${time} your time, from a quick 4×4 to a tough 9×9. Everyone gets the same ones.`,
     logic: "Logic, not luck",
     logicText:
       "Every puzzle has exactly one answer, and reasoning alone gets you there. Stuck? A hint explains the next step.",
