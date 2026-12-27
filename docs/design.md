@@ -750,7 +750,7 @@ and daily-gen. `Date::at(now)` gives the date at a moment. `Date::at` and
   player's `GameAction`. A genre's frequent actions have short codes of their
   own instead. `web/src/replay/log.ts`, and the file beside it named after the
   genre, list them all. Rare actions, such as a reset or a check, stay JSON,
-  and so will actions that a player adds later.
+  and so does an action that a player adds later without a code.
 - A frequent action takes 10–15 bytes, and a tap in guchopa about 30, since it
   keeps its time for undo. A long stroke in Zebra Loop takes about 3 more for
   each cell. A script that solves Skyscrapers the way a person does, with

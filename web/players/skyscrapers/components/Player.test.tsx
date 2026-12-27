@@ -276,6 +276,24 @@ describe("onComplete", () => {
     expect(calls).toBe(2);
   });
 
+  it("is called again when Redo completes the board again", () => {
+    let calls = 0;
+    render(
+      <Player
+        puzzle={puzzleOf(SOLUTION_A, CLUES_A)}
+        solution={SOLUTION_A}
+        engine={engine}
+        onComplete={() => calls++}
+      />,
+    );
+    fill(SOLUTION_A);
+    click("Undo");
+    expect(completed()).toBe(false);
+    click("Redo");
+    expect(completed()).toBe(true);
+    expect(calls).toBe(2);
+  });
+
   it("calls the latest function it was given", () => {
     const calls: string[] = [];
     const puzzle = puzzleOf(SOLUTION_A, CLUES_A);
@@ -373,11 +391,13 @@ describe("onAction and onHintRequest", () => {
     const reported = setup();
     enter(1, 1, 3);
     press("z", { ctrlKey: true });
+    press("y", { ctrlKey: true });
     press("Escape");
     expect(reported).toEqual([
       { type: "SELECT_CELL", row: 1, col: 1 },
       { type: "SET_VALUE", value: 3 },
       { type: "UNDO" },
+      { type: "REDO" },
       { type: "DESELECT" },
     ]);
   });
@@ -429,6 +449,7 @@ describe("onAction and onHintRequest", () => {
     click("Apply");
     press("z", { ctrlKey: true });
     press("z", { ctrlKey: true });
+    press("y", { ctrlKey: true });
     enter(2, 2, 2);
 
     const replayed = actions().reduce(
@@ -678,10 +699,80 @@ describe("a different puzzle", () => {
   });
 });
 
+describe("Undo and Redo", () => {
+  function setup(hintEngine: SkyscrapersEngine = engine) {
+    render(
+      <Player
+        puzzle={puzzleOf(SOLUTION_A, CLUES_A)}
+        solution={SOLUTION_A}
+        engine={hintEngine}
+      />,
+    );
+  }
+  // Whether Undo and Redo can be pressed.
+  const ready = () => ["Undo", "Redo"].map((name) => !button(name).disabled);
+
+  it("can be pressed while there is a step for them", () => {
+    setup();
+    expect(ready()).toEqual([false, false]);
+    enter(1, 1, 3);
+    expect(ready()).toEqual([true, false]);
+    click("Undo");
+    expect(values()[4]).toBe("");
+    expect(ready()).toEqual([false, true]);
+    click("Redo");
+    expect(values()[4]).toBe("3");
+    expect(ready()).toEqual([true, false]);
+    // A new step takes the place of the one that was undone.
+    click("Undo");
+    press("2");
+    expect(ready()).toEqual([true, false]);
+  });
+
+  it("close the hint on screen", async () => {
+    const hints = deferredEngine();
+    setup(hints.engine);
+    // Every cell has marks, so Hint fills in none and takes no step.
+    click("Fill memo");
+    enter(1, 1, 3);
+    for (const name of ["Undo", "Redo"]) {
+      click("Hint");
+      await hints.resolve(placeHint(2, 2));
+      expect(findButton("Apply")).toBeDefined();
+      click(name);
+      expect(findButton("Apply")).toBeUndefined();
+    }
+  });
+
+  it.each<[string, string, KeyboardEventInit]>([
+    ["Ctrl+Shift+Z", "Z", { ctrlKey: true, shiftKey: true }],
+    ["Cmd+Shift+Z", "Z", { metaKey: true, shiftKey: true }],
+    ["Ctrl+Y", "y", { ctrlKey: true }],
+  ])("redo a step with %s", (_, key, init) => {
+    setup();
+    enter(1, 1, 3);
+    // With nothing to redo, the keys stay with the browser.
+    expect(pressOn(document.body, key, init).defaultPrevented).toBe(false);
+    click("Undo");
+    expect(pressOn(document.body, key, init).defaultPrevented).toBe(true);
+    expect(values()[4]).toBe("3");
+  });
+
+  it("leave Cmd+Y to the browser, where it shows the history", () => {
+    setup();
+    enter(1, 1, 3);
+    click("Undo");
+    const event = pressOn(document.body, "y", { metaKey: true });
+    expect(event.defaultPrevented).toBe(false);
+    expect(values()[4]).toBe("");
+  });
+});
+
 describe("keyboard shortcuts", () => {
   // A key for each shortcut, all of which would act on a selected cell that
-  // holds a value and has an undo step. Escape comes last: once it deselected
-  // the cell, the keys after it could no longer show that they leaked.
+  // holds a value, with a step to undo and one to redo. Escape comes last: once
+  // it deselected the cell, the keys after it could no longer show that they
+  // leaked.
   const SHORTCUT_KEYS: [string, KeyboardEventInit?][] = [
     ["2"],
     ["0"],
@@ -690,6 +781,9 @@ describe("keyboard shortcuts", () => {
     [" "],
     ["z", { ctrlKey: true }],
     ["z", { metaKey: true }],
+    ["Z", { ctrlKey: true, shiftKey: true }],
+    ["Z", { metaKey: true, shiftKey: true }],
+    ["y", { ctrlKey: true }],
     ["Tab"],
     ["ArrowUp"],
     ["ArrowDown"],
@@ -714,8 +808,11 @@ describe("keyboard shortcuts", () => {
         />
       </>,
     );
-    // Leaves (1, 1) selected, holding a value, with an undo step.
+    // Leaves (1, 1) selected, holding a value, with a step to undo and one to
+    // redo.
     enter(1, 1, SOLUTION_A[1][1]);
+    press("2");
+    click("Undo");
     const board = values();
     const target = container.querySelector("#field")!;
     for (const [key, init] of SHORTCUT_KEYS) {
@@ -1026,7 +1123,7 @@ describe("the Check and Hint counts", () => {
     expect(used("Check")).toBe("Used 2 times");
   });
 
-  it("stay after Undo and Reset", () => {
+  it("stay after Undo, Redo and Reset", () => {
     render(
       <Player
         puzzle={puzzleOf(SOLUTION_A, CLUES_A)}
@@ -1036,10 +1133,12 @@ describe("the Check and Hint counts", () => {
     );
     enter(1, 1, 1);
     click("Check");
-    press("z", { ctrlKey: true });
+    click("Undo");
     expect(values()[4]).toBe("");
     expect(used("Check")).toBe("Used 1 time");
-    enter(1, 1, 1);
+    click("Redo");
+    expect(values()[4]).toBe("1");
+    expect(used("Check")).toBe("Used 1 time");
     confirmReset();
     expect(values()[4]).toBe("");
     expect(used("Check")).toBe("Used 1 time");
@@ -1130,11 +1229,12 @@ describe("assist", () => {
     expect(findButton("Hint")).toBeUndefined();
   });
 
-  it('"none" leaves out Check and Hint, and keeps Undo and Reset', () => {
+  it('"none" leaves out Check and Hint, and keeps the rest', () => {
     setup("none");
     expect(findButton("Check")).toBeUndefined();
     expect(findButton("Hint")).toBeUndefined();
     expect(findButton("Undo")).toBeDefined();
+    expect(findButton("Redo")).toBeDefined();
     expect(findButton("Reset")).toBeDefined();
   });
 
@@ -1196,6 +1296,7 @@ describe("messages", () => {
       "Fill memo",
       "Highlight a number",
       "Undo",
+      "Redo",
       "Reset",
       "Check",
       "Hint",

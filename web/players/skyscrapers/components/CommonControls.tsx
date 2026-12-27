@@ -4,6 +4,8 @@ import { useMessages } from "../messages/context";
 interface CommonControlsProps {
   canUndo: boolean;
   onUndo: () => void;
+  canRedo: boolean;
+  onRedo: () => void;
   onReset: () => void;
   onCheck: () => void;
   onHint: () => void;
@@ -49,6 +51,15 @@ function UndoIcon() {
   );
 }
 
+function RedoIcon() {
+  return (
+    <Icon>
+      <path d="m15 14 5-5-5-5" />
+      <path d="M20 9H9.5a5.5 5.5 0 0 0 0 11H13" />
+    </Icon>
+  );
+}
+
 function ResetIcon() {
   return (
     <Icon>
@@ -77,14 +88,14 @@ function HintIcon() {
   );
 }
 
-// Under 360 px the buttons move together, so that each keeps its label on one
-// line.
+// All five fit in one line from 360 px on, each with its label on one line. In a
+// narrower page Check and Hint go below the others.
 const buttonBase =
-  "flex flex-col items-center justify-center gap-0.5 h-14 px-1 min-[360px]:px-2 text-xs whitespace-nowrap border rounded-md cursor-pointer touch-manipulation select-none";
+  "flex flex-col items-center justify-center gap-0.5 h-14 px-1 min-[390px]:px-1.5 sm:px-2 text-xs whitespace-nowrap border rounded-md cursor-pointer touch-manipulation select-none";
 const plainButton = `${buttonBase} min-w-14 border-gray-400 dark:border-slate-600 bg-white dark:bg-slate-800 text-gray-700 dark:text-slate-200 hover:bg-gray-200 dark:hover:bg-slate-700 disabled:opacity-50 disabled:cursor-not-allowed`;
 // Busy rather than disabled: disabling the focused button would drop
 // keyboard focus, and an answer that never comes would lock it.
-const assistButton = `${buttonBase} min-w-16 min-[360px]:min-w-18 font-semibold border-amber-500 dark:border-amber-600 bg-amber-50 dark:bg-amber-900/30 text-amber-900 dark:text-amber-100 hover:bg-amber-100 dark:hover:bg-amber-900/50 aria-busy:opacity-50 aria-busy:cursor-progress`;
+const assistButton = `${buttonBase} min-w-15 sm:min-w-18 font-semibold border-amber-500 dark:border-amber-600 bg-amber-50 dark:bg-amber-900/30 text-amber-900 dark:text-amber-100 hover:bg-amber-100 dark:hover:bg-amber-900/50 aria-busy:opacity-50 aria-busy:cursor-progress`;
 
 /**
  * Check or Hint, with how many times it was used in this play.
@@ -139,9 +150,9 @@ function AssistButton({
 
 /**
  * The controls every puzzle has, whatever its rules, in one bar below the
- * puzzle's own input: Undo and Reset on the left, which only change the board,
- * and Check and Hint on the right, which tell the player something about the
- * solution. A host may count those against a play (`onAction` reports each
+ * puzzle's own input: Undo, Redo and Reset on the left, which only change the
+ * board, and Check and Hint on the right, which tell the player something about
+ * the solution. A host may count those against a play (`onAction` reports each
  * check, `onHintRequest` each hint), so they look different from the rest and
  * show how many times they were used. A host can leave out Hint, or both
  * (`assist` on `<Player>`).
@@ -154,6 +165,8 @@ function AssistButton({
 export function CommonControls({
   canUndo,
   onUndo,
+  canRedo,
+  onRedo,
   onReset,
   onCheck,
   onHint,
@@ -165,8 +178,8 @@ export function CommonControls({
 }: CommonControlsProps) {
   const t = useMessages();
   return (
-    <div className="flex w-full max-w-md items-center justify-between gap-2 min-[360px]:gap-4">
-      <div className="flex gap-2">
+    <div className="flex w-full max-w-md flex-wrap items-center justify-between gap-2">
+      <div className="flex gap-1 min-[390px]:gap-1.5 sm:gap-2">
         <button
           type="button"
           className={plainButton}
@@ -176,13 +189,22 @@ export function CommonControls({
           <UndoIcon />
           {t.controls.undo}
         </button>
+        <button
+          type="button"
+          className={plainButton}
+          onClick={onRedo}
+          disabled={!canRedo}
+        >
+          <RedoIcon />
+          {t.controls.redo}
+        </button>
         <button type="button" className={plainButton} onClick={onReset}>
           <ResetIcon />
           {t.controls.reset}
         </button>
       </div>
       {(allowCheck || allowHint) && (
-        <div className="flex gap-2">
+        <div className="flex gap-1 min-[390px]:gap-1.5 sm:gap-2">
           {allowCheck && (
             <AssistButton
               label={t.controls.check}

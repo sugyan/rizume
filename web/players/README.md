@@ -60,10 +60,10 @@ The stylesheets are finished ones:
   (docs/design.md, 6.2), so what an action does can't change any more. There
   can be new ones.
 - **Help is apart from the rest.** Under the board comes the genre's own input,
-  and below that the controls that every player has. Undo and Reset only change
-  the board. Check and Hint use the solution, look different and show how often
-  they were used, and a page can leave them out with `assist`. No other control
-  uses the solution.
+  and below that the controls that every player has. Undo, Redo and Reset only
+  change the board. Check and Hint use the solution, look different and show how
+  often they were used, and a page can leave them out with `assist`. No other
+  control uses the solution.
 - **All its texts can be replaced.** `defaultMessages` has them in English,
   those for screen readers included, and no component has one of its own. A page
   passes others as `messages`: the site's translations are in `src/i18n/`. A

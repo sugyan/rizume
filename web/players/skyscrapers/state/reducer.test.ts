@@ -80,3 +80,30 @@ describe("completed", () => {
     expect(state.completed).toBe(true);
   });
 });
+
+// golden-plays.test.ts has what Undo and Redo do to each kind of step.
+describe("Undo and Redo", () => {
+  it("go back through the last hundred steps, and forward again", () => {
+    let state = gameReducer(createInitialState(PUZZLE, SOLUTION), {
+      type: "SELECT_CELL",
+      row: 1,
+      col: 1,
+    });
+    const boards = [state.board];
+    for (let step = 1; step <= 101; step++) {
+      const value = (step % 3) + 1;
+      state = gameReducer(state, { type: "TOGGLE_CANDIDATE", value });
+      boards.push(state.board);
+    }
+    for (let step = 100; step >= 1; step--) {
+      state = gameReducer(state, { type: "UNDO" });
+      expect(state.board).toBe(boards[step]);
+    }
+    expect(gameReducer(state, { type: "UNDO" })).toBe(state);
+    for (let step = 2; step <= 101; step++) {
+      state = gameReducer(state, { type: "REDO" });
+      expect(state.board).toBe(boards[step]);
+    }
+    expect(gameReducer(state, { type: "REDO" })).toBe(state);
+  });
+});

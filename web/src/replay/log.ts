@@ -17,9 +17,9 @@
  *
  * A genre's frequent actions have short codes of its own, in the file here
  * that is named after it. Its rare ones, such as a reset, a check or a hint
- * that is applied, keep their JSON, and so will actions that its player adds
- * later. A log too long for the Worker keeps its first events and says
- * `"truncated": true`.
+ * that is applied, keep their JSON, and so does a later action of its player
+ * that gets no code. A log too long for the Worker keeps its first events and
+ * says `"truncated": true`.
  */
 
 /** The version of the stored form that this module writes. */

@@ -234,8 +234,8 @@ function PuzzleSession({
   }, [onAction, onHintRequest]);
   // How many times this play used Check and Hint, shown on their buttons.
   // They count what the host hears of: each CHECK action, including the ones
-  // Hint runs, and each hint request. Reset and Undo leave them as they are,
-  // since the player was told something all the same.
+  // Hint runs, and each hint request. Undo, Redo and Reset leave them as they
+  // are, since the player was told something all the same.
   const [checksUsed, setChecksUsed] = useState(0);
   const [hintsUsed, setHintsUsed] = useState(0);
   const rawDispatch = useCallback((action: GameAction) => {
@@ -323,6 +323,7 @@ function PuzzleSession({
         case "APPLY_HINT":
         case "FILL_ALL_CANDIDATES":
         case "UNDO":
+        case "REDO":
           boardEditsRef.current++;
           setHint(null);
           setHintError(null);
@@ -475,17 +476,23 @@ function PuzzleSession({
       const n = puzzle.n;
       const key = e.key;
 
-      // Undo: Ctrl/Cmd+Z. Only fire when there is something to undo, so a
-      // no-op shortcut press doesn't clear the active hint via the dispatch
-      // wrapper.
-      if (
-        (e.ctrlKey || e.metaKey) &&
-        !e.shiftKey &&
-        key.toLowerCase() === "z"
-      ) {
+      // Undo: Ctrl/Cmd+Z. Redo: the same with Shift, or Ctrl+Y. Only fire when
+      // there is something to undo or redo, so a no-op shortcut press doesn't
+      // clear the active hint via the dispatch wrapper.
+      const letter = key.toLowerCase();
+      if ((e.ctrlKey || e.metaKey) && !e.shiftKey && letter === "z") {
         if (state.history.length === 0) return;
         e.preventDefault();
         dispatch({ type: "UNDO" });
+        return;
+      }
+      if (
+        ((e.ctrlKey || e.metaKey) && e.shiftKey && letter === "z") ||
+        (e.ctrlKey && !e.shiftKey && letter === "y")
+      ) {
+        if (state.undone.length === 0) return;
+        e.preventDefault();
+        dispatch({ type: "REDO" });
         return;
       }
 
@@ -580,6 +587,7 @@ function PuzzleSession({
       state.board,
       state.inputMode,
       state.history.length,
+      state.undone.length,
       dispatch,
     ],
   );
@@ -743,6 +751,8 @@ function PuzzleSession({
       <CommonControls
         canUndo={state.history.length > 0}
         onUndo={() => dispatch({ type: "UNDO" })}
+        canRedo={state.undone.length > 0}
+        onRedo={() => dispatch({ type: "REDO" })}
         onReset={() => setConfirmReset(true)}
         onCheck={() => dispatch({ type: "CHECK" })}
         onHint={handleHint}
