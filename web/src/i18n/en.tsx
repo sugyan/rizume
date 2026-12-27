@@ -45,9 +45,9 @@ export const en = {
   /** What a page shows for each id (3.2). */
   genres: {
     skyscrapers: "Skyscrapers",
+    "zebra-loop": "Zebra Loop",
     "guchopa-2": "Guchopa 2",
     "guchopa-3": "Guchopa 3",
-    "zebra-loop": "Zebra Loop",
   } satisfies Record<FreePlayGenre, string>,
   tiers: {
     beginner: "Beginner",

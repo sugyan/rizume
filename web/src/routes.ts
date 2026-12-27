@@ -2,15 +2,15 @@
  * The genres with daily puzzles, in the order the site lists them, by id
  * (docs/design.md, 3.2).
  */
-export const GENRES = ["skyscrapers", "guchopa-2", "zebra-loop"] as const;
+export const GENRES = ["skyscrapers", "zebra-loop", "guchopa-2"] as const;
 export type Genre = (typeof GENRES)[number];
 
 /** The genres with free play. guchopa-3 has no daily puzzles yet. */
 export const FREE_PLAY_GENRES = [
   "skyscrapers",
+  "zebra-loop",
   "guchopa-2",
   "guchopa-3",
-  "zebra-loop",
 ] as const;
 export type FreePlayGenre = (typeof FREE_PLAY_GENRES)[number];
 

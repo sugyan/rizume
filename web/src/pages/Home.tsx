@@ -51,6 +51,14 @@ export default function Home() {
             onShowHowToPlay={() => setRules("skyscrapers")}
           />
           <GenreCard
+            id="zebra-loop"
+            largest="10×10"
+            rules={t.home.zebraLoop}
+            picture={<ZebraLoopExample />}
+            caption={t.home.zebraLoopCaption}
+            onShowHowToPlay={() => setRules("zebra-loop")}
+          />
+          <GenreCard
             id="guchopa-2"
             largest="12×12"
             rules={t.home.guchopa2}
@@ -66,14 +74,6 @@ export default function Home() {
             picture={<GuchopaSign />}
             caption={t.home.guchopaSignCaption}
             onShowHowToPlay={() => setRules("guchopa-3")}
-          />
-          <GenreCard
-            id="zebra-loop"
-            largest="10×10"
-            rules={t.home.zebraLoop}
-            picture={<ZebraLoopExample />}
-            caption={t.home.zebraLoopCaption}
-            onShowHowToPlay={() => setRules("zebra-loop")}
           />
         </div>
         <Features />

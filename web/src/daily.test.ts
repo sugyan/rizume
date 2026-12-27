@@ -120,7 +120,7 @@ describe("tiersOf", () => {
 
 describe("allGenres and allTiers", () => {
   it("have what the site has, whether or not an item does", () => {
-    expect(allGenres([])).toEqual(["skyscrapers", "guchopa-2", "zebra-loop"]);
+    expect(allGenres([])).toEqual(["skyscrapers", "zebra-loop", "guchopa-2"]);
     expect(allTiers([puzzle("advanced", 6)])).toEqual([
       "beginner",
       "intermediate",

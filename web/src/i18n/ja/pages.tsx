@@ -26,9 +26,9 @@ export const pages: Translation<Dictionary> = {
 
   genres: {
     skyscrapers: "Skyscrapers",
+    "zebra-loop": "Zebra Loop",
     "guchopa-2": "Guchopa 2",
     "guchopa-3": "Guchopa 3",
-    "zebra-loop": "Zebra Loop",
   },
   tiers: {
     beginner: "初級",

@@ -11,10 +11,10 @@ Claude Code stop reading this file. For personal instructions in
 
 Rizume is a daily logic puzzle site where players compare times and watch
 each other's solves. The name is the Japanese 理詰め, "by pure logic". The genres
-are [Skyscrapers](https://www.nikoli.co.jp/en/puzzles/skyscrapers/), the two
-games of [guchopa](https://github.com/sugyan/guchopa), `guchopa-2` and
-`guchopa-3`, and [Zebra Loop](https://github.com/sugyan/zebra-loop); more may
-follow (docs/design.md, section 2). The Worker is `rizume`, so until the custom
+are [Skyscrapers](https://www.nikoli.co.jp/en/puzzles/skyscrapers/),
+[Zebra Loop](https://github.com/sugyan/zebra-loop) and the two games of
+[guchopa](https://github.com/sugyan/guchopa), `guchopa-2` and `guchopa-3`; more
+may follow (docs/design.md, section 2). The Worker is `rizume`, so until the custom
 domain arrives the site lives at `https://rizume.sugyan.workers.dev`. Names that
 players never see are brand-neutral and don't follow the site's name: the D1
 database and the root npm package are `daily-puzzles`, and the session cookie
@@ -23,12 +23,12 @@ origin (see "Origin and OAuth client id" below).
 
 - Three puzzles of each genre every day: beginner (Easy–Medium for
   Skyscrapers, only Easy for the others), intermediate (Hard) and advanced
-  (Expert), on 4×4, 5×5 and 6×6 boards for Skyscrapers, 6×6, 6×6 and 8×8 for
-  `guchopa-2`, and 6×6, 8×8 and 8×8 for Zebra Loop, whose advanced board is 9×9
-  every fourth day. Everyone gets the same puzzle for a given date, genre and
+  (Expert), on 4×4, 5×5 and 6×6 boards for Skyscrapers, 6×6, 8×8 and 8×8 for
+  Zebra Loop, whose advanced board is 9×9 every fourth day, and 6×6, 6×6 and 8×8
+  for `guchopa-2`. Everyone gets the same puzzle for a given date, genre and
   tier. `guchopa-3` has no daily puzzles yet.
-- Free play for 7×7 and 8×8 Skyscrapers, for both games of guchopa and for Zebra
-  Loop.
+- Free play for 7×7 and 8×8 Skyscrapers, for Zebra Loop and for both games of
+  guchopa.
 - Players can see other people's times and replay how they solved a puzzle.
 - Anti-cheat is deliberately minimal. Getting more people to play every day
   matters more than a perfectly fair leaderboard.

@@ -21,9 +21,9 @@ document keeps the rules and the reasons for them.
 
 Rizume is a daily logic puzzle site. Its name is the Japanese 理詰め, "by pure
 logic". Every player gets the same puzzles each day, then compares times and
-watches replays. Skyscrapers is the first genre, Guchopa 2 the second and Zebra
-Loop the third, each with three puzzles a day, one per tier. Guchopa 3 has free
-play alone so far.
+watches replays. The genres are Skyscrapers, Zebra Loop and Guchopa 2, each with
+three puzzles a day, one per tier, and Guchopa 3, which has free play alone so
+far.
 
 Everything runs on Cloudflare's free plan. One Rust Worker handles the API and
 Bluesky login (through atrium-oauth), D1 stores all data, and the React
@@ -50,11 +50,11 @@ solves puzzles. In the browser, each genre's own player and engine
   and tier, every player gets the same puzzle. Difficulty comes mainly from
   the techniques a puzzle needs, as the genre's solver rates it:
 
-  | Tier         | Skyscrapers      | Guchopa 2 (2026-12-22) | Zebra Loop (2026-12-23) |
-  | ------------ | ---------------- | ---------------------- | ----------------------- |
-  | beginner     | 4×4, Easy–Medium | 6×6, Easy              | 6×6, Easy               |
-  | intermediate | 5×5, Hard        | 6×6, Hard              | 8×8, Hard               |
-  | advanced     | 6×6, Expert      | 8×8, Expert            | 8×8 or 9×9, Expert      |
+  | Tier         | Skyscrapers      | Zebra Loop (2026-12-23) | Guchopa 2 (2026-12-22) |
+  | ------------ | ---------------- | ----------------------- | ---------------------- |
+  | beginner     | 4×4, Easy–Medium | 6×6, Easy               | 6×6, Easy              |
+  | intermediate | 5×5, Hard        | 8×8, Hard               | 6×6, Hard              |
+  | advanced     | 6×6, Expert      | 8×8 or 9×9, Expert      | 8×8, Expert            |
 
   Zebra Loop's advanced board is 9×9 every fourth day. Until 2026-12-26, it
   was 10×10, and Guchopa 2's beginners had 4×4 (section 14).
@@ -120,9 +120,10 @@ paths to pages in the browser.
 Genres (Proposed, built in Phase 2): a genre id is the genre's generic name as
 a lowercase slug (`[a-z0-9-]+`), never a product or brand name. It is
 permanent once it appears in a stored row or a URL; the genre's display name
-is UI text and can change. The genres are `skyscrapers`, `guchopa-2`,
-`guchopa-3` and `zebra-loop`: all but the first are the owner's own puzzles, so
-the names the owner gave them are their generic names.
+is UI text and can change. The genres are `skyscrapers`, `zebra-loop`,
+`guchopa-2` and `guchopa-3`, which is also their order on the site (owner,
+2026-12-27). All but the first are the owner's own puzzles, so the names the
+owner gave them are their generic names.
 All genres share one origin, one Worker, one D1 database, one session cookie
 and one OAuth client: a genre is a value in the data and a segment in URLs,
 never a subdomain or a separate deployment.
@@ -211,8 +212,8 @@ Rules for page URLs (Proposed):
 | `/{genre}/{date}/{tier}/replays/{playId}`     | One play's replay                                                               | 4     |
 | `/{genre}/archive`                            | Past days, played or not, 14 a page, newest first; `?to={date}` starts back     | 4     |
 | `/skyscrapers/free`                           | Free play, with the puzzle in the query string: `?n=7&seed=123&difficulty=hard` | 0     |
-| `/guchopa-2/free`, `/guchopa-3/free`          | The same: `?size=6&difficulty=hard&style=mixed&seed=123`                        | –     |
 | `/zebra-loop/free`                            | The same: `?n=8&seed=123&difficulty=hard`                                       | –     |
+| `/guchopa-2/free`, `/guchopa-3/free`          | The same: `?size=6&difficulty=hard&style=mixed&seed=123`                        | –     |
 | `/login`                                      | Log in with Bluesky. A login that doesn't finish comes back here (4.3)          | 1     |
 | `/me`                                         | The visitor's records (below), from `GET /api/me/records`                       | 3     |
 | `/players/{id}`                               | A player's records, as others see them, if the player shows their name (6.7)    | 4     |
