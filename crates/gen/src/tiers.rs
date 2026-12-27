@@ -15,7 +15,8 @@ const TIERS_TOML: &str = include_str!("../tiers.toml");
 #[serde(default, deny_unknown_fields)]
 pub struct Tiers {
     pub skyscrapers: BTreeMap<String, Tier<skyscrapers_solver::Difficulty>>,
-    pub guchopa: BTreeMap<String, Tier<guchopa_solver::logic::Difficulty>>,
+    #[serde(rename = "guchopa-2")]
+    pub guchopa_2: BTreeMap<String, Tier<guchopa_solver::logic::Difficulty>>,
     #[serde(rename = "zebra-loop")]
     pub zebra_loop: BTreeMap<String, Tier<zebra_loop_core::Difficulty>>,
 }
@@ -79,7 +80,7 @@ impl Tiers {
             return Err("tiers.toml: no tiers".into());
         }
         check("skyscrapers", &tiers.skyscrapers)?;
-        check("guchopa", &tiers.guchopa)?;
+        check("guchopa-2", &tiers.guchopa_2)?;
         check("zebra-loop", &tiers.zebra_loop)?;
         for (id, tier) in &tiers.skyscrapers {
             // The engine's Latin square sampler needs 2 or more, and its
@@ -96,7 +97,7 @@ impl Tiers {
 
     /// The number of tiers, across all genres.
     pub fn len(&self) -> usize {
-        self.skyscrapers.len() + self.guchopa.len() + self.zebra_loop.len()
+        self.skyscrapers.len() + self.guchopa_2.len() + self.zebra_loop.len()
     }
 }
 
@@ -162,7 +163,7 @@ mod tests {
             ]
         );
         assert_eq!(
-            summary(&tiers.guchopa),
+            summary(&tiers.guchopa_2),
             [
                 "advanced: 8 expert",
                 "beginner: 6 easy",
@@ -219,8 +220,8 @@ mod tests {
             "[skyscrapers.a]\nn = 1\ndifficulties = [\"easy\"]\n",
             "[skyscrapers.a]\nn = 10\ndifficulties = [\"easy\"]\n",
             "[skyscrapers.a]\nn = 4\ndifficulties = []\n",
-            "[guchopa.a]\nn = 4\ndifficulties = []\n",
-            "[guchopa.Beginner]\nn = 4\ndifficulties = [\"easy\"]\n",
+            "[guchopa-2.a]\nn = 4\ndifficulties = []\n",
+            "[guchopa-2.Beginner]\nn = 4\ndifficulties = [\"easy\"]\n",
             "[skyscrapers.a]\nn = 4\ndifficulties = [\"Easy\"]\n",
             "[skyscrapers.a]\nn = 4\ndifficulties = [\"insane\"]\n",
             "[skyscrapers.a]\nn = 4\n",

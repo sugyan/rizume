@@ -5,7 +5,7 @@ import { usePlayerText } from "./i18n/language";
 
 /** The rules of one of guchopa's games, in a dialog. */
 export default function GuchopaHowToPlay({
-  genre = "guchopa",
+  genre = "guchopa-2",
   onClose,
 }: {
   genre?: GuchopaGenre;

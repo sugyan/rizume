@@ -2,13 +2,13 @@
  * The genres with daily puzzles, in the order the site lists them, by id
  * (docs/design.md, 3.2).
  */
-export const GENRES = ["skyscrapers", "guchopa", "zebra-loop"] as const;
+export const GENRES = ["skyscrapers", "guchopa-2", "zebra-loop"] as const;
 export type Genre = (typeof GENRES)[number];
 
 /** The genres with free play. guchopa-3 has no daily puzzles yet. */
 export const FREE_PLAY_GENRES = [
   "skyscrapers",
-  "guchopa",
+  "guchopa-2",
   "guchopa-3",
   "zebra-loop",
 ] as const;
@@ -97,9 +97,11 @@ function match(path: string): Route | null {
     : null;
 }
 
-/** `pathname` without trailing slashes, as links to its page have it. */
+/** `pathname` as links to its page have it, without trailing slashes. */
 function canonical(pathname: string): string {
-  const path = pathname.replace(/\/+$/, "") || "/";
+  const path = (pathname.replace(/\/+$/, "") || "/")
+    // guchopa-2 was called guchopa before there was guchopa-3.
+    .replace(/^\/guchopa(?=\/|$)/, "/guchopa-2");
   // guchopa-3's own path is kept for its daily puzzles. Until there are any,
   // it leads to free play.
   return path === "/guchopa-3" ? "/guchopa-3/free" : path;

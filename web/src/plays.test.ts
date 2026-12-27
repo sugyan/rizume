@@ -180,10 +180,10 @@ describe("fetchMyRecords", () => {
 describe("byDay", () => {
   it("has a day's plays together, newest first, whatever their genre", () => {
     const plays = [
-      play("beginner", { date: "2026-12-16", genre: "guchopa" }),
+      play("beginner", { date: "2026-12-16", genre: "guchopa-2" }),
       play("beginner", { date: "2026-12-17", genre: "zebra-loop" }),
       play("advanced", { date: "2026-12-17" }),
-      play("beginner", { date: "2026-12-17", genre: "guchopa" }),
+      play("beginner", { date: "2026-12-17", genre: "guchopa-2" }),
       play("beginner", { date: "2026-12-17" }),
       play("advanced", { date: "2026-12-15", genre: "new-genre" }),
       play("advanced", { date: "2026-12-15" }),
@@ -191,10 +191,10 @@ describe("byDay", () => {
     expect(byDay(plays)).toEqual([
       {
         date: "2026-12-17",
-        genres: ["skyscrapers", "guchopa", "zebra-loop"],
+        genres: ["skyscrapers", "guchopa-2", "zebra-loop"],
         plays: plays.slice(1, 5),
       },
-      { date: "2026-12-16", genres: ["guchopa"], plays: plays.slice(0, 1) },
+      { date: "2026-12-16", genres: ["guchopa-2"], plays: plays.slice(0, 1) },
       {
         date: "2026-12-15",
         genres: ["skyscrapers", "new-genre"],
@@ -214,7 +214,7 @@ describe("sumOf", () => {
     expect(
       sumOf([
         { genre: "skyscrapers", tier: "beginner", solved: 12 },
-        { genre: "guchopa", tier: "beginner", solved: 3 },
+        { genre: "guchopa-2", tier: "beginner", solved: 3 },
       ]),
     ).toBe(15);
   });

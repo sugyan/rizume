@@ -26,7 +26,7 @@ export const pages: Translation<Dictionary> = {
 
   genres: {
     skyscrapers: "Skyscrapers",
-    guchopa: "Guchopa",
+    "guchopa-2": "Guchopa 2",
     "guchopa-3": "Guchopa 3",
     "zebra-loop": "Zebra Loop",
   },
@@ -83,7 +83,7 @@ export const pages: Translation<Dictionary> = {
       `左から見た「${heights.join(" ")}」の行。ビルが${visible}つ見えます`,
     sightLineCaption:
       "左から見ると、2と4のビルが見えます。1と3は高いビルに隠れるので、外の数字は2です。",
-    guchopa:
+    guchopa2:
       "マスをグーとパーで埋めます。どの行と列にも、グーとパーが同じ数ずつ入ります。同じ手が3つ以上続くことはありません。マスの間の記号は、両どなりが同じ手（=）か、違う手（×）かを表します。",
     guchopaRow:
       "4×4のGuchopaの問題。2行目にグーが2つあり、残りの2マスにパーが入っています",

@@ -45,7 +45,7 @@ export const en = {
   /** What a page shows for each id (3.2). */
   genres: {
     skyscrapers: "Skyscrapers",
-    guchopa: "Guchopa",
+    "guchopa-2": "Guchopa 2",
     "guchopa-3": "Guchopa 3",
     "zebra-loop": "Zebra Loop",
   } satisfies Record<FreePlayGenre, string>,
@@ -122,7 +122,7 @@ export const en = {
       `The row ${heights.join(" ")} seen from the left: ${visible} buildings can be seen`,
     sightLineCaption:
       "From the left you see the 2 and the 4. The 1 and the 3 hide behind taller buildings, so the clue is 2.",
-    guchopa:
+    guchopa2:
       "Fill the grid with rock and paper. Every row and every column holds as many of one as of the other, and never more than two of a kind next to each other. A sign between two cells says whether they hold the same hand (=) or different ones (×).",
     guchopaRow:
       "A 4 by 4 Guchopa puzzle. Its second row has two rocks, and paper in the other two cells.",

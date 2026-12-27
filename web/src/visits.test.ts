@@ -156,13 +156,13 @@ describe("recordStart", () => {
       throw new TypeError("Failed to fetch");
     });
     vi.stubGlobal("fetch", fetch);
-    recordStart("2026-12-27", "guchopa", "advanced");
+    recordStart("2026-12-27", "guchopa-2", "advanced");
     await vi.waitFor(() => expect(fetch).toHaveBeenCalledOnce());
     expect(fetch).toHaveBeenCalledWith(
       "/api/starts",
       expect.objectContaining({
         method: "POST",
-        body: '{"date":"2026-12-27","genre":"guchopa","tier":"advanced"}',
+        body: '{"date":"2026-12-27","genre":"guchopa-2","tier":"advanced"}',
         keepalive: true,
       }),
     );

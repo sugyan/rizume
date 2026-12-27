@@ -55,7 +55,7 @@ mod tests {
     fn every_tier_gets_a_puzzle_it_allows() {
         let tiers = Tiers::load().unwrap();
         let mut rng = rng();
-        for (id, tier) in &tiers.guchopa {
+        for (id, tier) in &tiers.guchopa_2 {
             for _ in 0..5 {
                 let generated = generate_puzzle(tier, &mut rng).unwrap();
                 let puzzle: Puzzle = serde_json::from_str(&generated.puzzle).unwrap();
@@ -79,7 +79,7 @@ mod tests {
 
     #[test]
     fn the_seed_reproduces_the_puzzle() {
-        let tier = &Tiers::load().unwrap().guchopa["advanced"];
+        let tier = &Tiers::load().unwrap().guchopa_2["advanced"];
         let generated = generate_puzzle(tier, &mut rng()).unwrap();
         // What the browser computes for ?size=8&difficulty=expert&seed=….
         let again = generate_seeded(generated.seed, &params(8, Difficulty::Expert)).unwrap();

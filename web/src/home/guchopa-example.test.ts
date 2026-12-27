@@ -1,10 +1,10 @@
 import { violations } from "../../players/guchopa";
 import { describe, expect, it } from "vitest";
 import * as threeHands from "./guchopa-3-example";
-import * as twoHands from "./guchopa-example";
+import * as twoHands from "./guchopa-2-example";
 
 describe.each([
-  ["guchopa", twoHands],
+  ["guchopa-2", twoHands],
   ["guchopa-3", threeHands],
 ])("the SOLUTION for %s", (_, { PUZZLE, SOLUTION }) => {
   it("is a full board that keeps the rules and the puzzle's signs", () => {

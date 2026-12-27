@@ -3,7 +3,7 @@ import type { ReactNode } from "react";
 import { useGuchopaTheme } from "../appearance";
 import { useText } from "../i18n/language";
 import Stamp from "../Stamp";
-import { PUZZLE, SOLUTION } from "./guchopa-example";
+import { PUZZLE, SOLUTION } from "./guchopa-2-example";
 import SkyscrapersBoard from "./SkyscrapersBoard";
 import ZebraLoopExample from "./ZebraLoopExample";
 

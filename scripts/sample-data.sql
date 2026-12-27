@@ -112,12 +112,12 @@ WITH
         format('[%%d,"s",%d,%d],[%%d,"v",%d]', r.key, c.key, c.value) AS events, 2 AS fill
       FROM
         puzzles,
-        json_each(solution, iif(genre = 'guchopa', '$', '$.cells')) AS r,
+        json_each(solution, iif(genre = 'guchopa-2', '$', '$.cells')) AS r,
         json_each(r.value) AS c
       WHERE
-        genre IN ('skyscrapers', 'guchopa')
+        genre IN ('skyscrapers', 'guchopa-2')
         AND puzzle ->> format(
-          '$.%s[%d][%d]', iif(genre = 'guchopa', 'givens', 'board.cells'), r.key, c.key
+          '$.%s[%d][%d]', iif(genre = 'guchopa-2', 'givens', 'board.cells'), r.key, c.key
         ) IS NULL
       UNION ALL
       -- A side of the grid is between a cell and the next one, or the one
@@ -153,7 +153,7 @@ SELECT id, '{"v":1,"events":[' || (
     UNION ALL
     SELECT
       n * n * nth / (checks_used + 1), n * n,
-      format('[%%d,"a",{"type":"%s"}]', iif(genre = 'guchopa', 'check', 'CHECK')), 5, 0
+      format('[%%d,"a",{"type":"%s"}]', iif(genre = 'guchopa-2', 'check', 'CHECK')), 5, 0
     FROM (SELECT 1 AS nth UNION ALL SELECT 2)
     WHERE nth <= checks_used
   )

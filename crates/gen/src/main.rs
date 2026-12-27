@@ -95,15 +95,15 @@ fn run(output: &str) -> Result<String, String> {
                 created_at: now,
             });
         }
-        for (tier, settings) in &tiers.guchopa {
+        for (tier, settings) in &tiers.guchopa_2 {
             let settings = settings.on(date);
             rows.push(Row {
                 date,
-                genre: "guchopa",
+                genre: "guchopa-2",
                 tier,
                 n: settings.n,
                 generated: guchopa::generate_puzzle(&settings, &mut rng)
-                    .map_err(|e| format!("{date} guchopa.{tier}: {e}"))?,
+                    .map_err(|e| format!("{date} guchopa-2.{tier}: {e}"))?,
                 generator_rev: &guchopa_rev,
                 created_at: now,
             });
@@ -258,11 +258,11 @@ mod tests {
     #[test]
     fn reads_the_pinned_engine_commits() {
         let manifest: toml::Table = toml::from_str(WORKSPACE_MANIFEST).unwrap();
-        for genre in ["skyscrapers", "guchopa", "zebra-loop"] {
-            let rev = engine_rev(WORKSPACE_MANIFEST, &format!("{genre}-generator")).unwrap();
+        for engine in ["skyscrapers", "guchopa", "zebra-loop"] {
+            let rev = engine_rev(WORKSPACE_MANIFEST, &format!("{engine}-generator")).unwrap();
             assert_eq!(rev.len(), 40);
             // The engine's crates all come from the same commit.
-            for name in ["core", "generator", "solver"].map(|part| format!("{genre}-{part}")) {
+            for name in ["core", "generator", "solver"].map(|part| format!("{engine}-{part}")) {
                 assert_eq!(
                     manifest["workspace"]["dependencies"][&name]["rev"].as_str(),
                     Some(rev.as_str()),
