@@ -5,11 +5,12 @@ import { FlameIcon } from "../icons";
 import { sumOf, type Records } from "../plays";
 
 const NOTE = "text-gray-600 dark:text-slate-400";
-const NONE = "text-gray-500 dark:text-slate-400";
+const LINE = "border-gray-200 dark:border-slate-700";
 
 /**
  * What a player's plays add up to: the puzzles solved and the streaks
- * (docs/design.md, 6.4), then the puzzles of each genre, by tier.
+ * (docs/design.md, 6.4), then the puzzles of each genre, all of them and by
+ * tier, in rows and columns like those of the days.
  */
 export default function Summary({ records }: { records: Records }) {
   const t = useText();
@@ -31,36 +32,48 @@ export default function Summary({ records }: { records: Records }) {
           {t.records.days(longestStreak, <Large>{longestStreak}</Large>)}
         </Figure>
       </dl>
-      <ul className="grid divide-y divide-gray-200 border-t border-gray-200 min-[350px]:grid-cols-3 min-[350px]:divide-x min-[350px]:divide-y-0 dark:divide-slate-700 dark:border-slate-700">
-        {allGenres(totals).map((genre) => {
-          const ofGenre = totals.filter((total) => total.genre === genre);
-          const sum = sumOf(ofGenre);
-          return (
-            <li key={genre} className="px-2 pt-2.5 pb-3 min-[380px]:px-3">
-              <div className="flex items-baseline justify-between min-[350px]:block">
-                <h2 className="text-sm font-semibold">{genreName(genre, t)}</h2>
-                <p
-                  className={`text-xl font-bold tracking-tight ${sum === 0 ? NONE : ""}`}
-                >
-                  {sum}
-                </p>
-              </div>
-              <dl
-                className={`mt-1 text-[11px] tabular-nums min-[380px]:text-xs ${NOTE}`}
+      <table
+        className={`w-full table-fixed border-t text-sm tabular-nums max-[380px]:text-[13px] max-[360px]:text-xs ${LINE}`}
+      >
+        <thead>
+          <tr className="bg-gray-50 dark:bg-slate-800">
+            <td className="w-[29%]" />
+            <th scope="col" className="w-[13%]">
+              <span className="sr-only">{t.records.solved}</span>
+            </th>
+            {tiers.map((tier) => (
+              <th
+                key={tier}
+                scope="col"
+                className="py-1.5 text-[11px] font-semibold text-gray-600 max-[380px]:text-[10px] max-[360px]:text-[9px] dark:text-slate-300"
               >
+                {tierName(tier, t)}
+              </th>
+            ))}
+          </tr>
+        </thead>
+        <tbody>
+          {allGenres(totals).map((genre) => {
+            const ofGenre = totals.filter((total) => total.genre === genre);
+            return (
+              <tr key={genre} className={`border-t ${LINE}`}>
+                <th
+                  scope="row"
+                  className="py-2 pl-3 text-left font-medium max-[380px]:pl-2"
+                >
+                  {genreName(genre, t)}
+                </th>
+                <td className="pr-2 text-right font-bold">{sumOf(ofGenre)}</td>
                 {tiers.map((tier) => (
-                  <div key={tier} className="flex justify-between gap-1">
-                    <dt>{tierName(tier, t)}</dt>
-                    <dd>
-                      {sumOf(ofGenre.filter((total) => total.tier === tier))}
-                    </dd>
-                  </div>
+                  <td key={tier} className={`border-l text-center ${LINE}`}>
+                    {sumOf(ofGenre.filter((total) => total.tier === tier))}
+                  </td>
                 ))}
-              </dl>
-            </li>
-          );
-        })}
-      </ul>
+              </tr>
+            );
+          })}
+        </tbody>
+      </table>
     </section>
   );
 }

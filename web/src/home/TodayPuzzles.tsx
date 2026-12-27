@@ -16,8 +16,10 @@ import { useMyDay } from "../use-plays";
 
 const NOTE = "text-sm text-gray-600 dark:text-slate-400";
 const LINE = "border-gray-200 dark:border-slate-700";
+/** The width of the genres' names on the card. */
+const NAMES = "w-26 shrink-0 max-[360px]:w-23 sm:w-52";
 /** The size of a stamp, and of the empty place for one. */
-const ROUND = "size-16 sm:size-18";
+const ROUND = "size-14 sm:size-18";
 /** How the stamps lean, as they do from a hand. */
 const LEANS = ["-rotate-9", "-rotate-3", "-rotate-13", "-rotate-6"];
 
@@ -91,8 +93,7 @@ function Puzzles({ daily }: { daily: Daily }) {
 
 /**
  * The day's puzzles on one card, a row for each genre and a column for each
- * tier. A genre's name is above its puzzles on a phone, and beside them on a
- * wider screen.
+ * tier. The whole card fits on a phone's screen.
  */
 function Card({
   genres,
@@ -115,17 +116,23 @@ function Card({
       {/* A screen reader hears the tier with each puzzle instead. */}
       <div
         aria-hidden="true"
-        className="grid bg-gray-50 py-2 text-center text-xs font-semibold text-gray-600 sm:pl-52 sm:text-sm dark:bg-slate-800 dark:text-slate-300"
-        style={columns}
+        className="flex bg-gray-50 py-2 text-center text-xs font-semibold text-gray-600 max-[380px]:text-[11px] max-[360px]:text-[10px] sm:text-sm dark:bg-slate-800 dark:text-slate-300"
       >
-        {tiers.map((tier) => (
-          <span key={tier}>{tierName(tier, t)}</span>
-        ))}
+        <span className={NAMES} />
+        <div className="grid flex-1" style={columns}>
+          {tiers.map((tier) => (
+            <span key={tier}>{tierName(tier, t)}</span>
+          ))}
+        </div>
       </div>
       {genres.map((genre, row) => (
-        <div key={genre} className={`border-t sm:flex ${LINE}`}>
-          <div className="flex items-baseline justify-between gap-3 px-3 pt-2.5 sm:w-52 sm:shrink-0 sm:flex-col sm:justify-center sm:gap-0.5 sm:px-6 sm:pt-0">
-            <h3 className="font-semibold sm:text-lg">{t.genres[genre]}</h3>
+        <div key={genre} className={`flex border-t ${LINE}`}>
+          <div
+            className={`${NAMES} flex flex-col items-start justify-center gap-0.5 pl-3 max-[360px]:pl-2 sm:pl-6`}
+          >
+            <h3 className="text-sm font-semibold max-[360px]:text-[13px] sm:text-lg">
+              {t.genres[genre]}
+            </h3>
             <a
               href={archivePath(genre)}
               className="text-xs text-gray-500 underline decoration-gray-300 underline-offset-2 hover:text-brand-700 hover:decoration-brand-700 sm:text-sm dark:text-slate-400 dark:decoration-slate-600 dark:hover:text-brand-300 dark:hover:decoration-brand-300"
@@ -139,7 +146,7 @@ function Card({
               return (
                 <li
                   key={puzzle.tier}
-                  className={`${column === 0 ? "sm:border-l" : "border-l"} ${LINE}`}
+                  className={`border-l ${LINE}`}
                   style={{ gridColumn: column + 1 }}
                 >
                   <Place
@@ -182,7 +189,7 @@ function Place({
   return (
     <a
       href={href}
-      className="group flex h-28 flex-col items-center justify-center gap-1 text-sm tabular-nums -outline-offset-4 hover:bg-gray-50 sm:h-32 dark:hover:bg-slate-800"
+      className="group flex h-22 flex-col items-center justify-center gap-0.5 text-sm tabular-nums -outline-offset-4 hover:bg-gray-50 sm:h-32 sm:gap-1 dark:hover:bg-slate-800"
     >
       <span className="sr-only">{tierName(puzzle.tier, t)}</span>
       {play ? (
@@ -244,7 +251,7 @@ function Placeholder() {
   return (
     <div
       aria-hidden="true"
-      className="mt-24 h-119 animate-pulse rounded-2xl bg-gray-100 sm:mt-12 sm:h-106 dark:bg-slate-800"
+      className="mt-24 h-97.5 animate-pulse rounded-2xl bg-gray-100 sm:mt-12 sm:h-138.5 dark:bg-slate-800"
     />
   );
 }
