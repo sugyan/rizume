@@ -3,10 +3,9 @@
 //! tables.
 
 use serde::{Deserialize, Serialize};
-use worker::wasm_bindgen::JsValue;
 use worker::{D1Database, D1PreparedStatement, Result};
 
-use crate::rows;
+use crate::{nullable, rows};
 
 /// The provider of AT Protocol identities: Bluesky and every other service
 /// on the AT Protocol. The subject is the account's DID.
@@ -202,10 +201,4 @@ pub async fn refresh(db: &D1Database, identity: &Identity, now_ms: i64) -> Resul
     .run()
     .await?;
     Ok(())
-}
-
-/// `value` as an SQL value: `None` is NULL. (wasm-bindgen turns `None` into
-/// `undefined`, which D1 refuses to bind.)
-fn nullable(value: Option<&str>) -> JsValue {
-    value.map_or(JsValue::NULL, JsValue::from)
 }

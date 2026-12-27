@@ -27,6 +27,8 @@ export type Route =
   | { page: "player"; id: string }
   /** The visitor's settings. */
   | { page: "settings" }
+  /** How the site is used, for its owner. Anyone else sees "not-found". */
+  | { page: "admin" }
   | { page: "not-found" };
 
 /**
@@ -55,6 +57,7 @@ function match(path: string): Route | null {
   if (path === "/login") return { page: "login" };
   if (path === "/me") return { page: "me" };
   if (path === "/settings") return { page: "settings" };
+  if (path === "/admin") return { page: "admin" };
   const [top, ...rest] = path.slice(1).split("/");
   if (top === "players") {
     return rest.length === 1 && isSlug(rest[0])

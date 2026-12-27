@@ -338,6 +338,52 @@ export const pages: Translation<Dictionary> = {
     back: "ログインせずに戻る",
   },
 
+  admin: {
+    heading: "利用状況",
+    note: (time) =>
+      `大きい数字は、毎日の問題を解いた人の数です。1日は${time}に始まります。`,
+    since: (date) => `来た人と始めた人は、${date}から数えています。`,
+    loading: "数字を読み込んでいます…",
+    error: (message) =>
+      `数字を読み込めませんでした（${message}）。ページを読み込み直してください。`,
+    today: "今日",
+    week: "7日間",
+    month: "30日間",
+    people: (n) => `${n}人`,
+    peopleUnit: () => "人",
+    visitors: "来た人",
+    starters: "始めた人",
+    solved: "解いた数",
+    first: "はじめて",
+    yesterday: "昨日",
+    weekBefore: "前の7日",
+    loggedIn: "ログイン",
+    solversByDay: "解いた人",
+    newPlayers: "はじめての人",
+    returning: "前にも解いた人",
+    visitorsByDay: "来た人",
+    started: "始めた人",
+    notStarted: "始めなかった人",
+    table: "表で見る",
+    day: "日付",
+    everyone: "合計",
+    howOften: "30日間に解いた日数",
+    days: (from, to) => {
+      if (to === null) return `${from}日以上`;
+      return from === to ? `${from}日` : `${from}〜${to}日`;
+    },
+    sites: "どこから来たか（7日間）",
+    noSite: "直接・不明",
+    solvers: "解いた人",
+    noVisitors: "まだ記録がありません。",
+    sitesLimit: (n) => `来た人の多い${n}サイトです。`,
+    byPuzzle: "7日間に解かれた問題",
+    solves: "回数",
+    finished: "最後まで",
+    median: "時間の中央値",
+    helped: "ヒントやチェック",
+  },
+
   notFound: {
     heading: "ページが見つかりません",
     home: "トップページへ",

@@ -1,8 +1,9 @@
--- Sample data to try the site with: past days, and made-up players who solved
--- their puzzles. For the databases of previews
--- (.github/workflows/preview.yml) and of local development (AGENTS.md), never
--- for the real site's. Runs after the migrations and daily-gen's SQL. It
--- changes no row that is already there, so it can run again.
+-- Sample data to try the site with: past days, made-up players who solved
+-- their puzzles, and visitors who only had a look. For the databases of
+-- previews (.github/workflows/preview.yml) and of local development
+-- (AGENTS.md), never for the real site's. Runs after the migrations and
+-- daily-gen's SQL. It changes no row that is already there, so it can run
+-- again.
 
 -- The puzzles of today and the next 7 days, again 8 days earlier and 8 days
 -- later. The archive gets days to show, and a preview has puzzles for two
@@ -162,3 +163,39 @@ FROM (
   SELECT replays.*, total + 5 * (hints_used + checks_used) AS total
   FROM replays JOIN totals USING (date, genre, tier)
 ) AS play;
+
+-- Who opened the site and who started a puzzle, for the owner's page
+-- (docs/design.md, section 6.8). The players came on the days they played, some
+-- from Bluesky. Others only had a look: one from each site on every day whose
+-- number `every` divides.
+INSERT OR IGNORE INTO visits (user_id, date, referrer)
+SELECT DISTINCT
+  user_id, date(created_at / 1000, 'unixepoch'), iif(user_id < 'sample-5', 'go.bsky.app', NULL)
+FROM plays WHERE user_id LIKE 'sample-%';
+INSERT OR IGNORE INTO visits (user_id, date, referrer)
+SELECT format('sample-%s-%s', date, site), date, site
+FROM
+  (SELECT DISTINCT date FROM daily_puzzles WHERE date BETWEEN date('now', '-8 days') AND date('now')),
+  (
+    SELECT 'go.bsky.app' AS site, 1 AS every
+    UNION ALL SELECT NULL, 1
+    UNION ALL SELECT 'bsky.app', 2
+    UNION ALL SELECT 'google.com', 2
+    UNION ALL SELECT 't.co', 3
+  )
+WHERE unixepoch(date) / 86400 % every = 0;
+
+-- Each player has a start for one of the puzzles they solved on a day, which is
+-- enough to count the people and saves rows. One of those who had a look gave
+-- up on a puzzle. The smallest id or seed, both random, picks the puzzle:
+-- SQLite takes the other columns from the row that has it.
+INSERT OR IGNORE INTO starts (user_id, date, genre, tier, created_at)
+SELECT user_id, date, genre, tier, created_at
+FROM (SELECT *, min(id) FROM plays WHERE user_id LIKE 'sample-%' GROUP BY user_id, date)
+UNION ALL
+SELECT format('sample-%s-go.bsky.app', date), date, genre, tier, unixepoch(date) * 1000
+FROM (
+  SELECT *, min(seed) FROM daily_puzzles
+  WHERE date BETWEEN date('now', '-8 days') AND date('now')
+  GROUP BY date
+);

@@ -407,6 +407,60 @@ export const en = {
     back: "Go back without logging in",
   },
 
+  /** How the site is used, at /admin, for its owner (6.8). */
+  admin: {
+    heading: "How the site is used",
+    note: (time: string) =>
+      `The large numbers are people who solved a daily puzzle. A day starts at ${time} your time.`,
+    /** `date` is in the reader's words, such as "December 27". */
+    since: (date: string) =>
+      `Visitors, and those who started a puzzle, are counted from ${date} on.`,
+    loading: "Loading the numbers…",
+    error: (message: string) =>
+      `Couldn't load the numbers (${message}). Try reloading the page.`,
+    today: "Today",
+    week: "7 days",
+    month: "30 days",
+    people: (n: number) => `${n} ${n === 1 ? "person" : "people"}`,
+    /** What stands after a number in larger type. */
+    peopleUnit: (n: number): string => (n === 1 ? "person" : "people"),
+    // These stand beside numbers in narrow columns.
+    visitors: "Visitors",
+    starters: "Started",
+    solved: "Puzzles",
+    first: "New",
+    yesterday: "Yesterday",
+    weekBefore: "Before",
+    loggedIn: "Logged in",
+    solversByDay: "People who solved a puzzle",
+    newPlayers: "First time",
+    returning: "Solved before",
+    visitorsByDay: "Visitors",
+    started: "Started a puzzle",
+    notStarted: "Didn't",
+    table: "Show as a table",
+    day: "Day",
+    everyone: "Everyone",
+    howOften: "Days they played, out of 30",
+    /** `to` is null in the last row, which has no end. */
+    days: (from: number, to: number | null) => {
+      if (to === null) return `${from} days or more`;
+      return from === to ? count(from, "day") : `${from}–${to} days`;
+    },
+    sites: "Where visitors came from (7 days)",
+    /** Those who followed no link, or whose browser didn't say. */
+    noSite: "Direct or unknown",
+    solvers: "Solved",
+    noVisitors: "Nothing recorded yet.",
+    sitesLimit: (n: number) => `The ${n} sites with the most visitors.`,
+    byPuzzle: "Puzzles solved in the last 7 days",
+    solves: "Solved",
+    /** The share of the puzzles started that were solved. */
+    finished: "Finished",
+    median: "Median time",
+    helped: "Used help",
+  },
+
   /** Any path the site has no page for. */
   notFound: {
     heading: "Page not found",
