@@ -1,0 +1,23 @@
+{
+  "name": "puzzle-players",
+  "private": true,
+  "version": "0.0.0",
+  "description": "React components to play the puzzles of Rizume",
+  "license": "MIT",
+  "repository": "github:sugyan/rizume",
+  "type": "module",
+  "sideEffects": [
+    "**/*.css"
+  ],
+  "exports": {
+    "./*": {
+      "types": "./*/index.d.ts",
+      "default": "./*/index.js"
+    },
+    "./*/styles.css": "./*/styles.css"
+  },
+  "peerDependencies": {
+    "react": "^19.0.0",
+    "react-dom": "^19.0.0"
+  }
+}
