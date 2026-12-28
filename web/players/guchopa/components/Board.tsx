@@ -146,8 +146,12 @@ export interface BoardProps {
   className?: string | undefined;
   /** The `id` of an element that describes the grid, such as keyboard instructions. */
   describedBy?: string | undefined;
-  /** A cell was tapped, clicked or activated by assistive technology. */
-  onCellTap?: ((cell: Cell) => void) | undefined;
+  /**
+   * A cell was tapped, clicked or activated by assistive technology. `count`
+   * says how many taps or clicks in a row this is: 2 for the second one of a
+   * double tap.
+   */
+  onCellTap?: ((cell: Cell, count: number) => void) | undefined;
   /** The keyboard focus moved to a cell. */
   onCellFocus?: ((cell: Cell) => void) | undefined;
   ref?: Ref<BoardHandle> | undefined;
@@ -350,9 +354,9 @@ export function Board({
 
   const taps = tapHandlers(
     (event) => (event.target as Element).closest(".guchopa-cell"),
-    (element) => {
+    (element, count) => {
       const cell = cellOfElement(element);
-      if (cell !== null) onCellTap?.(cell);
+      if (cell !== null) onCellTap?.(cell, count);
     },
   );
   const handleFocus = (event: FocusEvent) => {

@@ -30,7 +30,7 @@ import type { HintFrame } from "../hint/frame";
 import { hintFrames, stuckFrame } from "../hint/frames";
 import { defaultMessages, type Messages } from "../messages";
 import { cellKey, handAt, type Grid } from "../state/geometry";
-import { shownNotes } from "../state/notes";
+import { onlyCandidate, shownNotes } from "../state/notes";
 import {
   createGame,
   entryRefusal,
@@ -277,7 +277,8 @@ function start({
  * next hand: empty, rock, paper and empty again. With three hands it only
  * selects the cell. A palette under the board then has a button for every
  * hand and one to erase, and two switches: one makes the buttons write the
- * note of an empty cell, the other one shows automatic candidates.
+ * note of an empty cell, the other one shows automatic candidates. A double
+ * tap or double click on a cell that shows a single candidate enters it.
  *
  * The keyboard works while the focus is anywhere inside the player, so
  * several players can share a page: the arrow keys move the selection; `1`,
@@ -991,12 +992,15 @@ function Game({
 
   const threeHands = state.puzzle.rules.hands === 3;
 
-  const handleTap = (cell: Cell) => {
-    run(
-      threeHands
-        ? { type: "select", cell }
-        : { type: "cycle", cell, at: performance.now() },
-    );
+  const handleTap = (cell: Cell, count: number) => {
+    if (!threeHands) {
+      run({ type: "cycle", cell, at: performance.now() });
+      return;
+    }
+    const select: GameAction = { type: "select", cell };
+    const hand = count === 2 ? onlyCandidate(state, cell) : null;
+    if (hand === null) run(select);
+    else run(select, { type: "place", hand });
   };
 
   const handleCheck = () => {

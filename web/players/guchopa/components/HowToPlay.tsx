@@ -92,6 +92,7 @@ export function HowToPlay({
             <>
               <p>{help.notes(hands)}</p>
               <p>{help.autoCandidates}</p>
+              <p>{help.onlyCandidate}</p>
             </>
           )}
           <p>

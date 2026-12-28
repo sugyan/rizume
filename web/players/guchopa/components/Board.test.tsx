@@ -364,14 +364,16 @@ describe("selection and focus", () => {
     expect(onCellFocus.mock.calls).toEqual([[{ row: 1, col: 2 }]]);
   });
 
-  it("reports taps, on givens as well", () => {
-    const onCellTap = vi.fn<(cell: Cell) => void>();
+  it("reports taps, on givens as well, and how many there were in a row", () => {
+    const onCellTap = vi.fn<(cell: Cell, count: number) => void>();
     render(<Board puzzle={easy4.puzzle} onCellTap={onCellTap} />);
-    fireEvent.click(cellAt(0, 3));
-    fireEvent.click(cellAt(1, 1));
+    fireEvent.click(cellAt(0, 3), { detail: 1 });
+    fireEvent.click(cellAt(1, 1), { detail: 1 });
+    fireEvent.click(cellAt(1, 1), { detail: 2 });
     expect(onCellTap.mock.calls).toEqual([
-      [{ row: 0, col: 3 }],
-      [{ row: 1, col: 1 }],
+      [{ row: 0, col: 3 }, 1],
+      [{ row: 1, col: 1 }, 1],
+      [{ row: 1, col: 1 }, 2],
     ]);
   });
 
@@ -381,7 +383,7 @@ describe("selection and focus", () => {
     const drawing = cellAt(1, 1).querySelector("svg");
     expect(drawing).not.toBeNull();
     fireEvent.click(drawing as Element);
-    expect(onCellTap.mock.calls).toEqual([[{ row: 1, col: 1 }]]);
+    expect(onCellTap.mock.calls).toEqual([[{ row: 1, col: 1 }, 0]]);
   });
 
   it("moves the focus to a cell on request", () => {

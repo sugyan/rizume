@@ -129,6 +129,12 @@ export function shownNotes(state: Noted): number[][] {
   );
 }
 
+/** The hand that a cell shows when it shows one and no other, or `null`. */
+export function onlyCandidate(state: Noted, cell: Cell): Hand | null {
+  const [hand, another] = handsOf(shownNote(state, cell));
+  return another === undefined ? (hand ?? null) : null;
+}
+
 /** Why a hand can neither be added to the note of an empty cell nor taken out of it. */
 export type NoteRefusal =
   /** The filled cells rule the hand out, so automatic candidates leave it out whatever the note says. */

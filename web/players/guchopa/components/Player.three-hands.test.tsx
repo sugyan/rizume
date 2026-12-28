@@ -9,6 +9,7 @@ import {
 } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { describe, expect, it, vi } from "vitest";
+import type { GameAction } from "../state/types";
 import { handSymbols } from "../symbols/hands";
 import { letterSymbols } from "../symbols/letters";
 import type { SymbolSet } from "../symbols/types";
@@ -83,6 +84,65 @@ describe("a tap on a cell", () => {
     expect(cellAt(0, 1)).toHaveAttribute("data-selected");
     expect(cellAt(0, 1)).toHaveFocus();
     expect(button("Undo")).toHaveAttribute("aria-disabled", "true");
+  });
+});
+
+describe("a double tap on a cell", () => {
+  it("enters the only candidate that the player has left there, as one move", async () => {
+    const { user } = setup();
+    await user.click(cellAt(0, 1));
+    await user.click(toggle("Notes"));
+    await user.click(button("Note rock"));
+    await user.click(button("Note paper"));
+    await user.dblClick(cellAt(0, 1));
+    expect(content(0, 1)).toBe("empty, candidates rock and paper");
+
+    await user.click(button("Note paper"));
+    await user.click(cellAt(0, 1));
+    expect(content(0, 1)).toBe("empty, candidate rock");
+    await user.click(cellAt(0, 2));
+    // Also while the buttons write notes.
+    await user.dblClick(cellAt(0, 1));
+    expect(content(0, 1)).toBe("rock");
+    expect(cellAt(0, 1)).toHaveAttribute("data-selected");
+    expect(cellAt(0, 1)).toHaveFocus();
+    // It does not take back what is there.
+    await user.click(cellAt(0, 2));
+    await user.dblClick(cellAt(0, 1));
+    expect(content(0, 1)).toBe("rock");
+
+    await user.click(button("Undo"));
+    expect(content(0, 1)).toBe("empty, candidate rock");
+  });
+
+  it("enters the only automatic candidate, and tells the host what it did", async () => {
+    const actions: GameAction[] = [];
+    const { user } = setup({
+      autoCandidates: true,
+      onAction: (action) => actions.push(action),
+    });
+    // Two rocks and two papers leave nothing but scissors to the rest of the row.
+    for (const [col, name] of [
+      [0, "Rock"],
+      [1, "Paper"],
+      [4, "Rock"],
+      [5, "Paper"],
+    ] as const) {
+      await user.click(cellAt(0, col));
+      await user.click(button(name));
+    }
+    expect(content(0, 3)).toBe("empty, candidate scissors");
+    actions.length = 0;
+    await user.dblClick(cellAt(0, 3));
+    expect(content(0, 3)).toBe("scissors");
+    const select = { type: "select", cell: { row: 0, col: 3 } };
+    // The focus and each of the taps select the cell.
+    expect(actions).toEqual([
+      select,
+      select,
+      select,
+      { type: "place", hand: 2 },
+    ]);
   });
 });
 

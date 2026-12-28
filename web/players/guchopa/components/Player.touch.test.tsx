@@ -66,6 +66,24 @@ describe("touch input", () => {
     expect(content(0, 0)).toBe("empty, candidates rock and paper");
   });
 
+  it("enters the only candidate of a cell with two taps in a row on it", () => {
+    render(
+      <Player puzzle={threeHands6.puzzle} solution={threeHands6.solution} />,
+    );
+    tap(screen.getByRole("switch", { name: "Notes" }));
+    for (const col of [0, 1]) {
+      tap(cellAt(0, col));
+      tap(screen.getByRole("button", { name: "Note paper" }));
+    }
+    // Two taps on different cells are none.
+    tap(cellAt(0, 0));
+    tap(cellAt(0, 1));
+    expect(content(0, 1)).toBe("empty, candidate paper");
+    tap(cellAt(0, 1));
+    expect(content(0, 1)).toBe("paper");
+    expect(content(0, 0)).toBe("empty, candidate paper");
+  });
+
   it("says why a button of the palette does nothing when it is tapped", () => {
     render(
       <Player puzzle={threeHands6.puzzle} solution={threeHands6.solution} />,

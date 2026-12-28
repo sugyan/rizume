@@ -647,6 +647,8 @@ export interface HelpMessages {
   notes(hands: readonly string[]): string;
   /** Three-hand game: what automatic candidates show, and what they leave to the player. */
   autoCandidates: string;
+  /** Three-hand game: what a double tap does in a cell with one candidate left. */
+  onlyCandidate: string;
   /** The hands a puzzle starts with never change. */
   givens: string;
   /** How to play with the keyboard. The first of `keys` is also entered with 1, the next one with 2, and so on. */
@@ -1547,6 +1549,8 @@ const help: HelpMessages = {
     "is left out when the row or the column cannot hold any more of it, or when it would be the " +
     "third one in a row. What follows from a sign is for you to find: with Notes on, you can " +
     "strike out more.",
+  onlyCandidate:
+    "When one hand is left in a cell, double-tap or double-click the cell to put that hand there.",
   givens: "The hands that a puzzle starts with are fixed.",
   keyboard: (keys) => {
     const enter = keys.map(

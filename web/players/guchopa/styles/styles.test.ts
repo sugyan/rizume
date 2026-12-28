@@ -396,6 +396,19 @@ describe("the style sheet", () => {
     ]);
   });
 
+  it("fades the small hands of a cell unless it carries a mark, as every cell does that a hint speaks about", () => {
+    const coloured = sheet.styles.filter(
+      ({ selectors, declarations }) =>
+        selectors.some((selector) => selector.includes(".guchopa-note")) &&
+        declarations.some((declaration) => propertyOf(declaration) === "color"),
+    );
+    expect(coloured.map(({ selectors }) => selectors)).toEqual([
+      [
+        ".guchopa-player .guchopa-cell:not([data-highlight], [data-conflict]) .guchopa-note .guchopa-hand",
+      ],
+    ]);
+  });
+
   it("defines the same dark palette for the system setting and for the attribute", () => {
     const light = sheet.styles.find(
       (entry) =>
@@ -527,6 +540,30 @@ describe("the palettes", () => {
       expect(
         struck.flatMap(({ declarations }) => declarations.map(propertyOf)),
       ).not.toContain("opacity");
+    },
+  );
+
+  it.each(palettes)(
+    "$name: a hand that a cell can still take is paler than one that it holds, and stands out as well",
+    ({ colours }) => {
+      const [, ofHand, ofBoth] =
+        /\.guchopa-note\s+\.guchopa-hand \{\s*color: color-mix\(\s*in srgb,\s*color-mix\(\s*in srgb,\s*var\(--guchopa-hand-color\) (\d+)%,\s*var\(--guchopa-color-line\)\s*\)\s*(\d+)%,\s*var\(--guchopa-color-cell\)\s*\);/.exec(
+          readFileSync(join(import.meta.dirname, "board.css"), "utf8"),
+        ) ?? [];
+      const [line = "", cell = ""] = [colours.get("line"), colours.get("cell")];
+      for (const hand of ["rock", "paper", "scissors"]) {
+        const greyed = mixed(colours.get(hand) ?? "", line, Number(ofHand));
+        const faded = mixed(greyed, cell, Number(ofBoth));
+        const ratio = contrast(
+          new Map([...colours, ["faded", faded]]),
+          "faded",
+          "cell",
+        );
+        expect(ratio, hand).toBeGreaterThanOrEqual(3);
+        expect(ratio, hand).toBeLessThan(
+          0.75 * contrast(colours, hand, "cell"),
+        );
+      }
     },
   );
 

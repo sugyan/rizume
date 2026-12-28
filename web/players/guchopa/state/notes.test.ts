@@ -8,6 +8,7 @@ import {
   handsOf,
   maskOf,
   noteRefusal,
+  onlyCandidate,
   ruledOut,
   shownNote,
   shownNotes,
@@ -225,6 +226,24 @@ describe("what a cell shows", () => {
         shownNote(game(board, { auto, notes: { "4,0": "PS" } }), at(4, 0)),
       ).toBe(0);
     }
+  });
+
+  test("is the only candidate of the cell where it is a single hand", () => {
+    const notes = { "4,1": "RS", "0,0": "R", "4,4": "R" };
+    const only = (auto: boolean, ...cells: Cell[]) => {
+      const state = game(board, { auto, notes });
+      return cells.map((cell) => onlyCandidate(state, cell));
+    };
+    // The player has left one hand in a cell, or the filled cells have ruled out the others.
+    expect(only(false, at(0, 0), at(4, 1))).toEqual([R, null]);
+    expect(only(true, at(0, 0), at(4, 1))).toEqual([R, S]);
+    // Three candidates, none at all, and a cell that is filled.
+    expect(only(true, at(1, 1), at(4, 4), at(4, 0))).toEqual([
+      null,
+      null,
+      null,
+    ]);
+    expect(only(false, at(1, 1), at(4, 0))).toEqual([null, null]);
   });
 
   test("the cells of the two-hand game show nothing", () => {

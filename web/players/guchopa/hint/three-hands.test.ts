@@ -13,7 +13,7 @@ import {
   type HintExclusion,
   type Messages,
 } from "../messages";
-import { cellKey, handAt } from "../state/geometry";
+import { cellKey, handAt, lineCells } from "../state/geometry";
 import { createGame, gameReducer } from "../state/reducer";
 import { handSymbols } from "../symbols/hands";
 import type { SymbolSet } from "../symbols/types";
@@ -235,6 +235,26 @@ describe("every hint of the three-hand game", () => {
           const keys = entries.map((entry) => JSON.stringify(entry));
           expect(new Set(keys).size, `${title}, ${list}`).toBe(keys.length);
         }
+      }
+    },
+  );
+
+  // The style sheet fades the candidates of a cell without a mark.
+  test.each(samples)(
+    "$name marks every cell that it draws candidates in",
+    (sample) => {
+      const { size } = sample.fixture.puzzle;
+      for (const { title, highlight, marks } of framesOf(sample)) {
+        const marked = [
+          ...(highlight.cells ?? []),
+          ...(highlight.targets ?? []),
+          ...(highlight.lines ?? []).flatMap((line) => lineCells(line, size)),
+          ...(marks?.cells ?? []),
+        ].map(cellKey);
+        const drawnIn = (highlight.candidates ?? []).map(({ cell }) =>
+          cellKey(cell),
+        );
+        expect(marked, title).toEqual(expect.arrayContaining(drawnIn));
       }
     },
   );

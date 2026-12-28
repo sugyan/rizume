@@ -103,19 +103,20 @@
     inset: 0;
     display: grid;
     place-items: center;
+    color: var(--guchopa-hand-color);
     pointer-events: none;
   }
 
   .guchopa-player .guchopa-hand[data-hand="0"] {
-    color: var(--guchopa-color-rock);
+    --guchopa-hand-color: var(--guchopa-color-rock);
   }
 
   .guchopa-player .guchopa-hand[data-hand="1"] {
-    color: var(--guchopa-color-paper);
+    --guchopa-hand-color: var(--guchopa-color-paper);
   }
 
   .guchopa-player .guchopa-hand[data-hand="2"] {
-    color: var(--guchopa-color-scissors);
+    --guchopa-hand-color: var(--guchopa-color-scissors);
   }
 
   /*
@@ -173,11 +174,39 @@
   }
 
   /*
-   * A hand that is ruled out has a line through it and keeps its full colour:
-   * it is as small as the others and lies on a highlighted cell most of the
-   * time, where a paler one would be hard to make out. The line is a border,
-   * which forced colours keep, and a thin gap on either side cuts it out of
-   * the hand.
+   * On the board they step back behind the hands that are entered, so that a
+   * look tells the filled cells from the empty ones: they are a little smaller
+   * than on a button, and their colour is faded towards that of the lines and
+   * of the cell, on which they still stand out by 3 to 1. A hint speaks about
+   * the hands of the cells that it marks, so they keep their full colour there.
+   */
+  .guchopa-player .guchopa-cell .guchopa-note .guchopa-glyph {
+    width: 86%;
+    height: 86%;
+  }
+
+  .guchopa-player
+    .guchopa-cell:not([data-highlight], [data-conflict])
+    .guchopa-note
+    .guchopa-hand {
+    color: color-mix(
+      in srgb,
+      color-mix(
+          in srgb,
+          var(--guchopa-hand-color) 60%,
+          var(--guchopa-color-line)
+        )
+        80%,
+      var(--guchopa-color-cell)
+    );
+  }
+
+  /*
+   * A hand that is ruled out has a line through it and the colour of the
+   * others: it is as small as they are and lies on a highlighted cell most of
+   * the time, where a paler one would be hard to make out. The line is a
+   * border, which forced colours keep, and a thin gap on either side cuts it
+   * out of the hand.
    */
   .guchopa-player .guchopa-hand[data-struck]::after {
     content: "";
