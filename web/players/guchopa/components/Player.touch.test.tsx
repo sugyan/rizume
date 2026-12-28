@@ -140,9 +140,7 @@ describe("touch input", () => {
       "empty",
     ]);
     tap(screen.getByRole("button", { name: "Check" }));
-    expect(screen.getByRole("status")).toHaveTextContent(
-      "1 entry is incorrect.",
-    );
+    expect(screen.getByRole("status")).toHaveTextContent("There is 1 mistake.");
   });
 
   it("keeps the reset dialog open when the click of the tap lands beside it", () => {

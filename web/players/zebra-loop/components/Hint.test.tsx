@@ -495,7 +495,7 @@ describe("mistakes", () => {
     await press("Close");
     expect(sides("[data-layer=marks] [data-side][data-wrong]")).toEqual([0, 2]);
     expect(find("[data-slot=notes]")!.textContent).toContain(
-      defaultMessages.checkSome(1, 1),
+      defaultMessages.checkSome(2),
     );
   });
 

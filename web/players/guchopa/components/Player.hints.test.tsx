@@ -1883,7 +1883,7 @@ describe("mistakes", () => {
     await user.click(button("Hint"));
     await waitFor(() => {
       expect(status()).toHaveTextContent(
-        "2 entries are incorrect. Correct them to get a hint.",
+        "There are 2 mistakes. Correct them to get a hint.",
       );
     });
     expect(closed()).toBe(true);
@@ -1904,7 +1904,7 @@ describe("mistakes", () => {
     await user.click(button("Hint"));
     await waitFor(() => {
       expect(status()).toHaveTextContent(
-        "1 entry is incorrect. Correct it to get a hint.",
+        "There is 1 mistake. Correct it to get a hint.",
       );
     });
   });

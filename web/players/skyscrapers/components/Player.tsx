@@ -12,9 +12,10 @@ import type {
   HintResult,
   SkyscrapersEngine,
 } from "../engine/types";
+import { CheckResult } from "../../shared/CheckResult";
 import { Controls } from "../../shared/Controls";
 import { ConfirmDialog } from "../../shared/Dialog";
-import { liesIn } from "../../shared/dom";
+import { liesIn, show } from "../../shared/dom";
 import { MessagesContext, useMessages } from "../messages/context";
 import { defaultMessages, type Messages } from "../messages/default-messages";
 import { createInitialState, gameReducer } from "../state/reducer";
@@ -232,6 +233,14 @@ function PuzzleSession({
   const allowCheck = assist !== "none";
   const allowHint = assist === "hint";
 
+  // Which button found out what is wrong on the board as it is now. A change to
+  // the board takes the answer away, and so does the next hint.
+  const [checkedBy, setCheckedBy] = useState<"check" | "hint" | null>(null);
+  const answerRef = useRef<HTMLParagraphElement>(null);
+  useEffect(() => {
+    // It stands below the buttons, where a low window may not reach.
+    if (checksUsed > 0) show(answerRef.current);
+  }, [checksUsed]);
   const [hint, setHint] = useState<HintResult | null>(null);
   const [hintError, setHintError] = useState<HintProblem | null>(null);
   const [hintAutoFilledMemo, setHintAutoFilledMemo] = useState(false);
@@ -307,6 +316,7 @@ function PuzzleSession({
         case "UNDO":
         case "REDO":
           boardEditsRef.current++;
+          setCheckedBy(null);
           setHint(null);
           setHintError(null);
           setHintAutoFilledMemo(false);
@@ -345,8 +355,9 @@ function PuzzleSession({
     if (errors.size > 0) {
       setAskedBoard(null);
       rawDispatch({ type: "CHECK" });
+      setCheckedBy("hint");
       setHint(null);
-      setHintError({ kind: "mistakes" });
+      setHintError(null);
       setHintAutoFilledMemo(false);
       return;
     }
@@ -354,6 +365,7 @@ function PuzzleSession({
     // Clear any stale hint before we mutate the board — otherwise the open
     // HintPanel would briefly render against the new auto-filled board while
     // the next request is in flight, showing diffs that don't match.
+    setCheckedBy(null);
     setHint(null);
     setHintError(null);
 
@@ -739,7 +751,10 @@ function PuzzleSession({
         onReset={() => setAsking("reset")}
         check={
           allowCheck && {
-            onPress: () => dispatch({ type: "CHECK" }),
+            onPress: () => {
+              dispatch({ type: "CHECK" });
+              setCheckedBy("check");
+            },
             used: checksUsed,
             disabled: state.completed,
           }
@@ -753,6 +768,30 @@ function PuzzleSession({
           }
         }
       />
+      {/* It keeps its height while it is empty, so that nothing moves, or
+          leaves its place to the hint. */}
+      <p
+        ref={answerRef}
+        role="status"
+        className={`w-full max-w-md scroll-mb-2 text-center text-sm ${
+          shownHint || shownHintError ? "not-empty:mt-2" : "mt-2 min-h-5"
+        }`}
+      >
+        {checkedBy && (
+          // A new element for each check, so that a screen reader says the same
+          // answer again.
+          <CheckResult
+            key={checksUsed}
+            messages={t.controls}
+            mistakes={state.errors.size}
+            more={
+              checkedBy === "hint"
+                ? t.hint.fixFirst(state.errors.size)
+                : undefined
+            }
+          />
+        )}
+      </p>
       <HintPanel
         hint={shownHint}
         error={shownHintError}

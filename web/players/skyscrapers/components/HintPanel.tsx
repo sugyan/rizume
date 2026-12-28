@@ -6,8 +6,6 @@ import { candidateDiffs, type CellCandidateDiff } from "../utils/hint";
 
 /** Why Hint gave no step: a kind, so that the messages shown can tell it. */
 export type HintProblem =
-  /** An entry is wrong, so a step would be about a board that can't be solved. */
-  | { kind: "mistakes" }
   /** The engine found no step. */
   | { kind: "none" }
   /** The engine failed, with its own message. */
@@ -24,8 +22,6 @@ interface HintPanelProps {
 
 function problemText(problem: HintProblem, t: Messages): string {
   switch (problem.kind) {
-    case "mistakes":
-      return t.hint.mistakes;
     case "none":
       return t.hint.none;
     case "failed":

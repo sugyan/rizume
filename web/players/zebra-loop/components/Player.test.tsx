@@ -990,7 +990,7 @@ describe("the controls", () => {
     const wrongLines = () => sides(".zebra-segment[data-wrong]");
     const wrongCrosses = () => sides(".zebra-cross[data-wrong]");
     press("Check");
-    expect(status()[0]).toBe("Nothing on the board is wrong so far.");
+    expect(status()[0]).toBe("No mistakes so far.");
     // It is an answer, with a mark of its own, and does not look like the help.
     const answer = find("[role=status] > strong");
     expect(answer.textContent).toBe(status()[0]);
@@ -1000,16 +1000,12 @@ describe("the controls", () => {
     tap(h(2, 1)); // beside the loop
     expect([wrongLines(), wrongCrosses()]).toEqual([[], []]);
     press("Check");
-    expect(status()[0]).toBe(
-      "1 line and 1 × on the board are wrong. Dashed rings mark them.",
-    );
+    expect(status()[0]).toBe("There are 2 mistakes. Dashed rings mark them.");
     expect([wrongLines(), wrongCrosses()]).toEqual([[v(0, 1)], [h(1, 3)]]);
     tap(v(0, 1));
     expect([wrongLines(), wrongCrosses()]).toEqual([[], [h(1, 3)]]);
     press("Check");
-    expect(status()[0]).toBe(
-      "1 × on the board is wrong. A dashed ring marks it.",
-    );
+    expect(status()[0]).toBe("There is 1 mistake. A dashed ring marks it.");
     // A line drawn in place of the wrong cross is right from the start.
     pointer("down", centre(4, at(1, 3)));
     pointer("move", centre(4, at(2, 3)));
@@ -1019,9 +1015,7 @@ describe("the controls", () => {
     tap(v(0, 1));
     drag([1, 2]);
     press("Check");
-    expect(status()[0]).toBe(
-      "1 line on the board is wrong. A dashed ring marks it.",
-    );
+    expect(status()[0]).toBe("There is 1 mistake. A dashed ring marks it.");
   });
 
   it("count the uses of Check and Hint, which Undo and Reset leave", () => {
@@ -1952,7 +1946,7 @@ describe("the status line", () => {
     );
     // Under what Check says as well.
     press("Check");
-    expect(status()[0]).toMatch(/wrong\. Dashed rings? marks? /);
+    expect(status()[0]).toMatch(/mistakes\. Dashed rings mark them/);
     expect(status()[1]).toMatch(/^Red shows a broken rule/);
   });
 
@@ -2010,10 +2004,8 @@ describe("the status line", () => {
         ...container.querySelectorAll("[data-slot=notes] .invisible"),
       ].map((state) => [...state.children].map((text) => text.textContent));
       const said = room.map(([first]) => first);
-      // Of Check, with as many of both marks as the board has sides.
-      expect(said).toContain(
-        "24 lines and 24 × marks on the board are wrong. Dashed rings mark them.",
-      );
+      // Of Check, with as many mistakes as the board has sides.
+      expect(said).toContain("There are 24 mistakes. Dashed rings mark them.");
       // A closed loop breaks no other rule than that of the numbers.
       expect(
         room[
@@ -2273,7 +2265,7 @@ describe("a tap on a number outside the grid", () => {
     open(counted);
     tapAt(above);
     press("Check");
-    expect(status()[0]).toBe("Nothing on the board is wrong so far.");
+    expect(status()[0]).toBe("No mistakes so far.");
     expect(places()).toHaveLength(4);
     drag([0, 1]);
     expect(status()[0]).toBe(DOWN);
@@ -2286,7 +2278,7 @@ describe("a tap on a number outside the grid", () => {
     open(counted);
     tapAt(above);
     press("Check");
-    expect(status()[0]).toBe("Nothing on the board is wrong so far.");
+    expect(status()[0]).toBe("No mistakes so far.");
     tapAt(above);
     expect(status()[0]).toBe(DOWN);
     expect(inspected()).toEqual(["v2"]);
@@ -2390,7 +2382,7 @@ describe("a tap on a number outside the grid", () => {
     open(counted, { assist: "check" });
     press("Check");
     tapAt(above);
-    expect(status()[0]).toBe("Nothing on the board is wrong so far.");
+    expect(status()[0]).toBe("No mistakes so far.");
   });
 
   it("is no action: a play around it is replayed to the same game", () => {
@@ -2482,7 +2474,7 @@ describe("a tap on a number outside the grid", () => {
       open(counted);
       keys(RIGHT, "c", RIGHT);
       press("Check");
-      expect(status()[0]).toBe("Nothing on the board is wrong so far.");
+      expect(status()[0]).toBe("No mistakes so far.");
       keys("c", RIGHT);
       // The status line says them again, and the keys do not speak of an end.
       expect([status()[0], inspected(), said()]).toEqual([DOWN, ["v2"], ""]);

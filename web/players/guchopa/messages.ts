@@ -581,8 +581,8 @@ export interface HintMessages {
 
   /** Shown while the engine works on a hint. */
   searching: string;
-  /** There is no hint because entries are wrong; `count` of them were flagged. */
-  mistakes(count: number): string;
+  /** Follows what a check found, while entries are wrong: there is no hint before they are right. */
+  fixFirst(mistakes: number): string;
   /** The title of the panel when no technique finds a step. */
   stuckTitle: string;
   /** Offers to reveal a cell instead of a hint. */
@@ -754,8 +754,6 @@ export interface Messages extends ControlsMessages, DialogMessages {
   cellLabel(cell: CellDescription): string;
   /** How to play with the keyboard; `hands` are the names of the hands in play, in the order of the keys 1, 2 and 3. */
   keyboardHelp(hands: readonly string[]): string;
-  /** Stands between two texts of whole sentences that follow each other in one paragraph. */
-  sentenceGap: string;
   /** The names of the difficulty tiers. */
   difficulty: Record<Difficulty, string>;
   /** The accessible name of the difficulty badge. */
@@ -767,8 +765,6 @@ export interface Messages extends ControlsMessages, DialogMessages {
   leaveMessage: string;
   /** Takes the place of `leaveMessage` when a cell has a note. */
   leaveMessageWithNotes: string;
-  /** What a check found: the number of entries that differ from the solution. */
-  checkResult(mistakes: number): string;
   solvedTitle: string;
   /** The line under the title of the completion banner. */
   solvedDetail(assists: Assists): string;
@@ -1521,10 +1517,8 @@ const hints: HintMessages = {
   threeHands,
 
   searching: "Looking for a hint…",
-  mistakes: (count) =>
-    count === 1
-      ? "1 entry is incorrect. Correct it to get a hint."
-      : `${count} entries are incorrect. Correct them to get a hint.`,
+  fixFirst: (mistakes) =>
+    `Correct ${mistakes === 1 ? "it" : "them"} to get a hint.`,
   stuckTitle: "No hint available",
   stuck:
     "No technique finds the next step on this board. You can reveal the marked cell instead.",
@@ -1702,7 +1696,6 @@ export const defaultMessages: Messages = {
       .join(", ");
     return `Use the arrow keys to move between cells. Press ${keys}, or 0 to empty the cell.`;
   },
-  sentenceGap: " ",
   difficulty: difficultyNames,
   difficultyLabel: (name) => `Difficulty: ${name}`,
   newPuzzle: "New puzzle",
@@ -1713,10 +1706,6 @@ export const defaultMessages: Messages = {
     "All your entries and notes will be removed. This cannot be undone.",
   leaveMessage: "Your entries will be lost.",
   leaveMessageWithNotes: "Your entries and notes will be lost.",
-  checkResult: (mistakes) =>
-    mistakes === 0
-      ? "No mistakes so far."
-      : `${counted(mistakes, "entry is", "entries are")} incorrect.`,
   solvedTitle: "Solved!",
   solvedDetail: ({ checks, hints }) => {
     const used = [

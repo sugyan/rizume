@@ -7,9 +7,12 @@ import {
   useRef,
   useState,
   type KeyboardEvent,
+  type ReactNode,
 } from "react";
+import { CheckResult } from "../../shared/CheckResult";
 import { Controls } from "../../shared/Controls";
 import { ConfirmDialog } from "../../shared/Dialog";
+import { show } from "../../shared/dom";
 import { engineErrorCode } from "../engine/errors";
 import { sameValue } from "../engine/equal";
 import type {
@@ -61,7 +64,6 @@ import {
   inReach,
   keepPlace,
   scaleOf,
-  show,
   showWithRoom,
   viewOf,
   type View,
@@ -203,7 +205,7 @@ type Telling<Told> = (messages: Messages, symbols: SymbolSet) => Told;
 interface Notice {
   /** Tells every notice of a game from the others, also two with the same text. */
   id: number;
-  tell: Telling<string>;
+  tell: Telling<ReactNode>;
   /** It says why a hand cannot be entered, which is true of the selected cell alone. */
   refusal: boolean;
 }
@@ -730,7 +732,7 @@ function Game({
     [offersHint],
   );
 
-  const announce = (tell: Telling<string>, refusal = false) => {
+  const announce = (tell: Telling<ReactNode>, refusal = false) => {
     setNotice({ id: (lastNotice.current += 1), tell, refusal });
   };
 
@@ -799,7 +801,13 @@ function Game({
           return;
         }
         send({ type: "check" });
-        announce(({ hints }) => hints.mistakes(mistakes));
+        announce((words) => (
+          <CheckResult
+            messages={words}
+            mistakes={mistakes}
+            more={words.hints.fixFirst(mistakes)}
+          />
+        ));
         return;
       }
       case "step": {
@@ -987,7 +995,7 @@ function Game({
 
   const handleCheck = () => {
     const mistakes = run({ type: "check" }).flagged.length;
-    announce((words) => words.checkResult(mistakes));
+    announce((words) => <CheckResult messages={words} mistakes={mistakes} />);
   };
 
   const hands = handsInOrder(state.puzzle.rules, symbols).map(

@@ -211,9 +211,7 @@ test.describe("on a touch screen", () => {
         holding(wrong, ROCK),
       );
       await page.getByRole("button", { name: "Check" }).tap();
-      await expect(page.getByRole("status")).toHaveText(
-        "1 entry is incorrect.",
-      );
+      await expect(page.getByRole("status")).toHaveText("There is 1 mistake.");
       await expect(cellAt(page, wrong)).toHaveAccessibleName(
         /, rock, incorrect/,
       );

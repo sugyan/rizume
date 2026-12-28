@@ -327,21 +327,11 @@ describe("the messages of a host", () => {
       look("checkNone", "used");
       await pressAgain("check");
       look("checkNone", "used");
-      const [line, more] = [sidesAlong(4, [5, 6]), sidesAlong(4, [4, 5, 6])];
-      const [cross, crosses] = [
-        sidesAlong(4, [0, 1]),
-        sidesAlong(4, [4, 0, 1]),
-      ];
-      for (const wrong of [
-        { lines: line, crosses: [] },
-        { lines: more, crosses: [] },
-        { lines: [], crosses: cross },
-        { lines: [], crosses },
-        { lines: line, crosses: cross },
-      ]) {
-        play({ initialBoard: wrong });
+      const line = sidesAlong(4, [5, 6]);
+      for (const crosses of [[], sidesAlong(4, [0, 1])]) {
+        play({ initialBoard: { lines: line, crosses } });
         await press("check");
-        look("checkSome", "used");
+        look("checkSome", "mistakesMarked", "used");
       }
     },
 
@@ -418,7 +408,7 @@ describe("the messages of a host", () => {
       });
       look("loopBroken", "ruleNumberShort");
       await press("check");
-      look("checkSome", "ruleBroken", "ruleNumberShort");
+      look("checkSome", "mistakesMarked", "ruleBroken", "ruleNumberShort");
     },
 
     "a solved board": async () => {
@@ -772,7 +762,7 @@ describe.each(JOINED)("what joins the texts of a host: %s", (_, messages) => {
         [texts.resetDone, ""],
         [texts.checkNone, ""],
         [texts.noHint, ""],
-        [texts.checkSome(sides, sides), ""],
+        [texts.checkSome(sides) + gap + texts.mistakesMarked(sides), ""],
         [texts.loopBroken, numbers],
         [
           "",

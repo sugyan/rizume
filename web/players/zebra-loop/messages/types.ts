@@ -88,9 +88,8 @@ export interface Texts extends ControlsMessages, DialogMessages {
   resetDone: string;
   resetMessage: string;
   leaveMessage: string;
-  checkNone: string;
-  /** How many lines and how many crosses on the board are wrong. */
-  checkSome: (lines: number, crosses: number) => string;
+  /** How the board marks so many mistakes. It stands after `checkSome`. */
+  mistakesMarked: (mistakes: number) => string;
   /** The engine has no hint, or fails. */
   noHint: string;
   /** The buttons of a hint: on to its reason, set its marks, erase mistakes. */
@@ -122,8 +121,7 @@ export interface Texts extends ControlsMessages, DialogMessages {
   ruleEarly: string;
   ruleNumberOver: (lines: number) => string;
   ruleNumberShort: (lines: number) => string;
-  /** What stands between two sentences, and between a name and its text. */
-  sentenceGap: string;
+  /** What stands between a name and its text. */
   nameGap: string;
 
   /** The accessible name of the button on the name of a technique. */

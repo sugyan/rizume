@@ -84,12 +84,6 @@ describe("cell labels", () => {
 });
 
 describe("announcements", () => {
-  it("reports the result of a check", () => {
-    expect(messages.checkResult(0)).toBe("No mistakes so far.");
-    expect(messages.checkResult(1)).toBe("1 entry is incorrect.");
-    expect(messages.checkResult(3)).toBe("3 entries are incorrect.");
-  });
-
   it("sums up the help that was used", () => {
     expect(messages.solvedDetail({ checks: 0, hints: 0 })).toBe(
       "Without any checks or hints.",
@@ -595,12 +589,6 @@ describe("hint texts", () => {
   });
 
   it("reports what happened to a request", () => {
-    expect(hints.mistakes(1)).toBe(
-      "1 entry is incorrect. Correct it to get a hint.",
-    );
-    expect(hints.mistakes(2)).toBe(
-      "2 entries are incorrect. Correct them to get a hint.",
-    );
     expect(hints.revealed({ cell: at(0, 0), hand: "rock" })).toBe(
       "Revealed: the cell in row 1, column 1 is rock.",
     );

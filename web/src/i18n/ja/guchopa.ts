@@ -677,8 +677,7 @@ const hints: HintMessages = {
   threeHands,
 
   searching: "ヒントを探しています…",
-  mistakes: (count) =>
-    `間違っている手が${count}か所あります。直すとヒントが出ます。`,
+  fixFirst: () => "直すとヒントが出ます。",
   stuckTitle: "ヒントはありません",
   stuck:
     "この盤面では、どの手筋を使っても次の一手が見つかりません。代わりに、印のついたマスの答えを見ることができます。",
@@ -862,7 +861,6 @@ export const guchopa: Translation<Messages> = {
     const keys = hands.map((hand, index) => `${index + 1}で${hand}`).join("、");
     return `矢印キーでマスを移動します。${keys}が入り、0で消えます。`;
   },
-  sentenceGap: "",
   difficulty: difficulties,
   difficultyLabel: (name) => `難易度：${name}`,
   newPuzzle: "新しい問題",
@@ -872,10 +870,6 @@ export const guchopa: Translation<Messages> = {
   resetMessageWithNotes: "入れた手とメモがすべて消えます。元に戻せません。",
   leaveMessage: "この盤面に入れた手は失われます。",
   leaveMessageWithNotes: "この盤面に入れた手とメモは失われます。",
-  checkResult: (mistakes) =>
-    mistakes === 0
-      ? "いまのところ、間違いはありません。"
-      : `間違っている手が${mistakes}か所あります。`,
   solvedTitle: "クリア！",
   solvedDetail: ({ checks, hints }) => {
     const used = [

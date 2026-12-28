@@ -434,9 +434,7 @@ export const zebraLoop: Translation<Messages> = {
   resetDone: "盤面をリセットしました。「元に戻す」を押すと、線と×が戻ります。",
   resetMessage: "線と×がすべて消えます。「元に戻す」を押すと戻ります。",
   leaveMessage: "この盤面の線と×は失われます。",
-  checkNone: "いまのところ、間違いはありません。",
-  checkSome: (lines, crosses) =>
-    `${wrong(lines, crosses)}。点線の丸で囲んであります。`,
+  mistakesMarked: () => "点線の丸で囲んであります。",
   noHint: "この盤面に出せるヒントはありません。",
   showWhy: "理由を見る",
   apply: "書き込む",
@@ -453,7 +451,6 @@ export const zebraLoop: Translation<Messages> = {
   ruleEarly: "すべてのマスを通る前に輪が閉じています。",
   ruleNumberOver: () => "数字より多く横切っている格子線があります。",
   ruleNumberShort: () => "場所が足りず、数字に届かない格子線があります。",
-  sentenceGap: "",
   nameGap: "：",
 
   aboutTechnique: (name) => `「${name}」の説明`,

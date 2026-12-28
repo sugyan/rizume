@@ -73,6 +73,10 @@ The stylesheets are finished ones:
   Check and Hint use the solution, look different and show how often they were
   used, and a page can leave them out with `assist`. No other control uses the
   solution. Redo has keys (Ctrl+Y and the like) and no button.
+- **Check gives its answer in one way.** Right under the bar it says that nothing
+  is wrong so far, or how many entries are, until the board changes
+  ([CheckResult.tsx](shared/CheckResult.tsx)). The board marks which. Hint checks
+  first, and has no step while an entry is wrong.
 - **Nothing is thrown away without a question.** Reset asks first, and so does
   "New puzzle" while the board has something on it. The dialogs that ask and the
   one with the rules look the same in every player

@@ -177,6 +177,7 @@
     color: var(--guchopa-color-muted);
     font-size: 0.875rem;
     text-align: center;
+    text-wrap: balance;
   }
 
   /* Beside the banner of a solved board the line is for assistive technology only and takes no room. */

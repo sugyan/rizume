@@ -1,4 +1,5 @@
 import { Fragment, type ReactNode } from "react";
+import { CheckResult } from "../../shared/CheckResult";
 import type { SplitWords } from "../hints/words";
 import { useCoarsePointer } from "../hooks/useCoarsePointer";
 import type { Texts } from "../messages/types";
@@ -60,12 +61,12 @@ export function StatusLine({
     short > 0 && texts.ruleNumberShort(short),
   ].filter((rule) => rule !== false);
 
-  // An answer, and no help: it does not look like the text that it replaces.
-  const nothingWrong = (
-    <strong className="text-green-700 dark:text-green-400">
-      <CheckMark />
-      {texts.checkNone}
-    </strong>
+  const checked = (mistakes: number) => (
+    <CheckResult
+      messages={texts}
+      mistakes={mistakes}
+      more={texts.mistakesMarked(mistakes)}
+    />
   );
   let said: ReactNode = rules.length > 0 ? null : help;
   // The line about a closed loop says itself that a rule is broken.
@@ -77,14 +78,7 @@ export function StatusLine({
       </strong>
     );
   } else if (notice === "check") {
-    const wrong = [...state.wrong];
-    const lines = wrong.filter((side) => state.marks[side] === "line").length;
-    said =
-      wrong.length > 0 ? (
-        <strong>{texts.checkSome(lines, wrong.length - lines)}</strong>
-      ) : (
-        nothingWrong
-      );
+    said = checked(state.wrong.size);
   } else if (notice === "reset") {
     said = texts.resetDone;
   } else if (notice === "noHint") {
@@ -138,14 +132,13 @@ export function StatusLine({
     texts.ruleEarly,
     ...numberRules,
   ];
-  const everySide = state.marks.length;
   // What can stand there: a text, and what is red under it.
   const longest: [said: ReactNode, red?: string][] = [
     [help],
     [texts.resetDone],
-    [nothingWrong],
+    [checked(0)],
     [texts.noHint],
-    [<strong>{texts.checkSome(everySide, everySide)}</strong>],
+    [checked(state.marks.length)],
     [<strong>{texts.loopBroken}</strong>, join(numberRules)],
     [null, join(allRules)],
   ];
@@ -184,24 +177,6 @@ export function StatusLine({
         )}
       </div>
     </div>
-  );
-}
-
-/** It stands in the line of the text after it. */
-function CheckMark() {
-  return (
-    <svg
-      viewBox="0 0 24 24"
-      fill="none"
-      stroke="currentColor"
-      strokeWidth={3.5}
-      strokeLinecap="round"
-      strokeLinejoin="round"
-      className="mr-1 inline-block size-4 align-[-0.15em]"
-      aria-hidden="true"
-    >
-      <path d="m4 13 5 5L20 6" />
-    </svg>
   );
 }
 

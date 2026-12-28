@@ -519,13 +519,13 @@ test.describe("the buttons under the board", () => {
     await cellAt(page, three).click();
     await hand(others(handAt(solution, three))[0]).click();
     await check.click();
-    await expect(status).toHaveText("1 entry is incorrect.");
+    await expect(status).toHaveText("There is 1 mistake.");
     await expect(cellAt(page, three)).toHaveAccessibleName(/, incorrect/);
     await expect(page.locator(".guchopa-cell[data-flagged]")).toHaveCount(1);
 
     // A hint on such a board is a check. The right hand takes the mark away and is the way to a hint.
     await page.getByRole("button", { name: "Hint" }).click();
-    await expect(status).toHaveText(/^1 entry is incorrect\./);
+    await expect(status).toHaveText(/^There is 1 mistake\./);
     await expect(hintPanel(page)).toHaveCount(0);
     await cellAt(page, three).click();
     await hand(handAt(solution, three)).click();

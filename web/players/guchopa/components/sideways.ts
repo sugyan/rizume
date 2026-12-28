@@ -4,10 +4,10 @@
  * there, so the frame scrolls to what a highlight marks and to the entries
  * that a check flags.
  */
+import { show } from "../../shared/dom";
 import type { Cell } from "../engine/types";
 import type { BoardHighlight } from "./Board";
 import { elementOfCell } from "./cell-element";
-import { show } from "./view";
 
 /** Some columns of a board, from the first to the last. */
 export interface Columns {
