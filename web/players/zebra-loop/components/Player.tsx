@@ -13,6 +13,7 @@ import {
 import { Controls } from "../../shared/Controls";
 import { ConfirmDialog } from "../../shared/Dialog";
 import { Header } from "../../shared/Frame";
+import { NextPuzzleButton } from "../../shared/Solved";
 import type { Technique } from "../engine/hint";
 import type { ZebraLoopEngine } from "../engine/types";
 import type { Line } from "../grid";
@@ -40,7 +41,6 @@ import { countsText, spokenText, type KeyOutcome } from "../utils/speech";
 import { strokeMarks } from "../utils/stroke";
 import { BoardDrawing } from "./BoardView";
 import { HintPanel } from "./HintPanel";
-import { NextPuzzleButton } from "./NextPuzzleButton";
 import { StatusLine, type Notice } from "./StatusLine";
 import { ZebraLoopTools } from "./ZebraLoopTools";
 
@@ -602,9 +602,13 @@ function PuzzleSession({
                   next={
                     onNextPuzzle && (
                       <NextPuzzleButton
-                        onClick={onNextPuzzle}
-                        pending={nextPuzzlePending}
-                        texts={texts}
+                        label={
+                          nextPuzzlePending
+                            ? texts.form.generating
+                            : texts.nextPuzzle
+                        }
+                        onPress={onNextPuzzle}
+                        busy={nextPuzzlePending}
                       />
                     )
                   }

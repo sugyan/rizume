@@ -67,7 +67,6 @@ type ReasonMessages = {
 export const defaultMessages = {
   title: "Skyscrapers",
   difficulties: difficultyNames,
-  completed: "Completed!",
   ...frameMessages,
   ...dialogMessages,
   resetMessage:

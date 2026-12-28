@@ -34,7 +34,7 @@
     --guchopa-color-select: #1d2330;
     --guchopa-color-hint: #7048e8;
     --guchopa-color-error: #d6336c;
-    --guchopa-color-success: #2b8a3e;
+    --guchopa-color-solved: #dcf7dc;
 
     box-sizing: border-box;
     background: var(--guchopa-color-bg);
@@ -62,7 +62,7 @@
       --guchopa-color-select: #f1f3f7;
       --guchopa-color-hint: #b197fc;
       --guchopa-color-error: #ff6b8b;
-      --guchopa-color-success: #51cf66;
+      --guchopa-color-solved: #123d27;
       color-scheme: dark;
     }
   }
@@ -82,7 +82,7 @@
     --guchopa-color-select: #f1f3f7;
     --guchopa-color-hint: #b197fc;
     --guchopa-color-error: #ff6b8b;
-    --guchopa-color-success: #51cf66;
+    --guchopa-color-solved: #123d27;
     color-scheme: dark;
   }
 

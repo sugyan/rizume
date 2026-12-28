@@ -309,13 +309,15 @@ test("three hands in a row are marked as a violation", async ({ page }) => {
   await expect(cellAt(page, apart)).not.toHaveAttribute("aria-invalid");
 });
 
-test("solving the puzzle shows the completion banner", async ({ page }) => {
-  await expect(page.getByText("Solved!")).toHaveCount(0);
+test("solving the puzzle says so, and leads on to the next one", async ({
+  page,
+}) => {
+  const next = page.getByRole("button", { name: "Next puzzle" });
+  await expect(next).toHaveCount(0);
   await typeSolution(page, solution);
 
-  await expect(page.getByText("Solved!")).toBeVisible();
-  await expect(page.getByText("Without any checks or hints.")).toBeVisible();
-  await expect(page.getByRole("status")).toHaveText("Puzzle solved.");
+  await expect(page.getByRole("status")).toHaveText("Solved!");
+  await expect(next).toBeVisible();
   await expect(page.getByRole("button", { name: "Check" })).toHaveAttribute(
     "aria-disabled",
     "true",

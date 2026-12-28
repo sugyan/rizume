@@ -1,5 +1,12 @@
 // @vitest-environment happy-dom
-import { render, screen, within } from "@testing-library/react";
+import {
+  act,
+  fireEvent,
+  render,
+  screen,
+  waitFor,
+  within,
+} from "@testing-library/react";
 import userEvent, { type UserEvent } from "@testing-library/user-event";
 import { StrictMode } from "react";
 import { describe, expect, it, onTestFinished, vi } from "vitest";
@@ -582,51 +589,6 @@ describe("generating", () => {
     expect(board).not.toHaveAttribute("data-celebrating");
   });
 
-  it("leaves the end of a game to the host, and its own way to the next puzzle stays", async () => {
-    const { user, container, onCleared } = setup({ completionBanner: "none" });
-    await form();
-    await user.click(size(4));
-    await user.click(button("Generate"));
-    await screen.findByRole("grid");
-    await solveEasy4(user);
-    expect(container.querySelector(".guchopa-board")).toHaveAttribute(
-      "data-solved",
-    );
-    expect(container.querySelector(".guchopa-banner")).toBeNull();
-    expect(screen.queryByText("Solved!")).toBeNull();
-    // The only button for a new puzzle is the one above the board.
-    const offer = button("New puzzle");
-    expect(onCleared).not.toHaveBeenCalled();
-    await user.click(offer);
-    await form();
-    expect(onCleared).toHaveBeenCalledTimes(1);
-  });
-
-  it.each([
-    { name: "left out", props: {}, scrolled: ["guchopa-outcome"] },
-    { name: "show", props: { completionBanner: "show" }, scrolled: [] },
-  ] as const)(
-    "shows the banner and scrolls to it as the player does: $name",
-    async (ending) => {
-      const { user, container } = setup(ending.props);
-      await form();
-      await user.click(size(4));
-      await user.click(button("Generate"));
-      await screen.findByRole("grid");
-      const scroll = vi
-        .spyOn(Element.prototype, "scrollIntoView")
-        .mockImplementation(() => undefined);
-      onTestFinished(() => {
-        scroll.mockRestore();
-      });
-      await solveEasy4(user);
-      expect(container.querySelectorAll(".guchopa-banner")).toHaveLength(1);
-      expect(
-        scroll.mock.instances.map((element) => (element as Element).className),
-      ).toEqual(ending.scrolled);
-    },
-  );
-
   it("moves the focus to the app when the form gives way to the player", async () => {
     const { user, container } = setup();
     await form();
@@ -744,6 +706,105 @@ describe("a new puzzle", () => {
     expect(
       await screen.findByRole("gridcell", { name: /^Row 1, column 3, empty/ }),
     ).toBeInTheDocument();
+  });
+});
+
+describe("the next puzzle", () => {
+  /** Solves an easy 4x4 puzzle with mixed clues; `generate` makes the puzzles after it. */
+  async function solved(generate: Engine["generate"]) {
+    const engine = engineWith({}, "8", "9");
+    let made = 0;
+    const view = setup({
+      engine: {
+        ...engine,
+        generate: (...asked) =>
+          made++ === 0 ? engine.generate(...asked) : generate(...asked),
+      },
+    });
+    await form();
+    await view.user.click(size(4));
+    await view.user.click(button("Generate"));
+    await screen.findByRole("grid");
+    await solveEasy4(view.user);
+    expect(screen.getByRole("status")).toHaveTextContent("Solved!");
+    view.onGenerated.mockClear();
+    return view;
+  }
+
+  it("has the settings of the one before, and a new seed", async () => {
+    const { promise, resolve } = deferred<GenerateResult>();
+    const generate = vi.fn<Engine["generate"]>(() => promise);
+    const view = await solved(generate);
+    const { user, container, onGenerated, onCleared } = view;
+    await user.click(button("Next puzzle"));
+    const request: GenerateRequest = {
+      rules: { hands: 2 },
+      size: 4,
+      seed: "9",
+      style: "mixed",
+      difficulty: "easy",
+    };
+    expect(generate.mock.calls).toEqual([[request, OPTIONS]]);
+    // The solved one stays until it is there.
+    expect(screen.getByRole("status")).toHaveTextContent("Solved!");
+    expect(button("Generating…")).toHaveFocus();
+
+    // It may be the same puzzle again, and starts clean all the same.
+    resolve(result(request, fixtures.easy4));
+    await waitFor(() => expect(madeOf()[1]).toBe("Seed: 9"));
+    expect(screen.getByRole("status")).toBeEmptyDOMElement();
+    expect(button("Undo")).toHaveAttribute("aria-disabled", "true");
+    expect(container.firstElementChild).toHaveFocus();
+    expect(onGenerated).toHaveBeenCalledTimes(1);
+    expect(onGenerated.mock.calls[0]?.[0]).toEqual(request);
+    expect(onCleared).not.toHaveBeenCalled();
+  });
+
+  it("leaves the screen to the form when it takes long, with Cancel", async () => {
+    let signal: AbortSignal | undefined;
+    const view = await solved((_request, options) => {
+      signal = options?.signal;
+      return new Promise(() => undefined);
+    });
+    const { onGenerated, onCleared } = view;
+    vi.useFakeTimers();
+    onTestFinished(() => {
+      vi.useRealTimers();
+    });
+    fireEvent.click(button("Next puzzle"));
+    await act(() => vi.advanceTimersByTimeAsync(999));
+    expect(screen.getByRole("grid")).toBeInTheDocument();
+    await act(() => vi.advanceTimersByTimeAsync(1));
+    expect(screen.queryByRole("grid")).toBeNull();
+    expect(size(4)).toBeChecked();
+    expect(onCleared).toHaveBeenCalledTimes(1);
+    fireEvent.click(button("Cancel"));
+    expect(signal?.aborted).toBe(true);
+    expect(onGenerated).not.toHaveBeenCalled();
+  });
+
+  it("is reported in the form when it fails", async () => {
+    const view = await solved(() => Promise.reject(new Error("no memory")));
+    await view.user.click(button("Next puzzle"));
+    expect(await screen.findByRole("alert")).toHaveTextContent(
+      /^The puzzle could not be generated/,
+    );
+    expect(size(4)).toBeChecked();
+    expect(view.onCleared).toHaveBeenCalledTimes(1);
+  });
+
+  it("is given up for the form", async () => {
+    let signal: AbortSignal | undefined;
+    const view = await solved((_request, options) => {
+      signal = options?.signal;
+      return new Promise(() => undefined);
+    });
+    await view.user.click(button("Next puzzle"));
+    await waitFor(() => expect(signal).toBeDefined());
+    await view.user.click(button("New puzzle"));
+    expect(signal?.aborted).toBe(true);
+    await form();
+    expect(view.onCleared).toHaveBeenCalledTimes(1);
   });
 });
 

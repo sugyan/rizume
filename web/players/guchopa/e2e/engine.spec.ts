@@ -19,7 +19,13 @@ import {
   typeSolution,
   whatIfDifficulties,
 } from "./support";
-import { boardMarks, followHints, hintPanel, kindsOf } from "./hints";
+import {
+  boardMarks,
+  expectHintsUsed,
+  followHints,
+  hintPanel,
+  kindsOf,
+} from "./hints";
 import {
   CONTROLS,
   excess,
@@ -57,10 +63,8 @@ test.describe("the hints of the engine", () => {
     expect(await shownNames(page)).toEqual(
       solvedNames(easy.puzzle, easy.solution),
     );
-    await expect(
-      page.getByText(new RegExp(`^With ${hints.length} hints?\\.$`)),
-    ).toBeVisible();
-    await expect(page.getByRole("status")).toHaveText("Puzzle solved.");
+    await expectHintsUsed(page, hints.length);
+    await expect(page.getByRole("status")).toHaveText("Solved!");
     expect(problems).toEqual([]);
   });
 
@@ -84,9 +88,7 @@ test.describe("the hints of the engine", () => {
     }
 
     expect(await shownNames(page)).toEqual(solvedNames(puzzle, solution));
-    await expect(
-      page.getByText(new RegExp(`^With ${hints.length} hints?\\.$`)),
-    ).toBeVisible();
+    await expectHintsUsed(page, hints.length);
     expect(problems).toEqual([]);
   });
 
@@ -196,9 +198,7 @@ test.describe("the hints of the engine", () => {
         }
       }
 
-      await expect(
-        page.getByText(new RegExp(`^With ${hints.length} hints\\.$`)),
-      ).toBeVisible();
+      await expectHintsUsed(page, hints.length);
       expect(problems).toEqual([]);
     });
   }
@@ -259,9 +259,7 @@ test.describe("the hints of the engine", () => {
     const hints = await followHints(page);
     expect(hints.length).toBeGreaterThan(0);
     await expect(page.getByText("Solved!")).toBeVisible();
-    await expect(
-      page.getByText(new RegExp(`^With ${hints.length + 1} hints\\.$`)),
-    ).toBeVisible();
+    await expectHintsUsed(page, hints.length + 1);
     expect(problems).toEqual([]);
   });
 });
@@ -294,7 +292,6 @@ test.describe("the keyboard alone", () => {
 
     await typeFromCorner(page, solution);
     await expect(page.getByText("Solved!")).toBeVisible();
-    await expect(page.getByText("Without any checks or hints.")).toBeVisible();
     expect(await shownNames(page)).toEqual(solvedNames(puzzle, solution));
     expect(problems).toEqual([]);
   });
@@ -343,13 +340,10 @@ test.describe("a solved board", { tag: LAYOUT }, () => {
             ).toBeGreaterThan(4);
             expect(hidden, `what ${name} does not show of its label`).toBe(0);
           }
-          // The banner offers the next puzzle, under the controls.
-          const again = page.getByRole("button", { name: "New puzzle" }).last();
-          await expect(again).toBeInViewport({ ratio: 1 });
-          await expect(page.locator(".guchopa-banner")).toBeInViewport({
-            ratio: 1,
-          });
-          expect((await again.boundingBox())?.y).toBeGreaterThan(
+          // The next puzzle is offered under the controls.
+          const next = page.getByRole("button", { name: "Next puzzle" });
+          await expect(next).toBeInViewport({ ratio: 1 });
+          expect((await next.boundingBox())?.y).toBeGreaterThan(
             before[0]?.y ?? Infinity,
           );
           // Under a board that does not fit into the window, the line with the seed is not in view.

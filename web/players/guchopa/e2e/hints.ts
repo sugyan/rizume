@@ -32,6 +32,15 @@ export async function boardMarks(page: Page) {
   };
 }
 
+/** Expects the button to say that a game took so many hints. */
+export async function expectHintsUsed(page: Page, count: number) {
+  await expect(
+    page.getByRole("button", { name: "Hint", exact: true }),
+  ).toHaveAccessibleDescription(
+    `Used ${count} ${count === 1 ? "time" : "times"}`,
+  );
+}
+
 /** What a step does to a cell: it fills it, or it rules hands out there. */
 interface Change {
   cell: Cell;

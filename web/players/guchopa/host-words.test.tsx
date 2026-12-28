@@ -477,43 +477,23 @@ describe("the player says nothing but the words of its host", () => {
 
   it.each(
     GAMES.flatMap(([name, fixture]) =>
-      (["scroll", "show", "none"] as const).flatMap((completionBanner) =>
-        (["none", "hint"] as const).map((assist) => ({
-          name,
-          fixture,
-          completionBanner,
-          assist,
-        })),
-      ),
+      [false, true].map((nextPuzzlePending) => ({
+        name,
+        fixture,
+        nextPuzzlePending,
+      })),
     ),
   )(
-    "on a solved board with $name, the banner $completionBanner and the help $assist",
-    async ({ fixture, completionBanner, assist }) => {
+    "on a solved board with $name, and beside it, busy or not: $nextPuzzlePending",
+    ({ fixture, nextPuzzlePending }) => {
       const { row, col, hand, fixture: nearly } = lastCell(fixture);
       const { look } = mountPlayer(nearly, {
-        completionBanner,
-        assist,
-        engine: answering(() => ({ kind: "stuck" })),
-        ...(assist === "none" ? {} : { onNewPuzzle: vi.fn() }),
+        onNextPuzzle: vi.fn(),
+        nextPuzzlePending,
       });
       select(row, col);
       type(`${hand + 1}`);
-      look("without help");
-      if (assist === "none") return;
-      // More and more help: a check, a cell that was revealed, and a second check.
-      press("Undo");
-      press("Check");
-      type(`${hand + 1}`);
-      look("one check");
-      press("Undo");
-      press("Hint");
-      await wait(0);
-      press("Reveal the cell");
-      look("one check and one hint");
-      press("Undo");
-      press("Check");
-      type(`${hand + 1}`);
-      look("two checks and one hint");
+      look("solved");
     },
   );
 });

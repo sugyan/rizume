@@ -84,21 +84,6 @@ describe("cell labels", () => {
 });
 
 describe("announcements", () => {
-  it("sums up the help that was used", () => {
-    expect(messages.solvedDetail({ checks: 0, hints: 0 })).toBe(
-      "Without any checks or hints.",
-    );
-    expect(messages.solvedDetail({ checks: 1, hints: 0 })).toBe(
-      "With 1 check.",
-    );
-    expect(messages.solvedDetail({ checks: 0, hints: 2 })).toBe(
-      "With 2 hints.",
-    );
-    expect(messages.solvedDetail({ checks: 3, hints: 1 })).toBe(
-      "With 3 checks and 1 hint.",
-    );
-  });
-
   it("explains the keys for the hands in play", () => {
     expect(messages.keyboardHelp(["rock", "paper"])).toBe(
       "Use the arrow keys to move between cells. Press 1 for rock, 2 for paper, or 0 to empty the cell.",

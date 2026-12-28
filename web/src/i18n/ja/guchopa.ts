@@ -860,17 +860,6 @@ export const guchopa: Translation<Messages> = {
   resetMessageWithNotes: "入れた手とメモがすべて消えます。元に戻せません。",
   leaveMessage: "この盤面に入れた手は失われます。",
   leaveMessageWithNotes: "この盤面に入れた手とメモは失われます。",
-  solvedTitle: "クリア！",
-  solvedDetail: ({ checks, hints }) => {
-    const used = [
-      ...(checks > 0 ? [`チェックを${checks}回`] : []),
-      ...(hints > 0 ? [`ヒントを${hints}回`] : []),
-    ];
-    return used.length === 0
-      ? "チェックもヒントも使わずに解きました。"
-      : `${used.join("、")}使いました。`;
-  },
-  solvedAnnouncement: "クリアしました。",
   palette,
   hints,
   help,

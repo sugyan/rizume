@@ -784,8 +784,9 @@ and daily-gen. `Date::at(now)` gives the date at a moment. `Date::at` and
   again.
 - The site celebrates a solved puzzle itself, in the same way for every genre,
   as the owner suggested (2026-12-23): a puzzle need not have a grid, and a new
-  genre needs no celebration of its own. The players show the finished board and
-  keep still, and so do the boards of replays.
+  genre needs no celebration of its own. The players turn the finished board
+  green, say so under their buttons and keep still. The boards of replays only
+  turn green.
 - The celebration is a stamp, which the owner liked best (2026-12-23), like the
   one that good work gets at school. It comes down on the finished board after a
   short pause, since right after the last move was too sudden (owner,

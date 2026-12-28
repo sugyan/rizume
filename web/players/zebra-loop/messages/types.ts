@@ -61,8 +61,6 @@ export type Broken =
 /** Everything the player says but for the hints. */
 export interface Texts extends ControlsMessages, DialogMessages, FrameMessages {
   title: string;
-  /** The button beside "Solved!". */
-  nextPuzzle: string;
   /** The accessible name of the board. */
   board: (n: number) => string;
   /** How to read the tally of a count. */
@@ -82,7 +80,6 @@ export interface Texts extends ControlsMessages, DialogMessages, FrameMessages {
   /** How to draw, with a mouse and with a finger. */
   help: string;
   helpTouch: string;
-  solved: string;
   resetDone: string;
   resetMessage: string;
   leaveMessage: string;

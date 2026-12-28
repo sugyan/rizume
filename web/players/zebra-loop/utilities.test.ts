@@ -23,11 +23,6 @@ const RIGHT_IN_BOTH: {
     why: "the knob of the switch is white on a blue or a grey track",
   },
   {
-    utilities: ["text-white", "bg-green-700"],
-    within: "rounded-full bg-green-700",
-    why: "white on green is a badge that brings its own background",
-  },
-  {
     utilities: ["text-white"],
     within: "bg-blue-700",
     why: "white on a blue button, in either blue",

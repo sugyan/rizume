@@ -73,8 +73,6 @@ export interface PuzzleAppProps {
   title?: PlayerProps["title"];
   /** Whether the hands of a solved board hop; see `Player`. Default: `true`. */
   celebrate?: PlayerProps["celebrate"];
-  /** What the player does under the controls of a solved board; see `Player`. Default: `scroll`. */
-  completionBanner?: PlayerProps["completionBanner"];
   /** Where the hint panel of the player goes; see `Player`. Default: `below`. */
   hintPlacement?: PlayerProps["hintPlacement"];
   /** How the hands are drawn and named. Default: `handSymbols`. */
@@ -98,8 +96,11 @@ interface Asked {
   settings: Settings;
   /** `null` is one drawn at random. */
   seed: string | null;
-  /** Where the request comes from. The form asks only for what is offered. */
-  from: "link" | "form";
+  /**
+   * Where the request comes from: a link, the form or "Next puzzle". Only a link
+   * may ask for something that is not offered.
+   */
+  from: "link" | "form" | "next";
 }
 
 /** The puzzle on show. */
@@ -156,7 +157,6 @@ export function PuzzleApp({
   onSolved,
   title,
   celebrate,
-  completionBanner,
   hintPlacement,
   symbols = handSymbols,
   messages = defaultMessages,
@@ -178,6 +178,14 @@ export function PuzzleApp({
   /** The view changed under the focus, which is to move to the app itself. */
   const refocus = useRef(false);
 
+  /** Gives the screen back to the form, if a puzzle has it. */
+  const leave = () => {
+    if (shown === null) return;
+    refocus.current = true;
+    setShown(null);
+    onCleared?.();
+  };
+
   const generator = useGenerator<Asked, Shown>({
     first: initialRequest && {
       settings: settingsOf(initialRequest),
@@ -186,9 +194,9 @@ export function PuzzleApp({
     },
     generate: async ({ settings: wanted, seed, from }, signal) => {
       const settings =
-        from === "form"
-          ? wanted
-          : settle(await engine.info(), wanted)?.settings;
+        from === "link"
+          ? settle(await engine.info(), wanted)?.settings
+          : wanted;
       signal.throwIfAborted();
       if (!settings) throw new Error("The engine offers no puzzles.");
       const request = requestFor(settings, seed ?? engine.randomSeed());
@@ -201,6 +209,10 @@ export function PuzzleApp({
       setWanted(settingsOf(made.request));
       onGenerated?.(made.request, made.result);
     },
+    // "Next puzzle" leaves the solved puzzle on the screen, since the next one
+    // mostly comes at once. When it does not, or fails, the form is there for it.
+    onSlow: leave,
+    onFailed: leave,
   });
 
   useEffect(() => {
@@ -246,6 +258,7 @@ export function PuzzleApp({
     view = (
       <Fragment key="puzzle">
         <Player
+          key={result.seed}
           puzzle={result.puzzle}
           solution={result.solution}
           title={title}
@@ -253,13 +266,19 @@ export function PuzzleApp({
           engine={engine}
           hintPlacement={hintPlacement}
           onNewPuzzle={() => {
-            refocus.current = true;
-            setShown(null);
-            onCleared?.();
+            generator.stop();
+            leave();
           }}
+          onNextPuzzle={() => {
+            generator.start({
+              settings: settingsOf(request),
+              seed: null,
+              from: "next",
+            });
+          }}
+          nextPuzzlePending={generator.request !== null}
           onSolved={onSolved}
           celebrate={celebrate}
-          completionBanner={completionBanner}
           autoCandidates={autoCandidates}
           onAutoCandidatesChange={setAutoCandidates}
           symbols={symbols}

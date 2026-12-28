@@ -18,7 +18,6 @@ import {
   type FrameMessages,
 } from "../shared/messages";
 import type { EntryRefusal } from "./state/reducer";
-import type { Assists } from "./state/types";
 
 /** How a cell relates to one of its neighbours through a sign, seen from the cell. */
 export interface SignRelation {
@@ -739,11 +738,6 @@ export interface Messages
   leaveMessage: string;
   /** Takes the place of `leaveMessage` when a cell has a note. */
   leaveMessageWithNotes: string;
-  solvedTitle: string;
-  /** The line under the title of the completion banner. */
-  solvedDetail(assists: Assists): string;
-  /** What assistive technology announces when the board is solved. */
-  solvedAnnouncement: string;
   /** The buttons that fill the selected cell in the three-hand game. */
   palette: PaletteMessages;
   /** Everything the hints say. */
@@ -1668,17 +1662,6 @@ export const defaultMessages: Messages = {
     "All your entries and notes will be removed. This cannot be undone.",
   leaveMessage: "Your entries will be lost.",
   leaveMessageWithNotes: "Your entries and notes will be lost.",
-  solvedTitle: "Solved!",
-  solvedDetail: ({ checks, hints }) => {
-    const used = [
-      ...(checks > 0 ? [counted(checks, "check", "checks")] : []),
-      ...(hints > 0 ? [counted(hints, "hint", "hints")] : []),
-    ];
-    return used.length === 0
-      ? "Without any checks or hints."
-      : `With ${used.join(" and ")}.`;
-  },
-  solvedAnnouncement: "Puzzle solved.",
   palette,
   hints,
   help,

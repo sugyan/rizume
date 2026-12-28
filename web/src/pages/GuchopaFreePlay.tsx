@@ -47,7 +47,6 @@ export default function GuchopaFreePlay({ genre }: { genre: GuchopaGenre }) {
           pushSearch("");
         }}
         celebrate={false}
-        completionBanner="show"
         onSolved={() => setSolved(solved + 1)}
       />
       {solved > 0 && <SolvedStamp key={solved} />}

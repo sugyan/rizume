@@ -1,6 +1,9 @@
 import type { Difficulty } from "./difficulty";
 
-/** The texts of `Controls` and `CheckResult`, which every player has among its messages. */
+/**
+ * The texts of `Controls` and of what stands right under it, `CheckResult` and
+ * `Solved`, which every player has among its messages.
+ */
 export interface ControlsMessages {
   /** What a screen reader calls the group of the buttons. */
   controlsLabel: string;
@@ -14,6 +17,10 @@ export interface ControlsMessages {
   checkNone: string;
   /** What it says when so many entries are wrong. The board marks which. */
   checkSome: (mistakes: number) => string;
+  /** What stands there once the board is solved. */
+  solved: string;
+  /** The button beside it. The puzzle that it gives has the same settings. */
+  nextPuzzle: string;
   /** Stands between two sentences that follow each other. */
   sentenceGap: string;
 }
@@ -93,6 +100,8 @@ export const controlsMessages: ControlsMessages = {
   checkNone: "No mistakes so far.",
   checkSome: (mistakes) =>
     mistakes === 1 ? "There is 1 mistake." : `There are ${mistakes} mistakes.`,
+  solved: "Solved!",
+  nextPuzzle: "Next puzzle",
   sentenceGap: " ",
 };
 

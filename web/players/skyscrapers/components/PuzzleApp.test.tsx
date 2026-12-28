@@ -127,7 +127,7 @@ describe("PuzzleApp", () => {
     container.remove();
     await complete({ onComplete, celebrate: false });
     expect(completions).toBe(2);
-    expect(container.textContent).toContain("Completed!");
+    expect(container.textContent).toContain("Solved!");
     expect(container.querySelectorAll(".cell-rainbow")).toHaveLength(0);
   });
 });
@@ -258,6 +258,86 @@ describe("a puzzle to start with", () => {
     expect(signal?.aborted).toBe(true);
     expect(cleared).toBe(1);
     expect(picked()).toEqual(["6×6", "Any"]);
+  });
+});
+
+describe("the next puzzle", () => {
+  /** Solves a puzzle of a link, and answers the requests that follow by hand. */
+  async function solved() {
+    const asked: unknown[] = [];
+    const told: unknown[] = [];
+    let cleared = 0;
+    let signal: AbortSignal | undefined;
+    let answer!: (result: GenerateResult | Error) => Promise<void>;
+    const engine = engineOf((n, seed, difficulty, options) => {
+      asked.push([n, seed, difficulty]);
+      if (asked.length === 1) return Promise.resolve(GENERATED);
+      signal = options?.signal;
+      return new Promise((resolve, reject) => {
+        answer = (result) =>
+          act(async () => {
+            if (result instanceof Error) reject(result);
+            else resolve(result);
+          });
+      });
+    });
+    await complete({
+      engine,
+      initialRequest: { n: 6, seed: 1n, difficulty: "hard" },
+      onGenerated: (...puzzle) => told.push(puzzle),
+      onCleared: () => cleared++,
+    });
+    return {
+      asked,
+      told,
+      cleared: () => cleared,
+      aborted: () => signal?.aborted,
+      answer: (result: GenerateResult | Error) => answer(result),
+    };
+  }
+
+  it("has the settings of the one before, and a new seed", async () => {
+    const { asked, told, cleared, answer } = await solved();
+    await click("Next puzzle");
+    expect(asked[1]).toEqual([2, 7n, "hard"]);
+    // The solved one stays until it is there.
+    expect(container.textContent).toContain("Solved!Generating…");
+    await answer(GENERATED);
+    expect(container.textContent).not.toContain("Solved!");
+    expect(container.textContent).toContain("Seed: 7");
+    expect(told).toEqual([[2, "7", "hard"]]);
+    expect(cleared()).toBe(0);
+  });
+
+  it("leaves the screen to the form when it takes long, with Cancel", async () => {
+    const { told, cleared, aborted } = await solved();
+    vi.useFakeTimers();
+    await click("Next puzzle");
+    await act(() => vi.advanceTimersByTimeAsync(999));
+    expect(container.textContent).toContain("Solved!");
+    await act(() => vi.advanceTimersByTimeAsync(1));
+    expect(container.querySelector("form")).not.toBeNull();
+    expect(cleared()).toBe(1);
+    await click("Cancel");
+    expect(aborted()).toBe(true);
+    expect(told).toEqual([]);
+  });
+
+  it("is reported in the form when it fails", async () => {
+    const { cleared, answer } = await solved();
+    await click("Next puzzle");
+    await answer(new Error("no memory"));
+    expect(alertText()).toMatch(/^The puzzle could not be generated/);
+    expect(cleared()).toBe(1);
+  });
+
+  it("is given up for the form", async () => {
+    const { cleared, aborted } = await solved();
+    await click("Next puzzle");
+    await click("New puzzle");
+    expect(aborted()).toBe(true);
+    expect(container.querySelector("form")).not.toBeNull();
+    expect(cleared()).toBe(1);
   });
 });
 
