@@ -108,3 +108,6 @@ The stylesheets are finished ones:
   Skyscrapers, a cell's fill says what it is, such as a given, a hint or an
   error, and a ring that it is selected. A clue that a full row or column breaks
   has the fill of an error, too. Look at a new color in light and dark.
+- **Candidates stand back.** Where an empty cell shows what it can still take, as
+  in Skyscrapers and in guchopa with three hands, that is smaller and paler than
+  an entry, so that a look tells which cells are filled.

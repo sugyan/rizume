@@ -741,7 +741,7 @@ test.describe("the page of a game", { tag: LAYOUT }, () => {
         all.map((cell) => {
           const box = cell.getBoundingClientRect();
           const hands = [
-            ...cell.querySelectorAll(".guchopa-note .guchopa-hand"),
+            ...cell.querySelectorAll(".guchopa-note .guchopa-glyph"),
           ].map((hand) => {
             const { left, right, top, bottom, width } =
               hand.getBoundingClientRect();
@@ -763,20 +763,19 @@ test.describe("the page of a game", { tag: LAYOUT }, () => {
       for (const { hands, ...cell } of shown) {
         expect(cell.right - cell.left).toBeGreaterThanOrEqual(32);
         for (const [index, hand] of hands.entries()) {
-          expect(hand.width).toBeGreaterThanOrEqual(12.5);
+          expect(hand.width).toBeGreaterThanOrEqual(10.5);
           expect(hand.left).toBeGreaterThanOrEqual(cell.left);
           expect(hand.right).toBeLessThanOrEqual(cell.right);
           expect(hand.top).toBeGreaterThanOrEqual(cell.top);
           expect(hand.bottom).toBeLessThanOrEqual(cell.bottom);
           for (const other of hands.slice(index + 1)) {
-            // The boxes of two hands can touch: a drawing leaves the edge of its box free.
             const shared = Math.min(
               hand.right - other.left,
               other.right - hand.left,
               hand.bottom - other.top,
               other.bottom - hand.top,
             );
-            expect(shared, "what two hands of a cell share").toBeLessThan(1.5);
+            expect(shared, "what two hands of a cell share").toBeLessThan(0);
           }
         }
       }
