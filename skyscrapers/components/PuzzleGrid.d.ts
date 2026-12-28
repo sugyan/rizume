@@ -1,0 +1,26 @@
+import type { BoardCell as BoardCellType, Puzzle } from "../state/types";
+import type { HintResult } from "../engine/types";
+export interface PuzzleGridProps {
+    /** The puzzle, whose clues go around the board. */
+    puzzle: Puzzle;
+    /** The cells to draw, such as a game's `board`. */
+    board: BoardCellType[][];
+    selectedCell?: [number, number] | null;
+    /** The digit to mark, where it is placed and where it can still go. */
+    highlightValue?: number | null;
+    /** The cells to mark as wrong, each as "row,col", like a game's `errors`. */
+    errors?: ReadonlySet<string>;
+    /** Whether to draw the board as a finished one. */
+    completed?: boolean;
+    /** Whether a finished board celebrates by itself. True unless you say so. */
+    celebrate?: boolean;
+    /** The hint whose cells and lines to mark. */
+    hint?: HintResult | null;
+    /** Called with a cell when it is clicked. Without it, cells take no clicks. */
+    onCellClick?: (row: number, col: number) => void;
+}
+/**
+ * The board with its clues. `<Player>` plays on it, and a host can show a
+ * board on its own, such as each step of a replay.
+ */
+export declare function PuzzleGrid({ puzzle, board, selectedCell, highlightValue, errors, completed, celebrate, hint, onCellClick, }: PuzzleGridProps): import("react").JSX.Element;
