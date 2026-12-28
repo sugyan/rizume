@@ -44,12 +44,12 @@ that wins.
 
   | Tier         | Skyscrapers | Zebra Loop | Guchopa 2 | Guchopa 3 | Difficulty   |
   | ------------ | ----------- | ---------- | --------- | --------- | ------------ |
-  | Beginner     | 4×4         | 6×6        | 6×6       | 6×6       | Easy–Medium¹ |
-  | Intermediate | 5×5         | 8×8        | 6×6       | 6×6       | Hard         |
-  | Advanced     | 6×6         | 8×8²       | 8×8       | 9×9       | Expert       |
+  | Beginner     | 4×4         | 6×6        | 6×6       | 9×9       | Easy–Medium¹ |
+  | Intermediate | 5×5         | 8×8        | 6×6       | 9×9       | Hard²        |
+  | Advanced     | 6×6         | 8×8³       | 8×8       | 9×9       | Expert       |
 
-  ¹ Only Easy for all but Skyscrapers. ² 9×9 every fourth day. Difficulty is set
-  mainly by the solving techniques a puzzle needs.
+  ¹ Only Easy for all but Skyscrapers. ² Medium for Guchopa 3. ³ 9×9 every
+  fourth day. Difficulty is set mainly by the solving techniques a puzzle needs.
 - **Leaderboards** for each day's puzzles, and a page of records for each
   player who shows their name.
 - **Replays:** moves on the daily puzzles are recorded, so a solve can be

@@ -22,11 +22,11 @@ is `session`. Don't rename any of these; renaming the Worker changes the site's
 origin (see "Origin and OAuth client id" below).
 
 - Three puzzles of each genre every day: beginner (Easy–Medium for
-  Skyscrapers, only Easy for the others), intermediate (Hard) and advanced
-  (Expert), on 4×4, 5×5 and 6×6 boards for Skyscrapers, 6×6, 8×8 and 8×8 for
-  Zebra Loop, whose advanced board is 9×9 every fourth day, 6×6, 6×6 and 8×8
-  for `guchopa-2`, and 6×6, 6×6 and 9×9 for `guchopa-3`. Everyone gets the same
-  puzzle for a given date, genre and tier.
+  Skyscrapers, only Easy for the others), intermediate (Hard, but Medium for
+  `guchopa-3`) and advanced (Expert), on 4×4, 5×5 and 6×6 boards for
+  Skyscrapers, 6×6, 8×8 and 8×8 for Zebra Loop, whose advanced board is 9×9
+  every fourth day, 6×6, 6×6 and 8×8 for `guchopa-2`, and always 9×9 for
+  `guchopa-3`. Everyone gets the same puzzle for a given date, genre and tier.
 - Free play for 7×7 and 8×8 Skyscrapers, for Zebra Loop and for both games of
   guchopa.
 - Players can see other people's times and replay how they solved a puzzle.
