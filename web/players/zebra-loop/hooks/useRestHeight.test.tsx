@@ -17,13 +17,10 @@ function Layout({ notice = false }) {
       {notice && <div data-slot="notice" />}
       <header />
       <svg className="zebra-board" />
+      <div data-slot="hint" />
       <section>
-        <div data-slot="notes">
-          <div data-slot="help">
-            <div data-slot="status">
-              <div data-slot="room" />
-            </div>
-          </div>
+        <div data-slot="status">
+          <div data-slot="room" />
         </div>
       </section>
       <div data-slot="footer" />
@@ -31,14 +28,13 @@ function Layout({ notice = false }) {
   );
 }
 
-it("holds what the parts beside the board take, whatever covers the notes", () => {
+it("holds what stands above and under the board, whatever comes and goes there", () => {
   const heights = {
     notice: 30,
     header: 40,
     board: 300.5,
+    hint: 0,
     section: 210.2,
-    notes: 90,
-    help: 90,
     status: 92,
     room: 92,
     footer: 24,
@@ -73,38 +69,22 @@ it("holds what the parts beside the board take, whatever covers the notes", () =
   const root = createRoot(container);
   act(() => root.render(<Layout />));
   const layout = container.querySelector<HTMLElement>(".layout")!;
-  const heard = () =>
-    ["rest", "fixed"].map((name) =>
-      layout.style.getPropertyValue(`--zebra-${name}-height`),
-    );
-  // The footer may be below the window, but it is a part of the column.
-  expect(heard()).toEqual(["251px", "185px"]);
+  /** The height after these have grown by so much. */
+  const after = (growth: number, ...grown: (keyof typeof heights)[]) => {
+    for (const part of grown) heights[part] += growth;
+    change();
+    return layout.style.getPropertyValue("--zebra-rest-height");
+  };
+  // Without the footer, which may be below the window.
+  expect(layout.style.getPropertyValue("--zebra-rest-height")).toBe("251px");
   // The size of the board is not heard of, since it follows from this.
-  const parts = () =>
-    observed.map((part) => part.getAttribute("data-slot") ?? part.localName);
-  expect(parts()).toEqual(["header", "section", "footer"]);
-  heights.board = 200;
-  change();
-  expect(heard()).toEqual(["251px", "185px"]);
-  heights.header = 90;
-  change();
-  expect(heard()).toEqual(["301px", "235px"]);
-  // A hint over the notes makes their place higher, and them not.
-  heights.notes += 50;
-  heights.section += 50;
-  change();
-  expect(heard()).toEqual(["301px", "235px"]);
-  heights.help += 50;
-  heights.status += 50;
-  heights.room += 50;
-  change();
-  expect(heard()).toEqual(["351px", "235px"]);
+  expect(observed).not.toContain(container.querySelector(".zebra-board"));
+  expect(after(-100, "board")).toBe("251px");
+  expect(after(50, "header")).toBe("301px");
+  expect(after(120, "hint")).toBe("301px");
+  expect(after(50, "section", "status", "room")).toBe("351px");
   // An answer that needs more than its room moves what is under it alone.
-  for (const part of ["help", "status", "notes", "section"] as const) {
-    heights[part] += 15;
-  }
-  change();
-  expect(heard()).toEqual(["351px", "235px"]);
+  expect(after(15, "section", "status")).toBe("351px");
   act(() => root.unmount());
   expect(observed).toEqual([]);
 });

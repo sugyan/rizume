@@ -3,7 +3,7 @@ import { fireEvent } from "@testing-library/react";
 import { act, type ReactNode } from "react";
 import { createRoot, type Root } from "react-dom/client";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { HINT_SETTLE_MS, HintPanel } from "../components/HintPanel";
+import { HINT_SETTLE_MS, HintPanel } from "../../shared/HintPanel";
 import type { Hint } from "../engine/hint";
 import { WIRE_HINTS } from "../engine/wire";
 import { tutorial6, type Fixture } from "../fixtures";
@@ -171,8 +171,8 @@ describe("the messages of a host", () => {
    * Expects that `fixedIn` finds nothing in what is shown now, that the texts of
    * these keys are among it, that none of it says which language it is in, and
    * that all that needs a name for a screen reader has one from a message: a
-   * board, and the panel of a hint, the one that says what it is. That another
-   * text is the right one for its place is not looked at.
+   * board, and the panel of a hint that is open, the one that says what it is.
+   * That another text is the right one for its place is not looked at.
    */
   function look(...expected: string[]) {
     expect(textsIn(container).flatMap(fixedIn)).toEqual([]);
@@ -180,7 +180,9 @@ describe("the messages of a host", () => {
     expect(withLang.map(({ outerHTML }) => outerHTML)).toEqual([]);
     const misnamed = namesIn(container).filter(({ element, key }) => {
       if (element.matches("svg")) return key !== "board";
-      if (element.matches("[data-slot=hint]")) return key !== "hint";
+      if (element.matches("[data-slot=hint]")) {
+        return key !== "hint" && element.querySelector("button") !== null;
+      }
       return key === undefined;
     });
     expect(misnamed.map(({ element }) => element.outerHTML)).toEqual([]);
@@ -247,11 +249,12 @@ describe("the messages of a host", () => {
       for (const technique of ["line-count", "deep-what-if"]) {
         play(given(technique));
         await press("hint");
-        look(`hints.names.${technique}`, "nameGap", "used", "close");
-        look("aboutTechnique", "showWhy");
-        await press("showWhy");
-        look(`hints.names.${technique}`, "nameGap", "apply");
-        await press("apply");
+        look(`hints.names.${technique}`, "aboutTechnique", "hintPart", "used");
+        look("hintNext", "hintClose");
+        await press("hintNext");
+        look(`hints.names.${technique}`, "aboutTechnique", "hintPart");
+        look("hintBack", "hintApply", "hintClose");
+        await press("hintApply");
         look("help");
       }
       play({ ...given("line-count"), onShowHowToPlay: undefined });
@@ -262,7 +265,7 @@ describe("the messages of a host", () => {
     "a hint that is no step": async () => {
       play(given("mistakes"));
       await press("hint");
-      look("hints.mistakesName", "nameGap", "hints.mistakes", "takeOff");
+      look("hints.mistakesName", "hints.mistakes", "takeOff", "hintClose");
       await press("takeOff");
       look("help");
       // One alone.
@@ -273,7 +276,7 @@ describe("the messages of a host", () => {
         engine: { ...engine, requestHint: () => Promise.resolve(hint) },
       });
       await press("hint");
-      look("hints.mistakesName", "nameGap", "hints.mistakes", "takeOff");
+      look("hints.mistakesName", "hints.mistakes", "takeOff", "hintClose");
       // Hint takes no press on a solved board, so its answer is shown by hand.
       const solved = WIRE.find(({ hint }) => hint.kind === "solved")!;
       const { name, sentence } = hintWords(
@@ -285,22 +288,23 @@ describe("the messages of a host", () => {
       const nothing = () => {};
       render(
         <HintPanel
-          hint={solved.hint}
-          whole
-          name={name}
-          text={sentence}
-          onShowWhole={nothing}
-          onApply={nothing}
-          onErase={nothing}
+          messages={markedMessages}
+          hint={{
+            name,
+            part: 0,
+            parts: 1,
+            text: <p>{sentence}</p>,
+            action: { label: markedMessages.hintClose, onPress: nothing },
+          }}
+          onPart={nothing}
           onClose={nothing}
-          onFocusLost={nothing}
-          texts={markedMessages}
+          player={{ current: null }}
         />,
       );
-      look("hints.solvedName", "hints.solved", "close");
+      look("hints.solvedName", "hints.solved", "hintClose");
       play(given("reveal"));
       await press("hint");
-      look("hints.revealName", "nameGap", "hints.reveal", "apply");
+      look("hints.revealName", "hints.reveal", "hintApply", "hintClose");
       play();
       await press("hint");
       look("noHint", "used");
@@ -670,17 +674,17 @@ describe("the messages of a host", () => {
   it("can change during a game, with a hint open", async () => {
     render(player(given("line-count")));
     await press("Hint");
-    await press("Show why");
+    await press("Next");
     // A mark before the first word keeps it from a capital letter.
     const sentence = () =>
-      find("[data-slot=hint] p")!
+      find("[data-slot=hint] p:not(.sr-only)")!
         .textContent.replace(/ǅ⟦[^¦]*¦|⟧/g, "")
         .toLowerCase();
     const before = sentence();
     render(player({ ...given("line-count"), messages: markedMessages }));
     expect(sentence()).toBe(before);
     expect(textsIn(container).flatMap(fixedIn)).toEqual([]);
-    expect(keysShown(container)).toContain("apply");
+    expect(keysShown(container)).toContain("hintApply");
   });
 
   it("get the names of the difficulties as the host writes them", async () => {
@@ -723,7 +727,7 @@ describe("the messages of a host", () => {
 });
 
 describe.each(JOINED)("what joins the texts of a host: %s", (_, messages) => {
-  const { sentenceGap: gap, nameGap } = messages;
+  const { sentenceGap: gap } = messages;
   const said = (selector: string) =>
     [...container.querySelectorAll(selector)].map((part) => part.textContent);
 
@@ -797,22 +801,10 @@ describe.each(JOINED)("what joins the texts of a host: %s", (_, messages) => {
     expect(document.getElementById(id)!.textContent).toBe(help);
   });
 
-  it("is between the name of a hint and its text, as it is read out", async () => {
-    render(player({ ...given("line-count"), messages }));
-    await press("Hint");
-    const read = () => said("[aria-live]").at(-1);
-    const text = () => find("[data-slot=hint] p")!.textContent;
-    expect(text()).toMatch(/^Look at /);
-    expect(read()).toBe(`Exact count${nameGap}${text()}`);
-    await press("Show why");
-    expect(text()).toMatch(/ an ×\.$/);
-    expect(read()).toBe(`Exact count${nameGap}${text()}`);
-  });
-
   it("is in what is read out after a key", () => {
     render(player({ messages }));
     keys(`+${RIGHT}`);
-    expect(said("[aria-live]")[0]).toBe(
+    expect(said("[data-slot=controls] [aria-live]")[0]).toBe(
       `Line drawn right.${gap}Row 1, column 2.${gap}Line left.${gap}Edge of the board up.`,
     );
   });

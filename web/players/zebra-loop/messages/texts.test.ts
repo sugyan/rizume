@@ -45,6 +45,7 @@ const CALLS: Calls<Messages> = {
   notExact: [["NAME", "OTHER"]],
   used: ONE_OR_TWO,
   checkSome: ONE_OR_TWO,
+  hintPart: BOTH,
   mistakesMarked: ONE_OR_TWO,
   splitLead: NAME,
   splitKind: [

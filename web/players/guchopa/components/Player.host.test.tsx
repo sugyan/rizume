@@ -1,8 +1,9 @@
 // @vitest-environment happy-dom
 import { act, fireEvent, render, screen, within } from "@testing-library/react";
-import userEvent, { type UserEvent } from "@testing-library/user-event";
+import type { UserEvent } from "@testing-library/user-event";
 import { Activity, StrictMode } from "react";
 import { afterEach, describe, expect, it, vi } from "vitest";
+import { unhurriedUser } from "../../shared/test-user";
 import { createEngineError } from "../engine/errors";
 import type { Engine, Hand, Hint } from "../engine/types";
 import { defaultMessages, type Messages } from "../messages";
@@ -77,6 +78,7 @@ function waiting() {
 
 /** A player in strict mode whose host writes down what it hears; "asked" is a request for a hint. */
 function setup(fixture: Fixture, props: Partial<PlayerProps> = {}) {
+  const user = unhurriedUser();
   const heard: (GameAction | "asked")[] = [];
   const player = (changed: Partial<PlayerProps> = {}) => (
     <Player
@@ -91,7 +93,7 @@ function setup(fixture: Fixture, props: Partial<PlayerProps> = {}) {
   const view = render(player(), { wrapper: StrictMode });
   /** What the host has heard since the last look. */
   const news = () => heard.splice(0);
-  return { user: userEvent.setup(), player, news, ...view };
+  return { user, player, news, ...view };
 }
 
 function cellAt(row: number, col: number): HTMLElement {
@@ -157,6 +159,7 @@ function candidatesOnShow(size: number): Hand[][][] {
 afterEach(() => {
   vi.useRealTimers();
   vi.unstubAllGlobals();
+  vi.restoreAllMocks();
 });
 
 describe("onAction", () => {
@@ -200,7 +203,7 @@ describe("onAction", () => {
     expect(news()).toEqual(["asked"]);
     await answer(step);
     expect(news()).toEqual([{ type: "countHint" }]);
-    await user.click(button("Close"));
+    await user.click(button("Close the hint"));
     await user.click(button("Hint"));
     await answer(step);
     expect(news()).toEqual(["asked"]);
@@ -598,20 +601,18 @@ describe("messages and symbols", () => {
   });
 
   it("may be written anew at every render of the host, which leaves an open hint as it is", async () => {
+    // Nothing is laid out here: the board is made wider than its frame by hand.
+    vi.spyOn(Element.prototype, "scrollWidth", "get").mockReturnValue(700);
+    vi.spyOn(HTMLElement.prototype, "clientWidth", "get").mockReturnValue(300);
     const engine = createFixtureEngine({ steps: [sampleSteps.pair] });
     const { user, player, rerender } = setup(easy6, { engine });
     await user.click(button("Hint"));
     const panel = await screen.findByRole("region", { name: "Hint" });
     await user.click(button("Next"));
-    // What a reader has of an open hint: a place in its text, and the height that the panel keeps.
-    const text = panel.querySelector<HTMLElement>(".guchopa-hint-text");
-    if (text === null) throw new Error("the panel has no text");
-    const read = () => [
-      text.scrollTop,
-      panel.style.getPropertyValue("--guchopa-hint-kept"),
-    ];
-    text.scrollTop = 46;
-    panel.style.setProperty("--guchopa-hint-kept", "384px");
+    // The frame has scrolled to what the hint marks, and the reader scrolls it on.
+    const frame = document.querySelector(".guchopa-board-frame");
+    if (frame === null) throw new Error("the board has no frame");
+    frame.scrollLeft = 46;
     const anew = () =>
       ({
         messages: { ...defaultMessages, hints: { ...defaultMessages.hints } },
@@ -624,14 +625,14 @@ describe("messages and symbols", () => {
       { symbols: anew().symbols },
     ]) {
       rerender(player(props));
-      expect(read()).toEqual([46, "384px"]);
+      expect(frame.scrollLeft).toBe(46);
     }
-    // Other words make another text: it starts at its top, and the panel is measured anew.
+    // Other words make another hint.
     rerender(player(other));
     expect(panel).toHaveTextContent(
       "So the cells in columns 3 and 6 must be ROCK.",
     );
-    expect(read()).toEqual([0, ""]);
+    expect(frame.scrollLeft).not.toBe(46);
   });
 
   it("may lack what stands between two sentences, and then nothing does", async () => {
@@ -731,7 +732,7 @@ describe("a host", () => {
     );
     // The request is older than the functions that hear of its hint.
     await answer(step);
-    await user.click(button("Close"));
+    await user.click(button("Close the hint"));
     await user.click(button("Hint"));
     expect(later).toEqual(["countHint", "asked"]);
     expect(news()).toEqual([]);

@@ -179,8 +179,6 @@ export const defaultMessages: Messages = {
   leaveMessage: "The lines and × marks on this board will be lost.",
   mistakesMarked: ringText,
   noHint: "There is no hint for this board.",
-  showWhy: "Show why",
-  apply: "Apply",
   takeOff: "Remove",
   loopBroken: "The loop is closed, but it breaks a rule (shown in red).",
 
@@ -202,7 +200,6 @@ export const defaultMessages: Messages = {
     lines === 1
       ? "A red grid line has too few places left for its number."
       : `${lines} red grid lines have too few places left for their numbers.`,
-  nameGap: ": ",
 
   aboutTechnique: (name) => `About “${name}”`,
 
@@ -253,7 +250,7 @@ export const defaultMessages: Messages = {
     checkText:
       "Compares your lines and × marks with the solution. A dashed ring marks what is wrong: a line that is not in the solution, or an × where the loop runs. What you have not marked yet is not judged.",
     hintText:
-      "Shows the easiest step that can be worked out from the board as it is. First it only shows where to look. “Show why”, or “Hint” once more, gives the reason with the marks that follow, and “Apply” sets them. If a line or an × on the board is wrong, the hint says so instead. The name of the technique at the top of a hint opens its explanation under “Techniques”. The small number on “Check” and on “Hint” counts how often you have used them in this puzzle.",
+      "Shows the easiest step that can be worked out from the board as it is. First it only shows where to look. “Next” gives the reason with the marks that follow, and “Apply” sets them. If a line or an × on the board is wrong, the hint says so instead. The name of the technique at the top of a hint opens its explanation under “Techniques”. The small number on “Check” and on “Hint” counts how often you have used them in this puzzle.",
     keys: "Keyboard",
     keysText:
       "The board can be played by key too. Click it first, or go to it with Tab. While you use the keys, four corners mark the cell you are in.",

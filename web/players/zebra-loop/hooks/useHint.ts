@@ -38,8 +38,8 @@ export interface HintHelp {
   /** `null` while there is no hint for the board as it is. */
   current: (HintStage & { board: Board }) | null;
   ask: () => void;
-  /** Goes on from the place of a step to all of it. */
-  showWhole: () => void;
+  /** Goes on from the place of a step to all of it, or back. */
+  goTo: (stage: "place" | "whole") => void;
   close: () => void;
 }
 
@@ -91,10 +91,8 @@ export function useHint({
   return {
     current,
     ask,
-    showWhole: () =>
-      setCurrent((now) =>
-        now?.stage === "place" ? { ...now, stage: "whole" } : now,
-      ),
+    goTo: (stage) =>
+      setCurrent((now) => (now && "hint" in now ? { ...now, stage } : now)),
     close: () => setCurrent(null),
   };
 }

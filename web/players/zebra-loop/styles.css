@@ -191,7 +191,7 @@
 
     @variant zebra-beside {
       display: grid;
-      grid-template: repeat(4, auto) 1fr / auto minmax(0, 28rem);
+      grid-template: repeat(5, auto) 1fr / auto minmax(0, 28rem);
       justify-content: center;
       align-items: start;
       gap: 0 1.5rem;
@@ -224,12 +224,16 @@
     padding-block: 0.125rem;
   }
 
-  .zebra-layout > [data-slot="controls"] {
+  .zebra-layout > [data-slot="hint"] {
     grid-row: 3;
   }
 
-  .zebra-layout > [data-slot="footer"] {
+  .zebra-layout > [data-slot="controls"] {
     grid-row: 4;
+  }
+
+  .zebra-layout > [data-slot="footer"] {
+    grid-row: 5;
   }
 
   .zebra-layout > .zebra-board {
@@ -243,21 +247,8 @@
     );
 
     @variant zebra-beside {
-      grid-area: 1 / 1 / span 5;
+      grid-area: 1 / 1 / span 6;
       width: calc(100cqw - var(--zebra-column-room));
-    }
-  }
-
-  /* A hint takes the place of the notes and grows down from there, under the
-     buttons. Under the board it is as high as its text, and the page scrolls to
-     what the window does not show. In the column beside the board it has the
-     rest of the height, and its text scrolls only where that is not enough. */
-  .zebra-hint {
-    @variant zebra-beside {
-      max-height: max(
-        11rem,
-        var(--zebra-player-max-height) - var(--zebra-fixed-height, 20rem)
-      );
     }
   }
 

@@ -4,6 +4,7 @@
  * nothing on the page.
  */
 import { expect, test } from "@playwright/test";
+import { withoutSettling } from "../../shared/e2e/hint";
 import { defaultMessages } from "../messages";
 import {
   allGenerated,
@@ -24,6 +25,7 @@ import {
   expectHintsUsed,
   followHints,
   hintPanel,
+  inHint,
   kindsOf,
 } from "./hints";
 import {
@@ -45,6 +47,7 @@ test.describe("the hints of the engine", () => {
   // A whole game through the hint panel is hundreds of clicks, each of which
   // waits for the page; a slow machine needs more than the usual time.
   test.describe.configure({ timeout: 90_000 });
+  test.beforeEach(({ page }) => withoutSettling(page));
 
   test("solve an easy puzzle, one row or column at a time", async ({
     page,
@@ -221,15 +224,15 @@ test.describe("the hints of the engine", () => {
 
     await page.getByRole("button", { name: "Hint" }).click();
     const panel = hintPanel(page);
-    const title = panel.locator(".guchopa-hint-title");
+    const title = panel.getByRole("heading");
     await expect(title).toHaveText("What if? Long chain");
     expect(deductions).toBeGreaterThan(12);
     // The technique, the assumption, every deduction, the contradiction and the conclusion.
     await expect(panel).toContainText(`Step 1 of ${deductions + 4}`);
-    await panel.getByRole("button", { name: "Next" }).click();
+    await inHint(page, "Next").click();
     await expect(title).toHaveText("Suppose…");
     for (let told = 1; told <= deductions; told += 1) {
-      await panel.getByRole("button", { name: "Next" }).click();
+      await inHint(page, "Next").click();
       await expect(title).toHaveText(`Then… (${told} of ${deductions})`);
       await expect(panel.locator(".guchopa-hint-frame")).toHaveAttribute(
         "data-kind",
@@ -242,14 +245,14 @@ test.describe("the hints of the engine", () => {
       ).toBeVisible();
       expect((await boardMarks(page)).ghosts).toBeGreaterThan(told / 2);
     }
-    await panel.getByRole("button", { name: "Next" }).click();
+    await inHint(page, "Next").click();
     await expect(title).toHaveText("Contradiction");
-    await panel.getByRole("button", { name: "Next" }).click();
+    await inHint(page, "Next").click();
     await expect(title).toHaveText("Conclusion");
     await expect(panel).toContainText(
       `Step ${deductions + 4} of ${deductions + 4}`,
     );
-    await panel.getByRole("button", { name: "Apply" }).click();
+    await inHint(page, "Apply").click();
     await expect(panel).toBeHidden();
     await expect(cellAt(page, placed.cell)).toHaveAccessibleName(
       new RegExp(`, ${HAND_NAMES[placed.hand]}`),

@@ -35,25 +35,26 @@ it("shows the puzzle between its header and its controls, not the solution", () 
   onTestFinished(() => act(() => root.unmount()));
   act(() => root.render(<Player {...easy8} engine={engine} />));
 
-  const [header, board, controls] =
+  const [header, board, hint, controls] =
     container.querySelector(".zebra-layout")!.children;
   expect(header.getAttribute("data-slot")).toBe("header");
   expect(board.querySelectorAll("[data-cell]")).toHaveLength(64);
   expect(board.querySelectorAll("[data-layer=marks] [data-side]")).toHaveLength(
     0,
   );
+  expect(hint.textContent).toBe("");
   expect(controls.getAttribute("data-slot")).toBe("controls");
 });
 
 it("has the lines of the host at its top and at its end", () => {
   const slots = () =>
-    [...find(".zebra-layout").children].map(
-      (part) => part.getAttribute("data-slot") ?? "board",
-    );
+    [...find(".zebra-layout").children]
+      .map((part) => part.getAttribute("data-slot") ?? "board")
+      .join(" ");
   open(comb4);
-  expect(slots()).toEqual(["header", "board", "controls"]);
+  expect(slots()).toBe("header board hint controls");
   open(comb4, { notice: <p>from a list</p>, footer: <p>no. 7</p> });
-  expect(slots()).toEqual(["notice", "header", "board", "controls", "footer"]);
+  expect(slots()).toBe("notice header board hint controls footer");
   expect(find("[data-slot=notice]").textContent).toBe("from a list");
   expect(find("[data-slot=footer]").textContent).toBe("no. 7");
 });
@@ -1084,9 +1085,9 @@ describe("the controls", () => {
       [comb4.puzzle, comb4.solution, { lines: [v(0, 0)], crosses: [] }],
     ]);
     // The stroke that has ended is no change of the board.
-    expect(find("[data-slot=hint]")).not.toBeNull();
+    expect(find("[data-slot=hint][aria-label]")).not.toBeNull();
     pointer("move", centre(4, 5));
-    expect(find("[data-slot=hint]")).toBeNull();
+    expect(find("[data-slot=hint][aria-label]")).toBeNull();
   });
 
   it("have the links of the host in the header", () => {
@@ -1417,7 +1418,7 @@ describe("the board by key", () => {
   const cursor = () =>
     Number(find("[data-cursor]").getAttribute("data-cursor"));
   const waits = () => find("[data-cursor]").hasAttribute("data-waiting");
-  const said = () => find("[aria-live]").textContent;
+  const said = () => find("[data-slot=controls] [aria-live]").textContent;
   const lit = () =>
     [...container.querySelectorAll(".zebra-refused")].map(
       (node) =>
@@ -1788,7 +1789,9 @@ describe("the board by key", () => {
       expect(document.getElementById(described)!.textContent).toMatch(
         /^Arrow keys move/,
       );
-      expect(find(".sr-only").textContent).toMatch(/columns 5 and 6: 2\./);
+      expect(find("[data-slot=controls] .sr-only").textContent).toMatch(
+        /columns 5 and 6: 2\./,
+      );
       // The bare numbers of the drawing are not read out beside that.
       expect(
         [...container.querySelectorAll("text")].every((text) =>
@@ -1799,7 +1802,9 @@ describe("the board by key", () => {
 
     it("says after each key what it did and what the cell holds now", () => {
       open(walled4);
-      expect(find("[aria-live]").getAttribute("aria-live")).toBe("polite");
+      expect(
+        find("[data-slot=controls] [aria-live]").getAttribute("aria-live"),
+      ).toBe("polite");
       expect(said()).toBe("");
       const edge = "Edge of the board up and left.";
       const down = `Row 2, column 1.`;
@@ -1855,9 +1860,9 @@ describe("the board by key", () => {
       expect(said()).toBe(
         "Not possible: black cell right. Row 2, column 1. Black cell right. Edge of the board left.",
       );
-      const before = find("[aria-live]").firstElementChild;
+      const before = find("[data-slot=controls] [aria-live]").firstElementChild;
       keys(`+${RIGHT}`);
-      const after = find("[aria-live]").firstElementChild;
+      const after = find("[data-slot=controls] [aria-live]").firstElementChild;
       expect(after!.textContent).toBe(before!.textContent);
       expect(after).not.toBe(before);
     });
@@ -2307,13 +2312,13 @@ describe("a tap on a number outside the grid", () => {
     expect(onHintRequest).not.toHaveBeenCalled();
     await act(async () => button("Hint").click());
     nothing();
-    expect(find("[data-slot=hint]")).not.toBeNull();
+    expect(find("[data-slot=hint][aria-label]")).not.toBeNull();
     tapAt(above);
-    expect(find("[data-slot=hint]")).toBeNull();
+    expect(find("[data-slot=hint][aria-label]")).toBeNull();
     expect(status()[0]).toBe(DOWN);
     // The hint does not come back.
     tapAt(above);
-    expect(find("[data-slot=hint]")).toBeNull();
+    expect(find("[data-slot=hint][aria-label]")).toBeNull();
     expect(status()[0]).toBe(HELP);
     expect(onHintRequest).toHaveBeenCalledTimes(1);
   });
@@ -2331,7 +2336,7 @@ describe("a tap on a number outside the grid", () => {
     await act(async () =>
       answer({ kind: "reveal", side: v(3, 0), mark: "line" }),
     );
-    expect(find("[data-slot=hint]")).toBeNull();
+    expect(find("[data-slot=hint][aria-label]")).toBeNull();
     expect(status()[0]).toBe(DOWN);
     expect(places()).toHaveLength(4);
   });
@@ -2399,7 +2404,7 @@ describe("a tap on a number outside the grid", () => {
       names.map((name) => key(board(), name));
     const [RIGHT, DOWNWARD] = ["ArrowRight", "ArrowDown"];
     /** What the keys say, and what they are. */
-    const said = () => find("[aria-live]").textContent;
+    const said = () => find("[data-slot=controls] [aria-live]").textContent;
     const helpOfKeys = () =>
       document.getElementById(board().getAttribute("aria-describedby")!)!
         .textContent;
@@ -2481,12 +2486,12 @@ describe("a tap on a number outside the grid", () => {
       open(counted, { engine: { ...engine, requestHint } });
       await act(async () => button("Hint").click());
       keys(RIGHT, "c", "ArrowLeft", "c");
-      expect(find("[data-slot=hint]")).not.toBeNull();
+      expect(find("[data-slot=hint][aria-label]")).not.toBeNull();
       // Escape is for the wait first.
       keys("Escape");
-      expect(find("[data-slot=hint]")).not.toBeNull();
+      expect(find("[data-slot=hint][aria-label]")).not.toBeNull();
       keys("c", RIGHT);
-      expect(find("[data-slot=hint]")).toBeNull();
+      expect(find("[data-slot=hint][aria-label]")).toBeNull();
       expect(status()[0]).toBe(DOWN);
       expect(places()).toHaveLength(4);
     });

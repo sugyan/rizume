@@ -73,8 +73,6 @@ export interface PuzzleAppProps {
   title?: PlayerProps["title"];
   /** Whether the hands of a solved board hop; see `Player`. Default: `true`. */
   celebrate?: PlayerProps["celebrate"];
-  /** Where the hint panel of the player goes; see `Player`. Default: `below`. */
-  hintPlacement?: PlayerProps["hintPlacement"];
   /** How the hands are drawn and named. Default: `handSymbols`. */
   symbols?: SymbolSet | undefined;
   /** The strings of the user interface. Default: `defaultMessages`. */
@@ -157,7 +155,6 @@ export function PuzzleApp({
   onSolved,
   title,
   celebrate,
-  hintPlacement,
   symbols = handSymbols,
   messages = defaultMessages,
   theme,
@@ -264,7 +261,6 @@ export function PuzzleApp({
           title={title}
           difficulty={result.difficulty}
           engine={engine}
-          hintPlacement={hintPlacement}
           onNewPuzzle={() => {
             generator.stop();
             leave();

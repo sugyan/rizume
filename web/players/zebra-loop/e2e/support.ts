@@ -101,12 +101,15 @@ export const searchOf = ({ puzzle, seed, asked }: Generated) =>
 
 export const boardOf = (page: Page | FrameLocator) =>
   page.locator(".zebra-playable");
-/** The panel of an open hint. */
+/** The panel of an open hint. Without a hint it has no name and shows nothing. */
 export const hintOf = (page: Page | FrameLocator) =>
-  page.locator("[data-slot=hint]");
+  page.locator("[data-slot=hint][aria-label]");
+/** What the head of the panel says of the two parts of a step: its place, then all of it. */
+export const PLACE = "1/2";
+export const WHOLE = "2/2";
 /**
- * A button by its whole name. The button of an open hint takes no press for a
- * moment after it has turned into another one, and is found only after that.
+ * A button by its whole name. Those of a hint take no press for a moment after it
+ * has opened and after it has gone on, and are found only after that.
  */
 export const buttonOf = (
   page: Page | FrameLocator | Locator,
@@ -114,7 +117,7 @@ export const buttonOf = (
 ): Locator =>
   page
     .getByRole("button", { name, exact: true })
-    .locator("xpath=self::*[not(@data-settling)]");
+    .locator("xpath=self::*[not(ancestor::*[@data-settling])]");
 export const headerOf = (page: Page) => page.locator("[data-slot=header]");
 export const search = (page: Page) => new URL(page.url()).search;
 

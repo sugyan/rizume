@@ -113,12 +113,13 @@ function outside(text: string, open: number): { rest: string; open: number } {
 
 /**
  * Whether what is outside of the marks may be there: nothing at all, white
- * space, or a number that has its element or its attribute for itself. Next
- * to a marked text even a space is one that the code has put there, between
- * two texts that a language might want to join in another way.
+ * space, or a number or a count like `1/2` that has its element or its
+ * attribute for itself. Next to a marked text even a space is one that the
+ * code has put there, between two texts that a language might want to join in
+ * another way.
  */
 function isFree(rest: string, joined: boolean): boolean {
-  return rest === "" || (!joined && /^[\d\s]*$/.test(rest));
+  return rest === "" || (!joined && /^[\d\s]*$|^\d+\/\d+$/.test(rest));
 }
 
 /** A text that a person sees or hears, with what of it stands outside of all marks. */

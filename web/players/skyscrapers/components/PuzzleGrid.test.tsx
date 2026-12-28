@@ -115,6 +115,38 @@ describe("PuzzleGrid", () => {
     expect(marked.map((clue) => clue.textContent)).toEqual(["3"]);
   });
 
+  it("marks the cells, lines and clues of a hint", () => {
+    const clues = { ...puzzle.clues, left: [null, 2, 2, null] };
+    const hint = {
+      cells: [[2, 1]] as [number, number][],
+      lines: [{ row: 2 }, { col: 0 }],
+      clues: [{ left: 2 }],
+    };
+    act(() =>
+      root.render(
+        <PuzzleGrid puzzle={{ ...puzzle, clues }} board={board} hint={hint} />,
+      ),
+    );
+    const cells = [...container.querySelectorAll("div.cell-size.border")];
+    const marked = (fill: string) =>
+      cells.flatMap((cell, i) =>
+        cell.classList.contains(fill) ? [[Math.floor(i / n), i % n]] : [],
+      );
+    expect(marked("bg-amber-200")).toEqual(hint.cells);
+    expect(marked("bg-hint-line-bg")).toEqual([
+      [0, 0],
+      [1, 0],
+      [2, 0],
+      [2, 2],
+      [2, 3],
+      [3, 0],
+    ]);
+    const shown = [...container.querySelectorAll("span.text-xl")];
+    expect(
+      shown.map((clue) => clue.classList.contains("bg-amber-200")),
+    ).toEqual([false, true]);
+  });
+
   it("only shows the board without onCellClick", () => {
     act(() => root.render(<PuzzleGrid puzzle={puzzle} board={board} />));
 

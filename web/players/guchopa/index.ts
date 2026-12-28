@@ -14,8 +14,6 @@ export type {
   BoardProps,
   CellCandidates,
 } from "./components/Board";
-export { HintPanel } from "./components/HintPanel";
-export type { HintPanelHandle, HintPanelProps } from "./components/HintPanel";
 export { HowToPlay } from "./components/HowToPlay";
 export type { HowToPlayProps } from "./components/HowToPlay";
 export type { Theme } from "./components/root";

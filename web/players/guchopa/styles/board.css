@@ -267,21 +267,21 @@
   /* What a hint points at. */
   .guchopa-player .guchopa-cell[data-highlight="line"] {
     background-image: linear-gradient(
-      color-mix(in srgb, var(--guchopa-color-hint) 16%, transparent) 0 0
+      color-mix(in srgb, var(--guchopa-color-hint-fill) 20%, transparent) 0 0
     );
   }
 
   .guchopa-player .guchopa-cell[data-highlight="cell"] {
     border-color: var(--guchopa-color-hint);
     background-image: linear-gradient(
-      color-mix(in srgb, var(--guchopa-color-hint) 24%, transparent) 0 0
+      color-mix(in srgb, var(--guchopa-color-hint-fill) 45%, transparent) 0 0
     );
   }
 
   .guchopa-player .guchopa-cell[data-highlight="target"] {
     border-color: transparent;
     background-image: linear-gradient(
-      color-mix(in srgb, var(--guchopa-color-hint) 10%, transparent) 0 0
+      color-mix(in srgb, var(--guchopa-color-hint-fill) 10%, transparent) 0 0
     );
     outline: 2px dashed var(--guchopa-color-hint);
     outline-offset: -2px;
@@ -354,7 +354,11 @@
     border: 2px solid var(--guchopa-color-hint);
     border-radius: min(var(--guchopa-radius), 22% / var(--guchopa-w)) /
       min(var(--guchopa-radius), 22% / var(--guchopa-h));
-    background: color-mix(in srgb, var(--guchopa-color-hint) 12%, transparent);
+    background: color-mix(
+      in srgb,
+      var(--guchopa-color-hint-fill) 12%,
+      transparent
+    );
   }
 
   /*

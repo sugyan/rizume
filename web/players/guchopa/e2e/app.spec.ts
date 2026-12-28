@@ -1,6 +1,7 @@
 import { expect, test, type Page } from "@playwright/test";
 import { touchingInHeader } from "../../shared/e2e/header";
 import type { Cell, Hand } from "../engine/types";
+import { inHint } from "./hints";
 import {
   boardNames,
   cellAt,
@@ -31,7 +32,6 @@ import {
 
 const small = generated("small");
 const easy = generated("easy");
-const master = generated("master");
 
 const sizes = offeredSizes().map(({ size }) => size);
 const largest = Math.max(...sizes);
@@ -696,7 +696,7 @@ test.describe("a hint", () => {
     await expect(panel.getByRole("button", { name: "Apply" })).toHaveCount(0);
 
     for (let frame = 2; frame <= frames; frame += 1) {
-      await panel.getByRole("button", { name: "Next" }).click();
+      await inHint(page, "Next").click();
       await expect(panel).toContainText(`Step ${frame} of ${frames}`);
     }
     // The last frame shows what the step places, and only there can it be applied.
@@ -711,10 +711,10 @@ test.describe("a hint", () => {
       );
     }
 
-    await panel.getByRole("button", { name: "Back" }).click();
+    await inHint(page, "Back").click();
     await expect(panel).toContainText(`Step ${frames - 1} of ${frames}`);
-    await panel.getByRole("button", { name: "Next" }).click();
-    await panel.getByRole("button", { name: "Apply" }).click();
+    await inHint(page, "Next").click();
+    await inHint(page, "Apply").click();
 
     // The step filled its cells with the hands of the solution.
     await expect(panel).toBeHidden();
@@ -729,121 +729,4 @@ test.describe("a hint", () => {
     await page.getByRole("button", { name: "Undo" }).click();
     expect(await shownNames(page)).toEqual(boardNames(puzzle));
   });
-
-  test.describe(
-    "that is longer than a short phone leaves room for",
-    { tag: LAYOUT },
-    () => {
-      test.use({ viewport: { width: 360, height: 640 }, hasTouch: true });
-
-      test("stays in view together with the cells it explains", async ({
-        page,
-      }) => {
-        // A puzzle of the hardest kind: some step of it needs a long explanation.
-        await page.goto(master.link);
-        await expect(page.getByRole("grid")).toBeVisible();
-        const panel = page.getByRole("region", { name: "Hint" });
-        const text = panel.locator(".guchopa-hint-text");
-        const scrolls = () =>
-          text.evaluate(
-            (element) => element.scrollHeight > element.clientHeight,
-          );
-
-        // Follows the hints until one has a frame whose text is longer than its room.
-        const longFrame = async (): Promise<boolean> => {
-          for (let frame = 1, frames = await frameCount(page); ; frame += 1) {
-            if (await scrolls()) return true;
-            if (frame === frames) return false;
-            await panel.getByRole("button", { name: "Next" }).tap();
-            await expect(panel).toContainText(`Step ${frame + 1} of ${frames}`);
-          }
-        };
-        const cells = emptyCells(master.puzzle).length;
-        let found = false;
-        for (let step = 0; step < cells && !found; step += 1) {
-          await page.getByRole("button", { name: "Hint" }).tap();
-          await expect(panel).toBeVisible();
-          found = await longFrame();
-          if (!found) {
-            await panel.getByRole("button", { name: "Apply" }).tap();
-            await expect(panel).toBeHidden();
-          }
-        }
-        expect(
-          found,
-          "a hint of the puzzle has a text that is longer than its room",
-        ).toBe(true);
-
-        // What is cut off by the window, once the page has settled.
-        const cutOff = () =>
-          page.evaluate(() => {
-            const marked =
-              '.guchopa-cell[data-highlight="target"], .guchopa-cell[data-highlight="cell"]';
-            const parts = `${marked}, [role="grid"], .guchopa-hint, .guchopa-hint-actions button`;
-            return [...document.querySelectorAll(parts)]
-              .filter((element) => {
-                const box = element.getBoundingClientRect();
-                return box.top < 0 || box.bottom > window.innerHeight;
-              })
-              .map(
-                (element) =>
-                  element.getAttribute("aria-label") ?? element.className,
-              );
-          });
-        await expect.poll(cutOff).toEqual([]);
-
-        // The text scrolls inside the panel, also by keyboard, down to its last line.
-        await expect(text).toHaveAttribute("tabindex", "0");
-        // How far the end of the text lies under the edge of its room, in pixels.
-        const hidden = () =>
-          text.evaluate((element) => {
-            const end = element.querySelector(
-              ".guchopa-hint-frame > :last-child",
-            );
-            if (end === null) throw new Error("the hint has no text");
-            return (
-              end.getBoundingClientRect().bottom -
-              element.getBoundingClientRect().bottom
-            );
-          });
-        expect(await hidden()).toBeGreaterThan(1);
-        await text.evaluate((element) => {
-          element.scrollTop = element.scrollHeight;
-        });
-        await expect.poll(hidden).toBeLessThanOrEqual(1);
-        expect(await cutOff()).toEqual([]);
-        expect(await overflow(page)).toBe(0);
-      });
-    },
-  );
-
-  test(
-    "lies beside the board on a wide window and under it on a phone",
-    { tag: LAYOUT },
-    async ({ page }) => {
-      await page.goto(easy.link);
-      await page.getByRole("button", { name: "Hint" }).click();
-      const panel = page.getByRole("region", { name: "Hint" });
-      await expect(panel).toBeVisible();
-      const grid = page.getByRole("grid");
-      const wide = {
-        panel: await panel.boundingBox(),
-        grid: await grid.boundingBox(),
-      };
-      expect(wide.panel?.x).toBeGreaterThan(
-        (wide.grid?.x ?? 0) + (wide.grid?.width ?? 0),
-      );
-      expect(await overflow(page)).toBe(0);
-
-      await page.setViewportSize({ width: 360, height: 740 });
-      const narrow = {
-        panel: await panel.boundingBox(),
-        grid: await grid.boundingBox(),
-      };
-      expect(narrow.panel?.y).toBeGreaterThan(
-        (narrow.grid?.y ?? 0) + (narrow.grid?.height ?? 0),
-      );
-      expect(await overflow(page)).toBe(0);
-    },
-  );
 });

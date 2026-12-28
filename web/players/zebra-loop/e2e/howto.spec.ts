@@ -3,6 +3,8 @@ import { LADDER } from "../engine/hint";
 import { DIFFICULTIES } from "../types";
 import {
   LETTERS,
+  PLACE,
+  WHOLE,
   defaultMessages,
   boardOf,
   buttonOf,
@@ -324,11 +326,10 @@ test("a hint leads to the lesson of its technique, and is still there after it",
     await press(buttonOf(page, texts.hint));
     const about = buttonOf(panel, texts.aboutTechnique(name));
     const lesson = contentOf(page).locator(`[data-technique=${technique}]`);
-    for (const stage of ["place", "whole"]) {
-      if (stage === "whole") await press(buttonOf(panel, texts.showWhy));
-      await expect(panel).toHaveAttribute("data-stage", stage);
-      // The button that has just turned into another one takes a moment to
-      // take a press, and says so for that long.
+    for (const part of [PLACE, WHOLE]) {
+      if (part === WHOLE) await press(buttonOf(panel, texts.hintNext));
+      await expect(panel).toContainText(part);
+      // The buttons take a moment before they take a press, and say so for that long.
       await expect(panel.locator("[data-settling]")).toHaveCount(0);
       const told = await panel.innerHTML();
       const address = search(page);
@@ -351,7 +352,7 @@ test("a hint leads to the lesson of its technique, and is still there after it",
         await page.keyboard.press("Escape");
         await expect(windowOf(page)).toHaveCount(0);
         await expect(opener).toBeFocused();
-        await expect(panel).toHaveAttribute("data-stage", stage);
+        await expect(panel).toContainText(part);
         expect(await panel.innerHTML()).toBe(told);
         expect(search(page)).toBe(address);
       }

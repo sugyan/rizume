@@ -57,6 +57,7 @@ import {
   type SignRelation,
   type ThreeHandHintMessages,
 } from "./messages";
+import { HINT_SETTLE_MS } from "../shared/HintPanel";
 import { SLOW_MS } from "../shared/use-generator";
 import { cellKey } from "./state/geometry";
 import type { EntryRefusal } from "./state/reducer";
@@ -621,52 +622,36 @@ describe("a hint says nothing but the words of its host", () => {
   });
 
   /** The board of a sample, with an engine that answers with a step of its own or with another one. */
-  async function openHint(
-    sample: SampleStep,
-    step = sample.step,
-    props?: Partial<PlayerProps>,
-  ) {
+  async function openHint(sample: SampleStep, step = sample.step) {
     const { look } = mountPlayer(
       { puzzle: samplePuzzle(sample), solution: sample.fixture.solution },
-      { engine: answering(() => ({ kind: "step", step })), ...props },
+      { engine: answering(() => ({ kind: "step", step })) },
     );
     press("Hint");
     await wait(0);
     return {
       look,
-      isOpen: document.querySelector(".guchopa-hint[data-open]") !== null,
+      isOpen: document.querySelector("[data-slot=hint][aria-label]") !== null,
     };
   }
 
   /** Opens the hint of a sample, goes through its frames and applies it. */
-  async function walkThrough(
-    sample: SampleStep,
-    step?: Step,
-    props?: Partial<PlayerProps>,
-  ) {
-    const { look, isOpen } = await openHint(sample, step, props);
+  async function walkThrough(sample: SampleStep, step?: Step) {
+    const { look, isOpen } = await openHint(sample, step);
     expect(isOpen).toBe(true);
     look("frame 1");
+    await wait(HINT_SETTLE_MS);
     for (let frame = 2; buttons("Next").length > 0; frame += 1) {
       press("Next");
       look(`frame ${frame}`);
     }
+    await wait(HINT_SETTLE_MS);
     press("Apply");
     look("applied");
   }
 
   it.each(samples)("in every frame of %s", async (_, sample) => {
     await walkThrough(sample);
-  });
-
-  it.each([
-    ["two hands", sampleSteps.whatIfTriple],
-    ["three hands", threeHandSampleSteps.threeLineFit],
-  ])("beside the board, with %s", async (_, sample) => {
-    await walkThrough(sample, sample.step, { hintPlacement: "beside" });
-    expect(
-      document.querySelector(".guchopa-stage[data-hint=beside]"),
-    ).not.toBeNull();
   });
 
   /** A what-if whose chain is the one deduction of a sample. Nothing else about it proves a thing. */
@@ -812,6 +797,7 @@ describe("a hint says nothing but the words of its host", () => {
     answer({ kind: "stuck" });
     await wait(0);
     look("a cell to reveal");
+    await wait(HINT_SETTLE_MS);
     press("Reveal the cell");
     look("revealed");
   });

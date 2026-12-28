@@ -19,7 +19,7 @@ describe("the marked messages", () => {
   it("have their marks around every text, wherever it stands in the set", () => {
     expect(undo).toBe("⟦Undo⟧");
     expect(hints.technique.pair.name).toBe("⟦Pair⟧");
-    expect(hints.progress(1, 2)).toBe("⟦Step 1 of 2⟧");
+    expect(hints.implicationTitle(1, 2)).toBe("⟦Then… (1 of 2)⟧");
     const parts = {
       cells: [{ row: 0, col: 0 }],
       hand: "rock",
@@ -102,7 +102,7 @@ describe("the texts without marks", () => {
           <b>12</b>
           {"⟧"}
         </p>
-        <span aria-label="3">12</span> <img alt="" />
+        <span aria-label="3">12</span> <b>1/2</b> <img alt="" />
         <style>{".rock {}"}</style>
       </>
     );

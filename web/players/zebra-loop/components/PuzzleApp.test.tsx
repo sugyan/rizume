@@ -10,6 +10,7 @@ import {
   onTestFinished,
   vi,
 } from "vitest";
+import { HINT_SETTLE_MS } from "../../shared/HintPanel";
 import type { Hint } from "../engine/hint";
 import type { GenerateResult, ZebraLoopEngine } from "../engine/types";
 import { easy8, tutorial6 } from "../fixtures";
@@ -1013,11 +1014,15 @@ describe("How to play", () => {
     await open({ ...engine, requestHint: () => Promise.resolve(hint) });
     await press("Generate");
     await answer();
-    await act(async () => press("Hint"));
-    await press("Show why");
-    const panel = () => container.querySelector("[data-slot=hint]")?.outerHTML;
+    vi.useFakeTimers({ toFake: ["setTimeout", "clearTimeout"] });
+    onTestFinished(() => void vi.useRealTimers());
+    await press("Hint");
+    await act(async () => vi.advanceTimersByTime(HINT_SETTLE_MS));
+    await press("Next");
+    const panel = () =>
+      container.querySelector("[data-slot=hint]")?.textContent;
     const before = panel();
-    expect(before).toContain('data-stage="whole"');
+    expect(before).toContain("Step 2 of 2");
     const scrolled = vi.spyOn(Element.prototype, "scrollBy");
     onTestFinished(() => scrolled.mockRestore());
     for (const name of ["About “Two open sides”", "How to play"]) {

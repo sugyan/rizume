@@ -308,9 +308,6 @@ describe("the style sheet", () => {
       "--guchopa-w",
       "--guchopa-h",
       "--guchopa-wave",
-      "--guchopa-hint-room",
-      "--guchopa-hint-view",
-      "--guchopa-hint-kept",
     ];
     for (const name of inline) defined.add(name);
     const unknown = new Set(
@@ -338,20 +335,6 @@ describe("the style sheet", () => {
       const [offset = NaN] = pixelsOf(entry, "outline-offset");
       expect(offset, entry.selectors.join()).toBeLessThanOrEqual(-width);
     }
-  });
-
-  it("leaves room for the frame of a way at the edge of the text that scrolls", () => {
-    const ways = sheet.styles.filter(({ selectors }) =>
-      selectors.some((selector) => selector.includes(".guchopa-hint-way")),
-    );
-    const widths = ways.flatMap((entry) => pixelsOf(entry, "outline"));
-    const units = sheet.styles.find(({ selectors }) =>
-      selectors.includes(`.${ROOT} .guchopa-hint-units`),
-    );
-    const paddings = units === undefined ? [] : pixelsOf(units, "padding");
-    expect(widths.length).toBeGreaterThan(0);
-    expect(paddings).toHaveLength(4);
-    expect(Math.min(...paddings)).toBeGreaterThanOrEqual(Math.max(...widths));
   });
 
   it("moves nothing unless the system has no preference about motion", () => {
@@ -439,7 +422,7 @@ describe("the style sheet", () => {
 /** The colours that a block of the token file sets, by the name after `--guchopa-color-`. */
 function palette(block: string): Map<string, string> {
   return new Map(
-    [...block.matchAll(/--guchopa-color-([a-z]+): (#[0-9a-f]{6});/g)].map(
+    [...block.matchAll(/--guchopa-color-([a-z-]+): (#[0-9a-f]{6});/g)].map(
       ([, name = "", value = ""]) => [name, value] as const,
     ),
   );
@@ -519,18 +502,19 @@ describe("the palettes", () => {
     "$name: a hand on a cell that a hint marks stands out as well",
     ({ colours }) => {
       const [, share] =
-        /\[data-highlight="cell"\] \{[^}]*color-mix\(in srgb, var\(--guchopa-color-hint\) (\d+)%/.exec(
+        /\[data-highlight="cell"\] \{[^}]*color-mix\(in srgb, var\(--guchopa-color-hint-fill\) (\d+)%/.exec(
           readFileSync(join(import.meta.dirname, "board.css"), "utf8"),
         ) ?? [];
-      const [hint = "", cell = ""] = [colours.get("hint"), colours.get("cell")];
-      const marked = new Map([
-        ...colours,
-        ["marked", mixed(hint, cell, Number(share))],
-      ]);
-      for (const hand of ["rock", "paper", "scissors"]) {
-        expect(contrast(marked, hand, "marked"), hand).toBeGreaterThanOrEqual(
-          3,
-        );
+      const tint = colours.get("hint-fill") ?? "";
+      for (const fill of ["cell", "given"]) {
+        const ground = mixed(tint, colours.get(fill) ?? "", Number(share));
+        const marked = new Map([...colours, ["marked", ground]]);
+        for (const hand of ["rock", "paper", "scissors"]) {
+          expect(
+            contrast(marked, hand, "marked"),
+            `${hand} on ${fill}`,
+          ).toBeGreaterThanOrEqual(3);
+        }
       }
       // One that is crossed out has the same colour: the line through it tells it apart.
       const struck = sheet.styles.filter(({ selectors }) =>

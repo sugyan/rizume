@@ -51,7 +51,6 @@ function Board({
         engine={guchopaEngine}
         {...usePlayerText("guchopa")}
         theme={useGuchopaTheme()}
-        hintPlacement="beside"
         celebrate={false}
         onSolved={onComplete}
         onAction={onAction}

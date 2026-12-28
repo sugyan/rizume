@@ -35,6 +35,11 @@ function clue(clue: CluePosition): string {
   return `${clue.right + 1}行目の右の数字`;
 }
 
+/** The clues on both sides of a line. */
+function bothClues(line: Line): string {
+  return "row" in line ? "左と右の数字" : "上と下の数字";
+}
+
 /**
  * What a step does to the board. A cell that loses several candidates is named
  * once, since the name of a cell is longer than in English.
@@ -134,6 +139,27 @@ export const skyscrapers: Translation<Messages> = {
     },
     cell,
     actions,
+    places: {
+      "single-candidate": ({ row, col }) => `${cell(row, col)}を見てください。`,
+      "unique-in-line": (reason) => `${line(reason.line)}を見てください。`,
+      "set-in-line": (reason) => `${line(reason.line)}を見てください。`,
+      "fish-pattern": (reason) =>
+        `${lines(reason.base_lines)}で、${reason.value}が入る場所を見てください。`,
+      "permutation-elimination": (reason) =>
+        `${line(reason.line)}と、${clue(reason.clue)}を見てください。`,
+      "dual-clue-permutation-elimination": (reason) =>
+        `${line(reason.line)}と、その${bothClues(reason.line)}を見てください。`,
+      "xy-chain-elimination": (reason) =>
+        `${cells(reason.chain, "→")}と、候補を順にたどってください。`,
+      "als-xz-elimination": (reason) =>
+        `「${cells(reason.als_a)}」と「${cells(reason.als_b)}」の2組を見てください。`,
+      "forcing-chain-elimination": (reason) =>
+        `${cell(...reason.assumed_cell)}を見てください。`,
+      "initial-clue-constraint": (reason) =>
+        `${clue(reason.clue)}を見てください。`,
+      "visibility-forcing": (reason) =>
+        `${line(reason.line)}と、${clue(reason.clue)}を見てください。`,
+    },
     reasons: {
       "single-candidate": ({ row, col }) =>
         `${cell(row, col)}は、候補が1つしか残っていません。`,
@@ -146,11 +172,9 @@ export const skyscrapers: Translation<Messages> = {
         return `${lines(reason.base_lines)}で${reason.value}が入る場所は、${lines(reason.cover_lines)}だけです。だから、その${covers}のほかのマスに${reason.value}は入りません。`;
       },
       "permutation-elimination": (reason) =>
-        `${clue(reason.clue)}に合う並びを考えると、この候補はどれにも出てきません。`,
-      "dual-clue-permutation-elimination": (reason) => {
-        const ends = "row" in reason.line ? "左と右" : "上と下";
-        return `${line(reason.line)}の${ends}の数字の両方に合う並びを考えると、この候補はどれにも出てきません。`;
-      },
+        `${clue(reason.clue)}に合う並びを考えると、次の候補はどれにも出てきません。`,
+      "dual-clue-permutation-elimination": (reason) =>
+        `${line(reason.line)}の${bothClues(reason.line)}の両方に合う並びを考えると、次の候補はどれにも出てきません。`,
       "xy-chain-elimination": (reason) =>
         `${cells(reason.chain, "→")}とたどると、両端のどちらかに必ず${reason.eliminated_value}が入ります。だから、両端のどちらとも同じ行か列にあるマスに${reason.eliminated_value}は入りません。`,
       "als-xz-elimination": (reason) =>
@@ -158,7 +182,7 @@ export const skyscrapers: Translation<Messages> = {
       "forcing-chain-elimination": (reason) =>
         `${cell(...reason.assumed_cell)}を${reason.assumed_value}と仮定すると矛盾するので、${reason.assumed_value}は入りません。`,
       "initial-clue-constraint": (reason) =>
-        `${clue(reason.clue)}から、この候補は最初から消せます。`,
+        `${clue(reason.clue)}から、次の候補は最初から消せます。`,
       "visibility-forcing": (reason) =>
         `${clue(reason.clue)}に合わせるには、いちばん高いビルより手前のビルがすべて見えなければなりません。`,
     },
@@ -166,7 +190,6 @@ export const skyscrapers: Translation<Messages> = {
     confirmed: (value) => `確定：${value}`,
     noMarks: "（メモなし）",
     autoFilled: "ヒントを出すために、メモを自動で埋めました。",
-    apply: "反映",
 
     fixFirst: () => "直すとヒントが出ます。",
     none: "この盤面に出せるヒントはありません。",

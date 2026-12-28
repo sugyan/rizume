@@ -1,9 +1,12 @@
 import { readFileSync } from "node:fs";
 import { expect, test, type Page } from "@playwright/test";
+import { withoutSettling } from "../../shared/e2e/hint";
 import { Grid } from "../grid";
 import { hintPicture } from "../hints/picture";
 import { closedSides } from "../utils/marks";
 import {
+  PLACE,
+  WHOLE,
   defaultMessages,
   boardOf,
   buttonOf,
@@ -27,9 +30,6 @@ import {
 
 const texts = defaultMessages;
 const EMPTY = { lines: [], crosses: [] };
-
-/** The two stages of a hint, as the panel tells them. */
-const STAGE = "data-stage";
 
 const hintButton = (page: Page) => buttonOf(page, texts.hint);
 const inHint = (page: Page, name: string) => buttonOf(hintOf(page), name);
@@ -105,37 +105,35 @@ test("a hint tells its place, then its reason, and sets its marks", async ({
     await (hasTouch ? button.tap() : button.click());
   };
   const panel = hintOf(page);
-  const text = panel.locator("p");
+  const text = panel.locator("p:not(.sr-only)");
   await expect(panel).toHaveCount(0);
 
   await press(texts.hint);
-  await expect(panel).toHaveAttribute(STAGE, "place");
+  await expect(panel).toContainText(PLACE);
   await expect(hintButton(page)).toHaveAccessibleDescription(texts.used(1));
-  await expect(inHint(page, texts.showWhy)).toBeVisible();
-  await expect(inHint(page, texts.apply)).toHaveCount(0);
+  await expect(inHint(page, texts.hintNext)).toBeVisible();
+  await expect(inHint(page, texts.hintApply)).toHaveCount(0);
   await expect(boardOf(page).locator("[data-layer^=lit]")).not.toHaveCount(0);
   expect(await ghostsOn(page)).toEqual([]);
   const place = await text.textContent();
   expect(place).not.toBe("");
 
-  await press(texts.showWhy);
-  await expect(panel).toHaveAttribute(STAGE, "whole");
+  await press(texts.hintNext);
+  await expect(panel).toContainText(WHOLE);
   await expect(text).not.toHaveText(place!);
   expect(await ghostsOn(page)).toEqual(hint.marks);
   // The marks are only shown yet.
   expect(await marksOn(page)).toEqual(EMPTY);
 
-  // Two taps at one place in a moment would be a double tap, which sets nothing.
-  await page.waitForTimeout(hasTouch ? 400 : 0);
-  await press(texts.apply);
+  await press(texts.hintApply);
   await expect(panel).toHaveCount(0);
   expect(await marksOn(page)).toEqual(second.board);
   await expect(hintButton(page)).toHaveAccessibleDescription(texts.used(1));
 
   await press(texts.hint);
-  await expect(panel).toHaveAttribute(STAGE, "place");
+  await expect(panel).toContainText(PLACE);
   await expect(hintButton(page)).toHaveAccessibleDescription(texts.used(2));
-  await press(texts.close);
+  await press(texts.hintClose);
   await expect(panel).toHaveCount(0);
   expect(await marksOn(page)).toEqual(second.board);
   expect(errors).toEqual([]);
@@ -155,6 +153,7 @@ for (const [n, seed, difficulty] of [
     test.setTimeout(120_000);
     const game = await generate(n, seed, difficulty);
     const positions = followHints(game);
+    await withoutSettling(page);
     await page.goto(searchOf(game));
     await expect(boardOf(page)).toBeVisible();
     for (const [k, { board }] of positions.entries()) {
@@ -162,9 +161,9 @@ for (const [n, seed, difficulty] of [
       await hintButton(page).click();
       // Only a step begins with its place: no mistake was found, and no mark was
       // given away without a reason.
-      await expect(hintOf(page)).toHaveAttribute(STAGE, "place");
-      await inHint(page, texts.showWhy).click();
-      await inHint(page, texts.apply).click();
+      await expect(hintOf(page)).toContainText(PLACE);
+      await inHint(page, texts.hintNext).click();
+      await inHint(page, texts.hintApply).click();
       await expect(hintOf(page)).toHaveCount(0);
     }
     await expect(page.getByText(texts.solved)).toBeVisible();
@@ -201,8 +200,8 @@ test("a hint finds a wrong line and takes it off, and the next one is a step", a
   const marked = boardOf(page).locator(".zebra-segment[data-wrong]");
   await expect(marked).toHaveCount(0);
   await hintButton(page).click();
-  await expect(hintOf(page)).toHaveAttribute(STAGE, "whole");
-  await expect(inHint(page, texts.apply)).toHaveCount(0);
+  await expect(inHint(page, texts.takeOff)).toBeVisible();
+  await expect(hintOf(page)).not.toContainText(/\d\/\d/);
   await expect(marked).toHaveCount(1);
   await expect(marked).toHaveAttribute("data-side", String(wrong));
   // The ring round it is whole: it lies inside the frame of the board, round the
@@ -237,8 +236,8 @@ test("a hint finds a wrong line and takes it off, and the next one is a step", a
   expect(await marksOn(page)).toEqual(EMPTY);
 
   await hintButton(page).click();
-  await expect(hintOf(page)).toHaveAttribute(STAGE, "place");
-  await inHint(page, texts.showWhy).click();
+  await expect(hintOf(page)).toContainText(PLACE);
+  await inHint(page, texts.hintNext).click();
   expect(await ghostsOn(page)).toEqual(followHints(game)[0].hint.marks);
 });
 
@@ -250,12 +249,12 @@ test("a hint after a reload is the one for the board as it was", async ({
   await page.goto(searchOf(game));
   for (let k = 0; k < 3; k++) {
     await hintButton(page).click();
-    await inHint(page, texts.showWhy).click();
-    await inHint(page, texts.apply).click();
+    await inHint(page, texts.hintNext).click();
+    await inHint(page, texts.hintApply).click();
     await expect(hintOf(page)).toHaveCount(0);
   }
   await hintButton(page).click();
-  await inHint(page, texts.showWhy).click();
+  await inHint(page, texts.hintNext).click();
   const text = await hintOf(page).textContent();
 
   await page.reload();
@@ -263,8 +262,8 @@ test("a hint after a reload is the one for the board as it was", async ({
   await expect(hintOf(page)).toHaveCount(0);
   expect(await marksOn(page)).toEqual(positions[3].board);
   await hintButton(page).click();
-  await expect(hintOf(page)).toHaveAttribute(STAGE, "place");
-  await inHint(page, texts.showWhy).click();
+  await expect(hintOf(page)).toContainText(PLACE);
+  await inHint(page, texts.hintNext).click();
   await expect(hintOf(page)).toHaveText(text!);
   expect(await ghostsOn(page)).toEqual(positions[3].hint.marks);
 });
@@ -292,7 +291,7 @@ for (const look of ["light", "dark"] as const) {
     const open = async (position: (typeof positions)[number]) => {
       await openAt(page, game, position.board);
       await hintButton(page).click();
-      await expect(hintOf(page)).toHaveAttribute(STAGE, "place");
+      await expect(hintOf(page)).toContainText(PLACE);
     };
 
     await open(whatIf!);
@@ -317,8 +316,8 @@ for (const look of ["light", "dark"] as const) {
     expect(await ghostsOn(page)).toEqual([
       [side, mark === "line" ? "cross" : "line"],
     ]);
-    await inHint(page, texts.showWhy).click();
-    await expect(hintOf(page)).toHaveAttribute(STAGE, "whole");
+    await inHint(page, texts.hintNext).click();
+    await expect(hintOf(page)).toContainText(WHOLE);
     await showsPlace();
     const shown = await ghostsOn(page);
     expect(shown.length).toBeGreaterThan(1);
@@ -328,7 +327,7 @@ for (const look of ["light", "dark"] as const) {
     await expect(lines.first()).not.toHaveCSS("stroke-dasharray", "none");
 
     await open(counted!);
-    await inHint(page, texts.showWhy).click();
+    await inHint(page, texts.hintNext).click();
     const halos = boardOf(page).locator(".zebra-lit-crossing");
     await expect(halos).toHaveCount(crossingsAt(counted!).length);
     expect(await strokesIn("lit")).not.toContain(edge);
@@ -362,10 +361,10 @@ for (const look of ["light", "dark"] as const) {
       )!;
       await openAt(page, game, position.board);
       await hintButton(page).click();
-      await expect(hintOf(page)).toHaveAttribute(STAGE, "place");
+      await expect(hintOf(page)).toContainText(PLACE);
       await expect(board.locator("[data-broken]")).toHaveCount(0);
-      await inHint(page, texts.showWhy).click();
-      await expect(hintOf(page)).toHaveAttribute(STAGE, "whole");
+      await inHint(page, texts.hintNext).click();
+      await expect(hintOf(page)).toContainText(WHOLE);
 
       const glow = await colourOf(page, look, "hint-glow");
       expect(await colourOn(".zebra-lit-spot", "fill")).toBe(glow);
@@ -415,13 +414,13 @@ test.describe("in the dark look", () => {
     await openAt(page, game, board);
     await hintButton(page).click();
     const panel = hintOf(page);
-    await expect(panel).toHaveAttribute(STAGE, "place");
+    await expect(panel).toContainText(PLACE);
     expect(await lookOf(panel)).toEqual(PANEL);
     const lit = boardOf(page).locator(".zebra-lit-spot");
     await expect(lit).toHaveCSS("fill", await colour("hint-glow"));
 
-    await inHint(page, texts.showWhy).click();
-    await expect(panel).toHaveAttribute(STAGE, "whole");
+    await inHint(page, texts.hintNext).click();
+    await expect(panel).toContainText(WHOLE);
     expect(await lookOf(panel)).toEqual(PANEL);
     const ghosts = boardOf(page).locator("[data-layer=ghosts]");
     expect(await ghostsOn(page)).not.toHaveLength(0);

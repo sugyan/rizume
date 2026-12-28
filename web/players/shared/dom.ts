@@ -29,3 +29,10 @@ export function liesIn(element: Element, other: Element): boolean {
   }
   return false;
 }
+
+/** What has the focus, as seen from an element, which can be in a shadow tree. */
+export function focusedNear(element: Element): Element | null {
+  const root = element.getRootNode();
+  const inTree = root instanceof ShadowRoot ? root.activeElement : null;
+  return inTree ?? element.ownerDocument.activeElement;
+}

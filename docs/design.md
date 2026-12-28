@@ -943,7 +943,7 @@ the board and the rules alone tell is not help:
 | In the player                       | Shows                                                              | Counts as                   |
 | ----------------------------------- | ------------------------------------------------------------------ | --------------------------- |
 | Check                               | Which entries are wrong                                            | A check                     |
-| Hint                                | The next step, why it holds, and the wrong memo marks in its cells | A hint, whatever comes back |
+| Hint                                | Where to look, then the next step, why, and its wrong memo marks   | A hint, whatever comes back |
 | Hint, when an entry is wrong        | Which entries are wrong, and no step before they are right         | A hint and a check          |
 | Broken rules marked as one plays    | The cells, or the clue, where a rule is broken                     | Nothing                     |
 | Fill memo                           | In each empty, unmarked cell, the values its row and column lack   | Nothing                     |

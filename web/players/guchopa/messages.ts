@@ -366,14 +366,6 @@ export interface ThreeHandHintMessages {
  * by what tells them apart there: the column in a row, the row in a column.
  */
 export interface HintMessages {
-  /** The accessible name of the hint panel. */
-  panel: string;
-  back: string;
-  next: string;
-  apply: string;
-  close: string;
-  /** Where a frame stands among the frames of a hint; both numbers count from one. */
-  progress(current: number, total: number): string;
   /** The name of every technique of both games and what it is about, without naming cells. */
   technique: Record<Technique, { name: string; description: string }>;
   /** Points at a row or a column. */
@@ -1177,12 +1169,6 @@ const threeHands: ThreeHandHintMessages = {
 };
 
 const hints: HintMessages = {
-  panel: "Hint",
-  back: "Back",
-  next: "Next",
-  apply: "Apply",
-  close: "Close",
-  progress: (current, total) => `Step ${current} of ${total}`,
   technique: {
     pair: {
       name: "Pair",

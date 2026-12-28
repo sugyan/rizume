@@ -126,7 +126,8 @@ assuming a value is 仮定, as in Zebra Loop's hints.
 | Fill memo           | メモを埋める             | 全部メモ         | |
 | Reset               | リセット                 | 最初から         | Its dialog: 「リセットしますか？」 「入力した数字とメモがすべて消えます。元に戻せません。」 |
 | Highlight           | ハイライト               |                  | |
-| Apply (a hint)      | 反映                     | 適用             | Zebra Loop says 書き込む, since a step there draws lines and crosses, or 消す where it takes some off. |
+| Next (in a hint)    | 次へ                     |                  | From where to look on to why. |
+| Apply (a hint)      | 反映                     | 適用             | Zebra Loop says 消す where a hint takes wrong lines and crosses off. |
 | How to play         | 遊び方                   | ルール           | |
 | Got it              | わかりました             |                  | Closes How to play. |
 | New puzzle          | 新しい問題               |                  | Its dialog, on a board with something on it: 「新しい問題に移りますか？」 「この盤面に入力した数字とメモは失われます。」 The button there: 新しい問題へ. |

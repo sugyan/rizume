@@ -32,11 +32,6 @@
         calc(var(--guchopa-wave) * 45ms);
     }
 
-    .guchopa-player.guchopa-hint[data-open],
-    .guchopa-player .guchopa-hint[data-open] {
-      animation: guchopa-rise 220ms ease-out;
-    }
-
     .guchopa-player .guchopa-button {
       transition:
         background-color 120ms ease-out,
@@ -59,13 +54,6 @@
     @keyframes guchopa-cheer {
       40% {
         transform: translateY(-14%) scale(1.12);
-      }
-    }
-
-    @keyframes guchopa-rise {
-      from {
-        opacity: 0;
-        transform: translateY(0.5rem) scale(0.96);
       }
     }
   }

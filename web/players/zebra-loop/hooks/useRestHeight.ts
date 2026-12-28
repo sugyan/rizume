@@ -1,15 +1,14 @@
 import { useLayoutEffect, type RefObject } from "react";
 
+/** The parts that the board takes no notice of. */
+const BESIDE_THE_REST = "[data-slot=footer], [data-slot=hint]";
+
 /**
- * Keeps two CSS variables of a layout at the heights that the style sheet needs
- * to fit the whole into the window. `--zebra-rest-height` is what stands above
- * and under the board in a single column, and limits the board: without the
- * footer, which may be below the window, and with the notes as high as they are
- * while no hint covers them, but no higher than the room that they keep. So
- * neither a hint nor an answer that is longer than that has a part in the size
- * of the board.
- * `--zebra-fixed-height` is what a hint in the column beside the board leaves
- * to the rest of that column, and limits the hint.
+ * Keeps the CSS variable `--zebra-rest-height` of a layout at what stands above and
+ * under the board in a single column, which limits the board so that the whole fits
+ * into the window. The footer has no part in it, since it may be below the window,
+ * and neither has a hint, nor what an answer takes beyond the room that the notes
+ * keep: the board stays as it is when these come and go.
  */
 export function useRestHeight(layoutRef: RefObject<HTMLElement | null>) {
   useLayoutEffect(() => {
@@ -20,25 +19,13 @@ export function useRestHeight(layoutRef: RefObject<HTMLElement | null>) {
       part?.getBoundingClientRect().height ?? 0;
     const measure = () => {
       const gap = parseFloat(getComputedStyle(layout).rowGap) || 0;
-      let [rest, footer] = [0, 0];
+      const room = layout.querySelector("[data-slot=room]");
+      let rest = heightOf(room) - heightOf(room?.parentElement);
       for (const part of layout.children) {
-        if (part === board) continue;
-        const height = heightOf(part) + gap;
-        if (part.matches("[data-slot=footer]")) footer += height;
-        else rest += height;
+        if (part === board || part.matches(BESIDE_THE_REST)) continue;
+        rest += heightOf(part) + gap;
       }
-      // The notes come first in their slot, and a hint over them.
-      const notes = layout.querySelector("[data-slot=notes]");
-      const fixed = rest - heightOf(notes);
-      const room = notes?.querySelector("[data-slot=room]");
-      const over = room ? heightOf(room.parentElement) - heightOf(room) : 0;
-      const set = (name: string, height: number) =>
-        layout.style.setProperty(name, `${Math.ceil(height)}px`);
-      set(
-        "--zebra-rest-height",
-        fixed + heightOf(notes?.firstElementChild) - over,
-      );
-      set("--zebra-fixed-height", fixed + footer);
+      layout.style.setProperty("--zebra-rest-height", `${Math.ceil(rest)}px`);
     };
     measure();
     // The texts wrap anew with the width, the language and the font, and the

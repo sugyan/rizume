@@ -397,12 +397,6 @@ const threeHands: ThreeHandHintMessages = {
 };
 
 const hints: HintMessages = {
-  panel: "ヒント",
-  back: "戻る",
-  next: "次へ",
-  apply: "反映",
-  close: "閉じる",
-  progress: (current, total) => `ステップ${current}/${total}`,
   technique: {
     pair: {
       name: "2つ並び",

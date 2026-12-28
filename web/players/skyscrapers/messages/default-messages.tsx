@@ -38,6 +38,11 @@ function clue(clue: CluePosition): string {
   return `right clue of row ${clue.right + 1}`;
 }
 
+/** On which side of its line a clue is. */
+function side(clue: CluePosition): string {
+  return Object.keys(clue)[0];
+}
+
 /** What a step does to the board. */
 function actions(actions: readonly HintAction[]): string {
   return actions
@@ -131,6 +136,32 @@ export const defaultMessages = {
     } satisfies Record<Technique, string>,
     cell,
     actions,
+    /**
+     * Where to look, which stands under the description until the player asks
+     * for more. It names no value that the step is about to place or eliminate,
+     * but for a fish, which can't be found without one.
+     */
+    places: {
+      "single-candidate": ({ row, col }) => `Look at ${cell(row, col)}.`,
+      "unique-in-line": (reason) => `Look at ${line(reason.line)}.`,
+      "set-in-line": (reason) => `Look at ${line(reason.line)}.`,
+      "fish-pattern": (reason) =>
+        `Look where ${reason.value} can go in ${lines(reason.base_lines)}.`,
+      "permutation-elimination": (reason) =>
+        `Look at ${line(reason.line)} from its ${side(reason.clue)} clue.`,
+      "dual-clue-permutation-elimination": (reason) =>
+        `Look at ${line(reason.line)} from both of its clues.`,
+      "xy-chain-elimination": (reason) =>
+        `Follow the candidates along ${cells(reason.chain, " → ")}.`,
+      "als-xz-elimination": (reason) =>
+        `Look at the groups {${cells(reason.als_a)}} and {${cells(reason.als_b)}}.`,
+      "forcing-chain-elimination": (reason) =>
+        `Look at ${cell(...reason.assumed_cell)}.`,
+      "initial-clue-constraint": (reason) =>
+        `Look at the ${clue(reason.clue)}.`,
+      "visibility-forcing": (reason) =>
+        `Look at ${line(reason.line)} from its ${side(reason.clue)} clue.`,
+    } satisfies ReasonMessages,
     /** Why the solver took a step, in plain language. */
     reasons: {
       "single-candidate": ({ row, col }) =>
@@ -162,7 +193,6 @@ export const defaultMessages = {
     noMarks: "(no marks yet)",
     autoFilled:
       "Memo marks were filled in automatically so the hint could be computed.",
-    apply: "Apply",
 
     // Why there is no hint. The first one follows what Check says.
     fixFirst: (mistakes: number) =>
