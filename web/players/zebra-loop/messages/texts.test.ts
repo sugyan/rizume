@@ -39,7 +39,8 @@ const CALLS: Calls<Messages> = {
   seedOf: NAME,
   notExact: [["NAME", "OTHER"]],
   used: ONE_OR_TWO,
-  checkSome: [[1, 0], [0, 1], ...BOTH],
+  checkSome: ONE_OR_TWO,
+  mistakesMarked: ONE_OR_TWO,
   splitLead: NAME,
   splitKind: [
     [true, true],

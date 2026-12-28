@@ -223,18 +223,6 @@ describe("a hint of Zebra Loop in Japanese", () => {
 });
 
 describe("the board of Zebra Loop in Japanese", () => {
-  it("counts only what is wrong", () => {
-    expect(messages.checkSome(1, 0)).toBe(
-      "間違っている線が1本あります。点線の丸で囲んであります。",
-    );
-    expect(messages.checkSome(0, 2)).toBe(
-      "間違っている×が2か所あります。点線の丸で囲んであります。",
-    );
-    expect(messages.checkSome(1, 2)).toBe(
-      "間違っている線が1本、×が2か所あります。点線の丸で囲んであります。",
-    );
-  });
-
   it("names the grid line and the shades of a number that is split", () => {
     const { hints, splitLead, splitKind } = messages;
     expect(splitLead(hints.lineWithCountAt(true, 4, 2))).toBe(

@@ -3,20 +3,7 @@
  * view: a host may scroll the window, or put the player into a box that
  * scrolls by itself, such as the part of an app under a bar of its own.
  */
-import { parentOf } from "../../shared/dom";
-
-/**
- * Scrolls as little as it takes to show an element. It is done at once, also
- * on a page that asks for smooth scrolling: what is measured or scrolled to
- * next has to find the page where it will stay.
- */
-export function show(element: Element | null) {
-  element?.scrollIntoView({
-    block: "nearest",
-    inline: "nearest",
-    behavior: "instant",
-  });
-}
+import { parentOf, show } from "../../shared/dom";
 
 /** Moves the keyboard focus to an element and shows it as `show` does. */
 export function focusInView(element: HTMLElement | null) {

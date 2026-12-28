@@ -69,17 +69,17 @@ const marksText = (lines: number, crosses: number) =>
     ...(crosses === 0 ? [] : [crosses === 1 ? "an ×" : `${crosses} × marks`]),
   ].join(" and ");
 
+const ringText = (mistakes: number) =>
+  mistakes === 1 ? "A dashed ring marks it." : "Dashed rings mark them.";
+
 /** "1 line and 2 × marks on the board are wrong." and where to find them. */
 const wrongText = (lines: number, crosses: number) => {
   const what = [
     ...(lines === 0 ? [] : [counted(lines, "line")]),
     ...(crosses === 0 ? [] : [counted(crosses, "×", "× marks")]),
   ].join(" and ");
-  const one = lines + crosses === 1;
-  return (
-    `${what} on the board ${one ? "is" : "are"} wrong. ` +
-    (one ? "A dashed ring marks it." : "Dashed rings mark them.")
-  );
+  const count = lines + crosses;
+  return `${what} on the board ${count === 1 ? "is" : "are"} wrong. ${ringText(count)}`;
 };
 
 /** "2 dark cells and 1 light one". */
@@ -179,18 +179,7 @@ export const defaultMessages: Messages = {
   resetDone: "Board reset. Undo brings the lines and × marks back.",
   resetMessage: "All lines and × marks go away. Undo brings them back.",
   leaveMessage: "The lines and × marks on this board will be lost.",
-  checkNone: "Nothing on the board is wrong so far.",
-  checkSome: (lines, crosses) => {
-    const count = (many: number, one: string, more: string) =>
-      many === 0 ? [] : [`${many} ${many === 1 ? one : more}`];
-    const what = [
-      ...count(lines, "line", "lines"),
-      ...count(crosses, "×", "× marks"),
-    ].join(" and ");
-    return lines + crosses === 1
-      ? `${what} on the board is wrong. A dashed ring marks it.`
-      : `${what} on the board are wrong. Dashed rings mark them.`;
-  },
+  mistakesMarked: ringText,
   noHint: "There is no hint for this board.",
   showWhy: "Show why",
   apply: "Apply",
@@ -215,7 +204,6 @@ export const defaultMessages: Messages = {
     lines === 1
       ? "A red grid line has too few places left for its number."
       : `${lines} red grid lines have too few places left for their numbers.`,
-  sentenceGap: " ",
   nameGap: ": ",
 
   aboutTechnique: (name) => `About “${name}”`,

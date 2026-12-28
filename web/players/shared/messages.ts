@@ -1,6 +1,6 @@
 import type { Difficulty } from "./difficulty";
 
-/** The texts of `Controls`, which every player has among its messages. */
+/** The texts of `Controls` and `CheckResult`, which every player has among its messages. */
 export interface ControlsMessages {
   /** What a screen reader calls the group of the buttons. */
   controlsLabel: string;
@@ -10,6 +10,12 @@ export interface ControlsMessages {
   hint: string;
   /** How many times Check or Hint was used in this play, for a screen reader. */
   used: (times: number) => string;
+  /** What Check says while nothing on the board is wrong. */
+  checkNone: string;
+  /** What it says when so many entries are wrong. The board marks which. */
+  checkSome: (mistakes: number) => string;
+  /** Stands between two sentences that follow each other. */
+  sentenceGap: string;
 }
 
 /**
@@ -70,6 +76,10 @@ export const controlsMessages: ControlsMessages = {
   check: "Check",
   hint: "Hint",
   used: (times) => `Used ${times} ${times === 1 ? "time" : "times"}`,
+  checkNone: "No mistakes so far.",
+  checkSome: (mistakes) =>
+    mistakes === 1 ? "There is 1 mistake." : `There are ${mistakes} mistakes.`,
+  sentenceGap: " ",
 };
 
 /** The texts of the dialogs in English. */

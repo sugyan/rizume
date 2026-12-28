@@ -1040,7 +1040,7 @@ describe("feedback", () => {
     await user.click(button("Check"));
 
     expect(screen.getByRole("status")).toHaveTextContent(
-      "2 entries are incorrect.",
+      "There are 2 mistakes.",
     );
     expect(content(0, 2)).toBe("rock, incorrect");
     expect(content(2, 0)).toBe("paper, incorrect");
@@ -1057,9 +1057,7 @@ describe("feedback", () => {
     expect(screen.getByRole("status")).toBeEmptyDOMElement();
 
     await user.click(button("Check"));
-    expect(screen.getByRole("status")).toHaveTextContent(
-      "1 entry is incorrect.",
-    );
+    expect(screen.getByRole("status")).toHaveTextContent("There is 1 mistake.");
   });
 
   it("says so when a check finds nothing, each time", async () => {

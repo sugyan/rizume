@@ -100,6 +100,15 @@ function values(): string[] {
   return cells().map((cell) => cell.textContent ?? "");
 }
 
+// The line under the buttons, with what Check found.
+function answerLine(): Element {
+  return container.querySelector("[role=status]")!;
+}
+
+function said(): string | null {
+  return answerLine().textContent;
+}
+
 // Presses `key` with focus on `target`: like a real key press, the keydown is
 // dispatched there and bubbles up to the player's listener on window. Returns
 // the event, so a test can see whether the player called preventDefault().
@@ -1015,7 +1024,7 @@ describe("a hint that arrives late", () => {
     expect(selected()).toEqual([4]);
     // Asking again checks the new board first.
     click("Hint");
-    expect(container.textContent).toContain("Fix incorrect entries first.");
+    expect(said()).toBe("There is 1 mistake. Correct it to get a hint.");
     expect(hints.requests).toHaveLength(1);
   });
 
@@ -1209,6 +1218,90 @@ describe("the Check and Hint counts", () => {
       />,
     );
     expect(used("Check")).toBeNull();
+  });
+});
+
+describe("the answer of Check", () => {
+  function setup(hintEngine: SkyscrapersEngine = engine) {
+    render(
+      <Player
+        puzzle={puzzleOf(SOLUTION_A, CLUES_A)}
+        solution={SOLUTION_A}
+        engine={hintEngine}
+      />,
+    );
+  }
+
+  it("says that nothing is wrong or how many entries are, until the board changes", () => {
+    setup();
+    expect(said()).toBe("");
+    enter(1, 1, 3);
+    click("Check");
+    expect(said()).toBe("No mistakes so far.");
+    act(() => cells()[8].click());
+    expect(said()).toBe("No mistakes so far.");
+    press("1");
+    expect(said()).toBe("");
+    click("Check");
+    expect(said()).toBe("There is 1 mistake.");
+    enter(2, 1, 3);
+    click("Check");
+    expect(said()).toBe("There are 2 mistakes.");
+    click("Undo");
+    expect(said()).toBe("");
+  });
+
+  it("is a new one each time, which a screen reader says again", () => {
+    setup();
+    click("Check");
+    const first = answerLine().firstElementChild;
+    click("Check");
+    expect(said()).toBe("No mistakes so far.");
+    expect(answerLine().firstElementChild).not.toBe(first);
+  });
+
+  it("comes into view", () => {
+    const scroll = vi
+      .spyOn(Element.prototype, "scrollIntoView")
+      .mockImplementation(() => undefined);
+    onTestFinished(() => scroll.mockRestore());
+    setup();
+    enter(2, 2, 1);
+    expect(scroll).not.toHaveBeenCalled();
+    click("Check");
+    click("Hint");
+    expect(scroll.mock.instances).toEqual([answerLine(), answerLine()]);
+  });
+
+  it("is what Hint says on a board with a mistake, in place of a step", () => {
+    setup();
+    enter(2, 2, 1);
+    enter(2, 1, 3);
+    click("Hint");
+    expect(said()).toBe("There are 2 mistakes. Correct them to get a hint.");
+    expect(container.querySelector('[aria-label="Close"]')).toBeNull();
+    click("Undo");
+    expect(said()).toBe("");
+    click("Hint");
+    expect(said()).toBe("There is 1 mistake. Correct it to get a hint.");
+    // Check says no more than what it was asked.
+    click("Check");
+    expect(said()).toBe("There is 1 mistake.");
+  });
+
+  it("gives way to a hint, and leaves one that is open where it is", async () => {
+    const hints = deferredEngine();
+    setup(hints.engine);
+    click("Check");
+    click("Hint");
+    expect(said()).toBe("");
+    await hints.resolve(placeHint(1, 1));
+    expect(findButton("Apply")).toBeDefined();
+    click("Check");
+    expect(said()).toBe("No mistakes so far.");
+    click("Apply");
+    expect(values()[4]).toBe("3");
+    expect(said()).toBe("");
   });
 });
 
@@ -1451,7 +1544,7 @@ describe("messages", () => {
     expectNoOther("⟦Hint failed: engine error⟧");
     enter(2, 2, 1);
     click("⟦Hint⟧");
-    expectNoOther("⟦Fix incorrect entries first.⟧");
+    expectNoOther("⟦There is 1 mistake.⟧⟦ ⟧⟦Correct it to get a hint.⟧");
 
     fill(SOLUTION_A);
     expectNoOther("⟦Completed!⟧");
@@ -1474,12 +1567,12 @@ describe("messages", () => {
     render(view(undefined));
     enter(1, 1, 2);
     click("Hint");
-    expect(container.textContent).toContain("Fix incorrect entries first.");
+    expect(said()).toBe("There is 1 mistake. Correct it to get a hint.");
 
     rerender(view(markedMessages));
     expect(values()[4]).toBe("2");
     // What is on screen changes along with the rest.
-    expect(container.textContent).toContain("⟦Fix incorrect entries first.⟧");
+    expect(said()).toBe("⟦There is 1 mistake.⟧⟦ ⟧⟦Correct it to get a hint.⟧");
     expect(unmarkedWords(container)).toEqual([]);
     click("⟦Undo⟧");
     expect(values()[4]).toBe("");

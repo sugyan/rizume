@@ -374,7 +374,7 @@ describe("onAction", () => {
     // The cell is paper. A wrong hand turns the request into a check.
     await tap(0, 0);
     await press("Rock", "Hint");
-    await screen.findByText(/^1 entry is incorrect/);
+    await screen.findByText("There is 1 mistake.");
     compare();
     expect(actions.at(-1)).toEqual({ type: "check" });
     // A right hand that its steps have not placed yet: the engine finds nothing on this board.

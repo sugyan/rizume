@@ -6,6 +6,7 @@ import {
   useState,
   type Ref,
 } from "react";
+import { show } from "../../shared/dom";
 import type { Hand } from "../engine/types";
 import type { HintFrame, HintPiece } from "../hint/frame";
 import { defaultMessages, type Messages } from "../messages";
@@ -14,7 +15,6 @@ import type { SymbolSet } from "../symbols/types";
 import { Button } from "./Button";
 import { classNames, customProperties } from "./css";
 import { Root, type Theme } from "./root";
-import { show } from "./view";
 
 /** What a host can ask of a rendered hint panel. */
 export interface HintPanelHandle {

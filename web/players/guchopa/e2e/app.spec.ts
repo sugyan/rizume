@@ -401,7 +401,7 @@ test.describe("the board of a game", { tag: LAYOUT }, () => {
           await expect(cellAt(page, far)).not.toBeInViewport();
           await ask(page);
           await expect(page.getByRole("status")).toHaveText(
-            /^1 entry is incorrect\./,
+            /^There is 1 mistake\./,
           );
           await expect(cellAt(page, far)).toHaveAccessibleName(/, incorrect/);
           await expect(cellAt(page, far)).toBeInViewport({ ratio: 1 });

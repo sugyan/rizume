@@ -164,8 +164,9 @@ export const defaultMessages = {
       "Memo marks were filled in automatically so the hint could be computed.",
     apply: "Apply",
 
-    // Why there is no hint.
-    mistakes: "Fix incorrect entries first.",
+    // Why there is no hint. The first one follows what Check says.
+    fixFirst: (mistakes: number) =>
+      `Correct ${mistakes === 1 ? "it" : "them"} to get a hint.`,
     none: "No hint available.",
     failed: (message: string) => `Hint failed: ${message}`,
     autoFilledWithout:

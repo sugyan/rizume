@@ -8,4 +8,7 @@ export const controls: ControlsMessages = {
   check: "チェック",
   hint: "ヒント",
   used: (times) => `${times}回使いました`,
+  checkNone: "いまのところ、間違いはありません。",
+  checkSome: (mistakes) => `間違いが${mistakes}か所あります。`,
+  sentenceGap: "",
 };

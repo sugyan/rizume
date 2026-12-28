@@ -168,7 +168,7 @@ export const skyscrapers: Translation<Messages> = {
     autoFilled: "ヒントを出すために、メモを自動で埋めました。",
     apply: "反映",
 
-    mistakes: "先に、間違っている数字を直してください。",
+    fixFirst: () => "直すとヒントが出ます。",
     none: "この盤面に出せるヒントはありません。",
     failed: (message) => `ヒントを出せませんでした（${message}）。`,
     autoFilledWithout: "ヒントを求めたときに、メモを自動で埋めました。",

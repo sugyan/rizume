@@ -1,12 +1,12 @@
 // @vitest-environment happy-dom
 import { afterEach, describe, expect, it, vi } from "vitest";
+import { show } from "../../shared/dom";
 import "../../shared/test-setup";
 import {
   focusInView,
   inReach,
   keepPlace,
   scaleOf,
-  show,
   showWithRoom,
   viewOf,
 } from "./view";

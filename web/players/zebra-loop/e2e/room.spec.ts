@@ -33,7 +33,7 @@ test("what Check says over something red leaves the board as it is", async ({
   // it has air under it.
   await page.addStyleTag({
     content:
-      "[data-slot=notes] [role=status] > strong { display: block; padding-bottom: 1.5em; }",
+      "[data-slot=notes] [role=status] strong { display: block; padding-bottom: 3em; }",
   });
   const before = await measure(page);
   expect(before.text).toBe(before.room);
