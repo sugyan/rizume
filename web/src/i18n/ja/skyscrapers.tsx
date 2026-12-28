@@ -35,6 +35,8 @@ function clue(clue: CluePosition): string {
   return `${clue.right + 1}行目の右の数字`;
 }
 
+const SIDES = { top: "上", bottom: "下", left: "左", right: "右" };
+
 /** The clues on both sides of a line. */
 function bothClues(line: Line): string {
   return "row" in line ? "左と右の数字" : "上と下の数字";
@@ -81,7 +83,28 @@ export const skyscrapers: Translation<Messages> = {
   resetMessage: "入力した数字とメモがすべて消えます。元に戻せません。",
   leaveMessage: "この盤面に入力した数字とメモは失われます。",
 
+  board: {
+    label: (n) => `${n}×${n}の盤面`,
+    cell: ({ row, col, value, memo, given, wrong, clues }) => {
+      const parts = [cell(row, col), value ?? "空き"];
+      if (memo.length > 0) parts.push(`メモは${memo.join("・")}`);
+      if (given) parts.push("はじめからある数字");
+      if (wrong) parts.push("間違い");
+      const around = clues.map(
+        ({ side, value, broken }) =>
+          `${SIDES[side]}${value}${broken ? "（合っていません）" : ""}`,
+      );
+      return around.length === 0
+        ? parts.join("、")
+        : `${parts.join("、")}。外の数字は${around.join("、")}`;
+    },
+  },
+
   controls: {
+    numberKeys: (memo) =>
+      memo
+        ? "数字キーでメモを書きます。スペースキーで元に戻ります。"
+        : "数字キーで数字を入れます。",
     clearMemo: "メモを消す",
     fillMemo: "メモを埋める",
     highlight: "ハイライト",
@@ -238,5 +261,8 @@ export const skyscrapers: Translation<Messages> = {
       </>,
     ],
     exampleResult: "見えるビルは2つなので、外の数字と合っています。",
+    keyboard: "キーボード",
+    keyboardText:
+      "盤面をクリックするか、Tabキーで盤面に移り、矢印キーでマスを移動します。数字キーで数字が入り、Backspaceで消えます。スペースキーを押すと、もう一度押すまで、数字キーでメモを書きます。Escで選択を外すと、数字キーでその数字をハイライトします。Ctrl+Zで元に戻します。",
   },
 };

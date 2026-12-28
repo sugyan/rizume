@@ -3,7 +3,6 @@ import type { Finish, NextUp } from "./DailyPlay";
 import { useText } from "./i18n/language";
 import { formatTime } from "./plays";
 import Stamp from "./Stamp";
-import { useKeysOff } from "./use-keys-off";
 
 const LINK =
   "text-blue-600 underline hover:text-blue-800 dark:text-blue-400 dark:hover:text-blue-300";
@@ -41,7 +40,6 @@ export default function ResultDialog({
     // player may still be pressing keys for the board.
     dialog.current.focus();
   }, []);
-  useKeysOff(true);
   const close = () => dialog.current?.close();
 
   let outcome;

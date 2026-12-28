@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from "react";
+import { useRef, useState } from "react";
 import { MadeOf } from "../../shared/Frame";
 import {
   DifficultyChoice,
@@ -7,6 +7,7 @@ import {
   SizeChoice,
 } from "../../shared/GenerateForm";
 import { useGenerator } from "../../shared/use-generator";
+import { useViewFocus } from "../../shared/use-view-focus";
 import type { Technique } from "../engine/hint";
 import type { GenerateResult, ZebraLoopEngine } from "../engine/types";
 import { defaultMessages } from "../messages/en";
@@ -137,11 +138,7 @@ export function PuzzleApp({
     keptAutoCrosses(storage),
   );
   const appRef = useRef<HTMLDivElement>(null);
-  // Whether the focus has yet to follow from the form to the player, or back.
-  const focusDueRef = useRef(false);
-  // Whether the puzzle came by itself. Nobody is at the keys then, and a ring
-  // round the board would only puzzle.
-  const quietRef = useRef(false);
+  const takeFocusAlong = useViewFocus(appRef, game, showHowToPlay !== false);
 
   /** Gives the screen back to the form, if a puzzle has it. */
   const leave = () => {
@@ -149,7 +146,7 @@ export function PuzzleApp({
     // The player has left the marks for good, also where the next puzzle turns
     // out to be the same.
     forgetBoard(storage, game.puzzle);
-    focusDueRef.current = true;
+    takeFocusAlong();
     setGame(null);
     callHost(onCleared);
   };
@@ -164,8 +161,7 @@ export function PuzzleApp({
       return { ...(await puzzle), seed: seed.toString() };
     },
     onGenerated: (result, { n, difficulty, from }) => {
-      focusDueRef.current = true;
-      quietRef.current = from === "link";
+      takeFocusAlong();
       if (game) forgetBoard(storage, game.puzzle);
       setGame({
         ...result,
@@ -181,27 +177,11 @@ export function PuzzleApp({
     onFailed: leave,
   });
 
-  // What had the focus goes away with the form or the player, and the keys of
-  // the board work only while the player has it. How to play keeps the focus
-  // until it is closed, and so does what is outside of the app.
-  useEffect(() => {
-    const app = appRef.current;
-    if (!app || !focusDueRef.current || showHowToPlay) return;
-    focusDueRef.current = false;
-    const root = app.getRootNode() as Partial<DocumentOrShadowRoot>;
-    const focused = root.activeElement ?? document.activeElement;
-    if (focused && focused !== document.body && !app.contains(focused)) return;
-    const target = app.querySelector<HTMLElement | SVGElement>(
-      game ? ".zebra-playable" : "form input:checked",
-    );
-    if (game && quietRef.current) target?.setAttribute("data-quiet", "");
-    target?.focus({ preventScroll: true });
-  }, [game, showHowToPlay]);
-
   return (
     <div
       ref={appRef}
-      className="zebra-app flex w-full flex-col items-center dark:text-slate-100"
+      tabIndex={-1}
+      className="zebra-app flex w-full flex-col items-center outline-none dark:text-slate-100"
     >
       {game ? (
         <Player

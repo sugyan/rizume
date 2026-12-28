@@ -49,6 +49,11 @@ export function HowToPlayModal({
         </ul>
         <p className="mt-1">{t.rules.exampleResult}</p>
       </section>
+
+      <section>
+        <h3 className="mb-1 text-base font-semibold">{t.rules.keyboard}</h3>
+        <p>{t.rules.keyboardText}</p>
+      </section>
     </HelpDialog>
   );
 }

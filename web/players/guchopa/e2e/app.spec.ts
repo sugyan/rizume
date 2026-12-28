@@ -146,12 +146,15 @@ test.describe("the start screen", () => {
     await generate.focus();
     await page.keyboard.press("Enter");
     await expect(page.getByRole("grid")).toBeVisible();
-    // The button is gone. The focus is on the app, whose name tells which puzzle this is.
-    const app = page.locator(".guchopa-app");
-    await expect(app).toBeFocused();
-    await expect(app).toHaveAccessibleName(
+    await expect(page.locator(".guchopa-app")).toHaveAccessibleName(
       `Puzzle: ${sizeName(small.request.size)}, Mixed, Any difficulty, seed ${small.request.seed}`,
     );
+    // The button is gone. The focus is on the player, where the keys work.
+    await expect(page.locator(".guchopa-game")).toBeFocused();
+    await page.keyboard.press("ArrowDown");
+    await expect(
+      page.getByRole("gridcell", { name: /^Row 1, column 1,/ }),
+    ).toBeFocused();
   });
 
   test("refuses a seed that is not a number", async ({ page }) => {

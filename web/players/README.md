@@ -86,6 +86,13 @@ The stylesheets are finished ones:
   says so. In free play a button beside it asks for the next puzzle, with the same
   settings and another seed ([Solved.tsx](shared/Solved.tsx)). The page stays where
   it is.
+- **It can be played by keyboard alone.** The board is one stop for Tab, and the
+  arrow keys move on it. The keys work only while the focus is in the player, so
+  the rest of the page keeps its own. What takes the focus for a player has the
+  attribute `data-takes-keys`: `PuzzleApp` gives it the focus with every puzzle,
+  and a page that has covered a player does so afterwards, as the site does after a
+  pause ([CoveredBoard.tsx](../src/CoveredBoard.tsx)). The rules say what the keys
+  do.
 - **Nothing is thrown away without a question.** Reset asks first, and so does
   "New puzzle" while the board has something on it. The dialogs that ask and the
   one with the rules look the same in every player

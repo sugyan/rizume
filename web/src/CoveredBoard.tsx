@@ -1,5 +1,5 @@
-import type { ReactNode } from "react";
-import { useKeysOff } from "./use-keys-off";
+import { useEffect, useRef, type ReactNode } from "react";
+import { focusPlayer } from "../players/shared/dom";
 
 /**
  * A puzzle's player, with a dialog in front of it before Start and while
@@ -17,13 +17,22 @@ export default function CoveredBoard({
 }) {
   const covered = dialog !== null;
 
-  // `inert` keeps out taps and focus, but not every key.
-  useKeysOff(covered);
+  // `inert` keeps the focus out, and with it the keys. They work again as soon as the
+  // dialog is gone, unless the visitor went to something else on the page.
+  const boardRef = useRef<HTMLDivElement>(null);
+  useEffect(() => {
+    if (covered || boardRef.current === null) return;
+    const { activeElement, body } = document;
+    if (activeElement === null || activeElement === body) {
+      focusPlayer(boardRef.current);
+    }
+  }, [covered]);
 
   return (
     <div className="relative">
       {/* The blur comes at once, and clears in a moment. */}
       <div
+        ref={boardRef}
         inert={covered}
         className={
           covered

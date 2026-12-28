@@ -1,4 +1,5 @@
 // @vitest-environment happy-dom
+import { fireEvent } from "@testing-library/react";
 import { StrictMode, act, type ReactNode } from "react";
 import { createRoot, type Root } from "react-dom/client";
 import {
@@ -306,11 +307,26 @@ describe("the focus", () => {
     expect(focused()).toBe(board());
     // Without a ring, as nobody has used a key.
     expect(board()!.hasAttribute("data-quiet")).toBe(true);
+    undoByKey();
     await press("New puzzle");
     await press("Generate");
     await answer();
     expect(focused()).toBe(board());
     expect(board()!.hasAttribute("data-quiet")).toBe(false);
+  });
+
+  it("shows no ring to a finger, neither on the board nor in the form", async () => {
+    const { engine, answer } = engineOf();
+    await open(engine);
+    undoByKey();
+    fireEvent.pointerDown(button("Generate"));
+    await press("Generate");
+    await answer();
+    expect(focused()).toBe(board());
+    expect(board()!.hasAttribute("data-quiet")).toBe(true);
+    fireEvent.pointerDown(button("New puzzle"));
+    await press("New puzzle");
+    expect(focused()).toBe(container.firstElementChild);
   });
 
   it("waits until How to play is closed", async () => {

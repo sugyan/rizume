@@ -16,9 +16,17 @@ interface ClueCellProps {
   broken: boolean;
   /** Whether a hint goes by it. */
   hint: boolean;
+  /** Whether a screen reader hears it with the cells instead. */
+  hidden: boolean;
 }
 
-export function ClueCell({ value, direction, broken, hint }: ClueCellProps) {
+export function ClueCell({
+  value,
+  direction,
+  broken,
+  hint,
+  hidden,
+}: ClueCellProps) {
   if (value === null) {
     return <div className="cell-size" />;
   }
@@ -37,6 +45,7 @@ export function ClueCell({ value, direction, broken, hint }: ClueCellProps) {
 
   return (
     <div
+      aria-hidden={hidden || undefined}
       className={`cell-size flex items-center justify-center gap-0.5 text-gray-500 dark:text-slate-400 font-medium ${isVertical ? "flex-col" : ""}`}
     >
       {(direction === "bottom" || direction === "right") && arrowEl}

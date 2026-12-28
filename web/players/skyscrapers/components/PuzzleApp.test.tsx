@@ -109,7 +109,9 @@ async function complete(props: Partial<PuzzleAppProps>) {
   SOLUTION.flat().forEach((value, i) => {
     act(() => cells[i].click());
     act(() => {
-      window.dispatchEvent(new KeyboardEvent("keydown", { key: `${value}` }));
+      cells[i].dispatchEvent(
+        new KeyboardEvent("keydown", { key: `${value}`, bubbles: true }),
+      );
     });
   });
 }
@@ -192,6 +194,33 @@ describe("the form", () => {
     render(<PuzzleApp engine={engine} />);
     await click("Generate");
     expect(alertText()).toMatch(/^The puzzle could not be generated/);
+  });
+});
+
+describe("the focus", () => {
+  const player = () => container.querySelector("[data-takes-keys]");
+
+  it("goes to the player with the puzzle, where the keys work, and back to the form", async () => {
+    render(<PuzzleApp engine={engineOf(() => Promise.resolve(GENERATED))} />);
+    await click("Generate");
+    expect(document.activeElement).toBe(player());
+    fireEvent.keyDown(player()!, { key: "ArrowDown" });
+    expect(document.activeElement).toBe(
+      container.querySelector("[role=gridcell]"),
+    );
+    await click("New puzzle");
+    expect(document.activeElement!.closest("label")!.textContent).toBe("5×5");
+  });
+
+  it("goes to a puzzle that comes by itself too", async () => {
+    render(
+      <PuzzleApp
+        engine={engineOf(() => Promise.resolve(GENERATED))}
+        initialRequest={{ n: 2, seed: 1n }}
+      />,
+    );
+    await act(async () => {});
+    expect(document.activeElement).toBe(player());
   });
 });
 

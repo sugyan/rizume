@@ -1,12 +1,5 @@
 // @vitest-environment happy-dom
-import {
-  Activity,
-  StrictMode,
-  act,
-  useLayoutEffect,
-  useState,
-  type ReactNode,
-} from "react";
+import { Activity, StrictMode, act, useState, type ReactNode } from "react";
 import { createRoot, type Root } from "react-dom/client";
 import {
   afterEach,
@@ -17,6 +10,7 @@ import {
   onTestFinished,
   vi,
 } from "vitest";
+import { focusedNear } from "../../shared/dom";
 import { HINT_SETTLE_MS } from "../../shared/HintPanel";
 import type {
   HintReason,
@@ -124,8 +118,8 @@ function said(): string | null {
 }
 
 // Presses `key` with focus on `target`: like a real key press, the keydown is
-// dispatched there and bubbles up to the player's listener on window. Returns
-// the event, so a test can see whether the player called preventDefault().
+// dispatched there and bubbles up to the player. Returns the event, so a test
+// can see whether the player called preventDefault().
 function pressOn(
   target: Element,
   key: string,
@@ -143,9 +137,13 @@ function pressOn(
   return event;
 }
 
-// Presses `key` with nothing focused, as after clicking a cell.
-function press(key: string, init: KeyboardEventInit = {}) {
-  pressOn(document.body, key, init);
+// What has the focus, such as the cell that was clicked.
+function focused(): Element {
+  return focusedNear(container)!;
+}
+
+function press(key: string, init: KeyboardEventInit = {}): KeyboardEvent {
+  return pressOn(focused(), key, init);
 }
 
 function openDialog(): HTMLDialogElement {
@@ -615,42 +613,6 @@ describe("onAction and onHintRequest", () => {
     expect(findButton("Hint")?.getAttribute("aria-busy")).not.toBe("true");
   });
 
-  it("reports no key the shortcuts hear while the next puzzle mounts", () => {
-    const reported: string[] = [];
-    // Presses → in the commit that swaps the puzzle. The old session's window
-    // listener is removed only after that commit, by a passive effect's
-    // cleanup, so it still hears the key.
-    function ArrowDuringCommit({ active }: { active: boolean }) {
-      useLayoutEffect(() => {
-        if (active) {
-          window.dispatchEvent(
-            new KeyboardEvent("keydown", { key: "ArrowRight" }),
-          );
-        }
-      }, [active]);
-      return null;
-    }
-    const view = (
-      name: string,
-      solution: number[][],
-      clues: Puzzle["clues"],
-    ) => (
-      <>
-        <Player
-          puzzle={puzzleOf(solution, clues)}
-          solution={solution}
-          engine={engine}
-          onAction={(action) => reported.push(`${name} ${action.type}`)}
-        />
-        <ArrowDuringCommit active={name === "B"} />
-      </>
-    );
-    render(view("A", SOLUTION_A, CLUES_A));
-    act(() => cells()[4].click());
-    rerender(view("B", SOLUTION_B, CLUES_B));
-    expect(reported).toEqual(["A SELECT_CELL"]);
-  });
-
   it("keeps the game going when the host's callbacks throw", () => {
     const errors: unknown[] = [];
     vi.stubGlobal("reportError", (error: unknown) => errors.push(error));
@@ -692,8 +654,8 @@ describe("onAction and onHintRequest", () => {
           reported.push(action);
           // A host that lets go of the cell once it holds a value.
           if (action.type === "SET_VALUE") {
-            window.dispatchEvent(
-              new KeyboardEvent("keydown", { key: "Escape" }),
+            cells()[4].dispatchEvent(
+              new KeyboardEvent("keydown", { key: "Escape", bubbles: true }),
             );
           }
         }}
@@ -819,9 +781,9 @@ describe("Undo and Redo", () => {
     setup();
     enter(1, 1, 3);
     // With nothing to redo, the keys stay with the browser.
-    expect(pressOn(document.body, key, init).defaultPrevented).toBe(false);
+    expect(press(key, init).defaultPrevented).toBe(false);
     click("Undo");
-    expect(pressOn(document.body, key, init).defaultPrevented).toBe(true);
+    expect(press(key, init).defaultPrevented).toBe(true);
     expect(values()[4]).toBe("3");
   });
 
@@ -829,8 +791,7 @@ describe("Undo and Redo", () => {
     setup();
     enter(1, 1, 3);
     click("Undo");
-    const event = pressOn(document.body, "y", { metaKey: true });
-    expect(event.defaultPrevented).toBe(false);
+    expect(press("y", { metaKey: true }).defaultPrevented).toBe(false);
     expect(values()[4]).toBe("");
   });
 });
@@ -920,13 +881,13 @@ describe("keyboard shortcuts", () => {
     );
     enter(1, 1, 3);
     // With focus in the dialog, and with nothing focused.
-    for (const focused of [() => openDialog(), () => document.body]) {
+    for (const target of [() => openDialog(), () => document.body]) {
       click("Reset");
-      pressOn(focused(), "Escape");
+      pressOn(target(), "Escape");
       expect(container.querySelector("dialog")).toBeNull();
       expect(selected()).toEqual([4]);
     }
-    press("Escape");
+    pressOn(button("Reset"), "Escape");
     expect(selected()).toEqual([]);
   });
 
@@ -970,9 +931,7 @@ describe("keyboard shortcuts", () => {
         />
       </dialog>,
     );
-    act(() => cells()[4].click());
-    // Clicking a cell focuses the dialog, its nearest focusable ancestor.
-    pressOn(container.querySelector("dialog")!, "3");
+    enter(1, 1, 3);
     expect(values()[4]).toBe("3");
   });
 
@@ -991,14 +950,9 @@ describe("keyboard shortcuts", () => {
       />,
       host.attachShadow({ mode: "open" }),
     );
-    act(() => cells()[4].click());
-    // The key's target is the dialog, where clicking a cell moves focus...
-    pressOn(dialog, "3");
+    enter(1, 1, 3);
+    expect(focused()).toBe(cells()[4]);
     expect(values()[4]).toBe("3");
-    // ...or the shadow host, which is what the window listener sees when
-    // focus is on one of the player's buttons.
-    pressOn(host, "1");
-    expect(values()[4]).toBe("1");
   });
 });
 
@@ -1081,7 +1035,7 @@ describe("a hint that arrives late", () => {
   it("is dropped if it fails after an undo", async () => {
     const hints = setup();
     click("Hint"); // fills in memo marks before asking
-    press("z", { ctrlKey: true }); // takes them back
+    pressOn(button("Hint"), "z", { ctrlKey: true }); // takes them back
     expect(busy()).toBe(false);
     await hints.reject(new Error("engine went away"));
     expect(said()).toBe("");
@@ -1252,9 +1206,10 @@ describe("an open hint", () => {
 
   it("has Space for its buttons, and the board has it elsewhere", async () => {
     await setup(inRow);
-    expect(document.activeElement).toBe(findButton("Next"));
-    expect(pressOn(findButton("Next")!, " ").defaultPrevented).toBe(false);
-    expect(pressOn(document.body, " ").defaultPrevented).toBe(true);
+    expect(focused()).toBe(findButton("Next"));
+    expect(press(" ").defaultPrevented).toBe(false);
+    act(() => cells()[4].click());
+    expect(press(" ").defaultPrevented).toBe(true);
   });
 });
 

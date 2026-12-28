@@ -1,3 +1,4 @@
+import { PressButton } from "../../shared/PressButton";
 import { useMessages } from "../messages/context";
 import { HIGHLIGHT_FILL, HIGHLIGHT_INK } from "../utils/highlight";
 
@@ -65,10 +66,9 @@ export function HighlightPill({
 }: HighlightPillProps) {
   const t = useMessages();
   return (
-    <button
-      type="button"
+    <PressButton
       className={`${pillBase} ${active ? pillActive : pillDefault}`}
-      onClick={onToggle}
+      onPress={onToggle}
       aria-expanded={open}
       aria-label={
         value !== null
@@ -85,7 +85,7 @@ export function HighlightPill({
       ) : (
         <span>{t.controls.highlight}</span>
       )}
-    </button>
+    </PressButton>
   );
 }
 

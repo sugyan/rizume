@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useRef, useState, type KeyboardEvent } from "react";
 import { useMessages } from "../messages/context";
 import { HighlightPill, HighlightPanel } from "./HighlightSelector";
 
@@ -38,37 +38,31 @@ export function SkyscrapersTools({
         setHighlightOpen(false);
       }
     };
-    const onKeyDown = (e: KeyboardEvent) => {
-      if (e.key === "Escape") {
-        // Close only the panel; stop Player's window-level Escape from also
-        // deselecting the current cell or clearing the active highlight.
-        e.stopPropagation();
-        setHighlightOpen(false);
-        return;
-      }
-      // While focus is in the picker, keep keys Player handles globally
-      // (digits, Space, Backspace/Delete, arrows, Tab) from bubbling to its
-      // window-level handler and mutating the board.
-      const a = document.activeElement;
-      if (pillRef.current?.contains(a) || panelRef.current?.contains(a)) {
-        e.stopPropagation();
-      }
-    };
     document.addEventListener("click", onClick);
-    document.addEventListener("keydown", onKeyDown);
-    return () => {
-      document.removeEventListener("click", onClick);
-      document.removeEventListener("keydown", onKeyDown);
-    };
+    return () => document.removeEventListener("click", onClick);
   }, [highlightOpen]);
 
+  // Closes the picker from inside of it. The focus goes back to its button, which
+  // stays.
+  const close = () => {
+    pillRef.current?.querySelector("button")?.focus({ preventScroll: true });
+    setHighlightOpen(false);
+  };
   const handleSelect = (v: number) => {
     onHighlightChange(v === highlightValue ? null : v);
-    setHighlightOpen(false);
+    close();
   };
   const handleClear = () => {
     onHighlightChange(null);
-    setHighlightOpen(false);
+    close();
+  };
+  // While the picker is open and has the focus, its keys are not for the board.
+  const handleKeyDown = (e: KeyboardEvent) => {
+    if (!highlightOpen) return;
+    e.stopPropagation();
+    if (e.key !== "Escape") return;
+    e.preventDefault();
+    close();
   };
 
   return (
@@ -81,7 +75,7 @@ export function SkyscrapersTools({
         >
           {t.controls.fillMemo}
         </button>
-        <div className="flex" ref={pillRef}>
+        <div className="flex" ref={pillRef} onKeyDown={handleKeyDown}>
           <HighlightPill
             active={highlightValue !== null}
             value={highlightValue}
@@ -91,7 +85,7 @@ export function SkyscrapersTools({
         </div>
       </div>
       {highlightOpen && (
-        <div ref={panelRef}>
+        <div ref={panelRef} onKeyDown={handleKeyDown}>
           <HighlightPanel
             n={n}
             value={highlightValue}

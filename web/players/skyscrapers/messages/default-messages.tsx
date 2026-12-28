@@ -54,6 +54,23 @@ function actions(actions: readonly HintAction[]): string {
     .join(", ");
 }
 
+/** What a screen reader hears of a cell. */
+export interface CellDescription {
+  row: number;
+  col: number;
+  value: number | null;
+  /** The memo marks that are not crossed out. */
+  memo: readonly number[];
+  given: boolean;
+  wrong: boolean;
+  /** Those of its row and column, with whether a full line breaks them. */
+  clues: readonly {
+    side: "top" | "bottom" | "left" | "right";
+    value: number;
+    broken: boolean;
+  }[];
+}
+
 /** A text for each kind of reason, which gets a reason of that kind. */
 type ReasonMessages = {
   [K in HintReason["kind"]]: (
@@ -78,8 +95,32 @@ export const defaultMessages = {
     "All entries and memo marks will be cleared. This cannot be undone.",
   leaveMessage: "The entries and memo marks on this board will be lost.",
 
+  /** The board, for a screen reader. */
+  board: {
+    label: (n: number) => `Board, ${n} by ${n} cells`,
+    /** A cell: what is in it, and the clues of its row and column. */
+    cell: ({ row, col, value, memo, given, wrong, clues }: CellDescription) => {
+      const parts = [cell(row, col), value ?? "empty"];
+      if (memo.length > 0) parts.push(`memo ${memo.join(" ")}`);
+      if (given) parts.push("given");
+      if (wrong) parts.push("incorrect");
+      const around = clues.map(
+        ({ side, value, broken }) =>
+          `${side} ${value}${broken ? " (not met)" : ""}`,
+      );
+      return around.length === 0
+        ? parts.join(", ")
+        : `${parts.join(", ")}; clues: ${around.join(", ")}`;
+    },
+  },
+
   /** The controls under the board. */
   controls: {
+    /** After Space, which chooses what the number keys do. */
+    numberKeys: (memo: boolean): string =>
+      memo
+        ? "The number keys write memo marks. Space ends that."
+        : "The number keys enter numbers.",
     clearMemo: "Clear candidates",
     fillMemo: "Fill memo",
     highlight: "Highlight",
@@ -247,6 +288,9 @@ export const defaultMessages = {
       </>,
     ] as ReactNode[],
     exampleResult: "2 buildings are visible, matching the clue.",
+    keyboard: "Keyboard",
+    keyboardText:
+      "Click the board, or go to it with Tab, and move between the cells with the arrow keys. The number keys enter a number, and Backspace clears the cell. After Space they write memo marks, until you press it again. While no cell is selected, as after Esc, they highlight a number on the board. Ctrl+Z takes a step back.",
   },
 };
 
