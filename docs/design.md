@@ -156,11 +156,11 @@ site's name (Proposed): the D1 database and the root npm package are
 `daily-puzzles`, and the session cookie is `session`.
 
 Reserved names (Proposed): a genre id must not equal another top-level path:
-`api`, `oauth`, `assets`, `login`, `me`, `players` and `settings` today, and
-`privacy` and `terms` from Phase 5. A page the site adds later takes a name no
-genre has. A genre id is never two letters long, since two-letter top-level
-paths stay free for languages (3.5). No fixed path directly under a genre,
-such as `free` or `archive`, may look like a date.
+`admin`, `api`, `assets`, `login`, `me`, `oauth`, `players`, `privacy`,
+`settings` and `terms` today. A page the site adds later takes a name no genre
+has. A genre id is never two letters long, since two-letter top-level paths
+stay free for languages (3.5). No fixed path directly under a genre, such as
+`free` or `archive`, may look like a date.
 
 ### 3.3 Pages
 
@@ -217,7 +217,7 @@ Rules for page URLs (Proposed):
 | `/players/{id}`                               | A player's records, as others see them, if the player shows their name (6.7)    | 4     |
 | `/settings`                                   | The visitor's settings, kept in the browser or with the account (below)         | 4     |
 | `/admin`                                      | How many people come and play, for the owner only (6.8)                         | –     |
-| `/privacy`, `/terms`                          | Privacy policy and terms of use. The site keeps logins, every play's moves, and who comes from where (6.8) | 5     |
+| `/privacy`, `/terms`                          | The privacy policy and the terms of use (3.6)                                   | 5     |
 
 - `{date}` is `YYYY-MM-DD` in the site's day (5.3). A future date's page says
   that its puzzles aren't out yet; the API doesn't serve them (5.4).
@@ -285,7 +285,7 @@ watch your replays and Log out; each other setting comes with what it changes.
   later (2026-12-21), and each would come in light and dark.
 - Later, the page takes the account's other actions: linking a second login
   (4.4), keeping records in the PDS (4.2), and deleting the account with its
-  records, which the privacy policy (Phase 5) can point to.
+  records, which the owner does by hand until then (3.6).
 
 ### 3.4 Free play links (Open)
 
@@ -379,6 +379,38 @@ text that it lacks shows in English.
 - A new text goes into the English dictionary, and into the Japanese one with
   it where its author has the words. Nothing waits for a translation.
 
+### 3.6 Privacy policy and terms of use (built)
+
+`/privacy` and `/terms` say in plain words what the site keeps about people and
+what the rules are. Every page links to them at its end. So do the login page,
+where logging in means agreeing to the terms, and the page on which Bluesky asks
+to allow the login (4.3). What they say is Proposed, and no lawyer has read
+them.
+
+- The texts are in `web/src/i18n/policies.tsx` and in each language's folder, as
+  plain HTML that `web/src/pages/Policy.tsx` styles and dates. A test holds
+  every language to the same sections, lists and links.
+- **They have to stay true.** A change to what the site stores, to who can see
+  it, or to the services that the Worker or a visitor's browser contacts changes
+  the policy, with its date, in the same pull request.
+- Two of its numbers come from Cloudflare and not from the code: Workers Logs
+  keep a request for 7 days, and D1's backups (Time Travel) keep a deleted row
+  for 7 days on the free plan and 30 on the paid one, so the policy says 30.
+- The policy says that the site uses no outside analytics. Cloudflare turns its
+  Web Analytics on by itself for a domain that joins the free plan, so it has to
+  be turned off when the custom domain arrives.
+- The pages call the operator the developer of Rizume, and the contact is
+  GitHub's Issues, which everyone can read. A name and a contact in private are
+  Open (section 13).
+- Whoever wants to see or delete their data has to ask, and the owner does it by
+  hand until `/settings` can (3.3). A player's records are found by their
+  Bluesky account. Those of a browser without a login can't be told apart.
+- The terms follow two rules of Japanese law. A limit on liability holds only if
+  it says that it covers no more than ordinary negligence (Consumer Contract
+  Act, Article 8). Players are bound by new terms without being asked only if
+  the site announces them, and their first day, beforehand (Civil Code, Article
+  548-4). Where the languages differ, the Japanese terms apply.
+
 ## 4. Identity and sessions
 
 ### 4.1 Session cookie (Proposed, built in Phase 1)
@@ -441,8 +473,9 @@ that started it (4.3).
 - Confidential client: `token_endpoint_auth_method = private_key_jwt` with
   ES256, `client_id = {PUBLIC_URL}/oauth/client-metadata.json`,
   `jwks_uri = {PUBLIC_URL}/oauth/jwks.json`, scope `atproto`. The metadata
-  names the client "Rizume" in `client_name`, which atrium's metadata type
-  lacks, so the Worker adds it to the JSON (section 10).
+  names the client "Rizume" in `client_name` and links the terms and the privacy
+  policy (3.6) in `tos_uri` and `policy_uri`. atrium's metadata type lacks all
+  three, so the Worker adds them to the JSON (section 10).
 - The private key is the `OAUTH_PRIVATE_JWK` secret: a P-256 JWK with a `kid`
   (section 9). To rotate, publish the new key next to the old one in the JWKS,
   switch signing to it, then remove the old one.
@@ -1055,7 +1088,7 @@ player by the DID of their login, and the page looks up its profile
   it to people who aren't logged in (`!no-unauthenticated`), which `/settings`
   then explains, or Bluesky's moderators may have marked the icon as adult.
 - Visitors' browsers therefore send requests to Bluesky, without saying which
-  page they come from. The privacy policy (Phase 5) has to tell them.
+  page they come from. The privacy policy tells them (3.6).
 
 The player's page, `/players/{id}`, is `/me` as others see it: the player's
 icon and name, a link to their Bluesky profile, and their records (3.3), each
@@ -1157,7 +1190,7 @@ afterwards.
   computer counts twice, as in the plays.
 - Free play and the pages that a visitor sees are not recorded, and neither is
   anything about their device.
-- The privacy policy (Phase 5) has to say what the site records.
+- The privacy policy says what the site records (3.6).
 
 The page reads the rows of its 30 days when the owner opens it, and never on
 its own. At 1,000 players a day that is too much for the free plan (section
@@ -1389,7 +1422,7 @@ What the engines still lack is in [engine-spec.md](engine-spec.md), section 8.
 | ------------------ | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | --------------------- |
 | sugyan/skyscrapers | Optional: publish the generator WebAssembly as builds that npm can install. Until then, CI builds it with `wasm-pack` from the pinned commit                         | Any time              |
 | atrium-rs/atrium   | Keep the app state in the error from `OAuthClient::callback`, as `@atproto/oauth-client` does, so a failed login can go back to the page it started on                           | Any time              |
-| atrium-rs/atrium   | Let the client metadata set `client_name` (and `logo_uri`, `tos_uri`, `policy_uri`), which authorization servers show to the player. The Worker adds `client_name` itself         | Any time              |
+| atrium-rs/atrium   | Let the client metadata set `client_name`, `tos_uri` and `policy_uri` (and `logo_uri`), which authorization servers show to the player. The Worker adds the first three itself     | Any time              |
 | atrium-rs/atrium   | On wasm32, drop the `Send + Sync` bounds on `OAuthClient`'s type parameters, so `SendWrapper` is unnecessary                                                                     | Any time              |
 | atrium-rs/atrium   | Document that `getrandom`'s `js` feature is needed when `default-client` is off                                                                                                  | Any time              |
 | atrium-rs/atrium   | Consider a crate with a Workers `HttpClient` and D1 stores, extracted from this repository                                                                                       | Any time              |
@@ -1452,7 +1485,7 @@ replays (6.3) and the archive of past days (3.3) are built.
 | 2. Daily puzzles (built)   | Every device gets the same three Skyscrapers puzzles on the same day, and tomorrow's can't be fetched         | —                                      |
 | 3. Records (built)         | Plays and move logs are saved; history and streak show correctly over several days                            | —                                      |
 | 4. Leaderboard and replays | Another account's play appears in the leaderboard, under the name its player chose (6.7), and its replay plays back | Numbered puzzles (3.4) |
-| 5. Launch prep             | Share text and link cards, privacy and terms pages and the custom domain are in place, so the site can be shared | Domain (section 13)                    |
+| 5. Launch prep             | Share text and link cards, privacy and terms pages (3.6; built) and the custom domain are in place, so the site can be shared | Domain (section 13)                    |
 
 Work that runs alongside the phases: the upstream changes in section 10, and
 the genres after Skyscrapers (section 2).
@@ -1468,6 +1501,7 @@ the genres after Skyscrapers (section 2).
 | Free play links: seed links, the engine version or the puzzle in the link (3.4) | Phase 5, before free play sharing   |
 | Link cards of their own for shared pages (3.3)                                 | Phase 5, with the share text        |
 | Domain (one origin for all genres, 3.2)                                        | Phase 5                             |
+| Whether the privacy policy and the terms name the operator, and give a contact that isn't public (3.6) | Before the launch (Phase 5) |
 | Whether a puzzle that is over gets a walkthrough of its solution. On hold (owner, 2026-12-28): there is more than one way to solve a puzzle, so one of them may not help much | Not needed for the launch |
 | Whether some pages get Japanese URLs for search engines (3.5)                  | When searches in Japanese matter    |
 | When to offer keeping records in the player's PDS, and its lexicon (4.2)       | After Phase 3                       |
@@ -1673,7 +1707,10 @@ the genres after Skyscrapers (section 2).
 - D1 limits: https://developers.cloudflare.com/d1/platform/limits/
 - D1 past the free plan's daily limits: https://developers.cloudflare.com/changelog/post/2026-09-01-d1-free-tier-limit-enforcement/
 - D1 indexes and rows read: https://developers.cloudflare.com/d1/best-practices/use-indexes/
+- D1 Time Travel, how long backups are kept: https://developers.cloudflare.com/d1/reference/time-travel/
+- Workers Logs, how long they are kept: https://developers.cloudflare.com/workers/observability/logs/workers-logs/
 - Cloudflare Web Analytics, FAQ: https://developers.cloudflare.com/web-analytics/faq/
+- Cloudflare Web Analytics, on by default for free domains: https://blog.cloudflare.com/the-rum-diaries-enabling-web-analytics-by-default
 - Google Analytics, consent in the European Economic Area: https://support.google.com/analytics/answer/14009343
 - KV pricing: https://developers.cloudflare.com/kv/platform/pricing/
 - atrium: https://github.com/atrium-rs/atrium
@@ -1684,6 +1721,8 @@ the genres after Skyscrapers (section 2).
 - Bluesky, API hosts and which endpoints need a login: https://bsky.network/docs/api-directory
 - Bluesky, visibility preferences (`!no-unauthenticated`): https://bsky.network/docs/about-bluesky-content/visibility-preferences/
 - Bluesky, terms of service (rights to user content): https://bsky.social/about/support/tos
+- Limits on liability in terms of use (Consumer Contract Act, Article 8), in Japanese: https://www.businesslawyers.jp/articles/1370
+- Changes to terms of use (Civil Code, Article 548-4), in Japanese: https://www.businesslawyers.jp/articles/940
 - EDPB, data protection by design and by default (GDPR Article 25), at a glance: https://www.edpb.europa.eu/system/files/2026-11/edpb-guidelines-at-a-glance-gdpr-data-protection-design-default_en.pdf
 - Google, managing multi-regional and multilingual sites: https://developers.google.com/search/docs/specialty/international/managing-multi-regional-sites
 - Google, locale-adaptive pages: https://developers.google.com/search/docs/specialty/international/locale-adaptive-pages

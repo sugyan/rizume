@@ -185,6 +185,9 @@ assuming a value is 仮定, as in Zebra Loop's hints.
 | Speed (of a replay)         | 再生速度                           | 速さ             | |
 | help levels 0, 1 and 2      | 自力, チェックあり, ヒントあり     | なし, チェックのみ, ヒントあり | docs/design.md, 6.5. 自力 says the player solved it on their own. |
 | on its day, after its day   | 当日, 後日                         |                  | Whether a play is official. |
+| Privacy policy              | プライバシーポリシー               |                  | `/privacy` (docs/design.md, 3.6). |
+| Terms of use                | 利用規約                           |                  | `/terms`. |
+| operator                    | 運営者                             |                  | Who runs the site, in both of these. |
 
 ## References
 

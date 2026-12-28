@@ -32,6 +32,10 @@ export type Route =
   | { page: "player"; id: string }
   /** The visitor's settings. */
   | { page: "settings" }
+  /** The privacy policy. */
+  | { page: "privacy" }
+  /** The terms of use. */
+  | { page: "terms" }
   /** How the site is used, for its owner. Anyone else sees "not-found". */
   | { page: "admin" }
   | { page: "not-found" };
@@ -62,6 +66,8 @@ function match(path: string): Route | null {
   if (path === "/login") return { page: "login" };
   if (path === "/me") return { page: "me" };
   if (path === "/settings") return { page: "settings" };
+  if (path === "/privacy") return { page: "privacy" };
+  if (path === "/terms") return { page: "terms" };
   if (path === "/admin") return { page: "admin" };
   const [top, ...rest] = path.slice(1).split("/");
   if (top === "players") {

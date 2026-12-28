@@ -3,6 +3,7 @@ import type { Difficulty } from "../../players/skyscrapers";
 import type { LoginError } from "../account";
 import type { Appearance } from "../appearance";
 import type { Genre } from "../routes";
+import { privacy, terms } from "./policies";
 
 /** A number of things, such as "1 day" or "3 days". */
 function count(n: number, noun: string): string {
@@ -411,7 +412,22 @@ export const en = {
     handle: "Bluesky handle",
     handleHint: "Leave it empty to log in on bsky.social.",
     submit: "Log in with Bluesky",
+    agree: (terms: ReactNode, privacy: ReactNode) => (
+      <>
+        By logging in, you agree to the {terms}. The {privacy} says what Rizume
+        keeps about you.
+      </>
+    ),
+    terms: "terms of use",
+    privacy: "privacy policy",
     back: "Go back without logging in",
+  },
+
+  /** The privacy policy and the terms of use, at /privacy and /terms (3.6). */
+  policies: {
+    updated: (date: string) => `Last updated: ${date}`,
+    privacy,
+    terms,
   },
 
   /** How the site is used, at /admin, for its owner (6.8). */
