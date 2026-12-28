@@ -954,9 +954,9 @@ most on the first try:
 
 - **After completing it:** the first completion stands (6.1). The Start dialog
   says so and offers "Play again". The page shows that play's time, but the
-  server keeps the earlier play. What gives a puzzle's answer away, other
-  players' replays (6.3) and the solution walkthrough (Phase 5), appears only
-  after the player has completed the puzzle or after its day ends.
+  server keeps the earlier play. What gives a puzzle's answer away, such as
+  other players' replays (6.3), appears only after the player has completed the
+  puzzle or after its day ends.
 - **After a reload, before completing it:** the play starts over, with an
   empty board and the timer at 0:00, though the player has seen the puzzle.
   **Decided (owner, 2026-12-21):** reloads need no more care than that
@@ -1452,7 +1452,7 @@ replays (6.3) and the archive of past days (3.3) are built.
 | 2. Daily puzzles (built)   | Every device gets the same three Skyscrapers puzzles on the same day, and tomorrow's can't be fetched         | —                                      |
 | 3. Records (built)         | Plays and move logs are saved; history and streak show correctly over several days                            | —                                      |
 | 4. Leaderboard and replays | Another account's play appears in the leaderboard, under the name its player chose (6.7), and its replay plays back | Numbered puzzles (3.4) |
-| 5. Launch prep             | Share text and link cards, solution walkthrough, privacy and terms pages and the custom domain are in place, so the site can be shared | Domain (section 13)                    |
+| 5. Launch prep             | Share text and link cards, privacy and terms pages and the custom domain are in place, so the site can be shared | Domain (section 13)                    |
 
 Work that runs alongside the phases: the upstream changes in section 10, and
 the genres after Skyscrapers (section 2).
@@ -1468,6 +1468,7 @@ the genres after Skyscrapers (section 2).
 | Free play links: seed links, the engine version or the puzzle in the link (3.4) | Phase 5, before free play sharing   |
 | Link cards of their own for shared pages (3.3)                                 | Phase 5, with the share text        |
 | Domain (one origin for all genres, 3.2)                                        | Phase 5                             |
+| Whether a puzzle that is over gets a walkthrough of its solution. On hold (owner, 2026-12-28): there is more than one way to solve a puzzle, so one of them may not help much | Not needed for the launch |
 | Whether some pages get Japanese URLs for search engines (3.5)                  | When searches in Japanese matter    |
 | When to offer keeping records in the player's PDS, and its lexicon (4.2)       | After Phase 3                       |
 | How a second login provider is linked to a user (4.4)                          | When a second provider is added     |
