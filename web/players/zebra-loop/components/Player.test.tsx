@@ -1035,8 +1035,9 @@ describe("the controls", () => {
     expect([used("Check"), used("Hint")]).toEqual(["Used 1 time", null]);
     tap(v(0, 0));
     press("Check");
-    press("Hint");
+    // That mark is wrong, and a hint about it would be a check as well.
     press("Undo");
+    press("Hint");
     redo();
     reset();
     expect([used("Check"), used("Hint")]).toEqual([

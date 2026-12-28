@@ -1,8 +1,13 @@
-import { useEffect, useState } from "react";
+import { useEffect, useId, useState } from "react";
+import { parseSeed } from "../../shared/seed";
 import { Player } from "./Player";
 import { HowToPlayModal } from "./HowToPlayModal";
-import { DIFFICULTIES, type Difficulty } from "../engine/types";
-import type { SkyscrapersEngine } from "../engine/types";
+import {
+  DIFFICULTIES,
+  PUZZLE_SIZES,
+  type Difficulty,
+  type SkyscrapersEngine,
+} from "../engine/types";
 import { defaultMessages, type Messages } from "../messages/default-messages";
 import type { Puzzle } from "../state/types";
 
@@ -49,10 +54,10 @@ export interface PuzzleAppProps {
   messages?: Messages;
 }
 
-const SIZES = [4, 5, 6, 7, 8] as const;
-
 /** Why no puzzle came: a kind, so that the messages shown can tell it. */
 type GenerateProblem =
+  /** What is in the field for the seed is none. */
+  | { kind: "seed" }
   /** No puzzle had the difficulty asked for, in the attempts the engine made. */
   | {
       kind: "not-found";
@@ -77,9 +82,18 @@ function generateProblem(
 }
 
 function problemText(problem: GenerateProblem, t: Messages): string {
-  return problem.kind === "not-found"
-    ? t.generate.notFound(problem.difficulty, problem.n, problem.attempts)
-    : t.generate.failed(problem.message);
+  switch (problem.kind) {
+    case "seed":
+      return t.generate.seedInvalid;
+    case "not-found":
+      return t.generate.notFound(
+        problem.difficulty,
+        problem.n,
+        problem.attempts,
+      );
+    case "failed":
+      return t.generate.failed(problem.message);
+  }
 }
 
 /**
@@ -125,14 +139,18 @@ export function PuzzleApp({
   const [lastDifficulty, setLastDifficulty] = useState<Difficulty | null>(null);
   const [error, setError] = useState<GenerateProblem | null>(null);
   const [showHowToPlay, setShowHowToPlay] = useState(false);
+  const errorId = useId();
 
   // Generate the initial request on mount. The effect body itself performs no
   // synchronous setState — all updates happen in async callbacks once the
-  // engine call settles.
+  // engine call settles. An engine that throws right away counts as one that
+  // failed later.
   useEffect(() => {
     if (!request) return;
-    engine
-      .generatePuzzle(request.n, request.seed, request.difficulty)
+    Promise.resolve()
+      .then(() =>
+        engine.generatePuzzle(request.n, request.seed, request.difficulty),
+      )
       .then((result) => {
         setLastSeed(request.seed.toString());
         // Label reflects the puzzle's actual (solver-detected) difficulty, not
@@ -160,9 +178,12 @@ export function PuzzleApp({
     setLastDifficulty(null);
     const target: Difficulty | null = difficulty || null;
     try {
-      const seed = seedInput.trim()
-        ? BigInt(seedInput.trim())
-        : engine.randomSeed();
+      const seed =
+        seedInput.trim() === "" ? engine.randomSeed() : parseSeed(seedInput);
+      if (seed === null) {
+        setError({ kind: "seed" });
+        return;
+      }
       const seedStr = seed.toString();
       setLastSeed(seedStr);
       const result = await engine.generatePuzzle(
@@ -242,7 +263,7 @@ export function PuzzleApp({
             onChange={(e) => setSize(Number(e.target.value))}
             className="px-3 py-1.5 border border-gray-400 dark:border-slate-600 rounded bg-white dark:bg-slate-800"
           >
-            {SIZES.map((n) => (
+            {PUZZLE_SIZES.map((n) => (
               <option key={n} value={n}>
                 {t.generate.sizeName(n)}
               </option>
@@ -256,9 +277,16 @@ export function PuzzleApp({
           <input
             id="seed-input"
             type="text"
+            inputMode="numeric"
+            autoComplete="off"
             value={seedInput}
-            onChange={(e) => setSeedInput(e.target.value)}
+            onChange={(e) => {
+              setSeedInput(e.target.value);
+              if (error?.kind === "seed") setError(null);
+            }}
             placeholder={t.generate.randomSeed}
+            aria-invalid={error?.kind === "seed"}
+            aria-describedby={error?.kind === "seed" ? errorId : undefined}
             className="flex-1 min-w-0 px-3 py-1.5 border border-gray-400 dark:border-slate-600 rounded bg-white dark:bg-slate-800 text-sm"
           />
         </div>
@@ -288,7 +316,13 @@ export function PuzzleApp({
           {generating ? t.generate.generating : t.generate.submit}
         </button>
         {error && (
-          <p className="mt-2 text-sm text-red-600">{problemText(error, t)}</p>
+          <p
+            id={errorId}
+            role="alert"
+            className="mt-2 text-sm text-red-600 dark:text-red-400"
+          >
+            {problemText(error, t)}
+          </p>
         )}
         {lastSeed && !current && (
           <p className="mt-2 text-xs text-gray-500">

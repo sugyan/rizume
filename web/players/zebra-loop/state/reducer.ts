@@ -151,7 +151,7 @@ function onBoard(state: GameState, marks: Marks): GameState {
 }
 
 /** The sides whose marks the solution does not have. */
-function contradictions(marks: Marks, solution: Solution): number[] {
+export function contradictions(marks: Marks, solution: Solution): number[] {
   const loop = new Set(solution.lines);
   return marks.flatMap((mark, side) =>
     mark === (loop.has(side) ? "cross" : "line") ? [side] : [],

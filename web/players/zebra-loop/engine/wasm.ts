@@ -1,3 +1,4 @@
+import { randomSeed } from "../../shared/seed";
 import type { Board, Difficulty, Puzzle, Solution } from "../types";
 import type { Hint } from "./hint";
 import type { GenerateResult, ZebraLoopEngine } from "./types";
@@ -32,6 +33,6 @@ export function wasmEngine(
       );
       return JSON.parse(hint) as Hint;
     },
-    randomSeed: () => crypto.getRandomValues(new BigUint64Array(1))[0],
+    randomSeed,
   };
 }

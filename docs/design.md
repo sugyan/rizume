@@ -910,7 +910,7 @@ the board and the rules alone tell is not help:
 | Check                               | Which entries are wrong                                            | A check                     |
 | Hint                                | The next step, why it holds, and the wrong memo marks in its cells | A hint, whatever comes back |
 | Hint, when an entry is wrong        | Which entries are wrong, with "Fix incorrect entries first"        | A hint and a check          |
-| Broken rules marked as one plays    | The cells that break a rule                                        | Nothing                     |
+| Broken rules marked as one plays    | The cells, or the clue, where a rule is broken                     | Nothing                     |
 | Fill memo                           | In each empty, unmarked cell, the values its row and column lack   | Nothing                     |
 | A tap on a number in Zebra Loop     | How many of its crossings are at dark cells and how many at light  | Nothing                     |
 

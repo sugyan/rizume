@@ -36,7 +36,8 @@ export function App() {
 ```
 
 `PuzzleApp` is all of free play: the form for a new puzzle, the game and the
-rules. `Player` is the game alone, for a puzzle that the page has, and
+rules. `Player` is the game alone, for a puzzle that the page has: another
+puzzle starts another game, and an equal one in a new object doesn't.
 `PuzzleGrid`, `Board` in guchopa, is a board to look at. Their types say what
 they take, and the type of `wasmEngine` what it calls of the WebAssembly.
 
@@ -83,4 +84,5 @@ The stylesheets are finished ones:
   leaves out.
 - **The board has few kinds of marks,** so that each is easy to spot. In
   Skyscrapers, a cell's fill says what it is, such as a given, a hint or an
-  error, and a ring that it is selected. Look at a new color in light and dark.
+  error, and a ring that it is selected. A clue that a full row or column breaks
+  has the fill of an error, too. Look at a new color in light and dark.

@@ -181,6 +181,8 @@ export const defaultMessages = {
     sizeName: (n: number) => `${n}x${n}`,
     seed: "Seed:",
     randomSeed: "random",
+    seedInvalid:
+      "A seed is a whole number from 0 to 18446744073709551615. Leave the field empty for a random one.",
     difficulty: "Difficulty:",
     anyDifficulty: "Any",
     submit: "Generate",

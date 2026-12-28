@@ -1,5 +1,8 @@
 import type { BoardCell, Puzzle } from "../state/types";
 
+/** The board sizes that `<PuzzleApp>` offers. */
+export const PUZZLE_SIZES = [4, 5, 6, 7, 8] as const;
+
 /** Supported difficulty levels, matching the Rust `Difficulty` enum. */
 export const DIFFICULTIES = [
   "easy",

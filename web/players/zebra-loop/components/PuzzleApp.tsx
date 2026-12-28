@@ -7,6 +7,7 @@ import {
   type SyntheticEvent,
 } from "react";
 import { flushSync } from "react-dom";
+import { parseSeed } from "../../shared/seed";
 import type { Technique } from "../engine/hint";
 import type { GenerateResult, ZebraLoopEngine } from "../engine/types";
 import { defaultMessages } from "../messages/en";
@@ -19,7 +20,6 @@ import {
   type Puzzle,
 } from "../types";
 import { callHost } from "../utils/host";
-import { parseSeed } from "../utils/seed";
 import {
   forgetBoard,
   keepAutoCrosses,

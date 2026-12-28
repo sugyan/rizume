@@ -1,4 +1,5 @@
 // @vitest-environment happy-dom
+import { fireEvent } from "@testing-library/react";
 import { act, type ReactNode } from "react";
 import { createRoot, type Root } from "react-dom/client";
 import { afterEach, describe, expect, it } from "vitest";
@@ -69,6 +70,16 @@ function pickDifficulty(value: string) {
   });
 }
 
+function typeSeed(value: string) {
+  fireEvent.change(container.querySelector("#seed-input")!, {
+    target: { value },
+  });
+}
+
+function alertText(): string | null {
+  return container.querySelector('[role="alert"]')?.textContent ?? null;
+}
+
 // Opens the engine's puzzle, and fills it in.
 async function complete(props: Partial<PuzzleAppProps>) {
   const engine = engineOf(() => Promise.resolve(GENERATED));
@@ -109,6 +120,40 @@ describe("PuzzleApp", () => {
   });
 });
 
+describe("the form", () => {
+  it("refuses what is no seed, in words, until it is changed", async () => {
+    const seeds: bigint[] = [];
+    const engine = engineOf((_, seed) => {
+      seeds.push(seed);
+      return Promise.resolve(GENERATED);
+    });
+    render(<PuzzleApp engine={engine} />);
+    for (const text of ["abc", "-1", "18446744073709551616"]) {
+      typeSeed(text);
+      expect(alertText(), text).toBeNull();
+      await click("Generate");
+      expect(alertText(), text).toMatch(/^A seed is a whole number from 0 to/);
+    }
+    expect(seeds).toEqual([]);
+
+    typeSeed("１２");
+    await click("Generate");
+    expect(seeds).toEqual([12n]);
+    expect(container.textContent).toContain("Seed: 12");
+  });
+
+  it("tells of an engine that throws for the first puzzle", async () => {
+    const engine = engineOf(() => {
+      throw new Error("no engine");
+    });
+    render(<PuzzleApp engine={engine} initialRequest={{ n: 5, seed: 1n }} />);
+    await act(async () => {});
+    expect(alertText()).toBe("no engine");
+    await click("Generate");
+    expect(alertText()).toBe("no engine");
+  });
+});
+
 describe("messages", () => {
   it("are every text of the form, the player and How to play", async () => {
     const expectNoOther = (shown: string) => {
@@ -126,6 +171,10 @@ describe("messages", () => {
     expectNoOther("⟦Goal⟧");
     await click("⟦Got it⟧");
 
+    typeSeed("abc");
+    await click("⟦Generate⟧");
+    expectNoOther("⟦A seed is a whole number");
+    typeSeed("");
     await click("⟦Generate⟧");
     expect(container.querySelector("h1")?.textContent).toBe("⟦Skyscrapers⟧");
     expectNoOther("⟦Seed: 7⟧");
