@@ -184,6 +184,7 @@ describe("the three-hand game", () => {
     const { palette } = defaultMessages;
     expect(text).toContain(`Turn ${palette.notes} on`);
     expect(text).toContain(`Turn ${palette.autoCandidates} on`);
+    expect(text).toContain("double-tap or double-click the cell");
     expect(text).toContain(
       "1 or R for rock, 2 or P for paper, 3 or S for scissors",
     );
@@ -226,7 +227,7 @@ describe("the three-hand game", () => {
   it("leaves the palette out of the description of the two-hand game", () => {
     setup();
     expect(dialog()).not.toHaveTextContent(
-      /Notes|as a note|candidates|under the board/,
+      /Notes|as a note|candidates|under the board|double/,
     );
   });
 });

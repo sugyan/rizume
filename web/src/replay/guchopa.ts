@@ -17,8 +17,9 @@
  *
  * A tap keeps its `at` as it is, on the page's clock: the reducer takes quick
  * taps on a cell for one step of undo by the difference between two of them.
- * The game of three hands has no taps. It has the toggles instead. A `cycle`
- * from the keyboard keeps its JSON, with the order of the hands in it.
+ * The game of three hands has no such taps. It has the toggles instead, and a
+ * double tap is a `select` with a `place`. A `cycle` from the keyboard keeps its
+ * JSON, with the order of the hands in it.
  */
 import {
   createGame,

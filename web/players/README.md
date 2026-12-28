@@ -110,4 +110,5 @@ The stylesheets are finished ones:
   has the fill of an error, too. Look at a new color in light and dark.
 - **Candidates stand back.** Where an empty cell shows what it can still take, as
   in Skyscrapers and in guchopa with three hands, that is smaller and paler than
-  an entry, so that a look tells which cells are filled.
+  an entry, so that a look tells which cells are filled. A double tap on a cell
+  with a single candidate enters it.

@@ -226,8 +226,9 @@ test.describe("by touch on a phone", () => {
     await expect(status).toHaveText("Select a cell first.");
 
     // Two hands are noted in some cells, and one of them is struck out again.
+    const noted = cells.slice(0, 4);
     await notes.tap();
-    for (const cell of cells.slice(0, 4)) {
+    for (const cell of noted) {
       const right = handAt(solution, cell);
       const [wrong] = others(right);
       await cellAt(page, cell).tap();
@@ -268,13 +269,24 @@ test.describe("by touch on a phone", () => {
 
     for (const cell of cells) {
       const right = handAt(solution, cell);
+      const filled = new RegExp(
+        `^Row ${cell.row + 1}, column ${cell.col + 1}, ${HAND_NAMES[right]}`,
+      );
+      if (noted.slice(2).includes(cell)) {
+        // The one hand that is left in these goes in with a double tap. On a busy machine the
+        // second tap can come too late for that, and then it changes nothing.
+        await expect(async () => {
+          await cellAt(page, cell).tap();
+          await cellAt(page, cell).tap();
+          await expect(cellAt(page, cell)).toHaveAccessibleName(filled, {
+            timeout: 500,
+          });
+        }).toPass();
+        continue;
+      }
       await cellAt(page, cell).tap();
       await hand(right).tap();
-      await expect(cellAt(page, cell)).toHaveAccessibleName(
-        new RegExp(
-          `^Row ${cell.row + 1}, column ${cell.col + 1}, ${HAND_NAMES[right]}`,
-        ),
-      );
+      await expect(cellAt(page, cell)).toHaveAccessibleName(filled);
     }
     await expect(page.getByText("Solved!")).toBeVisible();
     await expect(page.getByText("Without any checks or hints.")).toBeVisible();
