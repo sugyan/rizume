@@ -2,15 +2,26 @@
  * The privacy policy and the terms of use in Japanese (docs/design.md, 3.6),
  * with the sections of ../policies.tsx. These terms are the ones that count.
  */
-import { ISSUES_URL, SOURCE_URL } from "../../contact";
+import {
+  BLUESKY_URL,
+  HANDLE,
+  ISSUES_URL,
+  OPERATOR,
+  SOURCE_URL,
+} from "../../contact";
 
 const contact = (
   <>
     <h2 id="contact">連絡先</h2>
-    <p>
-      <a href={ISSUES_URL}>GitHubのIssues</a>
-      に書いてください。誰でも読めるので、個人的なことは書かないでください。
-    </p>
+    <ul>
+      <li>
+        Bluesky：<a href={BLUESKY_URL}>@{HANDLE}</a>
+      </li>
+      <li>
+        GitHub：<a href={ISSUES_URL}>Issues</a>
+        （誰でも読めるので、個人的なことは書かないでください）
+      </li>
+    </ul>
   </>
 );
 
@@ -25,7 +36,7 @@ export const privacy = {
 
       <h2 id="operator">運営者</h2>
       <p>
-        Rizumeは、開発者が個人で運営しています。
+        Rizumeは、{OPERATOR}が個人で運営しています。
         <a href="#contact">連絡先</a>は、このページの最後にあります。
       </p>
 
@@ -120,7 +131,7 @@ export const privacy = {
       <p>
         あなたについての情報を確かめたいとき、直したいとき、消したいときは、
         <a href="#contact">連絡先</a>
-        までお知らせください。ログインしたことがあれば、先に、そのBlueskyのアカウントがあなたのものかどうかを確かめます。
+        までお知らせください。ログインしたことがあれば、本人だとわかるように、そのBlueskyのアカウントから連絡してください。
       </p>
       <p>
         ログインしたことがなければ、記録についているのはランダムなIDだけなので、どれがあなたのものか、運営者にもわかりません。ブラウザでRizumeのCookieを消すと、記録とあなたのつながりはなくなります。
@@ -146,7 +157,8 @@ export const terms = {
   body: (
     <>
       <p>
-        Rizumeを使うときは、この規約が、あなたと運営者（Rizumeの開発者）との契約の内容になります。保存する情報については、
+        Rizumeを使うときは、この規約が、あなたと運営者の{OPERATOR}
+        との契約の内容になります。保存する情報については、
         <a href="/privacy">プライバシーポリシー</a>をご覧ください。
       </p>
 

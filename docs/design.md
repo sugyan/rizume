@@ -399,12 +399,13 @@ them.
 - The policy says that the site uses no outside analytics. Cloudflare turns its
   Web Analytics on by itself for a domain that joins the free plan, so it has to
   be turned off when the custom domain arrives.
-- The pages call the operator the developer of Rizume, and the contact is
-  GitHub's Issues, which everyone can read. A name and a contact in private are
-  Open (section 13).
+- **Decided (owner, 2026-12-28):** the pages name the operator as sugyan, with
+  @sugyan.com on Bluesky and GitHub's Issues as the contacts
+  (`web/src/contact.ts`). They give no real name and no email address.
 - Whoever wants to see or delete their data has to ask, and the owner does it by
-  hand until `/settings` can (3.3). A player's records are found by their
-  Bluesky account. Those of a browser without a login can't be told apart.
+  hand until `/settings` can (3.3). A player who logged in writes from their
+  Bluesky account, which shows that the records are theirs. Those of a browser
+  without a login can't be told apart.
 - The terms follow two rules of Japanese law. A limit on liability holds only if
   it says that it covers no more than ordinary negligence (Consumer Contract
   Act, Article 8). Players are bound by new terms without being asked only if
@@ -1501,7 +1502,6 @@ the genres after Skyscrapers (section 2).
 | Free play links: seed links, the engine version or the puzzle in the link (3.4) | Phase 5, before free play sharing   |
 | Link cards of their own for shared pages (3.3)                                 | Phase 5, with the share text        |
 | Domain (one origin for all genres, 3.2)                                        | Phase 5                             |
-| Whether the privacy policy and the terms name the operator, and give a contact that isn't public (3.6) | Before the launch (Phase 5) |
 | Whether a puzzle that is over gets a walkthrough of its solution. On hold (owner, 2026-12-28): there is more than one way to solve a puzzle, so one of them may not help much | Not needed for the launch |
 | Whether some pages get Japanese URLs for search engines (3.5)                  | When searches in Japanese matter    |
 | When to offer keeping records in the player's PDS, and its lexicon (4.2)       | After Phase 3                       |

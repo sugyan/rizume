@@ -9,15 +9,26 @@
  *
  * Each body is plain HTML, which pages/Policy.tsx styles.
  */
-import { ISSUES_URL, SOURCE_URL } from "../contact";
+import {
+  BLUESKY_URL,
+  HANDLE,
+  ISSUES_URL,
+  OPERATOR,
+  SOURCE_URL,
+} from "../contact";
 
 const contact = (
   <>
     <h2 id="contact">Contact</h2>
-    <p>
-      Please open an <a href={ISSUES_URL}>issue on GitHub</a>. Everyone can read
-      it, so leave out anything private.
-    </p>
+    <ul>
+      <li>
+        On Bluesky: <a href={BLUESKY_URL}>@{HANDLE}</a>
+      </li>
+      <li>
+        On GitHub: <a href={ISSUES_URL}>Issues</a>. Everyone can read them, so
+        please leave out anything private.
+      </li>
+    </ul>
   </>
 );
 
@@ -35,7 +46,7 @@ export const privacy = {
 
       <h2 id="operator">Who runs Rizume</h2>
       <p>
-        Rizume is operated by its developer, an individual. How to{" "}
+        Rizume is operated by {OPERATOR}, an individual. How to{" "}
         <a href="#contact">get in touch</a> is at the end of this page.
       </p>
 
@@ -159,8 +170,8 @@ export const privacy = {
       <h2 id="your-data">Seeing, correcting and deleting your data</h2>
       <p>
         To see what Rizume has about you, or to have it corrected or deleted,
-        please <a href="#contact">get in touch</a>. If you have logged in, the
-        operator will first make sure that the Bluesky account is yours.
+        please <a href="#contact">get in touch</a>. If you have logged in, write
+        from that Bluesky account, which shows that the data is yours.
       </p>
       <p>
         If you have never logged in, your records carry nothing but the random
@@ -195,8 +206,8 @@ export const terms = {
     <>
       <p>
         When you use Rizume, these terms are the agreement between you and its
-        operator, the developer of Rizume. The{" "}
-        <a href="/privacy">privacy policy</a> says what Rizume keeps about you.
+        operator, {OPERATOR}. The <a href="/privacy">privacy policy</a> says
+        what Rizume keeps about you.
       </p>
 
       <h2 id="site">The site</h2>
