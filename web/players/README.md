@@ -87,6 +87,10 @@ The stylesheets are finished ones:
   sight, and the easiest difficulty is picked at first. A puzzle that takes
   longer than a second can be cancelled, unless the engine holds up the page
   ([use-generator.ts](shared/use-generator.ts)).
+- **It says what puzzle it is in one way.** Over the board stand its name, as the
+  heading of the page, the difficulty, "?" for the rules and "New puzzle". Under a
+  puzzle of the form stands what gives it again: what was chosen, and the seed
+  ([Frame.tsx](shared/Frame.tsx)).
 - **All its texts can be replaced.** `defaultMessages` has them in English,
   those for screen readers included, and no component has one of its own. A page
   passes others as `messages`: the site's translations are in `src/i18n/`. A

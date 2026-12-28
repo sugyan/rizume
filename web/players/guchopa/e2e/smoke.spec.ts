@@ -121,7 +121,7 @@ test.beforeEach(async ({ page }) => {
 });
 
 test("shows the board of the puzzle", { tag: LAYOUT }, async ({ page }) => {
-  await expect(page.getByRole("heading", { name: "guchopa" })).toBeVisible();
+  await expect(page.getByRole("heading", { name: "Guchopa" })).toBeVisible();
   await expect(page.getByRole("grid")).toHaveAccessibleName(
     `Puzzle board, ${size} by ${size} cells`,
   );

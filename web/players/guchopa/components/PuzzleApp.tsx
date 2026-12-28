@@ -6,6 +6,7 @@ import {
   useState,
   type ReactNode,
 } from "react";
+import { MadeOf } from "../../shared/Frame";
 import {
   Choice,
   DifficultyChoice,
@@ -22,6 +23,7 @@ import type {
   GenerateRequest,
   GenerateResult,
   Hand,
+  Rules,
 } from "../engine/types";
 import { defaultMessages, type Messages } from "../messages";
 import { handsInPlay } from "../state/rules";
@@ -64,6 +66,11 @@ export interface PuzzleAppProps {
   onCleared?: (() => void) | undefined;
   /** Called once each time the puzzle on show becomes solved; see `Player`. */
   onSolved?: PlayerProps["onSolved"];
+  /**
+   * The name of the puzzle, as the heading over the form and the player. Without
+   * it there is none, for a page that has a heading of its own.
+   */
+  title?: PlayerProps["title"];
   /** Whether the hands of a solved board hop; see `Player`. Default: `true`. */
   celebrate?: PlayerProps["celebrate"];
   /** What the player does under the controls of a solved board; see `Player`. Default: `scroll`. */
@@ -112,19 +119,6 @@ function problemText(
     : form.failed;
 }
 
-/** The text about the seed of a puzzle, with the seed in it as an element that is selected as a whole. */
-function SeedText({ text, seed }: { text: string; seed: string }) {
-  const at = text.indexOf(seed);
-  if (at === -1) return text;
-  return (
-    <>
-      {text.slice(0, at)}
-      <span className="guchopa-app-seed">{seed}</span>
-      {text.slice(at + seed.length)}
-    </>
-  );
-}
-
 /** The hands of a game side by side, in the colour of the text around them. */
 function HandRow({ hands, symbols }: { hands: Hand[]; symbols: SymbolSet }) {
   return (
@@ -160,6 +154,7 @@ export function PuzzleApp({
   onGenerated,
   onCleared,
   onSolved,
+  title,
   celebrate,
   completionBanner,
   hintPlacement,
@@ -238,6 +233,11 @@ export function PuzzleApp({
   );
 
   const { app } = messages;
+  const manyGames = settled !== null && settled.options.games.length > 1;
+  const gameName = (hands: Rules["hands"]) =>
+    app.gameName(
+      handsInPlay({ hands }).map((hand) => symbols.hands[hand].label),
+    );
   // The views have keys, so that a button of one never turns into the button of
   // the next one, with another meaning under the same finger.
   let view: ReactNode;
@@ -248,6 +248,7 @@ export function PuzzleApp({
         <Player
           puzzle={result.puzzle}
           solution={result.solution}
+          title={title}
           difficulty={result.difficulty}
           engine={engine}
           hintPlacement={hintPlacement}
@@ -264,29 +265,22 @@ export function PuzzleApp({
           symbols={symbols}
           messages={messages}
         />
-        <ul className="guchopa-app-summary" aria-label={app.summaryLabel}>
-          {app
-            .summary({
-              hands: request.rules.hands,
-              size: request.size,
-              style: result.style,
-              difficulty:
-                request.difficulty === undefined
-                  ? null
-                  : messages.difficulty[request.difficulty],
-            })
-            .map((item, index) => (
-              <li
-                key={index}
-                data-separator={index > 0 ? app.summarySeparator : undefined}
-              >
-                {item}
-              </li>
-            ))}
-          <li data-separator={app.summarySeparator}>
-            <SeedText text={app.summarySeed(result.seed)} seed={result.seed} />
-          </li>
-        </ul>
+        <div className="guchopa-app-made-of">
+          <MadeOf
+            messages={messages}
+            choices={[
+              ...(manyGames ? [gameName(request.rules.hands)] : []),
+              messages.form.sizeName(request.size),
+              app.styleName[result.style],
+            ]}
+            difficulty={
+              request.difficulty === undefined
+                ? null
+                : messages.difficulty[request.difficulty]
+            }
+            seed={result.seed}
+          />
+        </div>
       </Fragment>
     );
   } else if (offer.status === "failed") {
@@ -345,19 +339,19 @@ export function PuzzleApp({
         }
         onShowHowToPlay={() => setHelping(true)}
       >
-        {options.games.length > 1 && (
+        {manyGames && (
           <Choice
             legend={app.game}
-            options={options.games.map((game) => {
-              const hands = handsInPlay({ hands: game });
-              return {
-                value: game,
-                label: app.gameName(
-                  hands.map((hand) => symbols.hands[hand].label),
-                ),
-                picture: <HandRow hands={hands} symbols={symbols} />,
-              };
-            })}
+            options={options.games.map((game) => ({
+              value: game,
+              label: gameName(game),
+              picture: (
+                <HandRow
+                  hands={handsInPlay({ hands: game })}
+                  symbols={symbols}
+                />
+              ),
+            }))}
             value={settings.hands}
             onChange={(hands) => change({ hands })}
             columns={2}
@@ -414,6 +408,9 @@ export function PuzzleApp({
       role="group"
       aria-label={label}
     >
+      {title && shown === null && (
+        <h1 className="m-0 mb-4 text-center text-2xl font-bold">{title}</h1>
+      )}
       {view}
       {helping && settled !== null && (
         <HowToPlay

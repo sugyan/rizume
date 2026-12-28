@@ -218,8 +218,10 @@
     grid-row: 1;
   }
 
+  /* Its buttons are higher than the line by more than the gap around it. */
   .zebra-layout > [data-slot="header"] {
     grid-row: 2;
+    padding-block: 0.125rem;
   }
 
   .zebra-layout > [data-slot="controls"] {

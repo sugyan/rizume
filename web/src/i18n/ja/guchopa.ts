@@ -22,6 +22,7 @@ import { controls } from "./controls";
 import { dialogs } from "./dialogs";
 import { difficulties } from "./difficulties";
 import { form } from "./form";
+import { frame } from "./frame";
 
 const NEIGHBOURS: Record<SignRelation["neighbour"], string> = {
   left: "左のマス",
@@ -755,26 +756,16 @@ const STYLES: Record<Style, string> = {
   classic: "手だけ",
 };
 
-/** Stands for the difficulty of a puzzle that was asked for without one. */
-const NO_DIFFICULTY = "難易度の指定なし";
-
 const app: Translation<AppMessages> = {
   label: "問題",
   shownLabel: ({ size, style, difficulty, seed }) =>
-    `問題：${form.sizeName(size)}、${STYLES[style]}、${difficulty ?? NO_DIFFICULTY}、シード${seed}`,
+    `問題：${form.sizeName(size)}、${STYLES[style]}、${difficulty ?? "難易度の指定なし"}、シード${seed}`,
   style: "手がかり",
   styleName: STYLES,
   loading: "読み込み中…",
   infoFailed: "問題を作るプログラムを起動できませんでした。",
   retry: "もう一度試す",
   nothingOffered: "いま作れる問題はありません。",
-  summaryLabel: "この問題",
-  summary: ({ size, style, difficulty }) => [
-    form.sizeName(size),
-    STYLES[style],
-    difficulty ?? NO_DIFFICULTY,
-  ],
-  summarySeed: (seed) => `シード：${seed}`,
 };
 
 const palette: PaletteMessages = {
@@ -862,8 +853,7 @@ export const guchopa: Translation<Messages> = {
     return `矢印キーでマスを移動します。${keys}が入り、0で消えます。`;
   },
   difficulty: difficulties,
-  difficultyLabel: (name) => `難易度：${name}`,
-  newPuzzle: "新しい問題",
+  ...frame,
   ...controls,
   ...dialogs,
   resetMessage: "入れた手がすべて消えます。元に戻せません。",

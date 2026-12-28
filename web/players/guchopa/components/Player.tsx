@@ -13,6 +13,7 @@ import { CheckResult } from "../../shared/CheckResult";
 import { Controls } from "../../shared/Controls";
 import { ConfirmDialog } from "../../shared/Dialog";
 import { show } from "../../shared/dom";
+import { Header } from "../../shared/Frame";
 import { engineErrorCode } from "../engine/errors";
 import { sameValue } from "../engine/equal";
 import type {
@@ -48,7 +49,6 @@ import { handSymbols } from "../symbols/hands";
 import { handsInOrder } from "../symbols/order";
 import type { SymbolSet } from "../symbols/types";
 import { Board, type BoardHandle } from "./Board";
-import { Button } from "./Button";
 import { cellOfElement, elementOfCell } from "./cell-element";
 import { CompletionBanner } from "./CompletionBanner";
 import { classNames } from "./css";
@@ -90,7 +90,12 @@ export interface PlayerProps {
   puzzle: Puzzle;
   /** The unique solution of the puzzle, as the engine returns it. */
   solution: Hand[][];
-  /** Shown as a badge above the board. */
+  /**
+   * The name of the puzzle, as a heading above the board. Without it there is
+   * none, for a page that has a heading of its own.
+   */
+  title?: string | undefined;
+  /** Shown above the board. */
   difficulty?: Difficulty | undefined;
   /**
    * Where hints come from. With an engine the player has a Hint button; the
@@ -318,6 +323,7 @@ function puzzleKey(
 function Game({
   puzzle,
   solution,
+  title,
   difficulty,
   engine: hintEngine,
   assist = "hint",
@@ -1012,48 +1018,21 @@ function Game({
       data-size={state.puzzle.size}
       onKeyDown={handleKeyDown}
     >
-      {(difficulty !== undefined || onNewPuzzle !== undefined || howToPlay) && (
-        <div className="guchopa-header">
-          {difficulty === undefined ? (
-            <span />
-          ) : (
-            <span className="guchopa-badge" data-difficulty={difficulty}>
-              <span aria-hidden="true">{messages.difficulty[difficulty]}</span>
-              <span className="guchopa-visually-hidden">
-                {messages.difficultyLabel(messages.difficulty[difficulty])}
-              </span>
-            </span>
-          )}
-          <div className="guchopa-header-actions">
-            {onNewPuzzle !== undefined && (
-              <Button
-                variant="quiet"
-                onPress={() => {
-                  // A game in progress is not thrown away without a question.
-                  if ((hasEntries(state) || hasNotes(state)) && !solved)
-                    setLeaving(true);
-                  else onNewPuzzle();
-                }}
-              >
-                {messages.newPuzzle}
-              </Button>
-            )}
-            {howToPlay && (
-              <Button
-                variant="quiet"
-                label={messages.howToPlay}
-                onPress={() => {
-                  setHelping(true);
-                }}
-              >
-                <span className="guchopa-help-mark" aria-hidden="true">
-                  {messages.help.mark}
-                </span>
-              </Button>
-            )}
-          </div>
-        </div>
-      )}
+      <Header
+        messages={messages}
+        title={title}
+        difficulty={difficulty && messages.difficulty[difficulty]}
+        onShowHowToPlay={howToPlay ? () => setHelping(true) : undefined}
+        onNewPuzzle={
+          onNewPuzzle &&
+          (() => {
+            // A game in progress is not thrown away without a question.
+            if ((hasEntries(state) || hasNotes(state)) && !solved)
+              setLeaving(true);
+            else onNewPuzzle();
+          })
+        }
+      />
       <div ref={stage} className="guchopa-stage" data-hint={hintPlacement}>
         <Board
           ref={board}

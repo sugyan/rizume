@@ -36,6 +36,11 @@ const CALLS: Calls<Messages> = {
       ["NAME", "OTHER"],
     ],
   },
+  difficultyLabel: NAME,
+  madeOf: [
+    [["NAME", "OTHER"], null],
+    [["NAME"], "OTHER"],
+  ],
   seedOf: NAME,
   notExact: [["NAME", "OTHER"]],
   used: ONE_OR_TWO,

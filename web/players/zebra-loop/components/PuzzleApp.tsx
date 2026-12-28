@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState } from "react";
+import { MadeOf } from "../../shared/Frame";
 import {
   DifficultyChoice,
   GenerateForm,
@@ -61,11 +62,6 @@ export interface PuzzleAppProps {
    */
   messages?: Messages;
   /**
-   * Whether the form and the player have the name of the puzzle as their
-   * heading, an `<h1>`, which they have by default.
-   */
-  showTitle?: boolean;
-  /**
    * Called with what the player asked for once the puzzle is generated, so
    * that the host can record it: in the form, or with "Next puzzle", which asks
    * for the same as before with another seed. The difficulty is `null` where any
@@ -121,7 +117,6 @@ export function PuzzleApp({
   initialRequest,
   storage,
   messages: texts = defaultMessages,
-  showTitle = true,
   onGenerated,
   onCleared,
   onComplete,
@@ -218,7 +213,6 @@ export function PuzzleApp({
           difficulty={game.difficulty}
           engine={engine}
           messages={texts}
-          showTitle={showTitle}
           autoCrosses={autoCrosses}
           onAutoCrossesChange={(on) => {
             setAutoCrosses(on);
@@ -254,16 +248,19 @@ export function PuzzleApp({
             )
           }
           footer={
-            <p className="pt-2 text-center text-xs text-gray-600 zebra-beside:text-left dark:text-slate-400">
-              {texts.seedOf(game.seed)}
-            </p>
+            <div className="pt-2">
+              <MadeOf
+                messages={texts}
+                choices={[texts.form.sizeName(game.puzzle.n)]}
+                difficulty={game.asked && texts.difficulties[game.asked]}
+                seed={game.seed}
+              />
+            </div>
           }
         />
       ) : (
         <>
-          {showTitle && (
-            <h1 className="mb-4 text-2xl font-bold">{texts.title}</h1>
-          )}
+          <h1 className="mb-4 text-2xl font-bold">{texts.title}</h1>
           {generator.request?.from === "link" ? (
             <Notice
               button={

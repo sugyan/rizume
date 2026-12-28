@@ -13,6 +13,7 @@ import { controls } from "./controls";
 import { dialogs } from "./dialogs";
 import { difficulties } from "./difficulties";
 import { form } from "./form";
+import { frame } from "./frame";
 
 const BESIDE: Record<Beside, string> = {
   above: "上",
@@ -409,14 +410,13 @@ const hints: Translation<Messages["hints"]> = {
  */
 export const zebraLoop: Translation<Messages> = {
   title: "Zebra Loop",
-  newPuzzle: "新しい問題",
+  ...frame,
   nextPuzzle: "次の問題",
   board: (n) => `盤面（${n}×${n}）`,
   tallyNote: "「2/4」のような表示は、4回のうち2回横切ったという意味です。",
 
   form,
   difficulties,
-  seedOf: (seed) => `シード：${seed}`,
   notExact: (asked, has) =>
     `このシードでは、「${asked}」の問題が見つかりませんでした。この問題は「${has}」です。`,
 

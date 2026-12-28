@@ -64,11 +64,10 @@ test("a solved puzzle leads to the next one, of the same size and difficulty", a
   await expect(boardOf(page)).not.toHaveAttribute("data-solved");
   await expect(boardOf(page)).toBeFocused();
   await expect(boardOf(page).locator(".zebra-segment")).toHaveCount(0);
-  await expect(page.getByText(defaultMessages.seedOf(game.seed))).toHaveCount(
-    0,
-  );
-  const line = await page.getByText(/^Seed: \d+$/).textContent();
-  const next = await generate(8, line!.replace("Seed: ", ""), "hard");
+  const line = page.getByText(/^Seed: \d+$/);
+  await expect(line).not.toHaveText(defaultMessages.seedOf(game.seed));
+  const seed = (await line.textContent())!.replace("Seed: ", "");
+  const next = await generate(8, seed, "hard");
   expect(await puzzleOn(page)).toEqual(next.puzzle);
   expect(errors).toEqual([]);
 });

@@ -16,6 +16,7 @@ import { CheckResult } from "../../shared/CheckResult";
 import { Controls } from "../../shared/Controls";
 import { ConfirmDialog } from "../../shared/Dialog";
 import { liesIn, show } from "../../shared/dom";
+import { Header } from "../../shared/Frame";
 import { MessagesContext, useMessages } from "../messages/context";
 import { defaultMessages, type Messages } from "../messages/default-messages";
 import { createInitialState, gameReducer } from "../state/reducer";
@@ -610,39 +611,21 @@ function PuzzleSession({
         }
       }}
     >
-      {/* A narrow phone has no room for all of this in one row. "New puzzle"
-          breaks at its space then. A label in a language without spaces goes
-          to a second row whole instead of breaking inside a word. */}
-      <div className="flex flex-wrap items-center gap-x-2 sm:gap-x-3 gap-y-1 mb-5 w-full max-w-md break-keep">
-        <h1 className="text-2xl font-bold">{t.title}</h1>
-        {difficulty && (
-          <span className="text-xs px-2 py-0.5 rounded bg-slate-200 dark:bg-slate-700">
-            {t.difficulties[difficulty]}
-          </span>
-        )}
-        {onShowHowToPlay && (
-          <button
-            onClick={onShowHowToPlay}
-            className="w-7 h-7 rounded-full border border-gray-400 dark:border-slate-500 text-sm font-bold text-gray-500 dark:text-gray-400 cursor-pointer hover:bg-gray-200 dark:hover:bg-slate-700"
-            aria-label={t.howToPlay}
-          >
-            ?
-          </button>
-        )}
-        {onNewPuzzle && (
-          <div className="grow basis-[min-content] text-right">
-            <button
-              onClick={() => {
-                // A game in progress is not thrown away without a question.
-                if (hasEntries && !state.completed) setAsking("leave");
-                else onNewPuzzle();
-              }}
-              className="text-sm text-blue-600 dark:text-blue-400 underline cursor-pointer hover:text-blue-800 dark:hover:text-blue-300"
-            >
-              {t.newPuzzle}
-            </button>
-          </div>
-        )}
+      <div className="mb-5 w-full">
+        <Header
+          messages={t}
+          title={t.title}
+          difficulty={difficulty ? t.difficulties[difficulty] : undefined}
+          onShowHowToPlay={onShowHowToPlay}
+          onNewPuzzle={
+            onNewPuzzle &&
+            (() => {
+              // A game in progress is not thrown away without a question.
+              if (hasEntries && !state.completed) setAsking("leave");
+              else onNewPuzzle();
+            })
+          }
+        />
       </div>
       {/* When nothing is to move, it goes into the gap under the header, so
           that the board stays where it is. It is smaller there, and a darker

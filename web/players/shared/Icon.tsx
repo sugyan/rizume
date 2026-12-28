@@ -1,7 +1,13 @@
 import type { ReactNode } from "react";
 
 /** A drawing of 24 by 24 units for a button, in the color of its text. */
-export function Icon({ children }: { children: ReactNode }) {
+export function Icon({
+  children,
+  size = "size-5",
+}: {
+  children: ReactNode;
+  size?: string;
+}) {
   return (
     <svg
       viewBox="0 0 24 24"
@@ -10,7 +16,7 @@ export function Icon({ children }: { children: ReactNode }) {
       strokeWidth={2}
       strokeLinecap="round"
       strokeLinejoin="round"
-      className="block size-5"
+      className={`block ${size}`}
       aria-hidden="true"
     >
       {children}

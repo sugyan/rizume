@@ -1,4 +1,5 @@
 import { useState } from "react";
+import { MadeOf } from "../../shared/Frame";
 import {
   DifficultyChoice,
   GenerateForm,
@@ -74,6 +75,8 @@ interface Asked {
 /** The puzzle on the screen. */
 interface Game extends GenerateResult {
   seed: string;
+  /** The difficulty that was asked for, if any. */
+  asked: Difficulty | null;
 }
 
 /** Why no puzzle came, in words. */
@@ -122,13 +125,13 @@ export function PuzzleApp({
       const puzzle = engine.generatePuzzle(n, seed, difficulty ?? undefined, {
         signal,
       });
-      return { ...(await puzzle), seed: seed.toString() };
+      return { ...(await puzzle), seed: seed.toString(), asked: difficulty };
     },
-    onGenerated: (game, { n, difficulty, from }) => {
+    onGenerated: (game, { n, from }) => {
       setGame(game);
       // The host is told the difficulty asked for, which makes the same puzzle
       // again. The player shows the one that the puzzle has.
-      if (from === "form") onGenerated?.(n, game.seed, difficulty);
+      if (from === "form") onGenerated?.(n, game.seed, game.asked);
     },
   });
 
@@ -154,9 +157,14 @@ export function PuzzleApp({
           onShowHowToPlay={() => setShowHowToPlay(true)}
           onComplete={onComplete}
         />
-        <p className="text-center text-xs text-gray-500 dark:text-gray-400 -mt-2 mb-6">
-          {t.seedOf(game.seed)}
-        </p>
+        <div className="-mt-2 mb-6">
+          <MadeOf
+            messages={t}
+            choices={[t.form.sizeName(game.puzzle.n)]}
+            difficulty={game.asked && t.difficulties[game.asked]}
+            seed={game.seed}
+          />
+        </div>
         {howToPlay}
       </>
     );

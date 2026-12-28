@@ -125,15 +125,14 @@ test.describe("the form", () => {
       expect(await shownSigns(page)).toEqual(signMarks(puzzle));
       await expect(paletteOf(page).group).toBeVisible();
       // The line under the player says which game this is.
-      await expect(
-        page.getByRole("list", { name: "This puzzle" }).getByRole("listitem"),
-      ).toHaveText([
-        "Three hands",
+      const choices = [
+        THREE,
         `${size}×${size}`,
         STYLE_NAMES[style],
         TIER_NAMES[result.difficulty],
-        `Seed ${request.seed}`,
-      ]);
+      ];
+      await expect(page.getByText(choices.join(" · "))).toBeVisible();
+      await expect(page.getByText(`Seed: ${request.seed}`)).toBeVisible();
       expect(problems).toEqual([]);
     });
   }
@@ -181,9 +180,8 @@ test.describe("the form", () => {
     await form.getByRole("textbox", { name: "Seed" }).fill("7");
     await form.getByRole("button", { name: "Generate" }).click();
     await expect(page.getByRole("grid")).toBeVisible();
-    await expect(
-      page.getByRole("list", { name: "This puzzle" }).getByRole("listitem"),
-    ).toHaveText(["6×6", "Mixed", "Easy", "Seed 7"]);
+    await expect(page.getByText(`${TWO} · 6×6 · Mixed · Easy`)).toBeVisible();
+    await expect(page.getByText("Seed: 7")).toBeVisible();
     await expect(palette.group).toHaveCount(0);
     await expect(page.getByRole("switch")).toHaveCount(0);
     await expect(page.locator(".guchopa-note")).toHaveCount(0);
@@ -1282,14 +1280,14 @@ test.describe("the panel of a long hint", { tag: LAYOUT }, () => {
           .evaluate((root) => root.scrollHeight > root.clientHeight);
       expect(await scrolls()).toBe(false);
       // The first text still fits, so nothing scrolls yet that would name the box. The longest will.
-      await page.setViewportSize({ width: 360, height: 860 });
+      await page.setViewportSize({ width: 360, height: 880 });
       expect(await scrolls()).toBe(false);
       await stepThrough(
         page,
         async () => {
           const { board, buttons } = await placesOf(page);
           expect(board.top).toBeGreaterThanOrEqual(HOSTS.bar);
-          expect(buttons.bottom).toBeLessThanOrEqual(860);
+          expect(buttons.bottom).toBeLessThanOrEqual(880);
         },
         tap,
       );

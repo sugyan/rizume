@@ -2,6 +2,7 @@ import type {
   ControlsMessages,
   DialogMessages,
   FormMessages,
+  FrameMessages,
 } from "../../shared/messages";
 import type { Case, Colour, StepMark, Technique } from "../engine/hint";
 import type { Dir } from "../grid";
@@ -58,9 +59,8 @@ export type Broken =
   | { kind: "early-loop"; cells: number; missed: number };
 
 /** Everything the player says but for the hints. */
-export interface Texts extends ControlsMessages, DialogMessages {
+export interface Texts extends ControlsMessages, DialogMessages, FrameMessages {
   title: string;
-  newPuzzle: string;
   /** The button beside "Solved!". */
   nextPuzzle: string;
   /** The accessible name of the board. */
@@ -70,8 +70,6 @@ export interface Texts extends ControlsMessages, DialogMessages {
 
   form: FormMessages;
   difficulties: Record<Difficulty, string>;
-  /** The seed of the puzzle on the board. */
-  seedOf: (seed: string) => string;
   /**
    * The puzzle has another difficulty than the one asked for. The names of both
    * come as `difficulties` has them.

@@ -1,15 +1,9 @@
-import {
-  useId,
-  useRef,
-  useState,
-  type ComponentProps,
-  type ReactNode,
-} from "react";
-import { plainButton } from "./button";
+import { useId, useRef, useState, type ReactNode } from "react";
+import { linkButton, plainButton } from "./button";
 import type { Difficulty } from "./difficulty";
 import type { DialogMessages, FormMessages } from "./messages";
+import { PressButton } from "./PressButton";
 import { parseSeed } from "./seed";
-import { pressHandlers } from "./tap";
 import type { Generator } from "./use-generator";
 
 /** What the form says, out of the messages of a player. */
@@ -136,13 +130,6 @@ export function DifficultyChoice({
   );
 }
 
-function Button({
-  onPress,
-  ...props
-}: ComponentProps<"button"> & { onPress: () => void }) {
-  return <button type="button" {...props} {...pressHandlers(onPress)} />;
-}
-
 interface GenerateFormProps {
   messages: Messages;
   generator: Pick<Generator<unknown>, "request" | "slow" | "stop">;
@@ -204,12 +191,9 @@ export function GenerateForm({
         <h2 id={`${id}-title`} className="m-0 text-lg font-bold">
           {form.title}
         </h2>
-        <Button
-          className="min-h-11 cursor-pointer touch-manipulation border-0 bg-transparent px-2 text-sm text-blue-600 underline select-none hover:text-blue-800 dark:text-blue-400 dark:hover:text-blue-300"
-          onPress={onShowHowToPlay}
-        >
+        <PressButton className={linkButton} onPress={onShowHowToPlay}>
           {howToPlay}
-        </Button>
+        </PressButton>
       </div>
       {children}
       <div>
@@ -257,7 +241,7 @@ export function GenerateForm({
         </div>
       </div>
       <div className="flex gap-2">
-        <Button
+        <PressButton
           ref={generateRef}
           aria-disabled={busy || undefined}
           aria-busy={busy || undefined}
@@ -265,9 +249,9 @@ export function GenerateForm({
           onPress={submit}
         >
           {busy ? form.generating : form.generate}
-        </Button>
+        </PressButton>
         {slow && (
-          <Button
+          <PressButton
             className={plainButton}
             onPress={() => {
               stop();
@@ -276,7 +260,7 @@ export function GenerateForm({
             }}
           >
             {cancel}
-          </Button>
+          </PressButton>
         )}
         {/* Always there, so that a text that comes into it is announced. */}
         <p role="status" className="sr-only">
@@ -309,9 +293,9 @@ export function Notice({
           nothing. */}
       <div className="min-h-11">
         {button && (
-          <Button className={plainButton} onPress={button.onPress}>
+          <PressButton className={plainButton} onPress={button.onPress}>
             {button.label}
-          </Button>
+          </PressButton>
         )}
       </div>
     </div>

@@ -11,9 +11,11 @@ import {
   dialogMessages,
   difficultyNames,
   formMessages,
+  frameMessages,
   type ControlsMessages,
   type DialogMessages,
   type FormMessages,
+  type FrameMessages,
 } from "../shared/messages";
 import type { EntryRefusal } from "./state/reducer";
 import type { Assists } from "./state/types";
@@ -614,11 +616,6 @@ export interface HandKey {
  * the hands in play, in the order of the symbols.
  */
 export interface HelpMessages {
-  /**
-   * What the button of the player that opens the dialog shows: one character
-   * in a ring. Assistive technology reads `howToPlay` in its place.
-   */
-  mark: string;
   /** What the player has to do. */
   goal(hands: readonly string[]): string;
   rulesTitle: string;
@@ -719,27 +716,6 @@ export interface AppMessages {
   retry: string;
   /** The engine offers no puzzles at all. */
   nothingOffered: string;
-  /** The accessible name of the line under the player that tells which puzzle this is. */
-  summaryLabel: string;
-  /**
-   * The settings a puzzle was asked for, as the items of that line; the seed
-   * follows them. `hands` is the number of hands of its game, and
-   * `difficulty` the name of the wanted difficulty, or `null` for any.
-   */
-  summary(parts: {
-    hands: Rules["hands"];
-    size: number;
-    style: Style;
-    difficulty: string | null;
-  }): string[];
-  /**
-   * The last item of that line: the seed, with what says that it is one. The
-   * digits can be selected as a whole wherever they stand in the text, as long
-   * as they are there as they were given.
-   */
-  summarySeed(seed: string): string;
-  /** Stands between two items of that line, unless the line breaks there. */
-  summarySeparator: string;
 }
 
 /**
@@ -747,7 +723,8 @@ export interface AppMessages {
  * to translate or reword the user interface: pass a replacement to the
  * `messages` prop of a component.
  */
-export interface Messages extends ControlsMessages, DialogMessages {
+export interface Messages
+  extends ControlsMessages, DialogMessages, FrameMessages {
   /** The accessible name of the board. */
   boardLabel(size: number): string;
   /** The accessible name of a cell. */
@@ -756,9 +733,6 @@ export interface Messages extends ControlsMessages, DialogMessages {
   keyboardHelp(hands: readonly string[]): string;
   /** The names of the difficulty tiers. */
   difficulty: Record<Difficulty, string>;
-  /** The accessible name of the difficulty badge. */
-  difficultyLabel(name: string): string;
-  newPuzzle: string;
   resetMessage: string;
   /** Takes the place of `resetMessage` when a cell has a note. */
   resetMessageWithNotes: string;
@@ -1530,7 +1504,6 @@ const hints: HintMessages = {
 };
 
 const help: HelpMessages = {
-  mark: "?",
   goal: (hands) =>
     `Fill every cell with ${alternatives(hands)}. Every puzzle has exactly one solution, ` +
     `and it can be found by logic alone.`,
@@ -1603,23 +1576,17 @@ const STYLES: Record<Style, string> = {
   classic: "Hands only",
 };
 
-/** What a puzzle was asked for. Only the three-hand game is named, as in a link to a puzzle. */
-const settingNames: AppMessages["summary"] = ({
-  hands,
-  size,
-  style,
-  difficulty,
-}) => [
-  ...(hands === 3 ? ["Three hands"] : []),
-  formMessages.sizeName(size),
-  STYLES[style],
-  difficulty ?? "Any difficulty",
-];
-
 const app: AppMessages = {
   label: "Puzzles",
-  shownLabel: ({ seed, ...settings }) =>
-    `Puzzle: ${[...settingNames(settings), `seed ${seed}`].join(", ")}`,
+  // Only the three-hand game is named, as in a link to a puzzle.
+  shownLabel: ({ hands, size, style, difficulty, seed }) =>
+    `Puzzle: ${[
+      ...(hands === 3 ? ["Three hands"] : []),
+      formMessages.sizeName(size),
+      STYLES[style],
+      difficulty ?? "Any difficulty",
+      `seed ${seed}`,
+    ].join(", ")}`,
   game: "Game",
   gameName: (hands) => capitalised(listed(hands)),
   style: "Clues",
@@ -1628,10 +1595,6 @@ const app: AppMessages = {
   infoFailed: "The puzzle generator could not be started.",
   retry: "Try again",
   nothingOffered: "The puzzle generator offers no puzzles.",
-  summaryLabel: "This puzzle",
-  summary: settingNames,
-  summarySeed: (seed) => `Seed ${seed}`,
-  summarySeparator: "·",
 };
 
 const palette: PaletteMessages = {
@@ -1697,8 +1660,7 @@ export const defaultMessages: Messages = {
     return `Use the arrow keys to move between cells. Press ${keys}, or 0 to empty the cell.`;
   },
   difficulty: difficultyNames,
-  difficultyLabel: (name) => `Difficulty: ${name}`,
-  newPuzzle: "New puzzle",
+  ...frameMessages,
   ...controlsMessages,
   ...dialogMessages,
   resetMessage: "All your entries will be removed. This cannot be undone.",

@@ -1,4 +1,5 @@
 import { expect, test, type Page } from "@playwright/test";
+import { touchingInHeader } from "../../shared/e2e/header";
 import type { Cell, Hand } from "../engine/types";
 import {
   boardNames,
@@ -54,7 +55,7 @@ test.describe("the start screen", () => {
   test("shows the form with what the engine offers", async ({ page }) => {
     await page.goto("/");
     await expect(
-      page.getByRole("heading", { level: 1, name: "guchopa" }),
+      page.getByRole("heading", { level: 1, name: "Guchopa" }),
     ).toBeVisible();
     const form = page.getByRole("form", { name: "New puzzle" });
     await expect(form).toBeVisible();
@@ -266,13 +267,17 @@ test.describe("generating", () => {
     await expect(page.getByRole("form")).toHaveCount(0);
 
     // The seed was drawn at random.
-    const summary = page.getByRole("list", { name: "This puzzle" });
-    await expect(summary.getByRole("listitem")).toHaveText([
-      sizeName(size),
-      STYLE_NAMES[style],
-      TIER_NAMES[tier],
-      /^Seed (0|[1-9][0-9]{0,19})$/,
-    ]);
+    await expect(
+      page.getByText(
+        [
+          "Rock and paper",
+          sizeName(size),
+          STYLE_NAMES[style],
+          TIER_NAMES[tier],
+        ].join(" · "),
+      ),
+    ).toBeVisible();
+    await expect(page.getByText(/^Seed: (0|[1-9][0-9]{0,19})$/)).toBeVisible();
   });
 });
 
@@ -287,6 +292,14 @@ test.describe(
       await expect(page.getByRole("grid")).toBeVisible();
       await expectOneRow(page);
       expect(await overflow(page)).toBe(0);
+    });
+
+    test("don't touch each other over the board, at any width", async ({
+      page,
+    }) => {
+      await page.goto(`/?size=${sizes[0]}&seed=0`);
+      await expect(page.getByRole("grid")).toBeVisible();
+      expect(await touchingInHeader(page)).toEqual([]);
     });
   },
 );

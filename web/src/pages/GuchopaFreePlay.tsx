@@ -30,11 +30,11 @@ export default function GuchopaFreePlay({ genre }: { genre: GuchopaGenre }) {
   const [solved, setSolved] = useState(0);
   return (
     <main className="mx-auto max-w-2xl px-5 pt-5 pb-10 sm:pt-8">
-      <h1 className="mb-4 text-center text-2xl font-bold">{t.genres[genre]}</h1>
       <PuzzleApp
         key={key}
         engine={guchopaEngines[genre]}
         {...usePlayerText("guchopa")}
+        title={t.genres[genre]}
         theme={theme}
         hintPlacement="beside"
         initialRequest={request && { rules: GUCHOPA_RULES[genre], ...request }}

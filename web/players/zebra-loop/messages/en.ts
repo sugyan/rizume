@@ -3,11 +3,12 @@ import {
   dialogMessages,
   difficultyNames,
   formMessages,
+  frameMessages,
 } from "../../shared/messages";
 import type { StepMark, Technique } from "../engine/hint";
 import type { Beside, Blocker, Broken, Gain, Leaving, Messages } from "./types";
 
-/* The texts in English. This file stands alone: all that it imports is types. */
+/* The texts in English. Those that every player has are in shared/. */
 
 /** "1 line", "2 lines". */
 const counted = (count: number, one: string, more = `${one}s`) =>
@@ -154,14 +155,13 @@ const NAMES: Record<Technique, string> = {
  */
 export const defaultMessages: Messages = {
   title: "Zebra Loop",
-  newPuzzle: "New puzzle",
+  ...frameMessages,
   nextPuzzle: "Next puzzle",
   board: (n) => `Board, ${n}×${n}`,
   tallyNote: "A number like 2/4 means: 2 of its 4 crossings are drawn.",
 
   form: formMessages,
   difficulties: difficultyNames,
-  seedOf: (seed) => `Seed: ${seed}`,
   notExact: (asked, has) =>
     `No ${asked.toLowerCase()} puzzle was found for this seed; this one is ${has.toLowerCase()}.`,
 

@@ -21,6 +21,7 @@ import {
 } from "./support";
 import { boardMarks, followHints, hintPanel, kindsOf } from "./hints";
 import {
+  CONTROLS,
   excess,
   expectOneRow,
   LAYOUT,
@@ -332,7 +333,10 @@ test.describe("a solved board", { tag: LAYOUT }, () => {
           await typeSolution(page, solution);
           await expect(page.getByText("Solved!")).toBeVisible();
           expect(await places()).toEqual(before);
-          for (const { name, space, hidden } of await shownButtons(page)) {
+          for (const { name, space, hidden } of await shownButtons(
+            page,
+            `${CONTROLS} button, .guchopa-outcome button`,
+          )) {
             expect(
               space,
               `the space beside the label of ${name}`,

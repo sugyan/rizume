@@ -39,12 +39,9 @@ const engine = wasmEngine(async () => {
 createRoot(document.getElementById("root")!).render(
   <StrictMode>
     <div className="app">
-      <header className="app-header">
-        <h1 className="app-title">guchopa</h1>
-        <p className="app-tagline">Logic puzzles with rock, paper, scissors.</p>
-      </header>
       <main>
         <PuzzleApp
+          title="Guchopa"
           engine={engine}
           initialRequest={requested()}
           hintPlacement="beside"

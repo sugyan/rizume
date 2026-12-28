@@ -231,13 +231,10 @@ describe("the messages of a host", () => {
       play({
         assist: "none",
         difficulty: undefined,
-        showTitle: false,
         onNewPuzzle: undefined,
         onShowHowToPlay: undefined,
       });
       look("undo", "help", "board");
-      openApp({ showTitle: false });
-      look("howToPlay", "form.generate");
     },
 
     "a board under a finger": () =>
@@ -720,7 +717,7 @@ describe("the messages of a host", () => {
     };
     render(player({ messages: { ...defaultMessages, difficulties } }));
     expect(find("[data-slot=header]")!.textContent).toBe(
-      "Zebra LoopTricky?New puzzle",
+      "Zebra LoopTrickyDifficulty: TrickyNew puzzle",
     );
   });
 });

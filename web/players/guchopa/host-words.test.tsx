@@ -1040,7 +1040,7 @@ describe("the app says nothing but the words of its host", () => {
         },
       );
       await wait(0);
-      expect(document.querySelector(".guchopa-app-summary")).not.toBeNull();
+      expect(document.querySelector(".guchopa-board")).not.toBeNull();
       look(`difficulty: ${difficulty ?? "any"}`);
       unmount();
     }

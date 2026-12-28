@@ -5,52 +5,9 @@
     outline: none;
   }
 
-  /*
-   * The line under the player that tells which puzzle this is. Where the
-   * window is narrow, the seed has a line of its own.
-   */
-  .guchopa-player .guchopa-app-summary {
-    display: flex;
-    flex-wrap: wrap;
-    justify-content: center;
-    gap: 0.125rem 0.5rem;
-    margin: 0.25rem 0 0;
-    padding: 0;
-    color: var(--guchopa-color-muted);
-    font-size: 0.8125rem;
-    list-style: none;
-  }
-
-  /* What stands between two items is a text of the host, which comes with the second one. */
-  .guchopa-player .guchopa-app-summary li + li::before {
-    content: attr(data-separator);
-    margin-inline-end: 0.5rem;
-  }
-
-  .guchopa-player .guchopa-app-summary li:last-child {
-    flex-basis: 100%;
-    text-align: center;
-  }
-
-  .guchopa-player .guchopa-app-summary li:last-child::before {
-    content: none;
-  }
-
-  @media (min-width: 36rem) {
-    .guchopa-player .guchopa-app-summary li:last-child {
-      flex-basis: auto;
-    }
-
-    .guchopa-player .guchopa-app-summary li:last-child::before {
-      content: attr(data-separator);
-    }
-  }
-
-  /* One tap or click selects the whole seed, to copy it. */
-  .guchopa-player .guchopa-app-seed {
-    font-variant-numeric: tabular-nums;
-    user-select: all;
-    -webkit-user-select: all;
+  /* It keeps away from what the player says right above it. */
+  .guchopa-player .guchopa-app-made-of {
+    margin-block-start: 0.75rem;
   }
 
   /* The hands of a game in the form, in the order and the direction of the board. */
