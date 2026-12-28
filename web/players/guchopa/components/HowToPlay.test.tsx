@@ -3,6 +3,7 @@ import { render, screen, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { describe, expect, it, vi } from "vitest";
 import { defaultMessages } from "../messages";
+import { handSymbols } from "../symbols/hands";
 import { letterSymbols } from "../symbols/letters";
 import { HowToPlay, type HowToPlayProps } from "./HowToPlay";
 import "../../shared/test-setup";
@@ -187,6 +188,18 @@ describe("the three-hand game", () => {
       "1 or R for rock, 2 or P for paper, 3 or S for scissors",
     );
     expect(text).toContain("N turns Notes on and off");
+  });
+
+  it("names the hands in the order of the symbols", () => {
+    setup({ rules, symbols: { ...handSymbols, order: [0, 2, 1] } });
+    for (const part of [
+      "Fill every cell with rock, scissors or paper.",
+      "holds rock, scissors and paper equally often",
+      "rock on the left, scissors in the middle and paper on the right",
+      "1 or R for rock, 2 or S for scissors, 3 or P for paper",
+    ]) {
+      expect(dialog()).toHaveTextContent(part);
+    }
   });
 
   it("says what a hint does that rules a hand out", () => {

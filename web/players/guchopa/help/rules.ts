@@ -6,6 +6,7 @@ import {
   violations,
   type ViolationMarks,
 } from "../state/rules";
+import { handsInOrder } from "../symbols/order";
 import type { SymbolSet } from "../symbols/types";
 
 /** A small board that shows a rule at work. */
@@ -169,7 +170,7 @@ function threeHandRules(
     },
     {
       id: "balance",
-      text: help.balance([name(0), name(1), name(2)]),
+      text: help.balance(handsInOrder(rules, symbols).map(name)),
       picture: {
         ...balance,
         caption: help.balanceExample({

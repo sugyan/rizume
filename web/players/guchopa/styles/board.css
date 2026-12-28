@@ -136,9 +136,9 @@
 
   /*
    * The hands that an empty cell can still take are drawn small, each in a
-   * place of its own: rock at the lower left, paper above the middle and
-   * scissors at the lower right. The signs lie on the middle of the borders
-   * and stay clear of all three.
+   * place of its own: the first one at the lower left, the second one above
+   * the middle and the third one at the lower right. The signs lie on the
+   * middle of the borders and stay clear of all three.
    */
   .guchopa-player .guchopa-note {
     position: absolute;
@@ -152,17 +152,17 @@
     height: 42%;
   }
 
-  .guchopa-player .guchopa-note .guchopa-hand[data-hand="0"] {
+  .guchopa-player .guchopa-note .guchopa-hand[data-place="0"] {
     bottom: 6%;
     left: 6%;
   }
 
-  .guchopa-player .guchopa-note .guchopa-hand[data-hand="1"] {
+  .guchopa-player .guchopa-note .guchopa-hand[data-place="1"] {
     top: 13%;
     left: 29%;
   }
 
-  .guchopa-player .guchopa-note .guchopa-hand[data-hand="2"] {
+  .guchopa-player .guchopa-note .guchopa-hand[data-place="2"] {
     right: 6%;
     bottom: 6%;
   }

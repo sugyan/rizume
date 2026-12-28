@@ -5,6 +5,7 @@ import { describe, expect, it, vi } from "vitest";
 import type { Cell } from "../engine/types";
 import { defaultMessages } from "../messages";
 import { violationMarks, violations } from "../state/rules";
+import { handSymbols } from "../symbols/hands";
 import { letterSymbols } from "../symbols/letters";
 import { fixtures } from "../testing/fixtures";
 import { parseGrid } from "../testing/text";
@@ -280,6 +281,29 @@ describe("notes", () => {
       "Row 1, column 2, empty, candidates rock and scissors",
     );
     expect(container.querySelectorAll(".guchopa-note")).toHaveLength(1);
+  });
+
+  it("have their places and their names in the order of the symbols", () => {
+    const places = () =>
+      Array.from(
+        cellAt(0, 1).querySelectorAll(".guchopa-note .guchopa-hand"),
+        (hand) =>
+          `${hand.getAttribute("data-hand") ?? ""} in ${hand.getAttribute("data-place") ?? ""}`,
+      );
+    const notes = noted(0, 1, 0b111);
+    const { rerender } = render(<Board puzzle={puzzle} notes={notes} />);
+    expect(places()).toEqual(["0 in 0", "1 in 1", "2 in 2"]);
+    rerender(
+      <Board
+        puzzle={puzzle}
+        notes={notes}
+        symbols={{ ...handSymbols, order: [0, 2, 1] }}
+      />,
+    );
+    expect(places()).toEqual(["0 in 0", "2 in 1", "1 in 2"]);
+    expect(cellAt(0, 1)).toHaveAccessibleName(
+      "Row 1, column 2, empty, candidates rock, scissors and paper",
+    );
   });
 
   it("are not shown in a filled cell or without the property", () => {

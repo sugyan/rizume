@@ -1,9 +1,9 @@
 import { describe, expect, it } from "vitest";
-import type { Rules } from "../engine/types";
+import type { Hand } from "../engine/types";
 import { keyCommand, type KeyStroke } from "./keyboard";
 
-const TWO: Rules = { hands: 2 };
-const THREE: Rules = { hands: 3 };
+const TWO: readonly Hand[] = [0, 1];
+const THREE: readonly Hand[] = [0, 1, 2];
 
 function stroke(key: string, modifiers: Partial<KeyStroke> = {}): KeyStroke {
   return {
@@ -16,8 +16,8 @@ function stroke(key: string, modifiers: Partial<KeyStroke> = {}): KeyStroke {
   };
 }
 
-function action(key: string, modifiers: Partial<KeyStroke> = {}, rules = TWO) {
-  return keyCommand(stroke(key, modifiers), rules, 123)?.action ?? null;
+function action(key: string, modifiers: Partial<KeyStroke> = {}, hands = TWO) {
+  return keyCommand(stroke(key, modifiers), hands, 123)?.action ?? null;
 }
 
 /** What a key does with three hands while the notes are on. */
@@ -59,8 +59,26 @@ describe("keyCommand", () => {
       }
     }
     // Whatever the notes say, these keys fill and empty the cell.
-    expect(noted(" ")).toEqual({ type: "cycle", at: 123 });
+    expect(noted(" ")).toEqual({ type: "cycle", at: 123, hands: THREE });
     expect(noted("0")).toEqual({ type: "clear" });
+  });
+
+  it("numbers the hands in their order and leaves them their letters", () => {
+    const order: readonly Hand[] = [0, 2, 1];
+    for (const [hand, keys] of [
+      [0, ["1", "r"]],
+      [2, ["2", "s"]],
+      [1, ["3", "p"]],
+    ] as const) {
+      for (const key of keys) {
+        expect(action(key, {}, order)).toEqual({ type: "toggleHand", hand });
+      }
+    }
+    expect(action(" ", {}, order)).toEqual({
+      type: "cycle",
+      at: 123,
+      hands: order,
+    });
   });
 
   it("turns the notes on and off with N, with three hands only", () => {
@@ -79,8 +97,9 @@ describe("keyCommand", () => {
   });
 
   it("cycles the cell with the time of the key press", () => {
-    expect(action(" ")).toEqual({ type: "cycle", at: 123 });
-    expect(action("Enter")).toEqual({ type: "cycle", at: 123 });
+    const cycle = { type: "cycle", at: 123, hands: TWO };
+    expect(action(" ")).toEqual(cycle);
+    expect(action("Enter")).toEqual(cycle);
   });
 
   it("undoes and redoes", () => {

@@ -110,6 +110,17 @@ describe("a hint of guchopa in Japanese", () => {
   });
 });
 
+describe("the hands in Japanese", () => {
+  it("stand in the order in which they are said", () => {
+    const { hands, order } = guchopaSymbols;
+    expect(order?.map((hand) => hands[hand].label)).toEqual([
+      "グー",
+      "チョキ",
+      "パー",
+    ]);
+  });
+});
+
 describe("the board of guchopa in Japanese", () => {
   it("describes a cell with everything that belongs to it", () => {
     const cell: CellDescription = {

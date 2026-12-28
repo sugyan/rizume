@@ -56,7 +56,7 @@ function listedApart(items: readonly string[]): string {
   return items.join(items.length === 2 ? "と" : "、");
 }
 
-/** "グーかパー" or "グー・パー・チョキのどれか". */
+/** "グーかパー" or "グー・チョキ・パーのどれか". */
 function anyOf(hands: readonly string[]): string {
   return hands.length > 2 ? `${hands.join("・")}のどれか` : hands.join("か");
 }
@@ -688,9 +688,6 @@ const hints: HintMessages = {
   unsupported: "この問題ではヒントを使えません。",
 };
 
-/** The letters that place the hands, in the order of the hands. */
-const HAND_KEYS = ["R", "P", "S"] as const;
-
 const help: Translation<HelpMessages> = {
   goal: (hands) =>
     `すべてのマスを${anyOf(hands)}で埋めます。どの問題にも解答は1つだけで、理詰めで解けます。`,
@@ -731,12 +728,12 @@ const help: Translation<HelpMessages> = {
     "その行や列にもう入らない手と、入れると3つ続いてしまう手は出ません。" +
     "記号からわかることは、自分で見つけてください。「メモ」をオンにすれば、候補をさらに消せます。",
   givens: "はじめから入っている手は変えられません。",
-  keyboard: (hands) => {
-    const keys = hands.map(
-      (hand, index) => `${index + 1}か${HAND_KEYS[index] ?? ""}で${hand}`,
+  keyboard: (keys) => {
+    const enter = keys.map(
+      ({ hand, letter }, index) => `${index + 1}か${letter}で${hand}`,
     );
     return (
-      `キーボードでは、矢印キーでマスを移動します。${keys.join("、")}が入り、` +
+      `キーボードでは、矢印キーでマスを移動します。${enter.join("、")}が入り、` +
       `0かBackspaceで消えます。Ctrl+Zで元に戻します。`
     );
   },
@@ -842,13 +839,17 @@ const palette: PaletteMessages = {
 
 const [rock, paper, scissors] = handSymbols.hands;
 
-/** The hands' names, which the texts below take from the symbols. */
+/**
+ * The hands' names, which the texts below take from the symbols, and their
+ * order in Japanese: グー, チョキ, パー.
+ */
 export const guchopaSymbols: SymbolSet = {
   hands: [
     { ...rock, label: "グー" },
     { ...paper, label: "パー" },
     { ...scissors, label: "チョキ" },
   ],
+  order: [0, 2, 1],
 };
 
 /**

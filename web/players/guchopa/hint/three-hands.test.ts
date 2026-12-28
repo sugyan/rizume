@@ -1175,6 +1175,29 @@ describe("names and limits", () => {
     expect(last?.pieces.at(-1)).toEqual({ kind: "conclusion", text: "Done." });
   });
 
+  test("a list of hands is in the order of the symbols", () => {
+    const said = (symbols: SymbolSet) =>
+      samples
+        .flatMap((sample) => framesOf(sample, { symbols }))
+        .flatMap(sentencesOf);
+    const lists = (symbols: SymbolSet, list: RegExp) =>
+      said(symbols).filter((text) => list.test(text)).length;
+    const other: SymbolSet = { ...handSymbols, order: [2, 1, 0] };
+    for (const [ascending, descending] of [
+      [/^Rock and paper are out/, /^Paper and rock are out/],
+      [
+        /needs \d more rock, \d more paper and \d more scissors/,
+        /needs \d more scissors, \d more paper and \d more rock/,
+      ],
+    ] as const) {
+      const count = lists(handSymbols, ascending);
+      expect(count).toBeGreaterThan(0);
+      expect(lists(handSymbols, descending)).toBe(0);
+      expect(lists(other, descending)).toBe(count);
+      expect(lists(other, ascending)).toBe(0);
+    }
+  });
+
   test("a reason of the two-hand game is rejected, not explained wrongly", () => {
     const { pair, groupCount, lineEnumeration, equalPairQuota } = sampleSteps;
     for (const { step } of [

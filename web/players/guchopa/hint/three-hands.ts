@@ -64,12 +64,12 @@ import {
   type Grid,
 } from "../state/geometry";
 import {
-  handsInPlay,
   quota,
   signAt,
   violationMarks,
   type ViolationMarks,
 } from "../state/rules";
+import { handsInOrder } from "../symbols/order";
 import { tellMoves, type Move } from "./chain";
 import {
   described,
@@ -113,8 +113,6 @@ interface Certificate {
   cells: Cell[];
   edges: Edge[];
 }
-
-const HANDS: readonly Hand[] = handsInPlay({ hands: 3 });
 
 function chainReason(reason: Reason): ChainReason {
   switch (reason.kind) {
@@ -232,6 +230,7 @@ function frameBuilders({
   const { hints } = messages;
   const { threeHands } = hints;
   const each = quota(puzzle.rules, puzzle.size);
+  const handOrder = handsInOrder(puzzle.rules, symbols);
 
   function name(hand: Hand): string {
     return symbols.hands[hand].label;
@@ -522,7 +521,7 @@ function frameBuilders({
           ...marksOf(group),
           targets: [cell],
           candidates: draw(
-            [{ cell, hands: HANDS }],
+            [{ cell, hands: handOrder }],
             [...told, ...group.flatMap((item) => item.out)],
           ),
         },
@@ -689,7 +688,7 @@ function frameBuilders({
     actions: readonly Action[],
   ): OpenStage[] {
     const { cell, hand, excluded } = reason;
-    const [first, second] = HANDS.filter((item) => item !== hand).map(name);
+    const [first, second] = handOrder.filter((item) => item !== hand).map(name);
     if (first === undefined || second === undefined)
       return unsupported("a cell of one hand");
     return [
@@ -934,7 +933,7 @@ function frameBuilders({
     );
     const sorted = { ...reason, units };
     const base = units.flatMap(({ cells }) =>
-      cells.map((cell) => ({ cell, hands: HANDS })),
+      cells.map((cell) => ({ cell, hands: handOrder })),
     );
     const ties = units.flatMap(({ cells }) =>
       cells.slice(1).map((cell, index): Edge => {
@@ -1084,7 +1083,7 @@ function frameBuilders({
     );
     const along = lineCells(line, puzzle.size);
     const empty = emptyCells(line, boardCells);
-    const base = empty.map((cell) => ({ cell, hands: HANDS }));
+    const base = empty.map((cell) => ({ cell, hands: handOrder }));
     const main = excluded.filter(
       (item) => !excluded.some((other) => liesOnWay(item, other)),
     );
@@ -1154,13 +1153,15 @@ function frameBuilders({
             threeHands.lineFit({
               line,
               total,
-              needs: HANDS.map((hand) => ({
-                hand: name(hand),
-                count:
-                  each -
-                  along.filter((cell) => handAt(boardCells, cell) === hand)
-                    .length,
-              })).filter(({ count }) => count > 0),
+              needs: handOrder
+                .map((hand) => ({
+                  hand: name(hand),
+                  count:
+                    each -
+                    along.filter((cell) => handAt(boardCells, cell) === hand)
+                      .length,
+                }))
+                .filter(({ count }) => count > 0),
               signs: signs.length > 0,
               out: excluded.length > 0,
               agreeing: along.filter((cell) => placed.has(cellKey(cell))),

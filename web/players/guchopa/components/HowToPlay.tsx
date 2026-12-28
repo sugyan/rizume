@@ -2,10 +2,11 @@ import { HelpDialog } from "../../shared/Dialog";
 import type { Rules } from "../engine/types";
 import { helpRules } from "../help/rules";
 import { defaultMessages, type Messages } from "../messages";
-import { handsInPlay } from "../state/rules";
 import { handSymbols } from "../symbols/hands";
+import { handsInOrder } from "../symbols/order";
 import type { SymbolSet } from "../symbols/types";
 import { Board } from "./Board";
+import { HAND_LETTERS } from "./keyboard";
 import { Root, type Theme } from "./root";
 
 /** The properties of `HowToPlay`. */
@@ -46,7 +47,11 @@ export function HowToPlay({
   onClose,
 }: HowToPlayProps) {
   const { help } = messages;
-  const hands = handsInPlay(rules).map((hand) => symbols.hands[hand].label);
+  const keys = handsInOrder(rules, symbols).map((hand) => ({
+    hand: symbols.hands[hand].label,
+    letter: HAND_LETTERS[hand],
+  }));
+  const hands = keys.map(({ hand }) => hand);
   const threeHands = rules.hands === 3;
 
   return (
@@ -90,7 +95,7 @@ export function HowToPlay({
             </>
           )}
           <p>
-            {help.keyboard(hands)}
+            {help.keyboard(keys)}
             {threeHands && (
               <>
                 {messages.sentenceGap}

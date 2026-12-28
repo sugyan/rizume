@@ -1,4 +1,4 @@
-import type { Hand, Rules } from "../engine/types";
+import type { Hand } from "../engine/types";
 import type { GameAction } from "../state/types";
 
 /** The parts of a keyboard event that decide what a key does. */
@@ -24,31 +24,35 @@ export interface KeyCommand {
   onBoard: boolean;
 }
 
-const HAND_KEYS: Partial<Record<string, Hand>> = {
-  1: 0,
-  r: 0,
-  2: 1,
-  p: 1,
-  3: 2,
-  s: 2,
-};
+/** The letters that enter the hands, by `Hand`: the first ones of rock, paper and scissors. */
+export const HAND_LETTERS = ["R", "P", "S"] as const;
 
 function onBoard(action: GameAction): KeyCommand {
   return { action, onBoard: true };
 }
 
+/** The hand that a key enters: by its number in `hands`, or by its letter. */
+function handOf(key: string, hands: readonly Hand[]): Hand | undefined {
+  return hands.find(
+    (hand, index) =>
+      key === `${index + 1}` || key === HAND_LETTERS[hand].toLowerCase(),
+  );
+}
+
 /**
- * The keyboard of the player:
+ * The keyboard of the player. `hands` are the hands in play, in the order in
+ * which the player shows them.
  *
  * - the arrow keys move the selection;
- * - `1` or `R` places rock, `2` or `P` paper and, with three hands in play,
- *   `3` or `S` scissors. With three hands these keys do what the buttons of
- *   the palette do: a hand that the cell holds already is taken out again,
- *   and with `noting` they write the note of the cell;
+ * - `1` places the first hand, `2` the second one and `3` the third one, and
+ *   `R` places rock, `P` paper and `S` scissors. With three hands these keys
+ *   do what the buttons of the palette do: a hand that the cell holds already
+ *   is taken out again, and with `noting` they write the note of the cell;
  * - `N` turns the notes on or off, with three hands only;
  * - `0`, Backspace and Delete empty the cell, or clear the note of an empty
  *   one;
- * - Space and Enter cycle the cell: empty, every hand, and empty again;
+ * - Space and Enter cycle the cell: empty, every hand in its order, and empty
+ *   again;
  * - Ctrl+Z or Cmd+Z undoes; with Shift, and as Ctrl+Y, it redoes;
  * - `H` asks for a hint;
  * - Escape removes the selection.
@@ -58,11 +62,12 @@ function onBoard(action: GameAction): KeyCommand {
  */
 export function keyCommand(
   stroke: KeyStroke,
-  rules: Rules,
+  hands: readonly Hand[],
   at: number,
   noting = false,
 ): KeyCommand | null {
   if (stroke.altKey) return null;
+  const threeHands = hands.length === 3;
   const key = stroke.key.length === 1 ? stroke.key.toLowerCase() : stroke.key;
 
   if (stroke.ctrlKey || stroke.metaKey) {
@@ -89,7 +94,7 @@ export function keyCommand(
       return onBoard({ type: "move", direction: "right" });
     case " ":
     case "Enter":
-      return onBoard({ type: "cycle", at });
+      return onBoard({ type: "cycle", at, hands });
     case "0":
     case "Backspace":
     case "Delete":
@@ -97,15 +102,13 @@ export function keyCommand(
     case "h":
       return { action: { type: "hint" }, onBoard: false };
     case "n":
-      return rules.hands === 3
-        ? { action: { type: "notes" }, onBoard: false }
-        : null;
+      return threeHands ? { action: { type: "notes" }, onBoard: false } : null;
     case "Escape":
       return { action: { type: "select", cell: null }, onBoard: false };
   }
 
-  const hand = HAND_KEYS[key];
-  if (hand === undefined || hand >= rules.hands) return null;
-  if (rules.hands === 2) return onBoard({ type: "place", hand });
+  const hand = handOf(key, hands);
+  if (hand === undefined) return null;
+  if (!threeHands) return onBoard({ type: "place", hand });
   return onBoard({ type: noting ? "toggleNote" : "toggleHand", hand });
 }

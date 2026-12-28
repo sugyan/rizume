@@ -29,6 +29,7 @@ export type {
   CellDescription,
   CellPair,
   HandCount,
+  HandKey,
   HandWin,
   HintBar,
   HintCappedPair,

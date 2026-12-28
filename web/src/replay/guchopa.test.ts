@@ -50,6 +50,8 @@ describe("guchopaCodes", () => {
 
   it.each<[GameAction]>([
     [{ type: "cycle", at: 5230.6 }],
+    [{ type: "cycle", at: 5230.6, hands: [0, 2, 1] }],
+    [{ type: "cycle", cell: { row: 1, col: 0 }, at: 5230.6, hands: [0, 1] }],
     [{ type: "place", cell: { row: 0, col: 1 }, hand: 0 }],
     [{ type: "toggleHand", cell: { row: 0, col: 1 }, hand: 2 }],
     [{ type: "toggleNote", cell: { row: 0, col: 1 }, hand: 0 }],

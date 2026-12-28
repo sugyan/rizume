@@ -77,7 +77,9 @@ The stylesheets are finished ones:
   text with values in it is a function that builds the whole sentence, since
   another language may put its parts in another order. The state holds what
   happened and never the sentence about it, so the texts can change during a
-  play.
+  play. guchopa's hands have their names in `symbols`, with the order in which
+  a language says them, such as グー, チョキ, パー: the buttons, the number keys
+  and the places in a note follow it.
 - **The page can celebrate instead.** A solved board turns green. A player that
   does more, as Skyscrapers' and guchopa's do, leaves it out with
   `celebrate={false}`. guchopa also has a banner, which `completionBanner="none"`

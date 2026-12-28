@@ -1,4 +1,5 @@
 import type { ReactNode } from "react";
+import type { Hand } from "../engine/types";
 
 /** How one hand looks and what it is called. */
 export interface HandSymbol {
@@ -18,4 +19,11 @@ export interface HandSymbol {
  */
 export interface SymbolSet {
   hands: readonly [rock: HandSymbol, paper: HandSymbol, scissors: HandSymbol];
+  /**
+   * The order in which a player with three hands shows and names them, which
+   * is a matter of the language: that of the buttons, the number keys, the
+   * places in a note and the lists in texts. Default: rock, paper, scissors.
+   * Two hands are always rock and paper.
+   */
+  order?: readonly [Hand, Hand, Hand] | undefined;
 }
