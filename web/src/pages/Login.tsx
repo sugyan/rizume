@@ -57,6 +57,16 @@ export default function Login() {
         >
           {t.login.submit}
         </button>
+        <p className={`mt-3 ${NOTE}`}>
+          {t.login.agree(
+            <a href="/terms" className={LINK}>
+              {t.login.terms}
+            </a>,
+            <a href="/privacy" className={LINK}>
+              {t.login.privacy}
+            </a>,
+          )}
+        </p>
       </form>
 
       <p className="mt-8 text-sm">

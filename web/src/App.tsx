@@ -1,5 +1,6 @@
 import { Fragment, useEffect } from "react";
 import AccountStatus from "./AccountStatus";
+import { SOURCE_URL } from "./contact";
 import { SealMark, SiteLogo } from "./Logo";
 import { tierName } from "./daily";
 import type { Dictionary } from "./i18n/en";
@@ -17,6 +18,7 @@ import Login from "./pages/Login";
 import MyRecords from "./pages/MyRecords";
 import NotFound from "./pages/NotFound";
 import PlayerRecords from "./pages/PlayerRecords";
+import Policy from "./pages/Policy";
 import Settings from "./pages/Settings";
 import SkyscrapersDaily from "./pages/SkyscrapersDaily";
 import SkyscrapersFreePlay from "./pages/SkyscrapersFreePlay";
@@ -59,6 +61,9 @@ function pageName(route: TitledRoute, t: Dictionary): string | null {
       return t.records.heading;
     case "settings":
       return t.common.settings;
+    case "privacy":
+    case "terms":
+      return t.policies[route.page].heading;
     case "not-found":
       return t.notFound.heading;
   }
@@ -115,7 +120,13 @@ function SiteFooter() {
           <a href="/me" className={link}>
             {t.common.records}
           </a>
-          <a href="https://github.com/sugyan/rizume" className={link}>
+          <a href="/privacy" className={link}>
+            {t.policies.privacy.heading}
+          </a>
+          <a href="/terms" className={link}>
+            {t.policies.terms.heading}
+          </a>
+          <a href={SOURCE_URL} className={link}>
             GitHub
           </a>
         </nav>
@@ -169,6 +180,9 @@ function Page({ route }: { route: Route }) {
       return <PlayerRecords id={route.id} />;
     case "settings":
       return <Settings />;
+    case "privacy":
+    case "terms":
+      return <Policy name={route.page} />;
     case "admin":
       return <Admin />;
     case "not-found":

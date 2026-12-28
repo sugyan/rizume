@@ -35,8 +35,7 @@ use serde::{Deserialize, Serialize};
 use std::sync::Arc;
 use worker::{D1Database, Env, Request, Response, Result, Url, console_warn};
 
-/// The site's name, which the authorization server shows when it asks the
-/// player to allow the login.
+/// The site's name, as authorization servers show it.
 const CLIENT_NAME: &str = "Rizume";
 
 /// The DNS-over-HTTPS service that resolves handles set by a DNS record.
@@ -157,8 +156,11 @@ pub fn client_metadata(env: &Env, now_ms: i64) -> Result<Response> {
     let config = Config::from_env(env)?;
     let client = client(env, &config, now_ms)?;
     let mut metadata = serde_json::to_value(&client.client_metadata)?;
-    // atrium's metadata has no field for the name yet.
+    // atrium's metadata has no field for these yet. The authorization server
+    // shows them when it asks the player to allow the login.
     metadata["client_name"] = CLIENT_NAME.into();
+    metadata["tos_uri"] = config.url("/terms").into();
+    metadata["policy_uri"] = config.url("/privacy").into();
     Response::from_json(&metadata)
 }
 

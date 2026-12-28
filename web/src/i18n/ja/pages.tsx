@@ -1,6 +1,7 @@
 import type { Dictionary } from "../en";
 import type { Translation } from "../translation";
 import { difficulties } from "./difficulties";
+import { privacy, terms } from "./policies";
 
 /** The texts of the site's own pages in Japanese. */
 export const pages: Translation<Dictionary> = {
@@ -342,7 +343,22 @@ export const pages: Translation<Dictionary> = {
     handle: "Blueskyのハンドル",
     handleHint: "空欄にすると、bsky.socialでログインします。",
     submit: "Blueskyでログイン",
+    agree: (terms, privacy) => (
+      <>
+        ログインすると、{terms}
+        に同意したことになります。保存する情報については、{privacy}
+        をご覧ください。
+      </>
+    ),
+    terms: "利用規約",
+    privacy: "プライバシーポリシー",
     back: "ログインせずに戻る",
+  },
+
+  policies: {
+    updated: (date) => `最終更新日：${date}`,
+    privacy,
+    terms,
   },
 
   admin: {

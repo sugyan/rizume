@@ -255,6 +255,10 @@ site doesn't use these builds.
 - **Migrations:** never edit a migration that has been applied. Add a new one.
 - **Puzzle secrecy:** never serve a puzzle before its date. Never log puzzles,
   seeds or solutions, in CI or in the Worker. Assume the repository is public.
+- **Privacy policy:** `/privacy` says what the site stores, who can see it, and
+  which services the Worker and a visitor's browser contact. A PR that changes
+  any of these changes the policy too, in every language, and its date in
+  `web/src/pages/Policy.tsx` (docs/design.md, 3.6).
 - **Secrets:** the OAuth private JWK, the session key and the Cloudflare API
   token live only in Wrangler secrets, GitHub secrets and `.dev.vars`. Never
   commit or print them.
