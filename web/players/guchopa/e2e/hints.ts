@@ -17,6 +17,16 @@ export function hintPanel(page: Page): Locator {
   return page.getByRole("region", { name: "Hint" });
 }
 
+/**
+ * A button of the hint on show. It takes no press for a moment after the hint has
+ * opened or has come to its last frame, and is found only after that.
+ */
+export function inHint(page: Page, name: string): Locator {
+  return hintPanel(page)
+    .and(page.locator(":not(:has([data-settling]))"))
+    .getByRole("button", { name, exact: true });
+}
+
 /** What the board marks while a frame of a hint is on show, in numbers. */
 export async function boardMarks(page: Page) {
   const count = (selector: string) => page.locator(selector).count();
@@ -93,15 +103,16 @@ export async function stepThrough(
   press: Press = click,
 ): Promise<ShownFrame[]> {
   const panel = hintPanel(page);
+  const title = panel.getByRole("heading");
   const shown = panel.locator(".guchopa-hint-frame");
   const count = await frameCount(page);
   const frames: ShownFrame[] = [];
   for (let at = 1; at <= count; at += 1) {
     await expect(panel).toContainText(`Step ${at} of ${count}`);
-    await expect(shown.locator(".guchopa-hint-title")).not.toBeEmpty();
+    await expect(title).not.toBeEmpty();
     const frame = {
       kind: (await shown.getAttribute("data-kind")) ?? "",
-      title: await shown.locator(".guchopa-hint-title").innerText(),
+      title: await title.innerText(),
     };
     frames.push(frame);
     await look?.(frame, at);
@@ -109,7 +120,7 @@ export async function stepThrough(
     await expect(panel.getByRole("button", { name: "Apply" })).toHaveCount(
       at === count ? 1 : 0,
     );
-    if (at < count) await press(panel.getByRole("button", { name: "Next" }));
+    if (at < count) await press(inHint(page, "Next"));
   }
   return frames;
 }
@@ -134,7 +145,7 @@ export async function applyHint(page: Page, press: Press = click) {
   const before = await empty.count();
   const changes = await changesOnShow(page);
   expect(changes.length, "cells that the step changes").toBeGreaterThan(0);
-  await press(hintPanel(page).getByRole("button", { name: "Apply" }));
+  await press(inHint(page, "Apply"));
   await expect(hintPanel(page)).toBeHidden();
   const filled = changes.filter(({ placed }) => placed !== null);
   await expect(empty).toHaveCount(before - filled.length);

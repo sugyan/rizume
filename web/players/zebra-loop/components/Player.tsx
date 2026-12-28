@@ -13,8 +13,9 @@ import {
 import { Controls } from "../../shared/Controls";
 import { ConfirmDialog } from "../../shared/Dialog";
 import { Header } from "../../shared/Frame";
+import { HintPanel, type ShownHint } from "../../shared/HintPanel";
 import { NextPuzzleButton } from "../../shared/Solved";
-import type { Technique } from "../engine/hint";
+import type { Hint, Technique } from "../engine/hint";
 import type { ZebraLoopEngine } from "../engine/types";
 import type { Line } from "../grid";
 import { useBoardInput } from "../hooks/useBoardInput";
@@ -40,8 +41,8 @@ import { boardOf } from "../utils/marks";
 import { countsText, spokenText, type KeyOutcome } from "../utils/speech";
 import { strokeMarks } from "../utils/stroke";
 import { BoardDrawing } from "./BoardView";
-import { HintPanel } from "./HintPanel";
 import { StatusLine, type Notice } from "./StatusLine";
+import { TextLines } from "./TextLines";
 import { ZebraLoopTools } from "./ZebraLoopTools";
 
 export interface PlayerProps {
@@ -305,8 +306,8 @@ function PuzzleSession({
       return "ended";
     }
     setInspected(line);
-    // Its sentence stands where a control has answered, or where a hint is. The
-    // pictures of both would be in each other's way.
+    // Its sentence stands where a control has answered, and its picture would be in
+    // the way of that of a hint.
     setNotice(null);
     closeHint();
     return "split";
@@ -363,7 +364,6 @@ function PuzzleSession({
   const words =
     asked && hint ? hintWords(hint, puzzle, asked.board, texts.hints) : null;
   const technique = hint?.kind === "step" ? hint.technique : undefined;
-  const hintText = words && (whole ? words.sentence : words.pointer);
   const highlight = useMemo(() => {
     if (!asked || !hint) return undefined;
     return hint.kind === "step" && !whole
@@ -385,7 +385,7 @@ function PuzzleSession({
   const control = (action: GameAction) => {
     input.settle();
     dispatch(action);
-    // The answer of Check stands where the hint is.
+    // Check answers in its place.
     if (action.type === "CHECK") help.close();
   };
 
@@ -395,12 +395,6 @@ function PuzzleSession({
   };
 
   const requestHint = () => {
-    // The hint that is open is the one for this board. Another press asks for the
-    // rest of it.
-    if (hint) {
-      help.showWhole();
-      return;
-    }
     input.settle();
     setHintsUsed((count) => count + 1);
     setNotice(null);
@@ -412,18 +406,32 @@ function PuzzleSession({
     if (contradictions(marks, solution).length > 0) dispatch({ type: "CHECK" });
   };
 
-  const applyHint = () => {
-    if (hint?.kind === "step") {
-      const marks = hint.marks.map(([side, mark]) => ({ side, mark }));
-      control({ type: "APPLY_HINT", marks });
-    } else if (hint?.kind === "reveal") {
-      const { side, mark } = hint;
-      control({ type: "APPLY_HINT", marks: [{ side, mark }] });
-    }
-  };
-  const eraseMistakes = () => {
-    if (hint?.kind === "mistakes") {
-      control({ type: "ERASE_MARKS", sides: [...hint.sides] });
+  /** What the button of a hint does, once the hint has said it all. */
+  const actionOf = (hint: Hint): ShownHint["action"] => {
+    switch (hint.kind) {
+      case "step": {
+        const marks = hint.marks.map(([side, mark]) => ({ side, mark }));
+        return {
+          label: texts.hintApply,
+          onPress: () => control({ type: "APPLY_HINT", marks }),
+        };
+      }
+      case "reveal": {
+        const { side, mark } = hint;
+        return {
+          label: texts.hintApply,
+          onPress: () =>
+            control({ type: "APPLY_HINT", marks: [{ side, mark }] }),
+        };
+      }
+      case "mistakes":
+        return {
+          label: texts.takeOff,
+          onPress: () =>
+            control({ type: "ERASE_MARKS", sides: [...hint.sides] }),
+        };
+      case "solved":
+        return { label: texts.hintClose, onPress: help.close };
     }
   };
 
@@ -471,11 +479,6 @@ function PuzzleSession({
       say({ kind: "none" });
     }
   };
-
-  const focusBoard = () =>
-    rootRef.current
-      ?.querySelector<SVGSVGElement>(".zebra-playable")
-      ?.focus({ preventScroll: true });
 
   const counts = countsText(puzzle, texts);
   const drawn = layOut(puzzle);
@@ -533,6 +536,37 @@ function PuzzleSession({
             handlers={input.handlers}
             cursor={{ ...keys, describedBy: keysHelpId }}
           />
+          {assist === "hint" && (
+            <HintPanel
+              messages={texts}
+              hint={
+                hint &&
+                words && {
+                  name: words.name,
+                  part: whole && technique ? 1 : 0,
+                  parts: technique ? 2 : 1,
+                  text: (
+                    <p>
+                      <TextLines
+                        text={(whole ? words.sentence : words.pointer) ?? ""}
+                      />
+                    </p>
+                  ),
+                  action: actionOf(hint),
+                  about:
+                    technique && onShowHowToPlay
+                      ? {
+                          label: texts.aboutTechnique(words.name),
+                          onPress: () => onShowHowToPlay(technique),
+                        }
+                      : undefined,
+                }
+              }
+              onPart={(part) => help.goTo(part === 0 ? "place" : "whole")}
+              onClose={help.close}
+              player={rootRef}
+            />
+          )}
           <div
             data-slot="controls"
             // Above it is the count of the uses, at the corner of Check and Hint.
@@ -558,9 +592,6 @@ function PuzzleSession({
                 </p>
               )}
             </div>
-            <div aria-live="polite" aria-atomic="true" className="sr-only">
-              {words && `${words.name}${texts.nameGap}${hintText}`}
-            </div>
             <Controls
               messages={texts}
               canUndo={canUndo}
@@ -578,62 +609,32 @@ function PuzzleSession({
                 assist === "hint" && {
                   onPress: requestHint,
                   used: hintsUsed,
-                  disabled: state.completed,
+                  disabled: state.completed || hint !== null,
                   busy: asked?.stage === "asking",
                 }
               }
             />
-            {/* The notes keep their room behind a hint. It stands under the
-                buttons and grows down, so that they and the board stay where
-                they are. `useRestHeight` measures the notes without it, and
-                the space over them, a margin, with the buttons. */}
-            <div
-              data-slot="notes"
-              className="mt-1 grid w-full justify-items-center *:[grid-area:1/1]"
-            >
-              <div
-                className={`flex w-full justify-center self-start ${words ? "invisible" : ""}`}
-              >
-                <StatusLine
-                  state={state}
-                  derived={derived}
-                  notice={asked?.stage === "none" ? "noHint" : notice}
-                  split={split && splitWords(split, texts)}
-                  next={
-                    onNextPuzzle && (
-                      <NextPuzzleButton
-                        label={
-                          nextPuzzlePending
-                            ? texts.form.generating
-                            : texts.nextPuzzle
-                        }
-                        onPress={onNextPuzzle}
-                        busy={nextPuzzlePending}
-                      />
-                    )
-                  }
-                  texts={texts}
-                />
-              </div>
-              {hint && words && (
-                <HintPanel
-                  hint={hint}
-                  whole={whole}
-                  name={words.name}
-                  text={hintText ?? ""}
-                  onShowWhole={help.showWhole}
-                  onApply={applyHint}
-                  onErase={eraseMistakes}
-                  onClose={help.close}
-                  onAbout={
-                    technique &&
-                    onShowHowToPlay &&
-                    (() => onShowHowToPlay(technique))
-                  }
-                  onFocusLost={focusBoard}
-                  texts={texts}
-                />
-              )}
+            <div data-slot="notes" className="mt-1 flex w-full justify-center">
+              <StatusLine
+                state={state}
+                derived={derived}
+                notice={asked?.stage === "none" ? "noHint" : notice}
+                split={split && splitWords(split, texts)}
+                next={
+                  onNextPuzzle && (
+                    <NextPuzzleButton
+                      label={
+                        nextPuzzlePending
+                          ? texts.form.generating
+                          : texts.nextPuzzle
+                      }
+                      onPress={onNextPuzzle}
+                      busy={nextPuzzlePending}
+                    />
+                  )
+                }
+                texts={texts}
+              />
             </div>
             <ZebraLoopTools
               noted={derived.autoCrosses.length > 0 && !state.completed}

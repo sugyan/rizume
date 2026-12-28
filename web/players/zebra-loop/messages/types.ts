@@ -87,9 +87,7 @@ export interface Texts extends ControlsMessages, DialogMessages, FrameMessages {
   mistakesMarked: (mistakes: number) => string;
   /** The engine has no hint, or fails. */
   noHint: string;
-  /** The buttons of a hint: on to its reason, set its marks, erase mistakes. */
-  showWhy: string;
-  apply: string;
+  /** The button of a hint that names mistakes, which erases them. */
   takeOff: string;
   /** The loop is closed, and is not the solution. */
   loopBroken: string;
@@ -116,8 +114,6 @@ export interface Texts extends ControlsMessages, DialogMessages, FrameMessages {
   ruleEarly: string;
   ruleNumberOver: (lines: number) => string;
   ruleNumberShort: (lines: number) => string;
-  /** What stands between a name and its text. */
-  nameGap: string;
 
   /** The accessible name of the button on the name of a technique. */
   aboutTechnique: (name: string) => string;

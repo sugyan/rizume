@@ -8,7 +8,16 @@ import {
   type ReactNode,
 } from "react";
 import { createRoot, type Root } from "react-dom/client";
-import { afterEach, describe, expect, it, onTestFinished, vi } from "vitest";
+import {
+  afterEach,
+  beforeEach,
+  describe,
+  expect,
+  it,
+  onTestFinished,
+  vi,
+} from "vitest";
+import { HINT_SETTLE_MS } from "../../shared/HintPanel";
 import type {
   HintReason,
   HintResult,
@@ -85,9 +94,14 @@ function rerender(node: ReactNode) {
   act(() => root.render(node));
 }
 
+beforeEach(() => {
+  vi.useFakeTimers({ toFake: ["setTimeout", "clearTimeout"] });
+});
+
 afterEach(() => {
   act(() => root.unmount());
   container.remove();
+  vi.useRealTimers();
 });
 
 function cells(): HTMLElement[] {
@@ -198,6 +212,25 @@ function click(label: string) {
   const button = findButton(label);
   if (!button) throw new Error(`no "${label}" button`);
   act(() => button.click());
+}
+
+// What the hint on screen says, or null while there is none.
+function hinted(): string | null {
+  const hint = container.querySelector("[data-slot=hint][aria-label]");
+  return hint && hint.textContent;
+}
+
+// Presses a button of the hint on screen, which takes no press right after it
+// has come up.
+function pressInHint(label: string) {
+  act(() => vi.advanceTimersByTime(HINT_SETTLE_MS));
+  click(label);
+}
+
+// Goes through the hint on screen to its end.
+function applyHint() {
+  pressInHint("Next");
+  pressInHint("Apply");
 }
 
 // Indices into cells() of the selected cells.
@@ -441,7 +474,7 @@ describe("onAction and onHintRequest", () => {
     expect(reported).toEqual(["hint", { type: "FILL_ALL_CANDIDATES" }]);
     await hints.resolve(placeHint(1, 1));
     // Answering lets go of nothing here: no cell was selected.
-    click("Apply");
+    applyHint();
     expect(reported.at(-1)).toMatchObject({ type: "APPLY_HINT" });
 
     // A wrong entry makes Hint check the board instead of asking.
@@ -467,7 +500,7 @@ describe("onAction and onHintRequest", () => {
     press("Backspace");
     click("Hint");
     await hints.resolve(placeHint(1, 1));
-    click("Apply");
+    applyHint();
     press("z", { ctrlKey: true });
     press("z", { ctrlKey: true });
     press("y", { ctrlKey: true });
@@ -772,9 +805,9 @@ describe("Undo and Redo", () => {
     for (const step of [() => click("Undo"), redo]) {
       click("Hint");
       await hints.resolve(placeHint(2, 2));
-      expect(findButton("Apply")).toBeDefined();
+      expect(hinted()).not.toBeNull();
       step();
-      expect(findButton("Apply")).toBeUndefined();
+      expect(hinted()).toBeNull();
     }
   });
 
@@ -990,7 +1023,7 @@ describe("a hint that arrives late", () => {
 
   const AUTO_FILLED = "Memo marks were filled in automatically";
 
-  it("is shown, and Apply places it", async () => {
+  it("is shown, and its last button places it", async () => {
     const hints = setup();
     act(() => cells()[2].click());
     click("Hint");
@@ -998,14 +1031,14 @@ describe("a hint that arrives late", () => {
     // Busy, but not disabled, which would drop keyboard focus.
     expect(findButton("Hint")?.disabled).toBe(false);
     await hints.resolve(placeHint(1, 1));
-    expect(container.textContent).toContain("Place 3 at R2C2");
-    expect(container.textContent).toContain(AUTO_FILLED);
+    expect(hinted()).toContain("Look at R2C2.");
+    expect(hinted()).toContain(AUTO_FILLED);
     // The cell selected before asking is let go, so input can't land in it.
     expect(selected()).toEqual([]);
     expect(busy()).toBe(false);
-    click("Apply");
+    applyHint();
     expect(values()[4]).toBe("3");
-    expect(findButton("Apply")).toBeUndefined();
+    expect(hinted()).toBeNull();
   });
 
   it("is dropped if the board changed while it was computed", async () => {
@@ -1016,8 +1049,7 @@ describe("a hint that arrives late", () => {
     // …so there is nothing to wait for.
     expect(busy()).toBe(false);
     await hints.resolve(placeHint(1, 1));
-    expect(container.textContent).not.toContain("Place 3 at R2C2");
-    expect(findButton("Apply")).toBeUndefined();
+    expect(hinted()).toBeNull();
     expect(values()[4]).toBe("2");
     expect(selected()).toEqual([4]);
     // Asking again checks the new board first.
@@ -1032,7 +1064,7 @@ describe("a hint that arrives late", () => {
     click("Hint");
     press("2"); // into the selected cell, which stays selected
     await hints.resolve(placeHint(1, 1));
-    expect(findButton("Apply")).toBeUndefined();
+    expect(hinted()).toBeNull();
     expect(selected()).toEqual([4]);
   });
 
@@ -1043,7 +1075,7 @@ describe("a hint that arrives late", () => {
     enter(2, 2, SOLUTION_A[2][2]);
     await hints.resolve(placeHint(2, 2));
     expect(completed()).toBe(true);
-    expect(container.textContent).not.toContain("Place 2 at R3C3");
+    expect(hinted()).toBeNull();
   });
 
   it("is dropped if it fails after an undo", async () => {
@@ -1052,7 +1084,7 @@ describe("a hint that arrives late", () => {
     press("z", { ctrlKey: true }); // takes them back
     expect(busy()).toBe(false);
     await hints.reject(new Error("engine went away"));
-    expect(container.textContent).not.toContain("Hint failed");
+    expect(said()).toBe("");
     expect(busy()).toBe(false);
   });
 
@@ -1064,8 +1096,8 @@ describe("a hint that arrives late", () => {
     press("2"); // the cell is a given
     expect(busy()).toBe(true);
     await hints.resolve(placeHint(1, 1));
-    expect(container.textContent).toContain("Place 3 at R2C2");
-    expect(container.textContent).toContain(AUTO_FILLED);
+    expect(hinted()).toContain("Look at R2C2.");
+    expect(hinted()).toContain(AUTO_FILLED);
   });
 
   it("keeps a cell the user selected while waiting", async () => {
@@ -1074,7 +1106,7 @@ describe("a hint that arrives late", () => {
     click("Hint");
     act(() => cells()[8].click());
     await hints.resolve(placeHint(1, 1));
-    expect(container.textContent).toContain("Place 3 at R2C2");
+    expect(hinted()).toContain("Look at R2C2.");
     expect(selected()).toEqual([8]);
   });
 
@@ -1084,7 +1116,11 @@ describe("a hint that arrives late", () => {
     click("Hint");
     expect(hints.requests).toHaveLength(1);
     await hints.resolve(placeHint(1, 1));
-    expect(container.textContent).toContain("Place 3 at R2C2");
+    expect(hinted()).toContain("Look at R2C2.");
+    // Nor is there another one while it is open.
+    expect(button("Hint").getAttribute("aria-disabled")).toBe("true");
+    click("Hint");
+    expect(hints.requests).toHaveLength(1);
   });
 
   describe("after Hint was pressed for the next board", () => {
@@ -1095,10 +1131,9 @@ describe("a hint that arrives late", () => {
       click("Hint");
       expect(hints.requests).toHaveLength(2);
       await hints.resolve(placeHint(1, 1), 1);
-      expect(container.textContent).toContain("Place 3 at R2C2");
+      expect(hinted()).toContain("Look at R2C2.");
       await hints.resolve(placeHint(2, 2), 0);
-      expect(container.textContent).toContain("Place 3 at R2C2");
-      expect(container.textContent).not.toContain("Place 2 at R3C3");
+      expect(hinted()).toContain("Look at R2C2.");
     });
 
     it("is dropped if it comes first, and Hint keeps waiting", async () => {
@@ -1107,21 +1142,30 @@ describe("a hint that arrives late", () => {
       enter(2, 2, SOLUTION_A[2][2]);
       click("Hint");
       await hints.resolve(placeHint(2, 2), 0);
-      expect(container.textContent).not.toContain("Place 2 at R3C3");
+      expect(hinted()).toBeNull();
       expect(busy()).toBe(true);
       await hints.resolve(placeHint(1, 1), 1);
-      expect(container.textContent).toContain("Place 3 at R2C2");
+      expect(hinted()).toContain("Look at R2C2.");
       expect(busy()).toBe(false);
     });
   });
 
-  it("says so if there is no hint", async () => {
+  it("is a line in the place of Check's answer if there is none", async () => {
     const hints = setup();
     click("Hint");
     await hints.resolve(null);
-    expect(container.textContent).toContain("No hint available.");
-    expect(container.textContent).toContain(AUTO_FILLED);
+    expect(hinted()).toBeNull();
+    expect(said()).toBe(
+      `No hint available. ${AUTO_FILLED} while requesting the hint.`,
+    );
     expect(busy()).toBe(false);
+    // The next answer takes its place, and so does a change to the board.
+    click("Hint");
+    expect(said()).toBe("");
+    await hints.resolve(null);
+    expect(said()).toBe("No hint available.");
+    enter(1, 1, 3);
+    expect(said()).toBe("");
   });
 
   it.each<[string, unknown, string]>([
@@ -1135,10 +1179,83 @@ describe("a hint that arrives late", () => {
       const hints = setup();
       click("Hint");
       await hints.reject(reason);
-      expect(container.textContent).toContain(`Hint failed: ${message}`);
+      expect(said()).toContain(`Hint failed: ${message}`);
       expect(busy()).toBe(false);
     },
   );
+});
+
+describe("an open hint", () => {
+  // Opens a hint on a board that has all of its memo marks.
+  async function setup(hint: HintResult) {
+    const hints = deferredEngine();
+    render(
+      <Player
+        puzzle={puzzleOf(SOLUTION_A, CLUES_A)}
+        solution={SOLUTION_A}
+        engine={hints.engine}
+      />,
+    );
+    click("Fill memo");
+    click("Hint");
+    await hints.resolve(hint);
+  }
+  const { step, candidates } = placeHint(1, 1);
+  const inRow: HintResult = {
+    step: {
+      ...step,
+      technique: "hidden-singles",
+      reason: { kind: "unique-in-line", line: { row: 1 }, value: 3 },
+    },
+    candidates,
+  };
+
+  it("tells where to look, and what follows only in its second part", async () => {
+    await setup(inRow);
+    // Indices of the cells that have a fill of the hint.
+    const filled = (fill: string) =>
+      cells().flatMap((cell, i) => (cell.classList.contains(fill) ? [i] : []));
+    const line = () => filled("bg-hint-line-bg");
+    const target = () => filled("bg-amber-200");
+    expect(hinted()).toContain("Hidden Single1/2");
+    expect(hinted()).toContain("A value fits in only one cell");
+    expect(hinted()).toContain("Look at row 2.");
+    expect(hinted()).not.toContain("R2C2");
+    expect(hinted()).not.toContain("Memo marks were filled in");
+    expect([line(), target()]).toEqual([[3, 4, 5], []]);
+
+    pressInHint("Next");
+    expect(hinted()).toContain("Hidden Single2/2");
+    expect(hinted()).toContain("3 can only go in one cell of row 2.");
+    expect(hinted()).toContain("Place 3 at R2C2");
+    expect(hinted()).not.toContain("Look at row 2.");
+    expect([line(), target()]).toEqual([[3, 5], [4]]);
+
+    act(() => button("Back").click());
+    expect(hinted()).toContain("Look at row 2.");
+    expect(target()).toEqual([]);
+    act(() => button("Close the hint").click());
+    expect(hinted()).toBeNull();
+    expect(line()).toEqual([]);
+    expect(values()[4]).not.toBe("3");
+  });
+
+  it("closes on Escape, which leaves the cell alone that is selected", async () => {
+    await setup(inRow);
+    act(() => cells()[4].click());
+    press("Escape");
+    expect(hinted()).toBeNull();
+    expect(selected()).toEqual([4]);
+    press("Escape");
+    expect(selected()).toEqual([]);
+  });
+
+  it("has Space for its buttons, and the board has it elsewhere", async () => {
+    await setup(inRow);
+    expect(document.activeElement).toBe(findButton("Next"));
+    expect(pressOn(findButton("Next")!, " ").defaultPrevented).toBe(false);
+    expect(pressOn(document.body, " ").defaultPrevented).toBe(true);
+  });
 });
 
 describe("the Check and Hint counts", () => {
@@ -1277,7 +1394,7 @@ describe("the answer of Check", () => {
     enter(2, 1, 3);
     click("Hint");
     expect(said()).toBe("There are 2 mistakes. Correct them to get a hint.");
-    expect(container.querySelector('[aria-label="Close"]')).toBeNull();
+    expect(hinted()).toBeNull();
     click("Undo");
     expect(said()).toBe("");
     click("Hint");
@@ -1294,10 +1411,10 @@ describe("the answer of Check", () => {
     click("Hint");
     expect(said()).toBe("");
     await hints.resolve(placeHint(1, 1));
-    expect(findButton("Apply")).toBeDefined();
+    expect(hinted()).not.toBeNull();
     click("Check");
     expect(said()).toBe("No mistakes so far.");
-    click("Apply");
+    applyHint();
     expect(values()[4]).toBe("3");
     expect(said()).toBe("");
   });
@@ -1494,10 +1611,9 @@ describe("assist", () => {
     const { rerender } = setup("hint", hints.engine);
     click("Hint");
     await hints.resolve(placeHint(1, 1));
-    expect(findButton("Apply")).toBeDefined();
+    expect(hinted()).not.toBeNull();
     rerender("check");
-    expect(findButton("Apply")).toBeUndefined();
-    expect(container.textContent).not.toContain("Place 3 at R2C2");
+    expect(hinted()).toBeNull();
   });
 
   it("drops a hint that arrives after it leaves Hint out", async () => {
@@ -1513,7 +1629,7 @@ describe("assist", () => {
     expect(reported).toEqual([]);
     // And it doesn't come back with Hint.
     rerender("hint");
-    expect(findButton("Apply")).toBeUndefined();
+    expect(hinted()).toBeNull();
   });
 });
 
@@ -1589,8 +1705,10 @@ describe("messages", () => {
     // A step, and each reason for there being none.
     click("⟦Hint⟧");
     await hints.resolve(placeHint(1, 1));
+    expectNoOther("⟦Look at R2C2.⟧");
+    pressInHint("⟦Next⟧");
     expectNoOther("⟦R2C2 has only one remaining candidate.⟧");
-    click("⟦Apply⟧");
+    pressInHint("⟦Apply⟧");
     click("⟦Hint⟧");
     await hints.resolve(null);
     expectNoOther("⟦No hint available.⟧");
@@ -1616,8 +1734,10 @@ describe("messages", () => {
     render(view(undefined, hints.engine));
     click("Hint");
     await hints.resolve(hint);
-    expect(container.textContent).toContain("Place 3 at R2C2");
-    click("Apply");
+    expect(hinted()).toContain("Naked Single");
+    pressInHint("Next");
+    expect(hinted()).toContain("Place 3 at R2C2");
+    pressInHint("Apply");
     expect(values()[4]).toBe("3");
   });
 

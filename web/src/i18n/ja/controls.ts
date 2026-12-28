@@ -12,5 +12,10 @@ export const controls: ControlsMessages = {
   checkSome: (mistakes) => `間違いが${mistakes}か所あります。`,
   solved: "クリア！",
   nextPuzzle: "次の問題",
+  hintNext: "次へ",
+  hintApply: "反映",
+  hintBack: "前へ戻る",
+  hintClose: "ヒントを閉じる",
+  hintPart: (part, parts) => `ステップ${part}/${parts}`,
   sentenceGap: "",
 };

@@ -1,10 +1,13 @@
 import { expect, test, type Locator, type Page } from "@playwright/test";
 import { touchingInHeader } from "../../shared/e2e/header";
+import { withoutSettling } from "../../shared/e2e/hint";
 import { hintWords } from "../hints/words";
 import type { Board } from "../types";
 import { closedSides } from "../utils/marks";
 import {
   LETTERS,
+  PLACE,
+  WHOLE,
   defaultMessages,
   boardOf,
   buttonOf,
@@ -128,6 +131,7 @@ const measure = (page: Page) =>
         element.checkVisibility({ visibilityProperty: true }),
     );
     const { scrollWidth, clientWidth, scrollHeight } = document.documentElement;
+    const hint = document.querySelector("[data-slot=hint][aria-label]");
     return {
       board: {
         left: board.left,
@@ -151,16 +155,14 @@ const measure = (page: Page) =>
         )
         .map(({ name }) => name),
       partsOverlap: overlaps(parts),
-      // From the buttons to what stands under them: the notes, or a hint.
+      // From the buttons to the notes under them.
       underButtons: (() => {
         const notes = document.querySelector("[data-slot=notes]")!;
         const buttons = all("[data-slot=controls] button").filter(
           ({ element }) => !notes.contains(element),
         );
         const last = Math.max(...buttons.map(({ box }) => box.bottom));
-        return [...notes.children].map(
-          (part) => part.getBoundingClientRect().top - last,
-        );
+        return notes.firstElementChild!.getBoundingClientRect().top - last;
       })(),
       smallTargets: all("button, label")
         .filter(({ box }) => box.width < 39.95 || box.height < 39.95)
@@ -172,21 +174,22 @@ const measure = (page: Page) =>
             box.bottom > innerHeight + 0.5 &&
             !element.closest("[data-slot=footer]"),
         )
-        .filter(({ element }) => {
-          const hint = document.querySelector("[data-slot=hint]");
-          const isAfter =
-            hint &&
-            hint.compareDocumentPosition(element) &
-              Node.DOCUMENT_POSITION_FOLLOWING;
-          return !isAfter || element.matches("[data-slot=hint] button");
-        })
+        .filter(
+          ({ element }) =>
+            !hint ||
+            element.matches("[data-slot=hint] button") ||
+            !(
+              hint.compareDocumentPosition(element) &
+              Node.DOCUMENT_POSITION_FOLLOWING
+            ),
+        )
         .map(({ name }) => name),
       sideways: scrollWidth - clientWidth,
       pageHeight: scrollHeight,
     };
   });
 
-/** The board and the four buttons, each with its place on the page. */
+/** The board and then the four buttons, each with its place on the page. */
 const placesOf = (page: Page) =>
   page.evaluate(() =>
     [
@@ -263,8 +266,7 @@ async function check(
       .toBeLessThanOrEqual(seen.pageHeight);
   } else if (!isSmall(window)) {
     expect.soft(seen.belowWindow, say("below the window")).toEqual([]);
-    // In the column a hint has a limit, and nothing leaves the window.
-    if (hasColumn(window) || (await hintOf(page).count()) === 0) {
+    if ((await hintOf(page).count()) === 0) {
       expect
         .soft(seen.lastControl, say("last control"))
         .toBeLessThanOrEqual(height + 0.5);
@@ -280,9 +282,9 @@ async function check(
   expect.soft(seen.numbersOutside, say("numbers cut off")).toEqual([]);
   expect.soft(seen.partsOverlap, say("parts that overlap")).toEqual([]);
   expect.soft(seen.smallTargets, say("small targets")).toEqual([]);
-  for (const space of seen.underButtons) {
-    expect.soft(space, say("space under the buttons")).toBeCloseTo(8, 1);
-  }
+  expect
+    .soft(seen.underButtons, say("space under the buttons"))
+    .toBeCloseTo(8, 1);
   return seen;
 }
 
@@ -481,40 +483,33 @@ for (const [name, open] of [
 
 /**
  * What an open hint does not show whole: the texts of which a part is outside of
- * an element that holds them, be it in width or in height. The text under the
- * head scrolls, so its own height is left out. So is the number of a round in
- * its line, whose space may reach under the words.
+ * an element that holds them, be it in width or in height. The number of a round
+ * in its line is left out, whose space may reach under the words.
  */
 const cutIn = (panel: Locator) =>
   panel.evaluate((element) =>
-    [...element.querySelectorAll("h2, h2 *, p, p > span, button")]
+    [...element.querySelectorAll("h2, h2 *, p:not(.sr-only), p > span, button")]
       // The parts of a picture have no size of this kind.
       .filter((part) => part.clientWidth > 0)
       .filter(
         (part) =>
           part.scrollWidth > part.clientWidth ||
-          (part.localName !== "p" && part.scrollHeight > part.clientHeight + 1),
+          part.scrollHeight > part.clientHeight + 1,
       )
       .map((part) => `${part.localName}: ${part.textContent}`),
   );
 
 /** Checks the panel of an open hint, in the window that the page has. */
-async function checkHint(panel: Locator, window: Window, say: string) {
-  const [width, height] = window;
+async function checkHint(panel: Locator, [width]: Window, say: string) {
   const seen = await panel.evaluate((element) => {
     const box = element.getBoundingClientRect();
-    const [name, text] = ["h2", "p"].map((part) =>
+    const [name, text] = ["h2", "p:not(.sr-only)"].map((part) =>
       element.querySelector(part)!,
     );
     const buttons = [...element.querySelectorAll("button")];
-    // The end of a text that is too long for its room.
-    text.scrollTop = text.scrollHeight;
-    const lines = (part: Element) =>
-      part.clientHeight / parseFloat(getComputedStyle(part).lineHeight);
     const seen = {
       left: box.left,
       right: box.right,
-      height: box.height,
       aboveButtons: Math.min(
         ...buttons.map(
           (button) => button.getBoundingClientRect().top - box.top,
@@ -553,11 +548,6 @@ async function checkHint(panel: Locator, window: Window, say: string) {
           );
         })
         .map((part) => part.textContent),
-      rest: text.scrollHeight - text.clientHeight - text.scrollTop,
-      hidden: text.scrollHeight > text.clientHeight,
-      // A script can move what is hidden, but a finger only what scrolls.
-      overflow: getComputedStyle(text).overflowY,
-      linesSeen: lines(text),
       // Where the page has to scroll to a button, it can.
       outOfReach: buttons
         .filter((button) => {
@@ -568,7 +558,6 @@ async function checkHint(panel: Locator, window: Window, say: string) {
         })
         .map((button) => button.ariaLabel ?? button.textContent),
     };
-    text.scrollTop = 0;
     scrollTo(0, 0);
     return seen;
   });
@@ -577,17 +566,11 @@ async function checkHint(panel: Locator, window: Window, say: string) {
   expect
     .soft(seen.right - seen.left, `${say}: width`)
     .toBeLessThanOrEqual(28 * 16);
-  if (hasColumn(window)) {
-    expect.soft(seen.height, `${say}: height`).toBeLessThanOrEqual(height);
-  } else {
-    // The page scrolls to the end of the text, and not the text in the panel.
-    expect.soft(seen.hidden, `${say}: a part is hidden`).toBe(false);
-  }
   expect
     .soft(seen.aboveButtons, `${say}: space over the buttons`)
-    .toBeGreaterThanOrEqual(6);
+    .toBeGreaterThanOrEqual(4);
   // The buttons end at the right edge of the panel, however short the name is,
-  // so they are at one place in both stages of a hint.
+  // so they are at one place in both parts of a hint.
   expect
     .soft(seen.afterButtons, `${say}: space after the buttons`)
     .toBeLessThan(8);
@@ -599,21 +582,18 @@ async function checkHint(panel: Locator, window: Window, say: string) {
     }
   }
   expect.soft(seen.outside, `${say}: outside of the panel`).toEqual([]);
+  // The page scrolls to the end of a long text, and not the text in the panel.
   expect.soft(await cutIn(panel), `${say}: cut off`).toEqual([]);
-  expect.soft(seen.rest, `${say}: the end of the text`).toBeLessThan(1);
-  if (seen.hidden) {
-    expect.soft(seen.overflow, `${say}: the text`).toBe("auto");
-    expect.soft(seen.linesSeen, `${say}: lines`).toBeGreaterThan(3);
-  }
   expect.soft(seen.outOfReach, `${say}: buttons`).toEqual([]);
   return seen;
 }
 
 for (const letters of LETTERS) {
-  test(`the longest hints fit every window and move nothing, ${letters} letters`, async ({
+  test(`the longest hints fit every window and leave the board where it is, ${letters} letters`, async ({
     page,
   }, { project }) => {
     test.setTimeout(240_000);
+    await withoutSettling(page);
     const errors = errorsOf(page);
     const texts = defaultMessages;
     const hintsOf = (...games: Generated[]) =>
@@ -650,33 +630,37 @@ for (const letters of LETTERS) {
       const panel = hintOf(page);
       const places = new Map<Window, string[]>();
       // To the pixel, and to the fraction of one.
-      const checkPlaces = async (window: Window, when: string) =>
+      const checkBoard = async (window: Window, when: string) =>
         expect
           .soft(
-            await placesOf(page),
+            (await placesOf(page))[0],
             `${window.join("×")}, ${size}, ${letters} letters, ${hint.technique}, ${when}`,
           )
-          .toEqual(places.get(window));
+          .toBe(places.get(window)![0]);
 
       for (const window of windows) {
         await resize(page, window);
         const before = await placesOf(page);
         expect(before).toHaveLength(5);
         places.set(window, before);
-        for (const end of [texts.close, texts.apply]) {
+        for (const end of [texts.hintClose, texts.hintApply]) {
           await buttonOf(page, texts.hint).click();
           await expect(panel.locator("h2")).toHaveText(
             defaultMessages.hints.names[hint.technique],
           );
-          for (const stage of ["place", "whole"]) {
-            await expect(panel).toHaveAttribute("data-stage", stage);
-            await checkPlaces(window, stage);
-            if (end === texts.close) {
-              const about = `${size}, ${letters} letters, ${hint.technique}, ${stage}`;
+          for (const part of [PLACE, WHOLE]) {
+            await expect(panel).toContainText(part);
+            const about = `${size}, ${letters} letters, ${hint.technique}, ${part}`;
+            // The page has scrolled to it, and to its buttons first.
+            await expect
+              .soft(panel.locator("h2").locator(".."), about)
+              .toBeInViewport({ ratio: 1 });
+            await checkBoard(window, part);
+            if (end === texts.hintClose) {
               await check(page, window, letters, about);
               const at = `${window.join("×")}, ${about}`;
               const { rounds } = await checkHint(panel, window, at);
-              if (stage === "whole" && hint.reason.kind === "what-if") {
+              if (part === WHOLE && hint.reason.kind === "what-if") {
                 expect(rounds, at).toHaveLength(hint.reason.rounds.length);
                 // What one copies has the lines and spaces of the sentence.
                 const words = hintWords(
@@ -685,29 +669,29 @@ for (const letters of LETTERS) {
                   board,
                   defaultMessages.hints,
                 );
-                expect(await panel.locator("p").innerText(), at).toBe(
-                  words.sentence,
-                );
+                expect(
+                  await panel.locator("p:not(.sr-only)").innerText(),
+                  at,
+                ).toBe(words.sentence);
                 wrapped ||= rounds.some(({ lines }) => lines.length > 1);
               }
             }
-            if (stage === "place") {
-              await buttonOf(panel, texts.showWhy).click();
-            }
+            if (part === PLACE) await buttonOf(panel, texts.hintNext).click();
           }
           await buttonOf(panel, end).click();
           await expect(panel).toHaveCount(0);
-          await checkPlaces(window, `after "${end}"`);
+          const after = `${window.join("×")}, ${size}, after "${end}"`;
+          expect.soft(await placesOf(page), after).toEqual(before);
         }
         await buttonOf(page, texts.undo).click();
       }
 
       // The same when the window changes under an open hint.
       await buttonOf(page, texts.hint).click();
-      await buttonOf(panel, texts.showWhy).click();
+      await buttonOf(panel, texts.hintNext).click();
       for (const window of windows) {
         await resize(page, window);
-        await checkPlaces(window, "in a window that has changed");
+        await checkBoard(window, "in a window that has changed");
       }
     }
     expect(wrapped).toBe(true);
@@ -845,8 +829,9 @@ test("the lines break between phrases where the page is in Japanese", async ({
   await checkBreaks("the help", said);
   await checkAround("the help");
   await buttonOf(page, defaultMessages.hint).click();
-  await checkBreaks("a hint", panel.locator("h2"), panel.locator("p"));
-  await buttonOf(panel, defaultMessages.showWhy).click();
+  const told = [panel.locator("h2"), panel.locator("p:not(.sr-only)")];
+  await checkBreaks("a hint", ...told);
+  await buttonOf(panel, defaultMessages.hintNext).click();
   // One line for what is supposed, and one for each round.
   await checkBreaks(
     "a what-if",
@@ -865,7 +850,7 @@ test("the lines break between phrases where the page is in Japanese", async ({
   await checkBreaks("the answer of Check", said, broken);
   await buttonOf(page, defaultMessages.hint).click();
   await expect(buttonOf(panel, defaultMessages.takeOff)).toBeVisible();
-  await checkBreaks("a mistake", panel.locator("h2"), panel.locator("p"));
+  await checkBreaks("a mistake", ...told);
 });
 
 test("nothing over the board touches, however long its line is", async ({
@@ -935,14 +920,14 @@ test("a hint whose name is one long word is no wider than its place", async ({
         return [width, height];
       }),
     );
-  const checkPanel = async (stage: string, sign: number[][]) => {
+  const checkPanel = async (state: string, sign: number[][]) => {
     for (const window of windows) {
-      const at = `at ${window.join("×")}, ${stage}`;
+      const at = `at ${window.join("×")}, ${state}`;
       await nameHint(panel, "Fallunterscheidungsverfahren");
       await resize(page, window);
       const seen = await panel.evaluate((element) => {
         const { scrollWidth, clientWidth } = document.documentElement;
-        const place = element.closest("[data-slot=notes]")!;
+        const place = document.querySelector("[data-slot=controls]")!;
         const [last] = [...element.querySelectorAll("button")].slice(-1);
         const range = document.createRange();
         const heading = element.querySelector("h2")!;
@@ -957,15 +942,15 @@ test("a hint whose name is one long word is no wider than its place", async ({
           closeEnds: last.getBoundingClientRect().right,
           underEdge: name.top - element.getBoundingClientRect().top,
           overText:
-            element.querySelector("p")!.getBoundingClientRect().top -
-            name.bottom,
+            element.querySelector("p:not(.sr-only)")!.getBoundingClientRect()
+              .top - name.bottom,
         };
       });
       expect
         .soft(seen.sideways, `scrolls sideways ${at}`)
         .toBeLessThanOrEqual(0);
       expect.soft(seen.tooWide, `over its place ${at}`).toBeLessThan(0.5);
-      expect(seen.close).toBe(defaultMessages.close);
+      expect(seen.close).toBe(defaultMessages.hintClose);
       expect.soft(seen.closeEnds, `× ${at}`).toBeLessThanOrEqual(window[0]);
       expect
         .soft(seen.underEdge, `from the edge of the panel to the name ${at}`)
@@ -994,8 +979,8 @@ test("a hint whose name is one long word is no wider than its place", async ({
   const sign = await signOf();
   expect(sign).toHaveLength(1);
   await checkPanel("its place", sign);
-  await buttonOf(panel, defaultMessages.showWhy).click();
-  await expect(buttonOf(panel, defaultMessages.apply)).toBeVisible();
+  await buttonOf(panel, defaultMessages.hintNext).click();
+  await expect(buttonOf(panel, defaultMessages.hintApply)).toBeVisible();
   await checkPanel("whole", sign);
 
   await openAt(page, game, { lines: [wrong], crosses: [] });

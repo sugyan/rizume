@@ -129,7 +129,6 @@ describe("hint texts", () => {
     expect(hints.lookAtCell(at(0, 5))).toBe(
       "Look at the cell in row 1, column 6.",
     );
-    expect(hints.progress(2, 5)).toBe("Step 2 of 5");
     expect(hints.implicationTitle(1, 3)).toBe("Then… (1 of 3)");
   });
 

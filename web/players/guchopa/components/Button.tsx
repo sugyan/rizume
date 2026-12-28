@@ -1,4 +1,4 @@
-import { useId, type ReactNode, type Ref } from "react";
+import { useId, type ReactNode } from "react";
 import { pressHandlers } from "../../shared/tap";
 
 /** The properties of `Button`. */
@@ -20,10 +20,8 @@ export interface ButtonProps {
   pressed?: boolean | undefined;
   /** Makes the button a switch, and says whether it is on. */
   checked?: boolean | undefined;
-  variant?: "primary" | "quiet" | undefined;
   /** The accessible name of a button that shows only an icon; also its tooltip. */
   label?: string | undefined;
-  ref?: Ref<HTMLButtonElement> | undefined;
 }
 
 /** A button of the player. */
@@ -35,9 +33,7 @@ export function Button({
   onRefused,
   pressed,
   checked,
-  variant,
   label,
-  ref,
 }: ButtonProps) {
   const descriptionId = useId();
   const taps = pressHandlers(() => {
@@ -46,10 +42,8 @@ export function Button({
   });
   return (
     <button
-      ref={ref}
       type="button"
       className="guchopa-button"
-      data-variant={variant}
       data-icon={label === undefined ? undefined : true}
       aria-disabled={disabled || undefined}
       aria-label={label}

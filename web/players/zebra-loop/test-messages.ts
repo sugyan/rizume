@@ -295,13 +295,11 @@ export function keysMissing(sayer: Sayer, said: Iterable<string>): string[] {
 /** The texts of the player, with these between them. */
 const joinedBy = (
   sentenceGap: string,
-  nameGap: string,
   comma: string,
   and: string,
 ): Messages => ({
   ...defaultMessages,
   sentenceGap,
-  nameGap,
   speech: { ...defaultMessages.speech, comma, and },
 });
 
@@ -311,6 +309,6 @@ const joinedBy = (
  * has other signs there, and one has nothing, as a language without spaces may.
  */
 export const JOINED: [joints: string, messages: Messages][] = [
-  ["other joints", joinedBy(" | ", " ~ ", " / ", " & ")],
-  ["empty joints", joinedBy("", "", "", "")],
+  ["other joints", joinedBy(" | ", " / ", " & ")],
+  ["empty joints", joinedBy("", "", "")],
 ];

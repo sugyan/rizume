@@ -44,7 +44,6 @@ createRoot(document.getElementById("root")!).render(
           title="Guchopa"
           engine={engine}
           initialRequest={requested()}
-          hintPlacement="beside"
         />
       </main>
     </div>

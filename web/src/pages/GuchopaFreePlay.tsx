@@ -36,7 +36,6 @@ export default function GuchopaFreePlay({ genre }: { genre: GuchopaGenre }) {
         {...usePlayerText("guchopa")}
         title={t.genres[genre]}
         theme={theme}
-        hintPlacement="beside"
         initialRequest={request && { rules: GUCHOPA_RULES[genre], ...request }}
         onGenerated={(request) => {
           setSolved(0);

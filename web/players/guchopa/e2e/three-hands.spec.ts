@@ -6,6 +6,7 @@
  * and long hints find their room on a phone.
  */
 import { expect, test, type Page } from "@playwright/test";
+import { withoutSettling } from "../../shared/e2e/hint";
 import type { Cell, Hand } from "../engine/types";
 import {
   allGenerated,
@@ -35,13 +36,13 @@ import {
   expectHintsUsed,
   followHints,
   hintPanel,
+  inHint,
   kindsOf,
   stepThrough,
   type Press,
 } from "./hints";
 import {
   atRest,
-  changeHeight,
   CONTROLS,
   excess,
   expectOneRow,
@@ -50,9 +51,6 @@ import {
   inHost,
   LAYOUT,
   overflow,
-  settled,
-  spareRoom,
-  withoutDoctype,
 } from "./layout";
 
 const TWO = "Rock and paper";
@@ -298,6 +296,7 @@ test.describe("by touch on a phone", () => {
 test.describe("by hints alone", () => {
   // Hundreds of frames, each of which waits for the page.
   test.describe.configure({ timeout: 180_000 });
+  test.beforeEach(({ page }) => withoutSettling(page));
 
   for (const index of [0, 1] as const) {
     for (const candidates of [false, true]) {
@@ -425,7 +424,7 @@ test.describe("by the keyboard alone", () => {
     const before = await page
       .getByRole("gridcell", { name: /, empty/ })
       .count();
-    await enter(panel.getByRole("button", { name: "Apply" }));
+    await enter(inHint(page, "Apply"));
     await expect(panel).toBeHidden();
     await expect(
       page.getByRole("gridcell", { name: /, empty/ }),
@@ -469,7 +468,7 @@ test.describe("the buttons under the board", () => {
     }
     await askForHint(page);
     await stepThrough(page);
-    await hintPanel(page).getByRole("button", { name: "Apply" }).click();
+    await inHint(page, "Apply").click();
     await expect(hintPanel(page)).toBeHidden();
     boards.push(await shownNames(page));
     expect(new Set(boards.map((names) => names.join("\n"))).size).toBe(5);
@@ -741,53 +740,28 @@ test.describe("the page of a game", { tag: LAYOUT }, () => {
   });
 });
 
-/** Where a frame of a hint puts things in the window, in pixels. */
-interface Places {
-  /** How far the page is scrolled. */
-  scrolled: number;
-  board: { top: number; bottom: number };
-  panel: number;
-  buttons: { top: number; bottom: number };
-  /** The height that the text of the frame needs, what the panel has for it, and what it hides. */
-  text: number;
-  room: number;
-  hidden: number;
-}
-
-function placesOf(page: Page): Promise<Places> {
+/** Where the board, the hint under it and the buttons of the hint are in the window, in pixels. */
+function placesOf(page: Page) {
   return page.evaluate(() => {
-    const box = (selector: string) => {
+    const placeOf = (selector: string) => {
       const element = document.querySelector(selector);
       if (element === null) throw new Error(`the page has no ${selector}`);
-      return element.getBoundingClientRect();
+      const { top, bottom } = element.getBoundingClientRect();
+      return { top, bottom };
     };
-    const region = document.querySelector(".guchopa-hint-text");
-    const board = box(".guchopa-board");
-    const buttons = box(".guchopa-hint-actions");
     return {
-      scrolled: window.scrollY,
-      board: { top: board.top, bottom: board.bottom },
-      panel: box(".guchopa-hint").height,
-      buttons: { top: buttons.top, bottom: buttons.bottom },
-      text: box(".guchopa-hint-frame").height,
-      room: box(".guchopa-hint-text").height,
-      hidden: (region?.scrollHeight ?? 0) - (region?.clientHeight ?? 0),
+      board: placeOf(".guchopa-board"),
+      panel: placeOf("[data-slot=hint]"),
+      buttons: placeOf("[data-slot=hint] h2 + *"),
     };
   });
 }
 
-/** Expects a frame to have left everything but its text where the frame before had it. */
-function expectSamePlaces(now: Places, before: Places) {
-  expect(now.scrolled).toBe(before.scrolled);
-  expect(now.board).toEqual(before.board);
-  expect(now.panel).toBeCloseTo(before.panel, 1);
-  expect(now.buttons.top).toBeCloseTo(before.buttons.top, 1);
-}
-
-test.describe("the panel of a long hint", { tag: LAYOUT }, () => {
+test.describe("a long hint", { tag: LAYOUT }, () => {
   // Both fonts follow a few hints first, which a slow machine takes its time for.
   test.describe.configure({ timeout: 90_000 });
-  test.use({ hasTouch: true, reducedMotion: "reduce" });
+  test.use({ hasTouch: true });
+  test.beforeEach(({ page }) => withoutSettling(page));
 
   const tap: Press = (button) => button.tap();
   const enter: Press = (button) => button.press("Enter");
@@ -810,549 +784,69 @@ test.describe("the panel of a long hint", { tag: LAYOUT }, () => {
     },
   };
 
+  /**
+   * Goes through the frames of the hint on show. The page scrolls to every one of
+   * them, below `top` where a bar takes the room above.
+   */
+  async function expectInView(
+    page: Page,
+    height: number,
+    press: Press,
+    top = 0,
+  ) {
+    const seen: Awaited<ReturnType<typeof placesOf>>[] = [];
+    await stepThrough(
+      page,
+      async () => {
+        seen.push(await placesOf(page));
+      },
+      press,
+    );
+    // The space that is kept between the hint and the edge of the window.
+    const space = 8;
+    for (const { board, panel, buttons } of seen) {
+      expect(buttons.top).toBeGreaterThanOrEqual(top);
+      expect(buttons.bottom).toBeLessThanOrEqual(height);
+      // The board is in view as well, as a whole, where there is room for the two.
+      if (panel.bottom - board.top + space > height - top) continue;
+      expect(board.top).toBeGreaterThan(top - PIXEL);
+      expect(panel.bottom).toBeLessThan(height + PIXEL);
+    }
+    // The text pushes nothing but what is under it: the board and the buttons stay together.
+    const spaces = seen.map(({ board, buttons }) => buttons.top - board.bottom);
+    for (const between of spaces) {
+      expect(between).toBeCloseTo(spaces[0] ?? NaN, 1);
+    }
+    // The frames of this hint do differ: without that, the test would say nothing.
+    const heights = seen.map(({ panel }) => panel.bottom - panel.top);
+    expect(Math.max(...heights) - Math.min(...heights)).toBeGreaterThan(40);
+    expect(await overflow(page)).toBe(0);
+  }
+
   for (const [game, open] of Object.entries(games)) {
     for (const [width, height, press, how] of [
-      [360, 740, tap, "by touch"],
+      [360, 640, tap, "by touch"],
       [390, 844, tap, "by touch"],
       [1280, 800, enter, "by keyboard"],
     ] as const) {
       test.describe(`with ${game} in a window of ${width} by ${height}`, () => {
         test.use({ viewport: { width, height } });
 
-        test(`keeps its buttons in place ${how}, and the board in view`, async ({
-          page,
-        }) => {
+        test(`is in view with every frame, ${how}`, async ({ page }) => {
           await open(page);
-          const panel = hintPanel(page);
-          const seen: Places[] = [];
-          await stepThrough(
-            page,
-            async () => {
-              seen.push(await placesOf(page));
-            },
-            press,
-          );
-
-          for (const [index, now] of seen.entries()) {
-            // The board and the buttons are in view together with every frame.
-            expect(now.board.top).toBeGreaterThanOrEqual(0);
-            expect(now.board.bottom).toBeLessThanOrEqual(height);
-            expect(now.buttons.top).toBeGreaterThan(0);
-            expect(now.buttons.bottom).toBeLessThanOrEqual(height);
-            const before = seen[index - 1];
-            if (before === undefined) continue;
-            // The panel only grows, which moves its buttons down and nothing else:
-            // the page has made room for the longest frame when the hint opened.
-            const grown = now.panel - before.panel;
-            expect(grown).toBeGreaterThan(-PIXEL / 10);
-            expect(now.buttons.top - before.buttons.top).toBeCloseTo(grown, 1);
-            expect(now.scrolled).toBe(before.scrolled);
-            expect(now.board).toEqual(before.board);
-          }
-          // The panel opens as high as its first text needs, although it has measured them all.
-          expect(seen[0]?.room).toBeCloseTo(seen[0]?.text ?? NaN, 1);
-          // The frames of this hint do differ: without that, the test would say nothing.
-          const needs = seen.map(({ text }) => text);
-          expect(Math.max(...needs) - (needs.at(-1) ?? 0)).toBeGreaterThan(40);
-          if (game === "three hands" && width === 360) {
-            // The longest text scrolls inside the panel, down to its last line.
-            expect(
-              Math.max(...seen.map(({ hidden }) => hidden)),
-            ).toBeGreaterThan(100);
-          }
-
-          // On the way back nothing moves at all.
-          const last = await placesOf(page);
-          for (let at = seen.length - 1; at >= 1; at -= 1) {
-            await press(panel.getByRole("button", { name: "Back" }));
-            await expect(panel).toContainText(`Step ${at} of ${seen.length}`);
-            expectSamePlaces(await placesOf(page), last);
-          }
-
-          // The height goes with the hint: opened once more, it starts as low as before.
-          await press(panel.getByRole("button", { name: "Close" }));
-          await expect(panel).toBeHidden();
-          await askForHint(page, press);
-          expect((await placesOf(page)).panel).toBeCloseTo(
-            seen[0]?.panel ?? NaN,
-            1,
-          );
-          expect(await overflow(page)).toBe(0);
+          await expectInView(page, height, press);
         });
       });
     }
   }
 
-  for (const [host, rules, bar, limit, doctype = true] of [
-    ["in an app that scrolls under a bar of its own", HOSTS.app, HOSTS.bar, 50],
-    [
-      "on a site with a bar that lies over the page",
-      HOSTS.sticky,
-      HOSTS.bar,
-      50,
-    ],
-    ["in a wrapper that cuts off what lies under it", HOSTS.wrapper, 0, 1],
-    ["on a page that no hand can scroll", HOSTS.still, 0, 100],
-    ["on a page without a doctype", HOSTS.alone, 0, 100, false],
-    [
-      "on such a page with an overflow of its own",
-      HOSTS.sideways,
-      0,
-      100,
-      false,
-    ],
-    [
-      "in a section that hides a decoration at its lower edge",
-      HOSTS.section,
-      0,
-      100,
-    ],
-    [
-      "on a page that hides what sticks out at its sides",
-      HOSTS.decorated,
-      0,
-      100,
-    ],
-  ] as const) {
-    test.describe(host, () => {
-      test.use({ viewport: { width: 390, height: 844 } });
-
-      test("leaves the board where it is, whole and with its buttons", async ({
-        page,
-      }) => {
-        if (!doctype) await withoutDoctype(page);
-        await inHost(page, rules);
-        await games["three hands"](page);
-        const seen: Places[] = [];
-        await stepThrough(
-          page,
-          async () => {
-            seen.push(await placesOf(page));
-          },
-          tap,
-        );
-        const [opened] = seen;
-        for (const now of seen) {
-          expect(now.board).toEqual(opened?.board);
-          expect(now.board.top).toBeGreaterThanOrEqual(bar);
-          expect(now.buttons.bottom).toBeLessThanOrEqual(844);
-        }
-        expect(Math.max(...seen.map(({ panel }) => panel))).toBeGreaterThan(
-          (opened?.panel ?? NaN) + 100,
-        );
-        // Room under the controls is there only as far as the page lacks it for that, and it stays
-        // while the bar of the browser comes and goes.
-        const room = await spareRoom(page);
-        expect(room).toBeLessThan(limit);
-        await changeHeight(page, 788);
-        await changeHeight(page, 844);
-        expect(await spareRoom(page)).toBe(room);
-        // The host finds nothing of it on the player once the hint is closed.
-        await tap(hintPanel(page).getByRole("button", { name: "Close" }));
-        await expect(hintPanel(page)).toBeHidden();
-        expect(await spareRoom(page)).toBe(0);
-        for (const part of ["stage", "hint", "outcome"]) {
-          await expect(page.locator(`.guchopa-${part}`)).toHaveAttribute(
-            "style",
-            "",
-          );
-        }
-        expect(await page.evaluate(() => document.compatMode)).toBe(
-          doctype ? "CSS1Compat" : "BackCompat",
-        );
-      });
-    });
-  }
-
-  test.describe("on a site with a transition on everything", () => {
-    test.use({ viewport: { width: 360, height: 740 } });
-
-    test("leaves the board where it is in every hint, with its buttons in view", async ({
-      page,
-    }) => {
-      await inHost(page, HOSTS.gradual);
-      // Every hint of this puzzle has more to say in its second frame than in its first.
-      await page.goto(linkTo(foundPuzzles().staged["last-pair"]));
-      await expect(page.getByRole("grid")).toBeVisible();
-      const hints: Places[][] = [];
-      await followHints(page, {
-        most: 4,
-        press: tap,
-        look: async (_, at) => {
-          await settled(page);
-          if (at === 1) hints.push([]);
-          hints.at(-1)?.push(await placesOf(page));
-          expect(await spareRoom(page)).toBeLessThan(100);
-        },
-      });
-      expect(hints).toHaveLength(4);
-      for (const [first, ...others] of hints) {
-        expect(others.length).toBeGreaterThan(0);
-        for (const { board, buttons } of others) {
-          expect(board.top).toBeCloseTo(first?.board.top ?? NaN, 0);
-          expect(buttons.bottom).toBeLessThanOrEqual(740);
-        }
-      }
-    });
-  });
-
-  test.describe("in a list that starts at its end", () => {
+  test.describe("in an app that scrolls under a bar of its own", () => {
     test.use({ viewport: { width: 390, height: 844 } });
 
-    test("leaves the board where it is when the bar of the browser has come and gone", async ({
-      page,
-    }) => {
-      await inHost(page, HOSTS.reversed);
-      await games["three hands"](page);
-      const next = hintPanel(page).getByRole("button", { name: "Next" });
-      const { panel: opened } = await placesOf(page);
-      // The list counts from another place once the panel has grown.
-      while ((await placesOf(page)).panel < opened + 50) await next.tap();
-      const before = await placesOf(page);
-      expect(before.board.top).toBeGreaterThanOrEqual(0);
-      expect(before.buttons.bottom).toBeLessThanOrEqual(844);
-      // The end of the list, from which it counts, goes up with the edge of the window.
-      await changeHeight(page, 788);
-      const lower = await placesOf(page);
-      expect(lower.board.top).toBeCloseTo(before.board.top - 56, 0);
-      expect(lower.buttons.bottom).toBeLessThanOrEqual(788);
-      await changeHeight(page, 844);
-      expectSamePlaces(await placesOf(page), before);
-    });
-  });
-
-  test.describe("at the end of a page in a low window", () => {
-    test.use({ viewport: { width: 360, height: 470 } });
-
-    test("leaves the board where it is when the window has been higher for a while", async ({
-      page,
-    }) => {
-      await inHost(page, HOSTS.below, 5000);
-      await games["three hands"](page);
-      const before = await placesOf(page);
-      expect(before.board.top).toBeGreaterThanOrEqual(0);
-      expect(before.buttons.bottom).toBeLessThanOrEqual(470);
-      // The page cannot be scrolled as far then, also with a panel that has room for all of its text.
-      // The browser remembers how far it was, unless a script scrolls it.
-      await changeHeight(page, 844);
-      expect((await placesOf(page)).board.top).toBeGreaterThan(
-        before.board.top + 50,
-      );
-      await changeHeight(page, 470);
-      expectSamePlaces(await placesOf(page), before);
-    });
-  });
-
-  test.describe("in a dialog with a fixed place over a page that is scrolled to its end", () => {
-    test.use({ viewport: { width: 390, height: 844 } });
-
-    test("keeps its buttons under the finger, and the board where the dialog puts it", async ({
-      page,
-    }) => {
-      await inHost(page, HOSTS.dialog, 2000 - 844);
-      await games["three hands"](page);
-      const seen: Places[] = [];
-      await stepThrough(
-        page,
-        async () => {
-          seen.push(await placesOf(page));
-          expect(await spareRoom(page)).toBe(0);
-        },
-        tap,
-      );
-      for (const [index, now] of seen.entries()) {
-        expect(now.scrolled).toBe(2000 - 844);
-        expect(now.buttons.top).toBeGreaterThan(0);
-        expect(now.buttons.bottom).toBeLessThanOrEqual(844);
-        // The middle of the dialog stays where it is: the board goes up by half of what the panel grows.
-        const before = seen[index - 1] ?? now;
-        const grown = now.panel - before.panel;
-        expect(now.board.top - before.board.top).toBeCloseTo(-grown / 2, 0);
-      }
-      expect(Math.max(...seen.map(({ panel }) => panel))).toBeGreaterThan(
-        (seen[0]?.panel ?? NaN) + 100,
-      );
-      // A finger closes the hint, and the dialog is as it was before one.
-      await tap(hintPanel(page).getByRole("button", { name: "Close" }));
-      await expect(hintPanel(page)).toBeHidden();
-      const closed = await page.locator(".guchopa-board").boundingBox();
-      await askForHint(page, tap);
-      // What a hint takes when it opens is the panel and the gap above it, half of it upwards.
-      const { board, panel } = await placesOf(page);
-      expect(board.top - (closed?.y ?? NaN)).toBeCloseTo(-(panel + 12) / 2, 0);
-      expect(board.top).toBeGreaterThan(0);
-      expect(await spareRoom(page)).toBe(0);
-    });
-  });
-
-  test.describe("in such a dialog in a window that is too low for the board and a hint", () => {
-    test.use({ viewport: { width: 360, height: 440 } });
-
-    test("lets the finger that opened it close it with every text", async ({
-      page,
-    }) => {
-      await inHost(page, HOSTS.dialog, 600);
-      await games["three hands"](page);
-      const panel = hintPanel(page);
-      const frames = await stepThrough(
-        page,
-        async () => {
-          await expect(
-            panel.getByRole("button", { name: "Close" }),
-          ).toBeInViewport({ ratio: 1 });
-        },
-        tap,
-      );
-      expect(frames.length).toBeGreaterThan(5);
-      await tap(panel.getByRole("button", { name: "Close" }));
-      await expect(panel).toBeHidden();
-      await askForHint(page, tap);
-    });
-  });
-
-  for (const height of [664, 844]) {
-    test.describe(`in a dialog that hangs from the top of a window of 390 by ${height}`, () => {
-      test.use({ viewport: { width: 390, height } });
-
-      test("keeps the board and its buttons in the window with every text", async ({
-        page,
-      }) => {
-        await inHost(page, HOSTS.hanging, 600);
-        await games["three hands"](page);
-        const seen: Places[] = [];
-        await stepThrough(
-          page,
-          async () => {
-            seen.push(await placesOf(page));
-          },
-          tap,
-        );
-        const [opened] = seen;
-        for (const now of seen) {
-          expect(now.board).toEqual(opened?.board);
-          expect(now.board.top).toBeGreaterThanOrEqual(0);
-          expect(now.buttons.bottom).toBeLessThanOrEqual(height);
-        }
-        // Nothing scrolls there, so a longer text does so in the panel.
-        expect(Math.max(...seen.map(({ hidden }) => hidden))).toBeGreaterThan(
-          100,
-        );
-        expect(await spareRoom(page)).toBe(0);
-        await tap(hintPanel(page).getByRole("button", { name: "Close" }));
-        await expect(hintPanel(page)).toBeHidden();
-      });
-    });
-  }
-
-  test.describe("beside a longer column in a window that is too low for the board and a hint", () => {
-    test.use({ viewport: { width: 844, height: 390 } });
-
-    test("shows every text as a whole, and the page scrolls to its buttons", async ({
-      page,
-    }) => {
-      await inHost(page, HOSTS.columns);
-      await games["three hands"](page);
-      const close = hintPanel(page).getByRole("button", { name: "Close" });
-      const texts: number[] = [];
-      await stepThrough(
-        page,
-        async () => {
-          const { text, hidden } = await placesOf(page);
-          texts.push(text);
-          expect(hidden).toBe(0);
-          await close.scrollIntoViewIfNeeded();
-          await expect(close).toBeInViewport({ ratio: 1 });
-        },
-        tap,
-      );
-      // The least that a hint is held to elsewhere would hide most of this one.
-      expect(Math.max(...texts)).toBeGreaterThan(300);
-    });
-  });
-
-  // Both hosts are too low for the board and a hint, but in the first one the window has the room.
-  // What scrolls lies between `top` and `bottom`.
-  for (const { host, rules, viewport, top, bottom, roomy } of [
-    {
-      host: "in a low box on a page",
-      rules: HOSTS.box,
-      viewport: { width: 390, height: 844 },
-      top: 0,
-      bottom: 400,
-      roomy: true,
-    },
-    {
-      host: "in an app under a bar, on a phone that is turned",
-      rules: HOSTS.app,
-      viewport: { width: 740, height: 360 },
-      top: HOSTS.bar,
-      bottom: 360,
-      roomy: false,
-    },
-  ]) {
-    test.describe(host, () => {
-      test.use({ viewport });
-
-      test("shows a short text together with its buttons, also after a long one", async ({
-        page,
-      }) => {
-        await inHost(page, rules);
-        await games["three hands"](page);
-        const seen: Places[] = [];
-        await stepThrough(
-          page,
-          async () => {
-            seen.push(await placesOf(page));
-          },
-          tap,
-        );
-        // The last frame is one sentence, in a panel that keeps the height of longer ones.
-        const last = await placesOf(page);
-        expect(last.panel).toBeGreaterThan((seen[0]?.panel ?? NaN) + 50);
-        expect(last.panel).toBeLessThanOrEqual(bottom - top);
-        const text = await page.locator(".guchopa-hint-frame").boundingBox();
-        expect(text?.y).toBeGreaterThanOrEqual(top);
-        expect(last.buttons.bottom).toBeLessThanOrEqual(bottom);
-        // Where the window has the room, a long text scrolls in the panel instead.
-        const highest = Math.max(...seen.map(({ panel }) => panel));
-        if (roomy) expect(highest).toBeLessThanOrEqual(bottom - top);
-        else expect(highest).toBeGreaterThan(bottom - top);
-      });
-    });
-  }
-
-  test.describe("in an app that has room for all of it", () => {
-    test.use({ viewport: { width: 360, height: 1060 } });
-
-    test("leaves the board whole when the app gets lower while a hint is open", async ({
-      page,
-    }) => {
-      await inHost(page, HOSTS.appAlone);
-      await games["three hands"](page);
-      const scrolls = () =>
-        page
-          .locator("#root")
-          .evaluate((root) => root.scrollHeight > root.clientHeight);
-      expect(await scrolls()).toBe(false);
-      // The first text still fits, so nothing scrolls yet that would name the box. The longest will.
-      await page.setViewportSize({ width: 360, height: 880 });
-      expect(await scrolls()).toBe(false);
-      await stepThrough(
-        page,
-        async () => {
-          const { board, buttons } = await placesOf(page);
-          expect(board.top).toBeGreaterThanOrEqual(HOSTS.bar);
-          expect(buttons.bottom).toBeLessThanOrEqual(880);
-        },
-        tap,
-      );
-      expect(await scrolls()).toBe(true);
-    });
-  });
-
-  test("opens a panel on its own as high as its first text needs, too", async ({
-    page,
-  }) => {
-    await games["two hands"](page);
-    // A panel outside the player is an element of both classes. The frames that a new hint is
-    // measured by are gone before anything is drawn, so they are put back here.
-    const seen = await hintPanel(page).evaluate((panel) => {
-      const alone = panel.cloneNode(true) as HTMLElement;
-      alone.removeAttribute("style");
-      alone.classList.add("guchopa-player");
-      document.body.append(alone);
-      const text = alone.querySelector(".guchopa-hint-text");
-      if (text === null) throw new Error("the hint has no text");
-      const height = () => alone.getBoundingClientRect().height;
-      const without = height();
-      const copies = document.createElement("div");
-      copies.className = "guchopa-hint-copies";
-      copies.append(
-        ...text.cloneNode(true).childNodes,
-        ...text.cloneNode(true).childNodes,
-      );
-      text.after(copies);
-      const measured = height();
-      // With less height than it needs, the text scrolls and stays out of the buttons.
-      alone.style.maxHeight = "110px";
-      return {
-        copies: copies.childElementCount,
-        without,
-        measured,
-        hidden: text.scrollHeight - text.clientHeight,
-        overflow: getComputedStyle(text).overflowY,
-      };
-    });
-    expect(seen.copies).toBe(2);
-    expect(seen.measured).toBe(seen.without);
-    expect(seen.hidden).toBeGreaterThan(0);
-    expect(seen.overflow).toBe("auto");
-  });
-
-  test.describe("on a phone", () => {
-    test.use({ viewport: { width: 360, height: 740 } });
-
-    test("scrolls the text down to its last line, under a board that stays whole", async ({
-      page,
-    }) => {
-      await games["three hands"](page);
-      const panel = hintPanel(page);
-      const text = panel.locator(".guchopa-hint-text");
-      // The longest frame is the last deduction of the what-if.
-      while ((await placesOf(page)).hidden < 100) {
-        await panel.getByRole("button", { name: "Next" }).tap();
-      }
-      await expect(text).toHaveAttribute("tabindex", "0");
-      const before = await placesOf(page);
-      await text.evaluate((element) => {
-        element.scrollTop = element.scrollHeight;
-      });
-      const end = await text.evaluate((element) => {
-        const line = element.querySelector(".guchopa-hint-frame > :last-child");
-        if (line === null) throw new Error("the hint has no text");
-        return (
-          element.getBoundingClientRect().bottom -
-          line.getBoundingClientRect().bottom
-        );
-      });
-      expect(end).toBeGreaterThanOrEqual(-1);
-      expect(await placesOf(page)).toEqual(before);
-      expect(before.board.top).toBeGreaterThanOrEqual(0);
-      expect(before.buttons.bottom).toBeLessThanOrEqual(740);
-    });
-
-    test("keeps its height while the bar of the browser comes and goes, and fits a phone that is turned", async ({
-      page,
-    }) => {
-      await games["three hands"](page);
-      const panel = hintPanel(page);
-      await stepThrough(page, undefined, tap);
-      // The last frame is one sentence under the height of the longest one.
-      const { panel: high, text } = await placesOf(page);
-      expect(high).toBeGreaterThan(text + 150);
-      // The board gets a little smaller with the window, and the panel lower.
-      await page.setViewportSize({ width: 360, height: 660 });
-      await expect
-        .poll(async () => (await placesOf(page)).panel)
-        .toBeLessThan(high - 30);
-      await page.setViewportSize({ width: 360, height: 740 });
-      await expect
-        .poll(async () => (await placesOf(page)).panel)
-        .toBeCloseTo(high, 1);
-
-      // A window that is too low for the board and the panel shows the panel whole.
-      await page.setViewportSize({ width: 740, height: 360 });
-      await expect
-        .poll(async () => (await placesOf(page)).panel)
-        .toBeLessThanOrEqual(360);
-      await panel.getByRole("button", { name: "Back" }).tap();
-      await panel.getByRole("button", { name: "Next" }).tap();
-      await expect(panel.locator(".guchopa-hint-frame")).toBeInViewport({
-        ratio: 1,
-      });
-      await expect(panel.getByRole("button", { name: "Apply" })).toBeInViewport(
-        { ratio: 1 },
-      );
+    test("is in view with every frame", async ({ page }) => {
+      await inHost(page, HOSTS.app);
+      await games["two hands"](page);
+      await expectInView(page, 844, tap, HOSTS.bar);
     });
   });
 });

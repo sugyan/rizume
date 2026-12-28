@@ -32,7 +32,9 @@
     --guchopa-color-scissors: #087f5b;
     --guchopa-color-sign: #454d5e;
     --guchopa-color-select: #1d2330;
-    --guchopa-color-hint: #7048e8;
+    /* The edges of what a hint marks, and what tints it. */
+    --guchopa-color-hint: #b45309;
+    --guchopa-color-hint-fill: #facc15;
     --guchopa-color-error: #d6336c;
     --guchopa-color-solved: #dcf7dc;
 
@@ -60,7 +62,8 @@
       --guchopa-color-scissors: #38d9a9;
       --guchopa-color-sign: #b6bece;
       --guchopa-color-select: #f1f3f7;
-      --guchopa-color-hint: #b197fc;
+      --guchopa-color-hint: #fbbf24;
+      --guchopa-color-hint-fill: #a16207;
       --guchopa-color-error: #ff6b8b;
       --guchopa-color-solved: #123d27;
       color-scheme: dark;
@@ -80,7 +83,8 @@
     --guchopa-color-scissors: #38d9a9;
     --guchopa-color-sign: #b6bece;
     --guchopa-color-select: #f1f3f7;
-    --guchopa-color-hint: #b197fc;
+    --guchopa-color-hint: #fbbf24;
+    --guchopa-color-hint-fill: #a16207;
     --guchopa-color-error: #ff6b8b;
     --guchopa-color-solved: #123d27;
     color-scheme: dark;

@@ -14,12 +14,21 @@ interface ClueCellProps {
   direction: Direction;
   /** Whether its row or column is full and shows another number of buildings. */
   broken: boolean;
+  /** Whether a hint goes by it. */
+  hint: boolean;
 }
 
-export function ClueCell({ value, direction, broken }: ClueCellProps) {
+export function ClueCell({ value, direction, broken, hint }: ClueCellProps) {
   if (value === null) {
     return <div className="cell-size" />;
   }
+
+  // The fills of the cells: of one that breaks a rule, and of one in a hint.
+  const fill = broken
+    ? "bg-error-bg dark:bg-error-bg-dark text-red-700 dark:text-red-300"
+    : hint
+      ? "bg-amber-200 dark:bg-amber-700/50 text-gray-900 dark:text-slate-100"
+      : "";
 
   const isVertical = direction === "top" || direction === "bottom";
   const arrowEl = (
@@ -31,12 +40,7 @@ export function ClueCell({ value, direction, broken }: ClueCellProps) {
       className={`cell-size flex items-center justify-center gap-0.5 text-gray-500 dark:text-slate-400 font-medium ${isVertical ? "flex-col" : ""}`}
     >
       {(direction === "bottom" || direction === "right") && arrowEl}
-      {/* The fill of a cell that breaks a rule. */}
-      <span
-        className={`text-xl -mx-1 px-1 rounded-md ${broken ? "bg-error-bg dark:bg-error-bg-dark text-red-700 dark:text-red-300" : ""}`}
-      >
-        {value}
-      </span>
+      <span className={`text-xl -mx-1 px-1 rounded-md ${fill}`}>{value}</span>
       {(direction === "top" || direction === "left") && arrowEl}
     </div>
   );

@@ -77,6 +77,11 @@ The stylesheets are finished ones:
   is wrong so far, or how many entries are, until the board changes
   ([CheckResult.tsx](shared/CheckResult.tsx)). The board marks which. Hint checks
   first, and has no step while an entry is wrong.
+- **A hint is told in parts.** It stands right under the board. First it names the
+  technique and says where to look, and a player who needs no more closes it
+  there. "Next" leads on to why and what follows, and the last part has the button
+  that does it on the board ([HintPanel.tsx](shared/HintPanel.tsx)). The board
+  marks in yellow what a part is about.
 - **A solved board is told in one way.** The board turns green, and the same place
   says so. In free play a button beside it asks for the next puzzle, with the same
   settings and another seed ([Solved.tsx](shared/Solved.tsx)). The page stays where

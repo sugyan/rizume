@@ -17,11 +17,12 @@ import { Controls } from "../../shared/Controls";
 import { ConfirmDialog } from "../../shared/Dialog";
 import { liesIn, show } from "../../shared/dom";
 import { Header } from "../../shared/Frame";
+import { HintPanel } from "../../shared/HintPanel";
 import { NextPuzzleButton, Solved } from "../../shared/Solved";
 import { MessagesContext, useMessages } from "../messages/context";
 import { defaultMessages, type Messages } from "../messages/default-messages";
 import { createInitialState, gameReducer } from "../state/reducer";
-import { relevantCells } from "../utils/hint";
+import { hintPlace, hintWhole, relevantCells } from "../utils/hint";
 import {
   blockedValuesAt,
   boardsEqual,
@@ -30,9 +31,26 @@ import {
 import { PuzzleGrid } from "./PuzzleGrid";
 import { NumberPad } from "./NumberPad";
 import { SkyscrapersTools } from "./SkyscrapersTools";
-import { HintPanel, type HintProblem } from "./HintPanel";
+import { HintPlace, HintStep } from "./HintText";
 
 const DOUBLE_TAP_MS = 350;
+
+/** The hint on screen. */
+interface OpenHint {
+  result: HintResult;
+  /** 0 is where to look, and 1 why and what follows. */
+  part: number;
+  /** Whether Hint filled in memo marks for it. */
+  filledMemo: boolean;
+}
+
+/** Why there is none. */
+interface NoHint {
+  /** What the engine said when it failed, or `null` if it found no step. */
+  failure: string | null;
+  /** Whether Hint filled in memo marks all the same. */
+  filledMemo: boolean;
+}
 
 export interface PlayerProps {
   /**
@@ -250,14 +268,17 @@ function PuzzleSession({
   // Which button found out what is wrong on the board as it is now. A change to
   // the board takes the answer away, and so does the next hint.
   const [checkedBy, setCheckedBy] = useState<"check" | "hint" | null>(null);
+  const [hint, setHint] = useState<OpenHint | null>(null);
+  const [noHint, setNoHint] = useState<NoHint | null>(null);
+  // The answer of either stands below the buttons, where a low window may not
+  // reach.
   const answerRef = useRef<HTMLParagraphElement>(null);
   useEffect(() => {
-    // It stands below the buttons, where a low window may not reach.
     if (checksUsed > 0) show(answerRef.current);
   }, [checksUsed]);
-  const [hint, setHint] = useState<HintResult | null>(null);
-  const [hintError, setHintError] = useState<HintProblem | null>(null);
-  const [hintAutoFilledMemo, setHintAutoFilledMemo] = useState(false);
+  useEffect(() => {
+    if (noHint) show(answerRef.current);
+  }, [noHint]);
   // The board of a hint request that the engine hasn't answered yet, with the
   // memo marks that Hint filled in.
   const [askedBoard, setAskedBoard] = useState<BoardCell[][] | null>(null);
@@ -332,8 +353,7 @@ function PuzzleSession({
           boardEditsRef.current++;
           setCheckedBy(null);
           setHint(null);
-          setHintError(null);
-          setHintAutoFilledMemo(false);
+          setNoHint(null);
           break;
         case "SELECT_CELL":
         case "DESELECT":
@@ -370,18 +390,12 @@ function PuzzleSession({
       setAskedBoard(null);
       rawDispatch({ type: "CHECK" });
       setCheckedBy("hint");
-      setHint(null);
-      setHintError(null);
-      setHintAutoFilledMemo(false);
+      setNoHint(null);
       return;
     }
 
-    // Clear any stale hint before we mutate the board — otherwise the open
-    // HintPanel would briefly render against the new auto-filled board while
-    // the next request is in flight, showing diffs that don't match.
     setCheckedBy(null);
-    setHint(null);
-    setHintError(null);
+    setNoHint(null);
 
     // The hint engine reads the user's pencil marks to produce a meaningful
     // candidate diff. Any empty cell with no marks would otherwise leave the
@@ -392,8 +406,8 @@ function PuzzleSession({
     // The auto-fill is a board mutation the user sees regardless of how the
     // hint request resolves, so keep the notice tied to that fact — not to
     // whether a hint was actually produced.
-    const autoFilled = filledBoard !== state.board;
-    if (autoFilled) {
+    const filledMemo = filledBoard !== state.board;
+    if (filledMemo) {
       rawDispatch({ type: "FILL_ALL_CANDIDATES" });
     }
 
@@ -401,15 +415,11 @@ function PuzzleSession({
     selectionChangedRef.current = false;
     setAskedBoard(filledBoard);
     let result: HintResult | null = null;
-    let error: HintProblem | null = null;
+    let failure: string | null = null;
     try {
       result = await engine.requestHint(puzzle, filledBoard);
-      if (result === null) error = { kind: "none" };
     } catch (e) {
-      error = {
-        kind: "failed",
-        message: e instanceof Error ? e.message : String(e),
-      };
+      failure = e instanceof Error ? e.message : String(e);
     } finally {
       // Answered, one way or another: Hint stops looking busy, unless a newer
       // request is pending.
@@ -436,34 +446,21 @@ function PuzzleSession({
     ) {
       return;
     }
-    setHint(result);
-    setHintError(error);
-    setHintAutoFilledMemo(autoFilled);
+    if (result === null) {
+      setNoHint({ failure, filledMemo });
+      return;
+    }
+    setHint({ result, part: 0, filledMemo });
     // Deselect, so the next input can't land in a cell that was selected
     // before asking for the hint. A cell selected while waiting was picked
     // after asking, so it stays selected.
-    if (result !== null && !selectionChangedRef.current) {
-      rawDispatch({ type: "DESELECT" });
-    }
+    if (!selectionChangedRef.current) rawDispatch({ type: "DESELECT" });
   }, [engine, puzzle, solution, state.board, rawDispatch]);
 
-  const handleApplyHint = useCallback(() => {
-    if (!hint) return;
-    dispatch({
-      type: "APPLY_HINT",
-      actions: hint.step.actions,
-      sync: {
-        cells: relevantCells(hint),
-        candidates: hint.candidates,
-      },
-    });
-  }, [hint, dispatch]);
-
-  const handleCloseHint = useCallback(() => {
-    setHint(null);
-    setHintError(null);
-    setHintAutoFilledMemo(false);
-  }, []);
+  // A hint, or why there is none, shows only while hints are allowed: a host
+  // that leaves Hint out mid-play hides the one on screen.
+  const shownHint = allowHint ? hint : null;
+  const shownNoHint = allowHint ? noHint : null;
 
   const handleKeyDown = useCallback(
     (e: KeyboardEvent) => {
@@ -494,8 +491,14 @@ function PuzzleSession({
         return;
       }
 
-      // Space toggles input mode
+      // Space toggles input mode, but for a button of a hint, which it presses.
       if (key === " ") {
+        if (
+          e.target instanceof Element &&
+          e.target.closest("[data-slot=hint]")
+        ) {
+          return;
+        }
         e.preventDefault();
         dispatch({
           type: "SET_INPUT_MODE",
@@ -535,7 +538,9 @@ function PuzzleSession({
 
       // Escape
       if (key === "Escape") {
-        if (state.selectedCell !== null) {
+        if (shownHint) {
+          setHint(null);
+        } else if (state.selectedCell !== null) {
           dispatch({ type: "DESELECT" });
         } else {
           setFilterValue(null);
@@ -586,6 +591,7 @@ function PuzzleSession({
       state.inputMode,
       state.history.length,
       state.undone.length,
+      shownHint,
       dispatch,
     ],
   );
@@ -602,15 +608,16 @@ function PuzzleSession({
         !cell.given && (cell.value !== null || cell.candidates.size > 0),
     ),
   );
+  const applyHint = (hint: HintResult) =>
+    dispatch({
+      type: "APPLY_HINT",
+      actions: hint.step.actions,
+      sync: { cells: relevantCells(hint), candidates: hint.candidates },
+    });
   const selectedCell =
     state.selectedCell !== null
       ? state.board[state.selectedCell[0]][state.selectedCell[1]]
       : null;
-
-  // A hint, or why there is none, shows only while hints are allowed: a host
-  // that leaves Hint out mid-play hides the one on screen.
-  const shownHint = allowHint ? hint : null;
-  const shownHintError = allowHint ? hintError : null;
 
   return (
     <div
@@ -648,7 +655,10 @@ function PuzzleSession({
         errors={state.errors}
         completed={state.completed}
         celebrate={celebrate}
-        hint={shownHint}
+        hint={
+          shownHint &&
+          (shownHint.part === 0 ? hintPlace : hintWhole)(shownHint.result)
+        }
         onCellClick={(row, col) => {
           const cell = state.board[row][col];
           const now = Date.now();
@@ -698,6 +708,34 @@ function PuzzleSession({
           }
         }}
       />
+      {allowHint && (
+        <HintPanel
+          messages={t.controls}
+          hint={
+            shownHint && {
+              name: t.hint.techniques[shownHint.result.step.technique],
+              part: shownHint.part,
+              parts: 2,
+              text:
+                shownHint.part === 0 ? (
+                  <HintPlace
+                    hint={shownHint.result}
+                    filledMemo={shownHint.filledMemo}
+                  />
+                ) : (
+                  <HintStep hint={shownHint.result} board={state.board} />
+                ),
+              action: {
+                label: t.controls.hintApply,
+                onPress: () => applyHint(shownHint.result),
+              },
+            }
+          }
+          onPart={(part) => setHint((open) => open && { ...open, part })}
+          onClose={() => setHint(null)}
+          player={rootRef}
+        />
+      )}
       {/* The puzzle's own input: the number pad and the tools that go with
           it. Below them, the controls any puzzle has. */}
       <NumberPad
@@ -745,20 +783,13 @@ function PuzzleSession({
           allowHint && {
             onPress: handleHint,
             used: hintsUsed,
-            disabled: state.completed,
+            disabled: state.completed || shownHint !== null,
             busy: hintPending,
           }
         }
       />
-      {/* It keeps its height while it is empty, so that nothing moves, or
-          leaves its place to the hint. */}
-      <div
-        className={`flex w-full max-w-md items-center justify-center gap-4 ${
-          shownHint || shownHintError
-            ? "has-[p:not(:empty)]:mt-2"
-            : "mt-2 min-h-5"
-        }`}
-      >
+      {/* It keeps its height while it is empty, so that nothing moves. */}
+      <div className="mt-2 flex min-h-5 w-full max-w-md items-center justify-center gap-4">
         <p
           ref={answerRef}
           role="status"
@@ -778,6 +809,15 @@ function PuzzleSession({
               }
             />
           )}
+          {shownNoHint && (
+            <>
+              {shownNoHint.failure === null
+                ? t.hint.none
+                : t.hint.failed(shownNoHint.failure)}
+              {shownNoHint.filledMemo &&
+                t.controls.sentenceGap + t.hint.autoFilledWithout}
+            </>
+          )}
           {state.completed && <Solved messages={t.controls} />}
         </p>
         {state.completed && onNextPuzzle && (
@@ -790,14 +830,6 @@ function PuzzleSession({
           />
         )}
       </div>
-      <HintPanel
-        hint={shownHint}
-        error={shownHintError}
-        autoFilledMemo={hintAutoFilledMemo}
-        board={state.board}
-        onApply={handleApplyHint}
-        onClose={handleCloseHint}
-      />
       {asking === "reset" && (
         <ConfirmDialog
           title={t.resetTitle}

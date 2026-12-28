@@ -2,6 +2,7 @@
 import { act, StrictMode } from "react";
 import { createRoot, type Root } from "react-dom/client";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { HINT_SETTLE_MS } from "../../shared/HintPanel";
 import type { Hint } from "../engine/hint";
 import type { ZebraLoopEngine } from "../engine/types";
 import { Grid } from "../grid";
@@ -12,7 +13,6 @@ import { WIRE, comb4, puzzleOf, type GivenHint } from "../test-boards";
 import type { Board, Puzzle, Solution } from "../types";
 import { marksOf, boardOf } from "../utils/marks";
 import { WIRE_HINTS } from "../engine/wire";
-import { HINT_SETTLE_MS } from "./HintPanel";
 import { Player, type PlayerProps } from "./Player";
 
 /*
@@ -28,8 +28,8 @@ import { Player, type PlayerProps } from "./Player";
 let container: HTMLDivElement;
 let root: Root;
 
-// The button of a hint takes no press for a moment after it has turned into
-// another one. The presses below come after that moment, unless they say so.
+// The buttons of a hint take no press for a moment after they have come up. The
+// presses below come after that moment.
 beforeEach(() => {
   vi.useFakeTimers({ toFake: ["setTimeout", "clearTimeout"] });
 });
@@ -109,12 +109,14 @@ const sides = (selector: string) =>
   all(selector)
     .map((element) => Number(element.getAttribute("data-side")))
     .sort((a, b) => a - b);
-const panel = () => find<HTMLElement>("[data-slot=hint]");
+const panel = () => find<HTMLElement>("[data-slot=hint][aria-label]");
+/** The name of the hint, and what the part of it on show says. */
 const told = () =>
   panel() && [
     panel()!.querySelector("h2")!.textContent,
-    panel()!.querySelector("p")!.textContent,
+    panel()!.querySelector("p:not(.sr-only)")!.textContent,
   ];
+const CLOSE = "Close the hint";
 const buttons = (within: Element | null) =>
   [...(within?.querySelectorAll("button") ?? [])].map(
     (button) => button.getAttribute("aria-label") ?? button.textContent,
@@ -126,19 +128,12 @@ function button(name: string): HTMLButtonElement {
   if (!found) throw new Error(`no "${name}" button`);
   return found;
 }
-/** Lets as much time pass as the button of a hint needs to take a press. */
+/** Lets as much time pass as the buttons of a hint need to take a press. */
 const settle = () => act(async () => vi.advanceTimersByTime(HINT_SETTLE_MS));
-/**
- * Presses a button, and lets the engine answer. A press that is `atOnce` comes
- * right after the one before it.
- */
-const press = async (name: string, detail = 1, atOnce = false) => {
-  if (!atOnce) await settle();
-  await act(async () => {
-    button(name).dispatchEvent(
-      new MouseEvent("click", { bubbles: true, detail }),
-    );
-  });
+/** Presses a button, and lets the engine answer. */
+const press = async (name: string) => {
+  await settle();
+  await act(async () => button(name).click());
 };
 /**
  * Presses Enter on a button that has the focus. As in a browser that is a click,
@@ -208,7 +203,7 @@ describe("a step", () => {
     open(step);
     await press("Hint");
     expect(told()).toEqual([name, pointer]);
-    expect(buttons(panel())).toEqual(["Show why", "Close"]);
+    expect(buttons(panel())).toEqual(["Next", CLOSE]);
     expect(all("[data-layer=lit-cells] rect")).toHaveLength(6);
     expect(ghosts()).toEqual([]);
     expect(find(".zebra-lit-frame")).toBeNull();
@@ -225,14 +220,14 @@ describe("a step", () => {
     const assumed = () => sides("[data-assumed]");
     open(whatIf);
     await press("Hint");
-    expect(panel()!.dataset.stage).toBe("place");
+    expect(told()![1]).toBe(wordsOf(whatIf).pointer);
     expect(sides(".zebra-lit-spot")).toEqual([reason.side]);
     expect([ghosts(), trials(), assumed()]).toEqual([
       [reason.side],
       [reason.side],
       [reason.side],
     ]);
-    await press("Show why");
+    await press("Next");
     expect(sides(".zebra-lit-spot")).toEqual([reason.side]);
     expect(assumed()).toEqual([reason.side]);
     expect(ghosts().length).toBeGreaterThan(1);
@@ -246,16 +241,20 @@ describe("a step", () => {
     ]);
   });
 
-  it("then shows its reason, with its marks as ghosts", async () => {
+  it("then shows its reason, with its marks as ghosts, and goes back", async () => {
     open(step);
     await press("Hint");
-    await press("Show why");
+    await press("Next");
     expect(told()).toEqual([name, sentence]);
-    expect(buttons(panel())).toEqual(["Apply", "Close"]);
+    expect(buttons(panel())).toEqual(["Back", "Apply", CLOSE]);
     expect(ghosts()).toEqual([2, 25]);
     expect(find(".zebra-lit-frame")).not.toBeNull();
     expect(marksOnBoard().lines).not.toContain(2);
+    await press("Back");
+    expect(told()).toEqual([name, pointer]);
+    expect(ghosts()).toEqual([]);
     expect(actions).toEqual([]);
+    expect(requestHint).toHaveBeenCalledTimes(1);
   });
 
   it("has a line for each round of a what-if, in one paragraph with the whole sentence", async () => {
@@ -265,9 +264,9 @@ describe("a step", () => {
     expect(lines.length).toBeGreaterThan(3);
     open(whatIf);
     await press("Hint");
-    await press("Show why");
+    await press("Next");
     expect(told()![1]).toBe(sentence);
-    const [text, ...more] = panel()!.querySelectorAll("p");
+    const [text, ...more] = panel()!.querySelectorAll("p:not(.sr-only)");
     expect(more).toEqual([]);
     expect([...text.children].map((line) => line.textContent)).toEqual(lines);
     const rounds = [...text.querySelectorAll("[data-round]")];
@@ -282,7 +281,7 @@ describe("a step", () => {
     open(step, { onShowHowToPlay });
     const about = `About “${name}”`;
     await press("Hint");
-    expect(buttons(panel())).toEqual([about, "Show why", "Close"]);
+    expect(buttons(panel())).toEqual([about, "Next", CLOSE]);
     // It is still the heading, and says no more to the eye.
     expect(button(about).parentElement!.localName).toBe("h2");
     expect(told()).toEqual([name, pointer]);
@@ -290,7 +289,7 @@ describe("a step", () => {
     expect(onShowHowToPlay.mock.calls).toEqual([["two-ways-in"]]);
     expect(told()).toEqual([name, pointer]);
 
-    await press("Show why");
+    await press("Next");
     await press(about);
     // So does the button in the header.
     await press("How to play");
@@ -321,7 +320,7 @@ describe("a step", () => {
   it("sets its marks in one step of the history", async () => {
     open(step);
     await press("Hint");
-    await press("Show why");
+    await press("Next");
     await press("Apply");
     expect(actions).toEqual([
       {
@@ -341,69 +340,25 @@ describe("a step", () => {
     expect(panel()).toBeNull();
   });
 
-  it("is not applied by presses that come right after its reason", async () => {
-    open(step);
-    await press("Hint");
-    await press("Show why");
-    expect(button("Apply").hasAttribute("data-settling")).toBe(true);
-    // The rest of a double click, of a row of taps, and a click that a browser
-    // counts as the first one.
-    for (const detail of [2, 3, 1]) await press("Apply", detail, true);
-    expect(actions).toEqual([]);
-    expect(told()).toEqual([name, sentence]);
-    await act(async () => vi.advanceTimersByTime(HINT_SETTLE_MS - 1));
-    await press("Apply", 1, true);
-    expect(actions).toEqual([]);
-    await act(async () => vi.advanceTimersByTime(1));
-    expect(button("Apply").hasAttribute("data-settling")).toBe(false);
-    // However the browser counts it by then.
-    await press("Apply", 4, true);
-    expect(actions).toHaveLength(1);
-  });
-
-  it("can be asked for its reason as soon as it is there", async () => {
-    open(step);
-    await press("Hint");
-    expect(button("Show why").hasAttribute("data-settling")).toBe(false);
-    await press("Show why", 1, true);
-    expect(told()).toEqual([name, sentence]);
-  });
-
-  it("shows no more than its place after a double click on Hint", async () => {
-    open(step);
-    await press("Hint", 1);
-    await press("Hint", 2);
-    expect(told()).toEqual([name, pointer]);
-    // Another click is another press, also as the third one of a row.
-    await press("Hint", 3);
-    expect(told()).toEqual([name, sentence]);
-    expect(used()).toBe("Used 1 time");
-  });
-
-  it("goes one stage on for a key, however long it is held down", async () => {
+  it("shows no more than its place while the key that asked for it is held down", async () => {
     open(step);
     await pressKey("Hint");
-    await pressKey("Hint", { repeat: true });
+    await settle();
+    // The focus is in the hint by now, and so are the repeats.
+    expect(document.activeElement).toBe(button("Next"));
+    await pressKey("Next", { repeat: true });
     expect(told()).toEqual([name, pointer]);
-    await pressKey("Show why");
-    expect(document.activeElement).toBe(button("Apply"));
-    await pressKey("Apply", { repeat: true });
-    await pressKey("Apply", { repeat: true });
+    await pressKey("Next");
     expect(told()).toEqual([name, sentence]);
-    expect(actions).toEqual([]);
-    // Pressed anew it does what the button says by then.
-    await pressKey("Apply");
-    expect(actions).toHaveLength(1);
-    expect(used()).toBe("Used 1 time");
   });
 
   it("can be closed at both stages, which leaves the board alone", async () => {
     open(step);
     for (const stage of ["place", "whole"]) {
       await press("Hint");
-      if (stage === "whole") await press("Show why");
-      expect(panel()!.dataset.stage).toBe(stage);
-      await press("Close");
+      if (stage === "whole") await press("Next");
+      expect(told()![1]).toBe(stage === "whole" ? sentence : pointer);
+      await press(CLOSE);
       expect(panel()).toBeNull();
       expect(find("[data-layer=lit-cells]")).toBeNull();
       expect(ghosts()).toEqual([]);
@@ -412,17 +367,18 @@ describe("a step", () => {
     expect(used()).toBe("Used 2 times");
   });
 
-  it("goes on to its reason when Hint is pressed again, and counts once", async () => {
+  it("takes no other press of Hint while it is open", async () => {
     const onHintRequest = vi.fn();
     open(step, { onHintRequest });
     await press("Hint");
+    expect(button("Hint").getAttribute("aria-disabled")).toBe("true");
     await press("Hint");
-    expect(told()).toEqual([name, sentence]);
-    await press("Hint");
-    expect(told()).toEqual([name, sentence]);
+    expect(told()).toEqual([name, pointer]);
     expect(requestHint).toHaveBeenCalledTimes(1);
     expect(onHintRequest).toHaveBeenCalledTimes(1);
     expect(used()).toBe("Used 1 time");
+    await press(CLOSE);
+    expect(button("Hint").hasAttribute("aria-disabled")).toBe(false);
   });
 
   it("is read out at both stages", async () => {
@@ -433,9 +389,9 @@ describe("a step", () => {
         .filter((text) => text !== "");
     expect(live()).toEqual([]);
     await press("Hint");
-    expect(live()).toEqual([`${name}: ${pointer}`]);
-    await press("Show why");
-    expect(live()).toEqual([`${name}: ${sentence}`]);
+    expect(live()).toEqual([`${name}Step 1 of 2${pointer}`]);
+    await press("Next");
+    expect(live()).toEqual([`${name}Step 2 of 2${sentence}`]);
   });
 });
 
@@ -454,7 +410,7 @@ describe("every hint of the golden file", () => {
     const { name, pointer, sentence } = wordsOf(one);
     if (one.hint.kind === "step") {
       expect(told()).toEqual([name, pointer]);
-      await press("Show why");
+      await press("Next");
     }
     expect(told()).toEqual([name, sentence]);
     await press(one.hint.kind === "mistakes" ? "Remove" : "Apply");
@@ -479,7 +435,7 @@ describe("mistakes", () => {
     expect(sentence).toContain("1 line and 1 × on the board are wrong");
     expect(sides("[data-layer=marks] [data-side][data-wrong]")).toEqual([0, 2]);
     expect(ghosts()).toEqual([]);
-    expect(buttons(panel())).toEqual(["Remove", "Close"]);
+    expect(buttons(panel())).toEqual(["Remove", CLOSE]);
   });
 
   it("count as a check as well, which stays when the hint is closed", async () => {
@@ -492,7 +448,7 @@ describe("mistakes", () => {
     ]);
     expect(onHintRequest).toHaveBeenCalledTimes(1);
     expect(actions).toEqual([{ type: "CHECK" }]);
-    await press("Close");
+    await press(CLOSE);
     expect(sides("[data-layer=marks] [data-side][data-wrong]")).toEqual([0, 2]);
     expect(find("[data-slot=notes]")!.textContent).toContain(
       defaultMessages.checkSome(2),
@@ -518,7 +474,7 @@ describe("a revealed mark", () => {
     await press("Hint");
     expect(told()![1]).toBe(wordsOf(reveal).sentence);
     expect(ghosts()).toEqual([5]);
-    expect(buttons(panel())).toEqual(["Apply", "Close"]);
+    expect(buttons(panel())).toEqual(["Apply", CLOSE]);
     await press("Apply");
     expect(actions).toEqual([
       { type: "APPLY_HINT", marks: [{ side: 5, mark: "line" }] },
@@ -781,45 +737,23 @@ describe("an open hint", () => {
     expect(used()).toBeNull();
   });
 
-  it("stands in the place of the notes, which keep their room", async () => {
-    open(step);
-    const notes = find<HTMLElement>("[data-slot=notes]")!;
-    const [lines] = notes.children;
-    const said = lines.textContent;
-    expect(isInvisible(lines)).toBe(false);
-    await press("Hint");
-    expect([...notes.children]).toEqual([lines, panel()]);
-    expect(isInvisible(lines)).toBe(true);
-    expect(lines.textContent).toBe(said);
-    await press("Close");
-    expect(isInvisible(lines)).toBe(false);
-  });
-
-  it("stands under the buttons, with only the switch under it", async () => {
+  it("stands right under the board, over everything else", async () => {
     open(step);
     await press("Hint");
-    const after = (one: Element) => (other: Element) =>
-      (one.compareDocumentPosition(other) &
-        Node.DOCUMENT_POSITION_FOLLOWING) !==
-      0;
-    const order = [
-      find(".zebra-playable")!,
-      ...["Undo", "Reset", "Check", "Hint"].map(button),
-      panel()!,
-      find("[role=switch]")!,
-    ];
-    order.slice(1).forEach((part, i) => {
-      expect(after(order[i])(part), part.textContent!).toBe(true);
-    });
+    expect(find(".zebra-playable")!.nextElementSibling).toBe(panel());
+    const controls = find("[data-slot=controls]");
+    expect(panel()!.nextElementSibling).toBe(controls);
+    for (const name of ["Undo", "Reset", "Check", "Hint"]) {
+      expect(controls!.contains(button(name)), name).toBe(true);
+    }
   });
 
-  it("leaves the help in the place of the notes, and no answer of Check", async () => {
+  it("takes the answer of Check away, and leaves the help there", async () => {
     open(step);
     const help = status();
     await press("Check");
     expect(status()).toBe(defaultMessages.checkNone);
     await press("Hint");
-    await press("Close");
     expect(status()).toBe(help);
   });
 
@@ -830,6 +764,7 @@ describe("an open hint", () => {
     // Without a hint the key belongs to the page.
     expect(await escape()).toBe(false);
     await press("Hint");
+    board.focus();
     expect(await escape()).toBe(true);
     expect(panel()).toBeNull();
     expect(document.activeElement).toBe(board);
@@ -841,11 +776,10 @@ describe("an open hint", () => {
     const board = find<SVGSVGElement>(".zebra-playable")!;
     for (const before of [board, button("Hint")]) {
       for (const stage of ["place", "whole"]) {
-        await press("Hint");
         before.focus();
-        button("Show why").focus();
-        if (stage === "whole") await press("Show why");
-        button("Close").focus();
+        await press("Hint");
+        expect(panel()!.contains(document.activeElement)).toBe(true);
+        if (stage === "whole") await press("Next");
         expect(await escape()).toBe(true);
         expect(panel(), stage).toBeNull();
         expect(document.activeElement).toBe(before);
@@ -854,19 +788,10 @@ describe("an open hint", () => {
     expect(actions).toEqual([]);
   });
 
-  it("gives the focus to the board on Escape if nothing had it before", async () => {
-    open(step);
-    await press("Hint");
-    (document.activeElement as HTMLElement | null)?.blur();
-    button("Show why").focus();
-    await escape();
-    expect(document.activeElement).toBe(find(".zebra-playable"));
-  });
-
   it("stays for the Escape that ends the wait for a cross", async () => {
     open(step);
-    find<SVGSVGElement>(".zebra-playable")!.focus();
     await press("Hint");
+    find<SVGSVGElement>(".zebra-playable")!.focus();
     await key("x");
     expect(find(".zebra-arrow")).not.toBeNull();
     await escape();
@@ -891,7 +816,7 @@ describe("an open hint", () => {
     for (const from of ["board", "panel", "wait"]) {
       find<SVGSVGElement>(".zebra-playable")!.focus();
       await press("Hint");
-      if (from === "panel") button("Close").focus();
+      if (from !== "panel") find<SVGSVGElement>(".zebra-playable")!.focus();
       if (from === "wait") await key("x");
       expect(await escape(), from).toBe(true);
       expect(await escape({ repeat: true }), from).toBe(true);
@@ -899,7 +824,7 @@ describe("an open hint", () => {
       await letGo();
       if (from === "wait") {
         expect(panel()).not.toBeNull();
-        await press("Close");
+        await press(CLOSE);
       }
       expect(panel(), from).toBeNull();
       // Without a hint the key is the host's, held or not.
@@ -909,26 +834,19 @@ describe("an open hint", () => {
     }
   });
 
-  it("leaves the focus to the board when it goes", async () => {
+  it("gives the focus back to the board when it goes", async () => {
     open(step);
     const board = find<SVGSVGElement>(".zebra-playable")!;
-    for (const name of ["Close", "Apply"]) {
+    board.focus();
+    for (const name of [CLOSE, "Apply"]) {
       await press("Hint");
-      if (name === "Apply") await press("Show why");
-      button(name).focus();
+      if (name === "Apply") await press("Next");
+      expect(document.activeElement).not.toBe(board);
       await press(name);
       expect(document.activeElement).toBe(board);
     }
-    // A focus that is elsewhere stays there.
-    await press("Undo");
-    await press("Hint");
-    button("Hint").focus();
-    await press("Close");
-    expect(document.activeElement).toBe(button("Hint"));
   });
 
-  const isInvisible = (element: Element) =>
-    element.classList.contains("invisible");
   const key = (key: string, init: KeyboardEventInit = {}) =>
     act(async () => {
       find(".zebra-playable")!.dispatchEvent(

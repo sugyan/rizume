@@ -14,6 +14,7 @@ import { Controls } from "../../shared/Controls";
 import { ConfirmDialog } from "../../shared/Dialog";
 import { show } from "../../shared/dom";
 import { Header } from "../../shared/Frame";
+import { HintPanel } from "../../shared/HintPanel";
 import { NextPuzzleButton, Solved } from "../../shared/Solved";
 import { engineErrorCode } from "../engine/errors";
 import { sameValue } from "../engine/equal";
@@ -50,24 +51,15 @@ import { handSymbols } from "../symbols/hands";
 import { handsInOrder } from "../symbols/order";
 import type { SymbolSet } from "../symbols/types";
 import { Board, type BoardHandle } from "./Board";
-import { cellOfElement, elementOfCell } from "./cell-element";
+import { cellOfElement } from "./cell-element";
 import { classNames } from "./css";
-import { HintPanel, type HintPanelHandle } from "./HintPanel";
+import { HintText } from "./HintText";
 import { callHost } from "./host";
 import { HowToPlay } from "./HowToPlay";
 import { keyCommand } from "./keyboard";
 import { Palette } from "./Palette";
 import { Root, type Theme } from "./root";
 import { showAtHeight } from "./sideways";
-import {
-  focusInView,
-  inReach,
-  keepPlace,
-  scaleOf,
-  showWithRoom,
-  viewOf,
-  type View,
-} from "./view";
 
 /**
  * When the board shows rule violations: `live` marks them while the player
@@ -115,14 +107,6 @@ export interface PlayerProps {
    * given up.
    */
   assist?: "none" | "check" | "hint" | undefined;
-  /**
-   * Where the hint panel goes. `below` (default): under the board. `beside`:
-   * next to the board where the viewport is at least 80rem wide, and under
-   * it otherwise. Beside the board the panel lies outside the column of the
-   * player, on the side where a line of text ends, so a host that asks for
-   * it has to keep 21rem free there.
-   */
-  hintPlacement?: "below" | "beside" | undefined;
   /**
    * Whether the player has a button above the board that opens the rules of
    * the game. Default: `true`.
@@ -227,8 +211,8 @@ const tellSearching: Telling<string> = ({ hints }) => hints.searching;
 /**
  * What was told at an earlier render, for as long as what is told now says the
  * same. A host may write its messages or its symbols in place, anew at each of
- * its renders; what goes by the object, as the panel and the board go by the
- * frames of a hint, would take every one of them for a new hint.
+ * its renders; what goes by the object, as the board goes by the frames of a
+ * hint, would take every one of them for a new hint.
  */
 function useSame<Told>(told: Told): Told {
   const [kept, setKept] = useState(told);
@@ -236,24 +220,6 @@ function useSame<Told>(told: Told): Told {
   setKept(told);
   return told;
 }
-
-/** The room that stays free above the board and under an open hint, in CSS pixels. */
-const STAGE_MARGIN = 8;
-
-/** The least height that an open hint is held to, in CSS pixels: a few lines above the buttons. */
-const HINT_MIN_ROOM = 160;
-
-/**
- * How much of a button the panel of a hint gives way for where the window cuts
- * off the rest, in CSS pixels.
- */
-const BUTTON_STRIP = 12;
-
-/**
- * How little of a button is still worth a lower panel, in CSS pixels: a finger
- * reaches a strip of that height.
- */
-const BUTTON_LEAST = 4;
 
 function start({
   puzzle,
@@ -323,7 +289,6 @@ function Game({
   difficulty,
   engine: hintEngine,
   assist = "hint",
-  hintPlacement = "below",
   howToPlay = true,
   onNewPuzzle,
   onNextPuzzle,
@@ -359,9 +324,7 @@ function Game({
   const [leaving, setLeaving] = useState(false);
   const [helping, setHelping] = useState(false);
   const root = useRef<HTMLDivElement>(null);
-  const stage = useRef<HTMLDivElement>(null);
   const board = useRef<BoardHandle>(null);
-  const panel = useRef<HintPanelHandle>(null);
   const outcome = useRef<HTMLDivElement>(null);
   const helpId = useId();
   const solved = state.status === "solved";
@@ -379,9 +342,6 @@ function Game({
   const request = useRef(0);
   /** The hint that is already counted in the assists: its step, and the hands of its board. */
   const hinted = useRef<{ cells: Grid; step: Step } | null>(null);
-  /** What had the focus before the hint took it, and whether to give it back. */
-  const focusBeforeHint = useRef<HTMLElement | null>(null);
-  const returnFocus = useRef(false);
 
   const solvedHandler = useRef(onSolved);
   const actionHandler = useRef(onAction);
@@ -417,7 +377,6 @@ function Game({
   useEffect(() => {
     selected.current = state.selected;
   });
-  const hintOpen = hint !== null;
   const tellHint = hint?.tell;
   /** The open hint in the words of the host: the same list for as long as it says the same. */
   const frames = useSame(
@@ -426,255 +385,6 @@ function Game({
       [tellHint, messages, symbols],
     ),
   );
-  useEffect(() => {
-    if (hintOpen) {
-      // The hint takes the focus when the player has it or nothing else does.
-      const active = document.activeElement;
-      const inPlayer = root.current?.contains(active) ?? false;
-      if (inPlayer || active === null || active === document.body) {
-        focusBeforeHint.current =
-          inPlayer && active instanceof HTMLElement ? active : null;
-        panel.current?.focus();
-      }
-    } else if (returnFocus.current) {
-      returnFocus.current = false;
-      const before = focusBeforeHint.current;
-      focusBeforeHint.current = null;
-      const place =
-        before?.isConnected === true
-          ? before
-          : stage.current &&
-            elementOfCell(
-              stage.current,
-              selected.current ?? { row: 0, col: 0 },
-            );
-      // A hint that closes on a solved board has just solved it, and the page
-      // stays where it is.
-      if (solved) place?.focus({ preventScroll: true });
-      else focusInView(place);
-    }
-  }, [hintOpen, solved]);
-
-  // An open hint may be as high as the view leaves beside what lies above it,
-  // so that the board it talks about stays in view with it.
-  const viewHeight = useRef(NaN);
-  /** Makes room for the open hint once more, when its words are others; `null` while none is open. */
-  const makeRoomAnew = useRef<(() => void) | null>(null);
-  /** How high the open panel was before the words of the host changed. */
-  const panelHeight = useRef(0);
-  useLayoutEffect(() => {
-    const element = stage.current;
-    const end = outcome.current;
-    const below = element?.querySelector<HTMLElement>(":scope > .guchopa-hint");
-    if (!hintOpen || element == null || below == null || end === null) return;
-    /** Leaves so many pixels free under the controls. */
-    const leave = (room: number) => {
-      end.style.setProperty("margin-block-end", room > 0 ? `${room}px` : "");
-    };
-    // The place of the panel in the stage, wherever a transition draws it meanwhile.
-    const placeInStage = () =>
-      below.offsetParent === element ? below.offsetTop : 0;
-    /**
-     * Gives the panel its room in the view of the long page, and returns how
-     * far down the stage it can reach.
-     */
-    const measure = (view: View): number => {
-      const above = placeInStage();
-      const least = above + HINT_MIN_ROOM;
-      // The panel has to fit into what the host leaves free of the view. A
-      // `scroll-padding` that takes the least of a hint away is no bar over
-      // the page, so the whole view counts then; and where a box is too low
-      // for that, the window does, but the panel gets no higher than the box
-      // unless that is lower than the least of a hint itself.
-      const height = [view.free, view.height, window.innerHeight].find(
-        (all) => all >= least,
-      );
-      viewHeight.current = Math.min(height ?? view.free, view.height);
-      const most = viewHeight.current - 2 * STAGE_MARGIN;
-      element.style.setProperty("--guchopa-hint-view", `${most}px`);
-      const longest = panel.current?.fullHeight() ?? NaN;
-      // A window that cannot show the least of a hint under the board holds
-      // the panel to nothing: the page scrolls instead. A box that has a fixed
-      // place or cuts off what is too much would keep the reader from the
-      // buttons of the longest text, so the panel keeps to the least there.
-      if (height === undefined && inReach(below, longest)) {
-        element.style.removeProperty("--guchopa-hint-room");
-        return 0;
-      }
-      const under = Math.floor((height ?? least) - above - 2 * STAGE_MARGIN);
-      const room = Math.max(Math.min(under, most), HINT_MIN_ROOM);
-      element.style.setProperty("--guchopa-hint-room", `${room}px`);
-      return above + Math.min(room, longest);
-    };
-    /**
-     * Measures on the page with much more room under the controls than a hint
-     * can take, two heights of the window. What scrolls then is what will
-     * scroll when the panel has grown. In some hosts the room changes nothing
-     * about what scrolls, or moves the player instead, so nothing may be
-     * concluded from where the page lies meanwhile. Nothing of this is drawn.
-     */
-    const measureLong = (): number => {
-      const before = end.style.getPropertyValue("margin-block-end");
-      leave(2 * window.innerHeight);
-      const reached = measure(viewOf(element));
-      end.style.setProperty("margin-block-end", before);
-      return reached;
-    };
-    /**
-     * Nobody scrolls a box with a fixed place that does not scroll by itself,
-     * such as a dialog that hangs from the top. Where the longest frame, which
-     * reaches so far down the stage, would push the buttons out of the window
-     * there, the panel gets lower, but not lower than the least of a hint.
-     * Where even that leaves the buttons out, the panel stays as it was: the
-     * reader would lose a part of the text and gain nothing. All of this is
-     * measured in the pixels of the layout.
-     */
-    const keepInWindow = (reached: number) => {
-      // Where room was left, the player itself has scrolled the box.
-      if (inReach(below, 0) || end.style.marginBlockEnd !== "") return;
-      // So it does where a box hides what is too much: only what is out after that is out of reach.
-      show(element);
-      const scale = scaleOf(element);
-      const above = placeInStage();
-      const heightNow = () => element.getBoundingClientRect().height / scale;
-      /** How far down the stage would end below the window if it were so high. */
-      const outWith = (height: number): number => {
-        // Room under the controls moves the box as the panel does: one in the middle of the window
-        // goes up by half of it.
-        leave(height - heightNow());
-        const { top } = element.getBoundingClientRect();
-        leave(0);
-        return height - (window.innerHeight - top) / scale;
-      };
-      const longest = Math.max(heightNow(), reached);
-      let out = outWith(longest);
-      // The edge of the panel under the buttons may be out: the text keeps its room for that.
-      const edge =
-        Number.parseFloat(getComputedStyle(below).paddingBottom) || 0;
-      if (!(out > edge)) return;
-      // So far may the panel end below the window with a strip of its last button in there.
-      const button =
-        below.querySelector(".guchopa-hint-actions > :last-child") ?? below;
-      const rise =
-        (below.getBoundingClientRect().bottom -
-          button.getBoundingClientRect().top) /
-        scale;
-      const most = rise - BUTTON_STRIP;
-      const before = element.style.getPropertyValue("--guchopa-hint-room");
-      let room = longest - above;
-      // A box in the middle of the window comes down by half of what the panel gives up, so once may
-      // not be enough.
-      do {
-        room = Math.max(Math.floor(room - out - STAGE_MARGIN), HINT_MIN_ROOM);
-        element.style.setProperty("--guchopa-hint-room", `${room}px`);
-        out = outWith(above + room);
-      } while (out > most && room > HINT_MIN_ROOM);
-      // The least of a hint may leave less of the button than that. What a finger still reaches is
-      // worth the text that the panel gave up for it.
-      if (!(out > rise - BUTTON_LEAST)) return;
-      element.style.setProperty("--guchopa-hint-room", before);
-      // A box that hides what is too much has gone back with the lower panel.
-      show(element);
-    };
-    /** Makes room for the longest frame, and shows a part of the stage together with it. */
-    const makeRoom = (shown: HTMLElement) => {
-      // A host can have a transition on every property, even with `!important`.
-      // What is set here would then not be there yet when it is looked at, and
-      // the panel would get lower for a moment, in which the page falls back.
-      const parts = [element, below, end];
-      for (const { style } of parts) {
-        style.setProperty(
-          "transition-property",
-          "opacity, transform",
-          "important",
-        );
-      }
-      // The panel grows with the longer frames of the hint. The page goes to
-      // where the longest one is in view now, so that the board does not move
-      // while the hint is read. Where the page ends too early for that before
-      // the panel has grown, it gets what it lacks under the controls.
-      const reached = measureLong();
-      const growth = reached - element.getBoundingClientRect().height;
-      if (growth > 0) {
-        shown.style.setProperty(
-          "scroll-margin-block-end",
-          `${growth + STAGE_MARGIN}px`,
-        );
-        showWithRoom(shown, growth, leave);
-        shown.style.removeProperty("scroll-margin-block-end");
-      }
-      keepInWindow(reached);
-      // The browser has laid out all of this by now, so nothing is left that a
-      // transition could start with.
-      for (const { style } of parts)
-        style.removeProperty("transition-property");
-    };
-    makeRoom(element);
-    // The page is where the reader has scrolled it by now. A list that starts at its end moves
-    // when it gets longer, and does not come back when that is taken away again.
-    const measureAgain = () => {
-      keepPlace(element, () => {
-        keepInWindow(measureLong());
-      });
-    };
-    window.addEventListener("resize", measureAgain);
-    makeRoomAnew.current = () => {
-      // What the reader has scrolled to is what is in view in the box that scrolls, if there is one.
-      const view = viewOf(element);
-      const { top, bottom } = below.getBoundingClientRect();
-      // Whoever has scrolled away from the hint, perhaps to where the host
-      // changes its words, stays there. A panel above the view reaches into it
-      // now if it has grown, unless the browser has held the page in its place.
-      if (
-        Math.min(bottom, top + panelHeight.current) <= view.top ||
-        top >= view.bottom
-      ) {
-        measureAgain();
-        return;
-      }
-      // A reader who has scrolled the board out of view does not get it back.
-      const whole = element.getBoundingClientRect().top >= view.top;
-      makeRoom(whole ? element : below);
-      show(below);
-      if (whole && element.getBoundingClientRect().height <= viewHeight.current)
-        show(element);
-    };
-    return () => {
-      makeRoomAnew.current = null;
-      window.removeEventListener("resize", measureAgain);
-      element.style.removeProperty("--guchopa-hint-view");
-      element.style.removeProperty("--guchopa-hint-room");
-      end.style.removeProperty("margin-block-end");
-    };
-  }, [hintOpen]);
-
-  // A host that changes its words tells an open hint anew, and in another
-  // language it can be longer. The panel has measured its frames once more by
-  // now. As long as the words say the same, nothing is measured or moved here.
-  const roomIsFor = useRef(frames);
-  useLayoutEffect(() => {
-    const before = roomIsFor.current;
-    roomIsFor.current = frames;
-    if (before !== null && frames !== null && before !== frames)
-      makeRoomAnew.current?.();
-  }, [frames]);
-
-  // This comes after the effect above, which asks for the height from before.
-  const hintIndex = hint?.index;
-  useLayoutEffect(() => {
-    const open = stage.current?.querySelector(":scope > .guchopa-hint");
-    if (frames !== null)
-      panelHeight.current = open?.getBoundingClientRect().height ?? 0;
-  }, [frames, hintIndex]);
-
-  // The panel has scrolled itself into view. Where the board fits into the
-  // view together with it, the page shows both.
-  useEffect(() => {
-    const element = stage.current;
-    if (!hintOpen || element === null) return;
-    if (element.getBoundingClientRect().height <= viewHeight.current)
-      show(element);
-  }, [hintOpen, hintIndex]);
 
   const reported = useRef(solved);
   useEffect(() => {
@@ -751,12 +461,6 @@ function Game({
     setNotice((shown) => (shown?.refusal === true ? null : shown));
   };
 
-  const closeHint = () => {
-    // The buttons of the panel disappear; the focus must not go with them.
-    if (panel.current?.hasFocus() === true) returnFocus.current = true;
-    setHint(null);
-  };
-
   /**
    * Sends an action to the game and tells the host. Every action goes
    * through here: a host replays the game from what it was told.
@@ -780,7 +484,7 @@ function Game({
     // made on, and the notes are part of what the engine was asked about.
     if (!sameBoard(next, state)) {
       setNotice(null);
-      if (hint !== null) closeHint();
+      setHint(null);
       request.current += 1;
       setSearching(false);
     } else if (!sameValue(next.selected, state.selected)) {
@@ -895,13 +599,13 @@ function Game({
     if (hint.ending.kind === "apply") {
       const next = run({ type: "applyHint", actions: hint.ending.actions });
       // A step that changes nothing has nothing more to offer either.
-      if (sameBoard(next, state)) closeHint();
+      if (sameBoard(next, state)) setHint(null);
       return;
     }
     const { cell } = hint.ending;
     const next = run({ type: "reveal", cell });
     if (sameBoard(next, state)) {
-      closeHint();
+      setHint(null);
       return;
     }
     const hand = handAt(next.cells, cell);
@@ -923,9 +627,6 @@ function Game({
     const order = handsInOrder(state.puzzle.rules, symbols);
     const command = keyCommand(event, order, performance.now(), noting);
     if (command === null) return;
-    // The keys of the board scroll a long hint while its text has the focus.
-    if (command.onBoard && target.closest(".guchopa-hint-text") !== null)
-      return;
     // Space and Enter belong to a focused button.
     const activates = event.key === " " || event.key === "Enter";
     if (activates && target.closest("button, a[href], summary") !== null)
@@ -945,7 +646,7 @@ function Game({
     }
     if (event.key === "Escape" && hint !== null) {
       event.preventDefault();
-      closeHint();
+      setHint(null);
       return;
     }
     // Without a selection, Escape is left to whatever contains the player.
@@ -1026,7 +727,7 @@ function Game({
           })
         }
       />
-      <div ref={stage} className="guchopa-stage" data-hint={hintPlacement}>
+      <div className="guchopa-stage">
         <Board
           ref={board}
           puzzle={state.puzzle}
@@ -1046,6 +747,35 @@ function Game({
             run({ type: "select", cell });
           }}
         />
+        {offersHint && (
+          <HintPanel
+            messages={messages}
+            hint={
+              hint && frame
+                ? {
+                    name: frame.title,
+                    part: hint.index,
+                    parts: frames.length,
+                    text: <HintText frame={frame} symbols={symbols} />,
+                    action: {
+                      label:
+                        hint.ending.kind === "reveal"
+                          ? messages.hints.reveal
+                          : messages.hintApply,
+                      onPress: finishHint,
+                    },
+                  }
+                : null
+            }
+            onPart={(index) => {
+              setHint((open) => open && { ...open, index });
+            }}
+            onClose={() => {
+              setHint(null);
+            }}
+            player={root}
+          />
+        )}
         <p id={helpId} className="guchopa-visually-hidden">
           {messages.keyboardHelp(hands)}
           {threeHands && (
@@ -1055,23 +785,6 @@ function Game({
             </>
           )}
         </p>
-        {offersHint && (
-          <HintPanel
-            ref={panel}
-            frames={frames}
-            index={hint?.index ?? 0}
-            applyLabel={
-              hint?.ending.kind === "reveal" ? messages.hints.reveal : undefined
-            }
-            symbols={symbols}
-            messages={messages}
-            onIndexChange={(index) => {
-              setHint((open) => open && { ...open, index });
-            }}
-            onApply={finishHint}
-            onClose={closeHint}
-          />
-        )}
       </div>
       {threeHands && (
         <Palette

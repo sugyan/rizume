@@ -3,6 +3,7 @@ import { fireEvent, render, screen, within } from "@testing-library/react";
 import userEvent, { type UserEvent } from "@testing-library/user-event";
 import { StrictMode } from "react";
 import { afterEach, describe, expect, it, vi } from "vitest";
+import { unhurriedUser } from "../../shared/test-user";
 import type { Hand } from "../engine/types";
 import { letterSymbols } from "../symbols/letters";
 import { fixtures, type Fixture } from "../testing/fixtures";
@@ -118,6 +119,8 @@ async function solveByKeyboard(
 }
 
 afterEach(() => {
+  vi.useRealTimers();
+  vi.unstubAllGlobals();
   vi.restoreAllMocks();
 });
 
@@ -748,8 +751,9 @@ describe("a solved board", () => {
   });
 
   it("says nothing of a last cell that was revealed, and does not scroll for it", async () => {
+    const user = unhurriedUser();
     const scrolled = scrolls();
-    const { user, container } = setup(lastCellOf(easy4), {
+    const { container } = setup(lastCellOf(easy4), {
       engine: { hint: () => Promise.resolve({ kind: "stuck" }) },
     });
     await user.click(button("Hint"));

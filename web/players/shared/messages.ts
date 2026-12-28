@@ -1,8 +1,8 @@
 import type { Difficulty } from "./difficulty";
 
 /**
- * The texts of `Controls` and of what stands right under it, `CheckResult` and
- * `Solved`, which every player has among its messages.
+ * The texts of `Controls`, of what stands right under it, `CheckResult` and
+ * `Solved`, and of `HintPanel`, which every player has among its messages.
  */
 export interface ControlsMessages {
   /** What a screen reader calls the group of the buttons. */
@@ -21,6 +21,16 @@ export interface ControlsMessages {
   solved: string;
   /** The button beside it. The puzzle that it gives has the same settings. */
   nextPuzzle: string;
+  /** The button that goes on to the next part of a hint. */
+  hintNext: string;
+  /** The one of its last part, which does on the board what the hint says. */
+  hintApply: string;
+  /** What a screen reader calls the arrow back to the part before. */
+  hintBack: string;
+  /** What it calls the × over a hint. */
+  hintClose: string;
+  /** What it says of a part, which has "1/2" over it. */
+  hintPart: (part: number, parts: number) => string;
   /** Stands between two sentences that follow each other. */
   sentenceGap: string;
 }
@@ -102,6 +112,11 @@ export const controlsMessages: ControlsMessages = {
     mistakes === 1 ? "There is 1 mistake." : `There are ${mistakes} mistakes.`,
   solved: "Solved!",
   nextPuzzle: "Next puzzle",
+  hintNext: "Next",
+  hintApply: "Apply",
+  hintBack: "Back",
+  hintClose: "Close the hint",
+  hintPart: (part, parts) => `Step ${part} of ${parts}`,
   sentenceGap: " ",
 };
 

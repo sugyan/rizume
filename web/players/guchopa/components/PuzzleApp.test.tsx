@@ -1248,15 +1248,4 @@ describe("presentation", () => {
       }).length,
     ).toBeGreaterThan(0);
   });
-
-  it("puts the hint panel where it is told to", async () => {
-    const { user, container } = setup({ hintPlacement: "beside" });
-    await form();
-    await user.click(button("Generate"));
-    await screen.findByRole("grid");
-    expect(container.querySelector(".guchopa-stage")).toHaveAttribute(
-      "data-hint",
-      "beside",
-    );
-  });
 });

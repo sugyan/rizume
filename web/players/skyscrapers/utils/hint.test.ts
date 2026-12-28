@@ -2,11 +2,13 @@ import { describe, it, expect } from "vitest";
 import {
   candidateDiffs,
   hasCandidateMismatch,
+  hintPlace,
+  hintWhole,
   relevantCells,
   relevantClues,
   relevantLines,
 } from "./hint";
-import type { HintResult } from "../engine/types";
+import type { HintReason, HintResult } from "../engine/types";
 import type { BoardCell } from "../state/types";
 
 function cell(
@@ -174,7 +176,7 @@ describe("relevantLines and relevantClues", () => {
     expect(relevantClues(hint)).toEqual([]);
   });
 
-  it("returns the clue from initial-clue-constraint reasons", () => {
+  it("returns the clue and its line from initial-clue-constraint reasons", () => {
     const hint: HintResult = {
       step: {
         technique: "clue-pruning",
@@ -184,7 +186,82 @@ describe("relevantLines and relevantClues", () => {
       candidates,
     };
     expect(relevantClues(hint)).toEqual([{ top: 2 }]);
-    expect(relevantLines(hint)).toEqual([]);
+    expect(relevantLines(hint)).toEqual([{ col: 2 }]);
+  });
+});
+
+describe("hintPlace and hintWhole", () => {
+  /** Marks for a hint that changes the cell in the lower right corner. */
+  function marks(reason: HintReason) {
+    const hint: HintResult = {
+      step: {
+        technique: "naked-sets",
+        actions: [{ kind: "eliminate", row: 3, col: 3, value: 1 }],
+        reason,
+      },
+      candidates: [],
+    };
+    return { place: hintPlace(hint), whole: hintWhole(hint) };
+  }
+  const corner: [number, number] = [3, 3];
+
+  it("mark a line first, and then the cells in it as well", () => {
+    const line = { row: 3 };
+    const cells: [number, number][] = [
+      [3, 0],
+      [3, 1],
+    ];
+    expect(marks({ kind: "set-in-line", line, cells, values: [2, 3] })).toEqual(
+      {
+        place: { cells: [], lines: [line], clues: [] },
+        whole: { cells: [corner, ...cells], lines: [line], clues: [] },
+      },
+    );
+  });
+
+  it("mark the clues with their line", () => {
+    const clues = [{ left: 3 }, { right: 3 }];
+    const lines = [{ row: 3 }];
+    expect(
+      marks({
+        kind: "dual-clue-permutation-elimination",
+        line: lines[0],
+        clue_a: clues[0],
+        clue_b: clues[1],
+      }),
+    ).toEqual({
+      place: { cells: [], lines, clues },
+      whole: { cells: [corner], lines, clues },
+    });
+  });
+
+  it("mark the cells first where the reasoning goes from cell to cell", () => {
+    const chain: [number, number][] = [
+      [0, 3],
+      [0, 0],
+      [3, 0],
+    ];
+    expect(
+      marks({ kind: "xy-chain-elimination", chain, eliminated_value: 1 }),
+    ).toEqual({
+      place: { cells: chain, lines: [], clues: [] },
+      whole: { cells: [corner, ...chain], lines: [], clues: [] },
+    });
+  });
+
+  it("mark only the lines of a fish that say where its value goes", () => {
+    const base_lines = [{ row: 0 }, { row: 2 }];
+    const cover_lines = [{ col: 1 }, { col: 3 }];
+    expect(
+      marks({ kind: "fish-pattern", value: 1, base_lines, cover_lines }),
+    ).toEqual({
+      place: { cells: [], lines: base_lines, clues: [] },
+      whole: {
+        cells: [corner],
+        lines: [...base_lines, ...cover_lines],
+        clues: [],
+      },
+    });
   });
 });
 
