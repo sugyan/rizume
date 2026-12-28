@@ -71,7 +71,6 @@ function actions(actions: readonly HintAction[]): string {
 export const skyscrapers: Translation<Messages> = {
   title: "Skyscrapers",
   difficulties,
-  completed: "クリア！",
   ...frame,
   ...dialogs,
   resetMessage: "入力した数字とメモがすべて消えます。元に戻せません。",

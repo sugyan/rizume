@@ -32,6 +32,7 @@ import {
 } from "./support";
 import {
   askForHint,
+  expectHintsUsed,
   followHints,
   hintPanel,
   kindsOf,
@@ -289,7 +290,6 @@ test.describe("by touch on a phone", () => {
       await expect(cellAt(page, cell)).toHaveAccessibleName(filled);
     }
     await expect(page.getByText("Solved!")).toBeVisible();
-    await expect(page.getByText("Without any checks or hints.")).toBeVisible();
     expect(await shownNames(page)).toEqual(solvedNames(puzzle, solution));
     expect(problems).toEqual([]);
   });
@@ -337,9 +337,7 @@ test.describe("by hints alone", () => {
         expect(
           names.filter((name) => /empty|incorrect|breaks/.test(name ?? "")),
         ).toEqual([]);
-        await expect(
-          page.getByText(new RegExp(`^With ${hints.length} hints\\.$`)),
-        ).toBeVisible();
+        await expectHintsUsed(page, hints.length);
         expect(problems).toEqual([]);
       });
     }
@@ -439,7 +437,7 @@ test.describe("by the keyboard alone", () => {
 
     await typeFromCorner(page, solution);
     await expect(page.getByText("Solved!")).toBeVisible();
-    await expect(page.getByText("With 1 hint.")).toBeVisible();
+    await expectHintsUsed(page, 1);
     expect(await shownNames(page)).toEqual(solvedNames(puzzle, solution));
     expect(problems).toEqual([]);
   });
@@ -609,9 +607,9 @@ test.describe("the page of a game", { tag: LAYOUT }, () => {
           await typeSolution(page, solution);
           await expect(page.getByText("Solved!")).toBeVisible();
           expect(await places()).toEqual(before);
-          // The banner with its button is in view, on a wide window with all that is under it.
+          // The next puzzle is offered in view, on a wide window with all that is under it.
           expect(
-            (await edges(page, ".guchopa-banner")).bottom,
+            (await edges(page, ".guchopa-outcome")).bottom,
           ).toBeLessThanOrEqual(height);
           if (width > 1000) expect(await excess(page)).toBe(0);
           expect(await page.evaluate(() => window.scrollY)).toBe(0);
@@ -628,10 +626,8 @@ test.describe("the page of a game", { tag: LAYOUT }, () => {
     test.describe(`in a low window of ${width} by ${height}`, () => {
       test.use({ hasTouch, viewport: { width, height } });
 
-      test("shows the line that answers a tap, and the banner under a board that stays whole", async ({
-        page,
-      }) => {
-        for (const { link, solution, puzzle } of [medium, largest]) {
+      test("shows the line that answers a tap", async ({ page }) => {
+        for (const { link, puzzle } of [medium, largest]) {
           await page.goto(link);
           await expect(page.getByRole("grid")).toBeVisible();
           // Cells for a finger on the small board, and the least that the large one may have.
@@ -651,20 +647,6 @@ test.describe("the page of a game", { tag: LAYOUT }, () => {
           // The small board leaves room for the line: the page has not moved for it.
           if (puzzle.size === 6)
             expect(await page.evaluate(() => window.scrollY)).toBe(0);
-
-          await typeSolution(page, solution);
-          await expect(page.getByText("Solved!")).toBeVisible();
-          await expect
-            .poll(async () => (await edges(page, ".guchopa-banner")).bottom)
-            .toBeLessThan(height + PIXEL);
-          await expect(
-            page.getByRole("button", { name: "New puzzle" }).last(),
-          ).toBeInViewport({
-            ratio: 1,
-          });
-          expect(
-            (await edges(page, ".guchopa-board")).top,
-          ).toBeGreaterThanOrEqual(0);
         }
       });
     });
@@ -681,7 +663,7 @@ test.describe("the page of a game", { tag: LAYOUT }, () => {
         reducedMotion: "no-preference",
       });
 
-      test("keeps the cell that has the focus in view while a key is answered, and ends at the banner", async ({
+      test("keeps the cell that has the focus in view while a key is answered", async ({
         page,
       }) => {
         await inHost(page, rules);
@@ -697,50 +679,12 @@ test.describe("the page of a game", { tag: LAYOUT }, () => {
         await atRest(page);
         // The page scrolls by whole pixels, so an edge of the cell can be off by less than one.
         await expect(corner).toBeInViewport({ ratio: 0.95 });
-        // The end of the game is what counts then, wherever the last cell was.
-        await page.keyboard.press("n");
-        await typeSolution(page, medium.solution);
-        const next = page.getByRole("button", { name: "New puzzle" }).last();
-        await expect(page.getByText("Solved!")).toBeVisible();
-        await atRest(page);
-        await expect(next).toBeInViewport({ ratio: 1 });
-
-        // A hint fills that cell once more, and gives the focus back to the cell it came from.
-        await page.keyboard.press("Control+z");
-        for (let step = 1; step < medium.puzzle.size; step += 1) {
-          await page.keyboard.press("ArrowUp");
-          await page.keyboard.press("ArrowLeft");
-        }
-        await expect(corner).toBeFocused();
-        await page.keyboard.press("h");
-        await expect(hintPanel(page)).toBeVisible();
-        await stepThrough(page, undefined, () => page.keyboard.press("Enter"));
-        await atRest(page);
-        await page.keyboard.press("Enter");
-        await expect(page.getByText("Solved!")).toBeVisible();
-        await expect(corner).toBeFocused();
-        await atRest(page);
-        await expect(next).toBeInViewport({ ratio: 1 });
       });
     });
   }
 
   test.describe("on a phone", () => {
     test.use({ hasTouch: true, viewport: { width: 360, height: 740 } });
-
-    test.describe("with its animations", () => {
-      test.use({ reducedMotion: "no-preference" });
-
-      test("does not scroll to a banner that fits, however it is drawn on its way", async ({
-        page,
-      }) => {
-        await page.goto(largest.link);
-        await expect(page.getByRole("grid")).toBeVisible();
-        await typeSolution(page, largest.solution);
-        await expect(page.getByText("Solved!")).toBeVisible();
-        expect(await page.evaluate(() => window.scrollY)).toBe(0);
-      });
-    });
 
     test("shows the candidates of the largest board, each in its place", async ({
       page,

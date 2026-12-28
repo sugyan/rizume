@@ -68,8 +68,11 @@ interface Asked {
   seed: bigint | null;
   /** `null` is any. */
   difficulty: Difficulty | null;
-  /** Where the request comes from. The host knows that of a link already. */
-  from: "link" | "form";
+  /**
+   * Where the request comes from: a link, which the host knows already, the form
+   * or "Next puzzle".
+   */
+  from: "link" | "form" | "next";
 }
 
 /** The puzzle on the screen. */
@@ -118,6 +121,13 @@ export function PuzzleApp({
   const [game, setGame] = useState<Game | null>(null);
   const [showHowToPlay, setShowHowToPlay] = useState(false);
 
+  /** Gives the screen back to the form, if a puzzle has it. */
+  const leave = () => {
+    if (!game) return;
+    setGame(null);
+    onCleared?.();
+  };
+
   const generator = useGenerator<Asked, Game>({
     first: initialRequest && { ...initialRequest, difficulty, from: "link" },
     generate: async ({ n, seed: asked, difficulty }, signal) => {
@@ -131,8 +141,12 @@ export function PuzzleApp({
       setGame(game);
       // The host is told the difficulty asked for, which makes the same puzzle
       // again. The player shows the one that the puzzle has.
-      if (from === "form") onGenerated?.(n, game.seed, game.asked);
+      if (from !== "link") onGenerated?.(n, game.seed, game.asked);
     },
+    // "Next puzzle" leaves the solved puzzle on the screen, since the next one
+    // mostly comes at once. When it does not, or fails, the form is there for it.
+    onSlow: leave,
+    onFailed: leave,
   });
 
   const howToPlay = showHowToPlay && (
@@ -151,9 +165,18 @@ export function PuzzleApp({
           celebrate={celebrate}
           messages={t}
           onNewPuzzle={() => {
-            setGame(null);
-            onCleared?.();
+            generator.stop();
+            leave();
           }}
+          onNextPuzzle={() =>
+            generator.start({
+              n: game.puzzle.n,
+              seed: null,
+              difficulty: game.asked,
+              from: "next",
+            })
+          }
+          nextPuzzlePending={generator.request !== null}
           onShowHowToPlay={() => setShowHowToPlay(true)}
           onComplete={onComplete}
         />

@@ -156,7 +156,6 @@ const NAMES: Record<Technique, string> = {
 export const defaultMessages: Messages = {
   title: "Zebra Loop",
   ...frameMessages,
-  nextPuzzle: "Next puzzle",
   board: (n) => `Board, ${n}×${n}`,
   tallyNote: "A number like 2/4 means: 2 of its 4 crossings are drawn.",
 
@@ -175,7 +174,6 @@ export const defaultMessages: Messages = {
   help: "Drag to draw, drag back to shorten. Click (tap) between two cells for an ×. Click a line or an × to erase it, or drag along the line again.",
   helpTouch:
     "Drag to draw, drag back to shorten. Tap between two cells for an ×. Tap a line or an × to erase it, or drag along the line again.",
-  solved: "Solved!",
   resetDone: "Board reset. Undo brings the lines and × marks back.",
   resetMessage: "All lines and × marks go away. Undo brings them back.",
   leaveMessage: "The lines and × marks on this board will be lost.",

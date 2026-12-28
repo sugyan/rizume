@@ -185,7 +185,7 @@ function fill(
 }
 
 function completed(): boolean {
-  return container.textContent?.includes("Completed!") ?? false;
+  return said() === "Solved!";
 }
 
 function findButton(label: string): HTMLButtonElement | undefined {
@@ -375,13 +375,11 @@ describe("celebrate", () => {
     );
     fill(SOLUTION_A);
     expect(completed()).toBe(true);
-    return Array.from(
-      container.querySelectorAll(".cell-rainbow, .animate-bounce"),
-    );
+    return Array.from(container.querySelectorAll(".cell-rainbow"));
   }
 
-  it("moves every cell and the message by default", () => {
-    expect(moving()).toHaveLength(9 + 1);
+  it("moves every cell by default", () => {
+    expect(moving()).toHaveLength(9);
   });
 
   it("moves nothing when it is off, and turns the cells green", () => {
@@ -1305,6 +1303,60 @@ describe("the answer of Check", () => {
   });
 });
 
+describe("a solved board", () => {
+  it("is told in the place of the answer of Check, without a scroll", () => {
+    const scroll = vi
+      .spyOn(Element.prototype, "scrollIntoView")
+      .mockImplementation(() => undefined);
+    onTestFinished(() => scroll.mockRestore());
+    render(
+      <Player
+        puzzle={puzzleOf(SOLUTION_A, CLUES_A)}
+        solution={SOLUTION_A}
+        engine={engine}
+      />,
+    );
+    const line = answerLine();
+    fill(SOLUTION_A, (r, c) => r === 2 && c === 2);
+    click("Check");
+    expect(said()).toBe("No mistakes so far.");
+    scroll.mockClear();
+    enter(2, 2, SOLUTION_A[2][2]);
+    expect(answerLine()).toBe(line);
+    expect(said()).toBe("Solved!");
+    expect(scroll).not.toHaveBeenCalled();
+    // The host has no other puzzle to give.
+    expect(findButton("Next puzzle")).toBeUndefined();
+    click("Undo");
+    expect(said()).toBe("");
+  });
+
+  it("leads on to the next puzzle, if the host has one", () => {
+    let asked = 0;
+    const puzzle = puzzleOf(SOLUTION_A, CLUES_A);
+    const view = (pending?: boolean) => (
+      <Player
+        puzzle={puzzle}
+        solution={SOLUTION_A}
+        engine={engine}
+        onNextPuzzle={() => asked++}
+        nextPuzzlePending={pending}
+      />
+    );
+    render(view());
+    expect(findButton("Next puzzle")).toBeUndefined();
+    fill(SOLUTION_A);
+    // The line that is read out has nothing but the news.
+    expect(said()).toBe("Solved!");
+    expect(answerLine().nextElementSibling).toBe(findButton("Next puzzle"));
+    click("Next puzzle");
+    expect(asked).toBe(1);
+    rerender(view(true));
+    click("Generating…");
+    expect(asked).toBe(1);
+  });
+});
+
 describe("the question before something is thrown away", () => {
   function setup() {
     const calls = { actions: [] as string[], newPuzzles: 0 };
@@ -1469,6 +1521,7 @@ describe("messages", () => {
   const view = (
     messages: PlayerProps["messages"],
     hintEngine: SkyscrapersEngine = engine,
+    nextPuzzlePending = false,
   ) => (
     <Player
       puzzle={puzzleOf(SOLUTION_A, CLUES_A)}
@@ -1477,6 +1530,8 @@ describe("messages", () => {
       difficulty="hard"
       messages={messages}
       onNewPuzzle={() => {}}
+      onNextPuzzle={() => {}}
+      nextPuzzlePending={nextPuzzlePending}
       onShowHowToPlay={() => {}}
     />
   );
@@ -1547,7 +1602,10 @@ describe("messages", () => {
     expectNoOther("⟦There is 1 mistake.⟧⟦ ⟧⟦Correct it to get a hint.⟧");
 
     fill(SOLUTION_A);
-    expectNoOther("⟦Completed!⟧");
+    expectNoOther("⟦Solved!⟧");
+    expectNoOther("⟦Next puzzle⟧");
+    rerender(view(markedMessages, hints.engine, true));
+    expectNoOther("⟦Generating…⟧");
   });
 
   it("leave out a hint's reason that they have no text for", async () => {

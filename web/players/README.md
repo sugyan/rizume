@@ -77,6 +77,10 @@ The stylesheets are finished ones:
   is wrong so far, or how many entries are, until the board changes
   ([CheckResult.tsx](shared/CheckResult.tsx)). The board marks which. Hint checks
   first, and has no step while an entry is wrong.
+- **A solved board is told in one way.** The board turns green, and the same place
+  says so. In free play a button beside it asks for the next puzzle, with the same
+  settings and another seed ([Solved.tsx](shared/Solved.tsx)). The page stays where
+  it is.
 - **Nothing is thrown away without a question.** Reset asks first, and so does
   "New puzzle" while the board has something on it. The dialogs that ask and the
   one with the rules look the same in every player
@@ -100,10 +104,9 @@ The stylesheets are finished ones:
   play. guchopa's hands have their names in `symbols`, with the order in which
   a language says them, such as グー, チョキ, パー: the buttons, the number keys
   and the places in a note follow it.
-- **The page can celebrate instead.** A solved board turns green. A player that
-  does more, as Skyscrapers' and guchopa's do, leaves it out with
-  `celebrate={false}`. guchopa also has a banner, which `completionBanner="none"`
-  leaves out.
+- **The page can celebrate instead.** A player whose board does more than turn
+  green, as Skyscrapers' and guchopa's do, leaves that out with
+  `celebrate={false}`.
 - **The board has few kinds of marks,** so that each is easy to spot. In
   Skyscrapers, a cell's fill says what it is, such as a given, a hint or an
   error, and a ring that it is selected. A clue that a full row or column breaks

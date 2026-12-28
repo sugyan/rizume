@@ -1,5 +1,6 @@
 import { Fragment, type ReactNode } from "react";
 import { CheckResult } from "../../shared/CheckResult";
+import { Solved } from "../../shared/Solved";
 import type { SplitWords } from "../hints/words";
 import { useCoarsePointer } from "../hooks/useCoarsePointer";
 import type { Texts } from "../messages/types";
@@ -72,11 +73,7 @@ export function StatusLine({
   // The line about a closed loop says itself that a rule is broken.
   let lead = [texts.ruleBroken];
   if (completed) {
-    said = (
-      <strong className="rounded-full bg-green-700 px-3 py-0.5 text-white">
-        {texts.solved}
-      </strong>
-    );
+    said = <Solved messages={texts} />;
   } else if (notice === "check") {
     said = checked(state.wrong.size);
   } else if (notice === "reset") {

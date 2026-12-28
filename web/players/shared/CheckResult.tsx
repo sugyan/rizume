@@ -1,3 +1,4 @@
+import type { ReactNode } from "react";
 import type { ControlsMessages } from "./messages";
 
 interface CheckResultProps {
@@ -9,19 +10,11 @@ interface CheckResultProps {
 }
 
 /**
- * What Check found, for the line right under the buttons. That nothing is wrong
- * has a color and a mark of its own, so that it is seen as an answer. The board
- * marks the entries that are.
+ * What Check found, for the line right under the buttons. The board marks the
+ * entries that are wrong.
  */
 export function CheckResult({ messages, mistakes, more }: CheckResultProps) {
-  if (mistakes === 0) {
-    return (
-      <strong className="text-green-700 dark:text-green-400">
-        <CheckMark />
-        {messages.checkNone}
-      </strong>
-    );
-  }
+  if (mistakes === 0) return <Good>{messages.checkNone}</Good>;
   return (
     <span className="text-gray-900 dark:text-slate-100">
       <strong>{messages.checkSome(mistakes)}</strong>
@@ -30,7 +23,17 @@ export function CheckResult({ messages, mistakes, more }: CheckResultProps) {
   );
 }
 
-/** It stands in the line of the text after it. */
+/** Good news has a color and a mark of its own, so that it is seen as an answer. */
+export function Good({ children }: { children: ReactNode }) {
+  return (
+    <strong className="text-green-700 dark:text-green-400">
+      <CheckMark />
+      {children}
+    </strong>
+  );
+}
+
+/** It stands in the line of the text after it, and is as large. */
 function CheckMark() {
   return (
     <svg
@@ -40,7 +43,7 @@ function CheckMark() {
       strokeWidth={3.5}
       strokeLinecap="round"
       strokeLinejoin="round"
-      className="mr-1 inline-block size-4 align-[-0.15em]"
+      className="mr-1 inline-block size-[1.15em] align-[-0.15em]"
       aria-hidden="true"
     >
       <path d="m4 13 5 5L20 6" />

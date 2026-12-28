@@ -1226,9 +1226,8 @@ describe("a step", () => {
     await user.click(button("Next"));
     await user.click(button("Apply"));
     expect(onSolved).toHaveBeenCalledWith({ assists: { checks: 0, hints: 1 } });
-    // The button and the banner count how often it was asked for.
+    // The button counts how often it was asked for.
     expect(button("Hint")).toHaveAccessibleDescription("Used 2 times");
-    expect(screen.getByText("With 2 hints.")).toBeInTheDocument();
   });
 
   it("counts a hint that was only read", async () => {
@@ -1676,56 +1675,37 @@ describe("the keyboard and the focus", () => {
       return targets;
     }
 
-    it.each([
-      {
-        name: "left out",
-        props: {},
-        scrolled: ["guchopa-cell", "guchopa-outcome"],
-      },
-      {
-        name: "scroll",
-        props: { completionBanner: "scroll" },
-        scrolled: ["guchopa-cell", "guchopa-outcome"],
-      },
-      { name: "show", props: { completionBanner: "show" }, scrolled: [] },
-      { name: "none", props: { completionBanner: "none" }, scrolled: [] },
-    ] as const)(
-      "leaves the page where it is on a solved board if the host asks for that: $name",
-      async ({ props, scrolled }) => {
-        const engine = answering({ kind: "step", step: lastStep });
-        const { user, container } = setup(lastCell, { engine, ...props });
-        for (const from of [cellAt(2, 1), null]) {
-          expect(await takeHint(user, from)).toEqual(scrolled);
-          expect(container.querySelector(".guchopa-board")).toHaveAttribute(
-            "data-solved",
-          );
-          // Where nothing had the focus, the cell that is selected gets it.
-          expect(cellAt(2, 1)).toHaveFocus();
-          await user.click(button("Undo"));
-        }
-      },
-    );
+    it("leaves the page where it is on a solved board", async () => {
+      const engine = answering({ kind: "step", step: lastStep });
+      const { user, container } = setup(lastCell, { engine });
+      for (const from of [cellAt(2, 1), null]) {
+        expect(await takeHint(user, from)).toEqual([]);
+        expect(container.querySelector(".guchopa-board")).toHaveAttribute(
+          "data-solved",
+        );
+        // Where nothing had the focus, the cell that is selected gets it.
+        expect(cellAt(2, 1)).toHaveFocus();
+        await user.click(button("Undo"));
+      }
+    });
 
-    it.each(["show", "none"] as const)(
-      "scrolls back to the focus in the middle of a game as ever: %s",
-      async (completionBanner) => {
-        const open = almostSolved(easy4, [
-          [0, 3],
-          [3, 0],
-        ]);
-        const engine = answering({ kind: "step", step: lastStep });
-        const { user, container } = setup(open, { engine, completionBanner });
-        for (const from of [cellAt(2, 1), null]) {
-          expect(await takeHint(user, from)).toEqual(["guchopa-cell"]);
-          expect(content(0, 3)).toBe("paper");
-          expect(container.querySelector(".guchopa-board")).not.toHaveAttribute(
-            "data-solved",
-          );
-          expect(cellAt(2, 1)).toHaveFocus();
-          await user.click(button("Undo"));
-        }
-      },
-    );
+    it("scrolls back to the focus in the middle of a game", async () => {
+      const open = almostSolved(easy4, [
+        [0, 3],
+        [3, 0],
+      ]);
+      const engine = answering({ kind: "step", step: lastStep });
+      const { user, container } = setup(open, { engine });
+      for (const from of [cellAt(2, 1), null]) {
+        expect(await takeHint(user, from)).toEqual(["guchopa-cell"]);
+        expect(content(0, 3)).toBe("paper");
+        expect(container.querySelector(".guchopa-board")).not.toHaveAttribute(
+          "data-solved",
+        );
+        expect(cellAt(2, 1)).toHaveFocus();
+        await user.click(button("Undo"));
+      }
+    });
   });
 
   it("leaves the focus alone when it is outside the player", async () => {

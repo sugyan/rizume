@@ -144,13 +144,4 @@ describe("the board of guchopa in Japanese", () => {
       }),
     ).toBe("2行3列、グー、はじめからある手、ルール違反。右のマスと同じ手");
   });
-
-  it("counts what was used to solve a puzzle", () => {
-    expect(messages.solvedDetail({ checks: 0, hints: 0 })).toBe(
-      "チェックもヒントも使わずに解きました。",
-    );
-    expect(messages.solvedDetail({ checks: 1, hints: 2 })).toBe(
-      "チェックを1回、ヒントを2回使いました。",
-    );
-  });
 });

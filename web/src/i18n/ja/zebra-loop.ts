@@ -411,7 +411,6 @@ const hints: Translation<Messages["hints"]> = {
 export const zebraLoop: Translation<Messages> = {
   title: "Zebra Loop",
   ...frame,
-  nextPuzzle: "次の問題",
   board: (n) => `盤面（${n}×${n}）`,
   tallyNote: "「2/4」のような表示は、4回のうち2回横切ったという意味です。",
 
@@ -430,7 +429,6 @@ export const zebraLoop: Translation<Messages> = {
   help: "ドラッグで線を引きます（そのまま戻ると取り消せます）。マスとマスの境目をクリック（タップ）すると×がつきます。線も×も、もう一度同じ操作をすると消えます。",
   helpTouch:
     "なぞって線を引きます（そのまま戻ると取り消せます）。マスとマスの境目をタップすると×がつきます。線も×も、もう一度同じ操作をすると消えます。",
-  solved: "クリア！",
   resetDone: "盤面をリセットしました。「元に戻す」を押すと、線と×が戻ります。",
   resetMessage: "線と×がすべて消えます。「元に戻す」を押すと戻ります。",
   leaveMessage: "この盤面の線と×は失われます。",

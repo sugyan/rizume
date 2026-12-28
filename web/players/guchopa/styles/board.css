@@ -83,7 +83,11 @@
     box-shadow: inset 0 0 0 2px var(--guchopa-color-select);
   }
 
-  /* A solved board shows no selection, only the keyboard focus. */
+  /* A solved board is green. It shows no selection, only the keyboard focus. */
+  .guchopa-player .guchopa-board[data-solved] .guchopa-cell {
+    background: var(--guchopa-color-solved);
+  }
+
   .guchopa-player
     .guchopa-board[data-solved]
     .guchopa-cell[data-selected]:not(:focus-visible) {

@@ -17,6 +17,7 @@ import { Controls } from "../../shared/Controls";
 import { ConfirmDialog } from "../../shared/Dialog";
 import { liesIn, show } from "../../shared/dom";
 import { Header } from "../../shared/Frame";
+import { NextPuzzleButton, Solved } from "../../shared/Solved";
 import { MessagesContext, useMessages } from "../messages/context";
 import { defaultMessages, type Messages } from "../messages/default-messages";
 import { createInitialState, gameReducer } from "../state/reducer";
@@ -61,15 +62,25 @@ export interface PlayerProps {
   assist?: "none" | "check" | "hint";
   /**
    * Whether a completed board celebrates, as it does by default: a wave of
-   * rainbow colors runs over its cells, and "Completed!" bounces. With
-   * `false` its cells turn green and nothing moves, for a host that has a
-   * celebration of its own, which it can start from `onComplete`.
+   * rainbow colors runs over its cells. With `false` its cells turn green and
+   * nothing moves, for a host that has a celebration of its own, which it can
+   * start from `onComplete`.
    */
   celebrate?: boolean;
   onNewPuzzle?: () => void;
+  /**
+   * Shows a "Next puzzle" button that calls it, beside "Solved!". The host then
+   * passes another puzzle.
+   */
+  onNextPuzzle?: () => void;
+  /**
+   * Whether that puzzle is still in the making: the button says so and takes no
+   * press.
+   */
+  nextPuzzlePending?: boolean;
   onShowHowToPlay?: () => void;
   /**
-   * Called when every cell matches the solution, when "Completed!" appears.
+   * Called when every cell matches the solution, when "Solved!" appears.
    * Called again if the player undoes a value and completes the board again.
    */
   onComplete?: () => void;
@@ -177,6 +188,8 @@ function PuzzleSession({
   assist = "hint",
   celebrate = true,
   onNewPuzzle,
+  onNextPuzzle,
+  nextPuzzlePending = false,
   onShowHowToPlay,
   onComplete,
   onAction,
@@ -627,20 +640,6 @@ function PuzzleSession({
           }
         />
       </div>
-      {/* When nothing is to move, it goes into the gap under the header, so
-          that the board stays where it is. It is smaller there, and a darker
-          green keeps it easy to read. */}
-      {state.completed && (
-        <p
-          className={`dark:text-green-400 font-bold ${
-            celebrate
-              ? "text-green-600 text-xl mb-3 animate-bounce motion-reduce:animate-none"
-              : "text-green-700 text-base leading-5 -mt-5"
-          }`}
-        >
-          {t.completed}
-        </p>
-      )}
       <PuzzleGrid
         puzzle={puzzle}
         board={state.board}
@@ -753,28 +752,44 @@ function PuzzleSession({
       />
       {/* It keeps its height while it is empty, so that nothing moves, or
           leaves its place to the hint. */}
-      <p
-        ref={answerRef}
-        role="status"
-        className={`w-full max-w-md scroll-mb-2 text-center text-sm ${
-          shownHint || shownHintError ? "not-empty:mt-2" : "mt-2 min-h-5"
+      <div
+        className={`flex w-full max-w-md items-center justify-center gap-4 ${
+          shownHint || shownHintError
+            ? "has-[p:not(:empty)]:mt-2"
+            : "mt-2 min-h-5"
         }`}
       >
-        {checkedBy && (
-          // A new element for each check, so that a screen reader says the same
-          // answer again.
-          <CheckResult
-            key={checksUsed}
-            messages={t.controls}
-            mistakes={state.errors.size}
-            more={
-              checkedBy === "hint"
-                ? t.hint.fixFirst(state.errors.size)
-                : undefined
+        <p
+          ref={answerRef}
+          role="status"
+          className="scroll-mb-2 text-center text-sm"
+        >
+          {checkedBy && (
+            // A new element for each check, so that a screen reader says the
+            // same answer again.
+            <CheckResult
+              key={checksUsed}
+              messages={t.controls}
+              mistakes={state.errors.size}
+              more={
+                checkedBy === "hint"
+                  ? t.hint.fixFirst(state.errors.size)
+                  : undefined
+              }
+            />
+          )}
+          {state.completed && <Solved messages={t.controls} />}
+        </p>
+        {state.completed && onNextPuzzle && (
+          <NextPuzzleButton
+            label={
+              nextPuzzlePending ? t.form.generating : t.controls.nextPuzzle
             }
+            onPress={onNextPuzzle}
+            busy={nextPuzzlePending}
           />
         )}
-      </p>
+      </div>
       <HintPanel
         hint={shownHint}
         error={shownHintError}
