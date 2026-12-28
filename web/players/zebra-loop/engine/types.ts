@@ -1,15 +1,8 @@
+import type { GenerateOptions } from "../../shared/engine";
 import type { Board, Difficulty, Puzzle, Solution } from "../types";
 import type { Hint } from "./hint";
 
-/** What a call of `generatePuzzle` can be given besides the puzzle's own. */
-export interface GenerateOptions {
-  /**
-   * Aborts when nobody waits for the puzzle any more. An engine that can stop
-   * its work does so then, and rejects with an `AbortError`. One that cannot may
-   * ignore the signal: an answer that comes all the same is dropped.
-   */
-  signal?: AbortSignal;
-}
+export type { GenerateOptions };
 
 export interface GenerateResult {
   puzzle: Puzzle;

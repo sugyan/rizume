@@ -1,6 +1,6 @@
-// The browser's Skyscrapers engine: generation, solving and hints run
-// in-process in the generator WebAssembly that scripts/build-engine-wasm.sh
-// builds.
+// The browser's Skyscrapers engine: generation, solving and hints run in the
+// generator WebAssembly that scripts/build-engine-wasm.sh builds, in the page or
+// in a web worker.
 
 import init, {
   generate_puzzle,
@@ -9,6 +9,8 @@ import init, {
 } from "skyscrapers-generator";
 import { wasmEngine, type PuzzleResult } from "../../players/skyscrapers";
 import { loadOnce } from "./load";
+import type { Served } from "./skyscrapers.worker";
+import { callWorker } from "./worker";
 
 const ensureInit = loadOnce(() => init());
 
@@ -24,8 +26,22 @@ export async function solveSkyscrapers(
   return (solve_puzzle(puzzle) as PuzzleResult["solution"] | null) ?? null;
 }
 
-/** In-process Skyscrapers engine backed by the bundled WebAssembly module. */
+/** The engine in the page, for the hints of daily puzzles. */
 export const skyscrapersEngine = wasmEngine(async () => {
   await ensureInit();
   return { generate_puzzle, next_hint };
 });
+
+const call = callWorker<Served>(
+  () =>
+    new Worker(new URL("./skyscrapers.worker.ts", import.meta.url), {
+      type: "module",
+    }),
+);
+
+/** The engine in a web worker, for free play, whose puzzles can take it long. */
+export const skyscrapersFreePlayEngine = wasmEngine(async () => ({
+  generate_puzzle: (n, seed, difficulty, signal) =>
+    call("generate_puzzle", [n, seed, difficulty], signal),
+  next_hint: (...args) => call("next_hint", args),
+}));

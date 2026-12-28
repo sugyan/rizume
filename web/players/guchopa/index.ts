@@ -109,6 +109,7 @@ export type {
   Excluded,
   Exclusion,
   GameInfo,
+  GenerateOptions,
   GenerateRequest,
   GenerateResult,
   GenerateStats,

@@ -1,5 +1,6 @@
-// The browser's Zebra Loop engine: generation, solving and hints run
-// in-process in the WebAssembly that scripts/build-engine-wasm.sh builds.
+// The browser's Zebra Loop engine: generation, solving and hints run in the
+// WebAssembly that scripts/build-engine-wasm.sh builds, in the page or in a web
+// worker.
 
 import init, {
   generate_puzzle,
@@ -12,6 +13,8 @@ import {
   type Solution,
 } from "../../players/zebra-loop";
 import { loadOnce } from "./load";
+import { callWorker } from "./worker";
+import type { Served } from "./zebra-loop.worker";
 
 const ensureInit = loadOnce(() => init());
 
@@ -28,8 +31,22 @@ export async function solveZebraLoop(puzzle: Puzzle): Promise<Solution | null> {
   return solution ?? null;
 }
 
-/** In-process Zebra Loop engine backed by the bundled WebAssembly module. */
+/** The engine in the page, for the hints of daily puzzles. */
 export const zebraLoopEngine = wasmEngine(async () => {
   await ensureInit();
   return { generate_puzzle, next_hint };
 });
+
+const call = callWorker<Served>(
+  () =>
+    new Worker(new URL("./zebra-loop.worker.ts", import.meta.url), {
+      type: "module",
+    }),
+);
+
+/** The engine in a web worker, for free play, whose puzzles can take it long. */
+export const zebraLoopFreePlayEngine = wasmEngine(async () => ({
+  generate_puzzle: (n, seed, difficulty, signal) =>
+    call("generate_puzzle", [n, seed, difficulty], signal),
+  next_hint: (...args) => call("next_hint", args),
+}));

@@ -53,8 +53,9 @@
  */
 
 import type { Difficulty } from "../../shared/difficulty";
+import type { GenerateOptions } from "../../shared/engine";
 
-export type { Difficulty };
+export type { Difficulty, GenerateOptions };
 
 /** 0 = rock, 1 = paper, 2 = scissors (scissors only in the three-hand game). */
 export type Hand = 0 | 1 | 2;
@@ -686,7 +687,10 @@ export interface EngineError {
  */
 export interface Engine {
   info(): Promise<EngineInfo>;
-  generate(request: GenerateRequest): Promise<GenerateResult>;
+  generate(
+    request: GenerateRequest,
+    options?: GenerateOptions,
+  ): Promise<GenerateResult>;
   hint(puzzle: Puzzle, board: Board): Promise<Hint>;
   /** A fresh random seed as a decimal u64 string. */
   randomSeed(): string;

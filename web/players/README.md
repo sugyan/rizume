@@ -35,6 +35,12 @@ export function App() {
 }
 ```
 
+A large puzzle can take an engine many seconds, and the page stands still while
+the WebAssembly runs in it. `wasmEngine` also takes functions that answer with a
+promise, so they can call a web worker instead, as those of the site's free play
+do ([worker.ts](../src/engine/worker.ts)). The one that makes a puzzle gets a
+signal as well, which aborts when somebody cancels.
+
 `PuzzleApp` is all of free play: the form for a new puzzle, the game and the
 rules. `Player` is the game alone, for a puzzle that the page has: another
 puzzle starts another game, and an equal one in a new object doesn't.
@@ -75,7 +81,7 @@ The stylesheets are finished ones:
   ([GenerateForm.tsx](shared/GenerateForm.tsx)) has the size first, then what
   only this genre asks for, then the difficulty and the seed. All options are in
   sight, and the easiest difficulty is picked at first. A puzzle that takes
-  longer than a second can be cancelled
+  longer than a second can be cancelled, unless the engine holds up the page
   ([use-generator.ts](shared/use-generator.ts)).
 - **All its texts can be replaced.** `defaultMessages` has them in English,
   those for screen readers included, and no component has one of its own. A page

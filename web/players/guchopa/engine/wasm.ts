@@ -13,7 +13,7 @@ import type {
 /** What {@link wasmEngine} calls of the WebAssembly `guchopa-wasm`. */
 export interface GuchopaModule {
   info(): unknown;
-  generate(request: GenerateRequest): unknown;
+  generate(request: GenerateRequest, signal?: AbortSignal): unknown;
   hint(request: { puzzle: Puzzle; board: Board }): unknown;
 }
 
@@ -21,13 +21,14 @@ export interface GuchopaModule {
  * The engine that runs in the browser, in the WebAssembly `guchopa-wasm`.
  *
  * `load` resolves to the module once it can be called. It runs before every
- * call, so it should load the module only once.
+ * call, so it should load the module only once. The functions may answer with a
+ * promise, as they do where they call a web worker.
  */
 export function wasmEngine(load: () => Promise<GuchopaModule>): Engine {
   /** Calls the module with `run`, and rejects with the errors of `Engine`. */
   async function call<T>(run: (module: GuchopaModule) => unknown): Promise<T> {
     try {
-      return run(await load()) as T;
+      return (await run(await load())) as T;
     } catch (error) {
       throw toEngineError(error);
     }
@@ -35,8 +36,8 @@ export function wasmEngine(load: () => Promise<GuchopaModule>): Engine {
 
   return {
     info: () => call<EngineInfo>((module) => module.info()),
-    generate: (request) =>
-      call<GenerateResult>((module) => module.generate(request)),
+    generate: (request, { signal } = {}) =>
+      call<GenerateResult>((module) => module.generate(request, signal)),
     hint: (puzzle, board) =>
       call<Hint>((module) => module.hint({ puzzle, board })),
     randomSeed,

@@ -197,7 +197,7 @@ export function PuzzleApp({
       signal.throwIfAborted();
       if (!settings) throw new Error("The engine offers no puzzles.");
       const request = requestFor(settings, seed ?? engine.randomSeed());
-      return { request, result: await engine.generate(request) };
+      return { request, result: await engine.generate(request, { signal }) };
     },
     onGenerated: (made) => {
       // The button that was pressed is about to go away, and the focus with it.

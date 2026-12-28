@@ -6,7 +6,12 @@ import type { Difficulty, HintResult, SkyscrapersEngine } from "./types";
 
 /** What {@link wasmEngine} calls of the WebAssembly `skyscrapers-generator`. */
 export interface SkyscrapersModule {
-  generate_puzzle(n: number, seed: bigint, difficulty?: Difficulty): unknown;
+  generate_puzzle(
+    n: number,
+    seed: bigint,
+    difficulty?: Difficulty,
+    signal?: AbortSignal,
+  ): unknown;
   next_hint(puzzle: unknown, board: unknown, candidates: unknown): unknown;
 }
 
@@ -15,21 +20,21 @@ export interface SkyscrapersModule {
  * `skyscrapers-generator`.
  *
  * `load` resolves to the module once it can be called. It runs before every
- * call, so it should load the module only once.
+ * call, so it should load the module only once. The functions may answer with a
+ * promise, as they do where they call a web worker.
  */
 export function wasmEngine(
   load: () => Promise<SkyscrapersModule>,
 ): SkyscrapersEngine {
   return {
-    async generatePuzzle(n, seed, difficulty) {
+    async generatePuzzle(n, seed, difficulty, { signal } = {}) {
       const { generate_puzzle } = await load();
-      return convertPuzzleResult(
-        generate_puzzle(n, seed, difficulty) as PuzzleResult,
-      );
+      const made = await generate_puzzle(n, seed, difficulty, signal);
+      return convertPuzzleResult(made as PuzzleResult);
     },
     async requestHint(puzzle, board) {
       const { next_hint } = await load();
-      const hint = next_hint(
+      const hint = await next_hint(
         rustPuzzle(puzzle),
         rustBoard(board, (cell) => cell.value),
         openCandidates(board),

@@ -136,8 +136,8 @@ describe("the form", () => {
   it("asks the engine for what is picked, and tells the host", async () => {
     const asked: unknown[] = [];
     const told: unknown[] = [];
-    const engine = engineOf((...request) => {
-      asked.push(request);
+    const engine = engineOf((n, seed, difficulty) => {
+      asked.push([n, seed, difficulty]);
       return Promise.resolve(GENERATED);
     });
     render(
@@ -240,15 +240,22 @@ describe("a puzzle to start with", () => {
   it("can be given up when it takes long, for the form", async () => {
     vi.useFakeTimers();
     let cleared = 0;
+    let signal: AbortSignal | undefined;
+    const engine = engineOf((_n, _seed, _difficulty, options) => {
+      signal = options?.signal;
+      return new Promise(() => {});
+    });
     render(
       <PuzzleApp
-        engine={engineOf(() => new Promise(() => {}))}
+        engine={engine}
         initialRequest={{ n: 6, seed: 1n }}
         onCleared={() => cleared++}
       />,
     );
     await act(() => vi.advanceTimersByTimeAsync(1000));
+    expect(signal?.aborted).toBe(false);
     await click("Cancel");
+    expect(signal?.aborted).toBe(true);
     expect(cleared).toBe(1);
     expect(picked()).toEqual(["6×6", "Any"]);
   });

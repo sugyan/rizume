@@ -1,4 +1,4 @@
-import init, { hint, info } from "guchopa-wasm";
+import init, { generate, hint, info } from "guchopa-wasm";
 import wasm from "guchopa-wasm/guchopa_wasm_bg.wasm?url&inline";
 import { describe, expect, it } from "vitest";
 import {
@@ -23,9 +23,11 @@ import {
 } from "../../players/guchopa/testing";
 import { GUCHOPA_RULES } from "../guchopa";
 import { guchopaEngines, solveGuchopa } from "./guchopa";
+import { stubWorkers } from "./testing";
 
 // Node can't fetch the module by its URL, as a page does.
 await init({ module_or_path: wasm });
+stubWorkers(init, { generate, hint, info });
 
 // The engine comes from another repository than the player. This notices when a
 // new one returns something that the player doesn't know.

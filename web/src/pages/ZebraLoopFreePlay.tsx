@@ -1,6 +1,6 @@
 import { useState } from "react";
 import { PuzzleApp } from "../../players/zebra-loop";
-import { zebraLoopEngine } from "../engine/zebra-loop";
+import { zebraLoopFreePlayEngine } from "../engine/zebra-loop";
 import { parseZebraLoopSearch, zebraLoopSearch } from "../free-play-url";
 import { usePlayerText, useText } from "../i18n/language";
 import SolvedStamp from "../SolvedStamp";
@@ -22,7 +22,7 @@ export default function ZebraLoopFreePlay() {
       </h1>
       <PuzzleApp
         key={entry.key}
-        engine={zebraLoopEngine}
+        engine={zebraLoopFreePlayEngine}
         {...usePlayerText("zebra-loop")}
         showTitle={false}
         initialRequest={entry.request}

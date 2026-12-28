@@ -1,4 +1,5 @@
 import type { Difficulty } from "../../shared/difficulty";
+import type { GenerateOptions } from "../../shared/engine";
 import type { BoardCell, Puzzle } from "../state/types";
 
 export {
@@ -6,6 +7,7 @@ export {
   normalizeDifficultyParam,
   type Difficulty,
 } from "../../shared/difficulty";
+export type { GenerateOptions };
 
 /** The board sizes that `<PuzzleApp>` offers. */
 export const PUZZLE_SIZES = [4, 5, 6, 7, 8] as const;
@@ -109,6 +111,7 @@ export interface SkyscrapersEngine {
     n: number,
     seed: bigint,
     difficulty?: Difficulty,
+    options?: GenerateOptions,
   ): Promise<GenerateResult>;
   requestHint(puzzle: Puzzle, board: BoardCell[][]): Promise<HintResult | null>;
   randomSeed(): bigint;
