@@ -1,4 +1,4 @@
-import init, { next_hint } from "zebra-loop-wasm";
+import init, { generate_puzzle, next_hint } from "zebra-loop-wasm";
 import wasm from "zebra-loop-wasm/zebra_loop_wasm_bg.wasm?url&inline";
 import { beforeAll, describe, expect, it } from "vitest";
 import {
@@ -10,7 +10,12 @@ import {
 } from "../../players/zebra-loop";
 import { WIRE_HINTS } from "../../players/zebra-loop/engine/wire";
 import { isHint } from "../../players/zebra-loop/hints/check";
-import { solveZebraLoop, zebraLoopEngine } from "./zebra-loop";
+import { stubWorkers } from "./testing";
+import {
+  solveZebraLoop,
+  zebraLoopEngine,
+  zebraLoopFreePlayEngine,
+} from "./zebra-loop";
 
 // Node can't fetch the module by its URL, as a page does.
 beforeAll(() => init({ module_or_path: wasm }));
@@ -58,4 +63,17 @@ describe.each(DIFFICULTIES)("with a puzzle of the engine, %s", (difficulty) => {
     const hardest = LADDER.findLast(({ technique }) => used.has(technique));
     expect(hardest?.difficulty).toBe(difficulty);
   });
+});
+
+it("makes the same puzzles and hints in a worker, for free play", async () => {
+  stubWorkers(init, { generate_puzzle, next_hint });
+  const [game, inWorker] = await Promise.all(
+    [zebraLoopEngine, zebraLoopFreePlayEngine].map(async (engine) => {
+      const made = await engine.generatePuzzle(8, 1n, "hard");
+      const board = { lines: [], crosses: [] };
+      const { puzzle, solution } = made;
+      return { made, hint: await engine.requestHint(puzzle, solution, board) };
+    }),
+  );
+  expect(inWorker).toEqual(game);
 });

@@ -1,5 +1,6 @@
-// The browser's guchopa engine: generation, solving and hints run in-process
-// in the WebAssembly that scripts/build-engine-wasm.sh builds.
+// The browser's guchopa engine: generation, solving and hints run in the
+// WebAssembly that scripts/build-engine-wasm.sh builds, in the page or in a web
+// worker.
 
 import init, { generate, hint, info, solve } from "guchopa-wasm";
 import {
@@ -10,7 +11,9 @@ import {
   type Puzzle,
 } from "../../players/guchopa";
 import { GUCHOPA_RULES, type GuchopaGenre } from "../guchopa";
+import type { Served } from "./guchopa.worker";
 import { loadOnce } from "./load";
+import { callWorker } from "./worker";
 
 const ensureInit = loadOnce(() => init());
 
@@ -24,24 +27,35 @@ export async function solveGuchopa(puzzle: Puzzle): Promise<Hand[][]> {
   return solve({ puzzle }) as Hand[][];
 }
 
-/**
- * The in-process guchopa engine backed by the bundled WebAssembly module, for
- * both games.
- */
+/** The engine in the page, for the hints of both games' daily puzzles. */
 export const guchopaEngine = wasmEngine(async () => {
   await ensureInit();
   return { generate, hint, info };
 });
 
+const call = callWorker<Served>(
+  () =>
+    new Worker(new URL("./guchopa.worker.ts", import.meta.url), {
+      type: "module",
+    }),
+);
+
+/** The engine in a web worker, for free play, whose puzzles can take it long. */
+const freePlayEngine = wasmEngine(async () => ({
+  info: () => call("info", []),
+  generate: (request, signal) => call("generate", [request], signal),
+  hint: (request) => call("hint", [request]),
+}));
+
 /** What the engine offers to the free play of a genre: puzzles of its game. */
 async function offered(genre: GuchopaGenre): Promise<EngineInfo> {
-  const { games, ...rest } = await guchopaEngine.info();
+  const { games, ...rest } = await freePlayEngine.info();
   const { hands } = GUCHOPA_RULES[genre];
   return { ...rest, games: games.filter(({ rules }) => rules.hands === hands) };
 }
 
 /** The engine as each genre's free play has it. */
 export const guchopaEngines: Record<GuchopaGenre, Engine> = {
-  "guchopa-2": { ...guchopaEngine, info: () => offered("guchopa-2") },
-  "guchopa-3": { ...guchopaEngine, info: () => offered("guchopa-3") },
+  "guchopa-2": { ...freePlayEngine, info: () => offered("guchopa-2") },
+  "guchopa-3": { ...freePlayEngine, info: () => offered("guchopa-3") },
 };

@@ -25,6 +25,7 @@ export type { PuzzleGridProps } from "./components/PuzzleGrid";
 // WebAssembly of sugyan/skyscrapers, which the host loads.
 export type {
   SkyscrapersEngine,
+  GenerateOptions,
   GenerateResult,
   HintResult,
   HintStep,

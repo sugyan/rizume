@@ -78,7 +78,8 @@ which says whether that is the difficulty asked for, or else a `GenerateError`.
 - A puzzle that missed the difficulty asked for is never passed off as one that
   has it: `generate` fails, or `exact` is false.
 - It *should* take well under a second for every size that free play offers.
-  The site calls it in the page, which stands still until it is done.
+  The site calls it in a web worker, so that the page goes on and somebody can
+  cancel, but they still have to wait.
 - It *should* make the same puzzles whatever versions the site's `Cargo.lock`
   has, for example with a random number generator of its own. Otherwise two lock
   files have to be kept in step.

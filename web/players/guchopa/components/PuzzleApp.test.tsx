@@ -20,6 +20,9 @@ import "../../shared/test-setup";
 
 type Generated = NonNullable<PuzzleAppProps["onGenerated"]>;
 
+/** What every request for a puzzle comes with. */
+const OPTIONS = { signal: expect.any(AbortSignal) as AbortSignal };
+
 /** The fixture engine with seeds that are handed out in order, and with other parts replaced. */
 function engineWith(
   overrides: Partial<Engine> = {},
@@ -262,6 +265,7 @@ describe("the form", () => {
         size: 6,
         difficulty: "expert",
       }),
+      OPTIONS,
     );
   });
 
@@ -423,13 +427,14 @@ describe("the seed", () => {
     await user.click(button("Generate"));
     await screen.findByRole("grid");
     expect(generate).toHaveBeenCalledTimes(1);
-    expect(generate).toHaveBeenCalledWith({
+    const request = {
       rules: { hands: 2 },
       size: 6,
       seed: "41",
       difficulty: "easy",
       style: "mixed",
-    });
+    };
+    expect(generate).toHaveBeenCalledWith(request, OPTIONS);
   });
 });
 
@@ -451,7 +456,7 @@ describe("generating", () => {
       difficulty: "medium",
       style: "mixed",
     };
-    expect(generate).toHaveBeenCalledWith(request);
+    expect(generate).toHaveBeenCalledWith(request, OPTIONS);
     expect(screen.queryByRole("form")).toBeNull();
     expect(screen.getByText("Difficulty: Medium")).toBeInTheDocument();
     expect(screen.getAllByRole("gridcell", { name: /, given/ })).toHaveLength(
@@ -904,7 +909,7 @@ describe("an initial request", () => {
     await screen.findByRole("grid");
     expect(screen.queryByRole("form")).toBeNull();
     expect(generate).toHaveBeenCalledTimes(1);
-    expect(generate).toHaveBeenCalledWith(initialRequest);
+    expect(generate).toHaveBeenCalledWith(initialRequest, OPTIONS);
     expect(screen.getByText("Difficulty: Medium")).toBeInTheDocument();
     expect(onGenerated).toHaveBeenCalledTimes(1);
     expect(onGenerated.mock.calls[0]?.[0]).toEqual(initialRequest);
@@ -971,7 +976,7 @@ describe("an initial request", () => {
     offer.resolve(await served.info());
     await screen.findByRole("grid");
     expect(generate).toHaveBeenCalledTimes(1);
-    expect(generate).toHaveBeenCalledWith(initialRequest);
+    expect(generate).toHaveBeenCalledWith(initialRequest, OPTIONS);
   });
 
   it("gives way to the nearest request that the engine offers, with its seed", async () => {
@@ -996,7 +1001,7 @@ describe("an initial request", () => {
       style: "mixed",
     };
     expect(generate).toHaveBeenCalledTimes(1);
-    expect(generate).toHaveBeenCalledWith(nearest);
+    expect(generate).toHaveBeenCalledWith(nearest, OPTIONS);
     expect(onGenerated).toHaveBeenCalledTimes(1);
     expect(onGenerated.mock.calls[0]?.[0]).toEqual(nearest);
     expect(onCleared).not.toHaveBeenCalled();
@@ -1023,7 +1028,7 @@ describe("an initial request", () => {
     await screen.findByRole("grid");
     // A link that was made without a difficulty leads to the puzzle that it always led to.
     const request = { ...unnamed, style: "mixed" };
-    expect(generate).toHaveBeenCalledWith(request);
+    expect(generate).toHaveBeenCalledWith(request, OPTIONS);
     expect(onGenerated.mock.calls[0]?.[0]).toEqual(request);
     expect(screen.getByText("Difficulty: Medium")).toBeInTheDocument();
     await user.click(button("New puzzle"));
@@ -1049,7 +1054,7 @@ describe("an initial request", () => {
       seed: "3",
       style: "classic",
     };
-    expect(generate).toHaveBeenCalledWith(nearest);
+    expect(generate).toHaveBeenCalledWith(nearest, OPTIONS);
     expect(onGenerated.mock.calls[0]?.[0]).toEqual(nearest);
   });
 
@@ -1112,7 +1117,7 @@ describe("an initial request", () => {
     await screen.findByRole("grid");
     expect(screen.queryByRole("form")).toBeNull();
     expect(generate).toHaveBeenCalledTimes(1);
-    expect(generate).toHaveBeenCalledWith(initialRequest);
+    expect(generate).toHaveBeenCalledWith(initialRequest, OPTIONS);
     expect(onGenerated).toHaveBeenCalledTimes(1);
     expect(onCleared).not.toHaveBeenCalled();
   });
@@ -1164,10 +1169,14 @@ describe("an initial request", () => {
 
   it("can be cancelled, which leads to the form", async () => {
     const pending = deferred<GenerateResult>();
-    const engine = engineWith({ generate: () => pending.promise });
+    const engine = engineWith();
+    const generate = vi
+      .spyOn(engine, "generate")
+      .mockReturnValue(pending.promise);
     const { user, onGenerated, onCleared } = setup({ engine, initialRequest });
     await cancel(user);
     await form();
+    expect(generate.mock.calls[0]?.[1]?.signal?.aborted).toBe(true);
     expect(onCleared).toHaveBeenCalledTimes(1);
     expect(radio("Medium")).toBeChecked();
 

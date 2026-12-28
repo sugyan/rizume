@@ -1,4 +1,4 @@
-import init, { generate_puzzle } from "skyscrapers-generator";
+import init, { generate_puzzle, next_hint } from "skyscrapers-generator";
 import wasm from "skyscrapers-generator/skyscrapers_generator_bg.wasm?url&inline";
 import { beforeAll, describe, expect, it } from "vitest";
 import {
@@ -8,7 +8,12 @@ import {
   gameReducer,
   type PuzzleResult,
 } from "../../players/skyscrapers";
-import { skyscrapersEngine, solveSkyscrapers } from "./skyscrapers";
+import {
+  skyscrapersEngine,
+  skyscrapersFreePlayEngine,
+  solveSkyscrapers,
+} from "./skyscrapers";
+import { stubWorkers } from "./testing";
 
 // Node can't fetch the module by its URL, as a page does.
 beforeAll(() => init({ module_or_path: wasm }));
@@ -41,3 +46,15 @@ describe.each(["easy", "medium", "hard", "expert"] as const)(
     });
   },
 );
+
+it("makes the same puzzles and hints in a worker, for free play", async () => {
+  stubWorkers(init, { generate_puzzle, next_hint });
+  const [game, inWorker] = await Promise.all(
+    [skyscrapersEngine, skyscrapersFreePlayEngine].map(async (engine) => {
+      const made = await engine.generatePuzzle(5, 1n, "hard");
+      const { puzzle } = made;
+      return { made, hint: await engine.requestHint(puzzle, puzzle.board) };
+    }),
+  );
+  expect(inWorker).toEqual(game);
+});

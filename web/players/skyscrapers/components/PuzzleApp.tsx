@@ -117,9 +117,11 @@ export function PuzzleApp({
 
   const generator = useGenerator<Asked, Game>({
     first: initialRequest && { ...initialRequest, difficulty, from: "link" },
-    generate: async ({ n, seed: asked, difficulty }) => {
+    generate: async ({ n, seed: asked, difficulty }, signal) => {
       const seed = asked ?? engine.randomSeed();
-      const puzzle = engine.generatePuzzle(n, seed, difficulty ?? undefined);
+      const puzzle = engine.generatePuzzle(n, seed, difficulty ?? undefined, {
+        signal,
+      });
       return { ...(await puzzle), seed: seed.toString() };
     },
     onGenerated: (game, { n, difficulty, from }) => {

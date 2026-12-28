@@ -1,6 +1,6 @@
 import { useState } from "react";
 import { PuzzleApp } from "../../players/skyscrapers";
-import { skyscrapersEngine } from "../engine/skyscrapers";
+import { skyscrapersFreePlayEngine } from "../engine/skyscrapers";
 import { parseSkyscrapersSearch, skyscrapersSearch } from "../free-play-url";
 import { usePlayerText } from "../i18n/language";
 import SolvedStamp from "../SolvedStamp";
@@ -18,7 +18,7 @@ export default function SkyscrapersFreePlay() {
     <>
       <PuzzleApp
         key={entry.key}
-        engine={skyscrapersEngine}
+        engine={skyscrapersFreePlayEngine}
         {...usePlayerText("skyscrapers")}
         initialRequest={entry.request}
         onGenerated={(n, seed, difficulty) => {
