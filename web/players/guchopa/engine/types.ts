@@ -52,6 +52,10 @@
  * deduction together where they follow each other.
  */
 
+import type { Difficulty } from "../../shared/difficulty";
+
+export type { Difficulty };
+
 /** 0 = rock, 1 = paper, 2 = scissors (scissors only in the three-hand game). */
 export type Hand = 0 | 1 | 2;
 
@@ -63,9 +67,6 @@ export type Hand = 0 | 1 | 2;
  * `same` and `differ`.
  */
 export type Sign = "same" | "differ" | "first-wins" | "second-wins";
-
-/** The difficulty tiers, easiest first. */
-export type Difficulty = "easy" | "medium" | "hard" | "expert" | "master";
 
 /** What kinds of clues a generated puzzle shows. */
 export type Style = "mixed" | "sign-heavy" | "classic";

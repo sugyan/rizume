@@ -23,6 +23,12 @@ export const markedMessages = mark(defaultMessages) as Messages;
 
 const NAMES = ["aria-label", "placeholder", "title", "alt"];
 
+/** What is left of a text without the messages, which can stand in one another. */
+function withoutMessages(text: string): string {
+  const rest = text.replace(/⟦[^⟦⟧]*⟧/g, " ");
+  return rest === text ? text : withoutMessages(rest);
+}
+
 /**
  * The words that `container` shows, or tells a screen reader, outside of the
  * marked messages. A host can't change them, so there should be none.
@@ -37,6 +43,6 @@ export function unmarkedWords(container: Element): string[] {
     ),
   ];
   return texts.flatMap(
-    (text) => text?.replace(/⟦[^⟧]*⟧/g, " ").match(/\p{L}+/gu) ?? [],
+    (text) => withoutMessages(text ?? "").match(/\p{L}+/gu) ?? [],
   );
 }

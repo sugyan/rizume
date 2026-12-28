@@ -5,6 +5,7 @@ import {
   type ReactNode,
   type RefObject,
 } from "react";
+import { plainButton, textButton } from "./button";
 import { liesIn } from "./dom";
 import { Icon } from "./Icon";
 import type { DialogMessages } from "./messages";
@@ -167,10 +168,7 @@ function Dialog({
 
 const panel = "rounded-lg bg-white dark:bg-slate-800";
 
-const button =
-  "min-h-11 cursor-pointer touch-manipulation rounded-md border px-4 text-sm font-medium select-none";
-const plainButton = `${button} border-gray-400 bg-white text-gray-900 hover:bg-gray-200 dark:border-slate-500 dark:bg-slate-800 dark:text-slate-100 dark:hover:bg-slate-700`;
-const dangerButton = `${button} border-red-700 bg-red-700 text-white hover:bg-red-800`;
+const dangerButton = `${textButton} border-red-700 bg-red-700 text-white hover:bg-red-800`;
 
 interface ConfirmDialogProps {
   title: string;

@@ -1,4 +1,9 @@
-import { controlsMessages, dialogMessages } from "../../shared/messages";
+import {
+  controlsMessages,
+  dialogMessages,
+  difficultyNames,
+  formMessages,
+} from "../../shared/messages";
 import type { StepMark, Technique } from "../engine/hint";
 import type { Beside, Blocker, Broken, Gain, Leaving, Messages } from "./types";
 
@@ -154,25 +159,9 @@ export const defaultMessages: Messages = {
   board: (n) => `Board, ${n}×${n}`,
   tallyNote: "A number like 2/4 means: 2 of its 4 crossings are drawn.",
 
-  size: "Size",
-  difficulty: "Difficulty",
-  difficulties: {
-    easy: "Easy",
-    medium: "Medium",
-    hard: "Hard",
-    expert: "Expert",
-    master: "Master",
-  },
-  seed: "Seed",
-  seedRandom: "random",
-  generate: "Generate",
-  generating: "Generating…",
+  form: formMessages,
+  difficulties: difficultyNames,
   seedOf: (seed) => `Seed: ${seed}`,
-  lastSeed: (seed) => `Last seed: ${seed}`,
-  seedInvalid:
-    "A seed is a whole number from 0 to 18446744073709551615. Leave the field empty for a random one.",
-  generateFailed:
-    "The puzzle could not be generated. Try again, or reload the page.",
   notExact: (asked, has) =>
     `No ${asked.toLowerCase()} puzzle was found for this seed; this one is ${has.toLowerCase()}.`,
 

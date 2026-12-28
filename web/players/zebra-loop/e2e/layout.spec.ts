@@ -828,7 +828,7 @@ test("the lines break between phrases where the page is in Japanese", async ({
   );
 
   await page.goto("/");
-  await checkBreaks("the form", buttonOf(page, defaultMessages.generate));
+  await checkBreaks("the form", buttonOf(page, defaultMessages.form.generate));
   expect
     .soft(await breakRules(page), "the style sheets")
     .toEqual([
@@ -1080,14 +1080,16 @@ async function checkForm(
   await resize(page, window);
   const seen = await page.evaluate((seedFits) => {
     const parts = [
-      ...document.querySelectorAll("h1, p, label, button, select, input, form"),
+      ...document.querySelectorAll(
+        "h1, h2, legend, p:not(.sr-only), label, button, input, form",
+      ),
     ].map((element) => ({
       name: `${element.localName} ${element.textContent}`,
       element,
       box: element.getBoundingClientRect(),
     }));
     const controls = parts.filter(({ element }) =>
-      element.matches("button, select, input"),
+      element.matches("button, input"),
     );
     const { scrollWidth, clientWidth, scrollHeight } = document.documentElement;
     return {
@@ -1136,12 +1138,12 @@ for (const letters of LETTERS) {
   const texts = defaultMessages;
   /** What the form tests do: open the page, and check it in every window. */
   const formOn = (page: Page, windows: Window[]) => ({
-    button: buttonOf(page, texts.generate),
+    button: buttonOf(page, texts.form.generate),
     open: async () => {
       const [[width, height]] = windows;
       await page.setViewportSize({ width, height });
       await page.goto("/");
-      await expect(buttonOf(page, texts.generate)).toBeVisible();
+      await expect(buttonOf(page, texts.form.generate)).toBeVisible();
       await setLetters(page, letters);
     },
     checkAll: async (about: string) => {
@@ -1168,7 +1170,7 @@ for (const letters of LETTERS) {
     await checkAll("alone");
     await page.getByRole("textbox").fill("12a");
     await button.click();
-    await expect(page.getByRole("alert")).toHaveText(texts.seedInvalid);
+    await expect(page.getByRole("alert")).toHaveText(texts.form.seedInvalid);
     await checkAll("with a wrong seed");
 
     // A route that does not answer holds the engine back.
@@ -1179,7 +1181,7 @@ for (const letters of LETTERS) {
     await checkAll("with Cancel");
   });
 
-  // What went wrong stands there too, and the seed that it was.
+  // What went wrong stands there too.
   test(`the form fits every window after a failure, ${letters} letters`, async ({
     page,
   }, { project }) => {
@@ -1191,8 +1193,7 @@ for (const letters of LETTERS) {
     await open();
     await page.getByRole("textbox").fill("18446744073709551615");
     await button.click();
-    await expect(page.getByRole("alert")).toHaveText(texts.generateFailed);
-    await expect(page.getByText(/404 Not Found/)).toBeVisible();
+    await expect(page.getByRole("alert")).toHaveText(texts.form.failed);
     await checkAll("after a failure");
   });
 
@@ -1368,7 +1369,7 @@ test.describe("in the dark look", () => {
 
     await page.goto("/");
     await page.getByRole("textbox").fill("12a");
-    await buttonOf(page, texts.generate).click();
+    await buttonOf(page, texts.form.generate).click();
     await expect(page.getByRole("alert")).toBeVisible();
     expect(await schemeOf(page.locator("html"))).toBe("dark");
     expect(await schemeOf(page.getByRole("textbox"))).toBe("dark");

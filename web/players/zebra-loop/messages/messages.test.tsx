@@ -1,4 +1,5 @@
 // @vitest-environment happy-dom
+import { fireEvent } from "@testing-library/react";
 import { act, type ReactNode } from "react";
 import { createRoot, type Root } from "react-dom/client";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
@@ -236,7 +237,7 @@ describe("the messages of a host", () => {
       });
       look("undo", "help", "board");
       openApp({ showTitle: false });
-      look("howToPlay", "generate");
+      look("howToPlay", "form.generate");
     },
 
     "a board under a finger": () =>
@@ -437,7 +438,7 @@ describe("the messages of a host", () => {
       keys("x");
       look("solved", "speech.cell");
       play({ ...solved, nextPuzzlePending: true });
-      look("solved", "generating");
+      look("solved", "form.generating");
     },
 
     "the questions": async () => {
@@ -507,28 +508,26 @@ describe("the messages of a host", () => {
         });
       openApp({ engine: { ...engine, generatePuzzle } });
       const { difficulties } = defaultMessages;
-      look("title", "howToPlay", "size", "difficulty", "generate");
+      look("title", "form.title", "howToPlay", "form.size", "form.sizeName");
+      look("form.difficulty", "form.anyDifficulty");
       look(...Object.keys(difficulties).map((name) => `difficulties.${name}`));
-      look("seed", "seedRandom");
+      look("form.seed", "form.seedRandom", "form.seedHelp", "form.generate");
       await press("howToPlay");
       look("rules.title", "hints.techniquesTitle", "gotIt");
       await press("gotIt");
-      await press("generate");
-      look("generating");
+      await press("form.generate");
+      look("form.generating");
       // After a second it can be cancelled, and a line says what goes on.
       await wait(1000);
-      look("generating", "cancel");
+      look("form.generating", "cancel");
       await press("cancel");
-      look("generate");
-      // The words of an engine are its own. This one has a number, or says nothing.
-      for (const error of [new Error("503"), 503, new Error("")]) {
-        await press("generate");
-        await act(async () => fail(error));
-        look("generateFailed", "lastSeed");
-      }
-      openApp({ initialForm: { seed: -1n } });
-      await press("generate");
-      look("seedInvalid");
+      look("form.generate");
+      await press("form.generate");
+      await act(async () => fail(new Error("503")));
+      look("form.failed");
+      fireEvent.change(find("input[type=text]")!, { target: { value: "-1" } });
+      await press("form.generate");
+      look("form.seedInvalid");
     },
 
     "the form after a puzzle": async () => {
@@ -553,18 +552,18 @@ describe("the messages of a host", () => {
       };
       // The form takes over from a puzzle that is long in the making.
       await goOn({});
-      look("solved", "generating");
+      look("solved", "form.generating");
       await wait(1000);
-      look("size", "generating", "cancel");
+      look("form.size", "form.generating", "cancel");
       await press("cancel");
-      look("generate", "lastSeed");
+      look("form.generate");
       // And where there is none.
       await goOn({
         randomSeed: () => {
           throw new Error("503");
         },
       });
-      look("generate", "generateFailed", "lastSeed");
+      look("form.generate", "form.failed");
     },
 
     "the app with a puzzle": async () => {
@@ -573,9 +572,9 @@ describe("the messages of a host", () => {
         engine: { ...engine, generatePuzzle: () => new Promise(() => {}) },
         initialRequest: { n: 6, seed: 7n },
       });
-      look("size", "generating");
+      look("form.preparing");
       await wait(1000);
-      look("size", "generating", "cancel");
+      look("form.preparing", "cancel");
       const generatePuzzle = () =>
         Promise.resolve({ ...tutorial6, difficulty: "hard", exact: false });
       openApp({
@@ -664,7 +663,8 @@ describe("the messages of a host", () => {
     async () => {
       const shown: string[] = [];
       for (const name of Object.keys(WALKS)) shown.push(...(await walk(name)));
-      expect(keysMissing("components", shown)).toEqual([]);
+      // This engine always finds a puzzle, and says when it is another one.
+      expect(keysMissing("components", shown)).toEqual(["form.notFound"]);
     },
     WALK_LIMIT_MS,
   );

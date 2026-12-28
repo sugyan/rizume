@@ -101,11 +101,6 @@
     cursor: default;
   }
 
-  /* A busy button waits for an answer; it is disabled as well. */
-  .guchopa-player .guchopa-button[aria-busy="true"] {
-    cursor: progress;
-  }
-
   /* Hover styles would stick after a tap on a touch screen. */
   @media (hover: hover) {
     .guchopa-player .guchopa-button:not([aria-disabled="true"]):hover {
@@ -144,15 +139,12 @@
   }
 
   /*
-   * A button with a label in a row that can become too narrow, in the palette
-   * and beside the title of the form, is as wide as the label and the space
-   * beside it. Where there is no room for that, the space gives way, by the
-   * same amount on every button and down to the padding; the label itself
-   * stays on one line.
+   * A button with a label in the palette, whose row can become too narrow, is
+   * as wide as the label and the space beside it. Where there is no room for
+   * that, the space gives way, by the same amount on every button and down to
+   * the padding; the label itself stays on one line.
    */
-  .guchopa-player
-    :is(.guchopa-palette-switches, .guchopa-form-head)
-    .guchopa-button:not([data-icon]) {
+  .guchopa-player .guchopa-palette-switches .guchopa-button:not([data-icon]) {
     display: grid;
     flex: 1 0 min-content;
     grid-template-columns: minmax(0, 0.55rem) auto minmax(0, 0.55rem);
@@ -164,10 +156,10 @@
 
   /* The space on either side of the label: the first and the last column. */
   .guchopa-player
-    :is(.guchopa-palette-switches, .guchopa-form-head)
+    .guchopa-palette-switches
     .guchopa-button:not([data-icon])::before,
   .guchopa-player
-    :is(.guchopa-palette-switches, .guchopa-form-head)
+    .guchopa-palette-switches
     .guchopa-button:not([data-icon])::after {
     content: "";
   }

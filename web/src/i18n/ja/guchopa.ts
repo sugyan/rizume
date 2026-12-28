@@ -21,6 +21,7 @@ import type { Translation } from "../translation";
 import { controls } from "./controls";
 import { dialogs } from "./dialogs";
 import { difficulties } from "./difficulties";
+import { form } from "./form";
 
 const NEIGHBOURS: Record<SignRelation["neighbour"], string> = {
   left: "左のマス",
@@ -758,46 +759,19 @@ const STYLES: Record<Style, string> = {
 /** Stands for the difficulty of a puzzle that was asked for without one. */
 const NO_DIFFICULTY = "難易度の指定なし";
 
-function sizeName(size: number): string {
-  return `${size}×${size}`;
-}
-
 const app: Translation<AppMessages> = {
   label: "問題",
   shownLabel: ({ size, style, difficulty, seed }) =>
-    `問題：${sizeName(size)}、${STYLES[style]}、${difficulty ?? NO_DIFFICULTY}、シード${seed}`,
-  formTitle: "新しい問題",
-  size: "サイズ",
-  sizeName,
+    `問題：${form.sizeName(size)}、${STYLES[style]}、${difficulty ?? NO_DIFFICULTY}、シード${seed}`,
   style: "手がかり",
   styleName: STYLES,
-  difficulty: "難易度",
-  anyDifficulty: "指定なし",
-  seed: "シード",
-  seedPlaceholder: "ランダム",
-  seedHelp:
-    "空欄でもかまいません。同じシードと設定からは、いつも同じ問題ができます。",
-  seedInvalid: "シードは0から18446744073709551615までの整数です。",
-  generate: "問題を作る",
-  generating: "作成中…",
   loading: "読み込み中…",
-  preparing: "問題を準備しています…",
   infoFailed: "問題を作るプログラムを起動できませんでした。",
-  slow: "いつもより時間がかかっています。",
   retry: "もう一度試す",
   nothingOffered: "いま作れる問題はありません。",
-  targetNotReached: ({ difficulty, seed, fixed }) =>
-    fixed
-      ? `シード${seed}では、「${difficulty}」の問題が見つかりませんでした。` +
-        `別のシードか、別の難易度を試してください。`
-      : `このシードでは、「${difficulty}」の問題が見つかりませんでした。` +
-        `もう一度「問題を作る」を押すと、別のシードで試します。別の難易度も選べます。`,
-  unsupported: "この設定の問題は作れません。ほかの設定を選んでください。",
-  invalidRequest: "この設定では問題を作れませんでした。",
-  failed: "問題を作れませんでした。もう一度試してください。",
   summaryLabel: "この問題",
   summary: ({ size, style, difficulty }) => [
-    sizeName(size),
+    form.sizeName(size),
     STYLES[style],
     difficulty ?? NO_DIFFICULTY,
   ],
@@ -868,7 +842,7 @@ export const guchopaSymbols: SymbolSet = {
  * a page of its own here (docs/design.md, 3.2).
  */
 export const guchopa: Translation<Messages> = {
-  boardLabel: (size) => `盤面（${sizeName(size)}）`,
+  boardLabel: (size) => `盤面（${form.sizeName(size)}）`,
   cellLabel: (cell) => {
     const parts = [place(cell), cell.hand ?? "空き"];
     if (cell.candidates.length > 0)
@@ -916,5 +890,6 @@ export const guchopa: Translation<Messages> = {
   palette,
   hints,
   help,
+  form,
   app,
 };

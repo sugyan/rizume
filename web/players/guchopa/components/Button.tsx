@@ -12,8 +12,6 @@ export interface ButtonProps {
    * after the last undo.
    */
   disabled?: boolean | undefined;
-  /** The button waits for the result of its last press; it ignores presses, as when disabled. */
-  busy?: boolean | undefined;
   /** Says more about the button to assistive technology, for example why it is disabled. */
   description?: string | undefined;
   /** The button was pressed while it is disabled, for an owner that says why nothing happens. */
@@ -33,7 +31,6 @@ export function Button({
   children,
   onPress,
   disabled = false,
-  busy = false,
   description,
   onRefused,
   pressed,
@@ -43,10 +40,9 @@ export function Button({
   ref,
 }: ButtonProps) {
   const descriptionId = useId();
-  const inert = disabled || busy;
   const taps = pressHandlers(() => {
-    if (!inert) onPress();
-    else if (disabled) onRefused?.();
+    if (!disabled) onPress();
+    else onRefused?.();
   });
   return (
     <button
@@ -55,8 +51,7 @@ export function Button({
       className="guchopa-button"
       data-variant={variant}
       data-icon={label === undefined ? undefined : true}
-      aria-disabled={inert || undefined}
-      aria-busy={busy || undefined}
+      aria-disabled={disabled || undefined}
       aria-label={label}
       aria-describedby={description === undefined ? undefined : descriptionId}
       aria-pressed={pressed}

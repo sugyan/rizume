@@ -1,13 +1,11 @@
+import { useEffect, useRef, useState } from "react";
 import {
-  useCallback,
-  useEffect,
-  useId,
-  useRef,
-  useState,
-  type SyntheticEvent,
-} from "react";
-import { flushSync } from "react-dom";
-import { parseSeed } from "../../shared/seed";
+  DifficultyChoice,
+  GenerateForm,
+  Notice,
+  SizeChoice,
+} from "../../shared/GenerateForm";
+import { useGenerator } from "../../shared/use-generator";
 import type { Technique } from "../engine/hint";
 import type { GenerateResult, ZebraLoopEngine } from "../engine/types";
 import { defaultMessages } from "../messages/en";
@@ -17,7 +15,6 @@ import {
   PUZZLE_SIZES,
   type Board,
   type Difficulty,
-  type Puzzle,
 } from "../types";
 import { callHost } from "../utils/host";
 import {
@@ -51,12 +48,6 @@ export interface PuzzleAppProps {
    */
   initialRequest?: PuzzleRequest | null;
   /**
-   * What the form holds at first, for a host that knows only a part of a
-   * puzzle. Only that of the first render counts, and none beside an
-   * `initialRequest`, whose values the form has.
-   */
-  initialForm?: Partial<PuzzleRequest>;
-  /**
    * Where to keep the marks on the board, such as `window.sessionStorage`, so
    * that they are there again when the same puzzle comes back after a reload.
    * They are kept until the board is empty or the player leaves the puzzle. The
@@ -77,10 +68,14 @@ export interface PuzzleAppProps {
   /**
    * Called with what the player asked for once the puzzle is generated, so
    * that the host can record it: in the form, or with "Next puzzle", which asks
-   * for the size and the difficulty of the puzzle before. It is not called for
-   * `initialRequest`, which the host knows.
+   * for the same as before with another seed. The difficulty is `null` where any
+   * was asked for. It is not called for `initialRequest`, which the host knows.
    */
-  onGenerated?: (n: number, seed: string, difficulty: Difficulty) => void;
+  onGenerated?: (
+    n: number,
+    seed: string,
+    difficulty: Difficulty | null,
+  ) => void;
   /**
    * Called when the player leaves a puzzle for the form. After "Next puzzle"
    * that is only where the next one does not come within a second.
@@ -93,35 +88,25 @@ export interface PuzzleAppProps {
   onComplete?: () => void;
 }
 
-/** How long a puzzle is in the making before the form offers Cancel, in ms. */
-const CANCEL_AFTER_MS = 1000;
-
-/** What went wrong with the last request. */
-type Failure =
-  | { kind: "seed" }
-  /** What the engine said about it, in its own words. */
-  | { kind: "engine"; message: string };
-
-function engineFailure(error: unknown): Failure {
-  const message = error instanceof Error ? error.message : String(error);
-  return { kind: "engine", message };
-}
-
-/** A request that the engine is working on. */
-interface Pending extends PuzzleRequest {
-  /** What to tell the host when it is done; not for the initial request. */
-  asked?: Difficulty;
-  /** The solved puzzle that is on the screen until this one is there. */
-  after?: Puzzle;
+/** What the engine is asked for. */
+interface Asked {
+  n: number;
+  /** `null` is one drawn at random. */
+  seed: bigint | null;
+  /** `null` is any. */
+  difficulty: Difficulty | null;
+  /** Where the request comes from. The host knows that of a link already. */
+  from: "link" | "form" | "next";
 }
 
 /** The puzzle on the screen, with the marks that were kept for it. */
 interface Game extends GenerateResult {
   /** Tells it from the one before, which may be the same puzzle. */
   number: number;
+  seed: string;
+  /** The difficulty that was asked for, if any. */
+  asked: Difficulty | null;
   board?: Board;
-  /** The difficulty that was asked for, if the puzzle has another one. */
-  missed?: Difficulty;
 }
 
 /**
@@ -134,7 +119,6 @@ interface Game extends GenerateResult {
 export function PuzzleApp({
   engine,
   initialRequest,
-  initialForm,
   storage,
   messages: texts = defaultMessages,
   showTitle = true,
@@ -142,15 +126,13 @@ export function PuzzleApp({
   onCleared,
   onComplete,
 }: PuzzleAppProps) {
-  const [pending, setPending] = useState<Pending | null>(
-    initialRequest ?? null,
+  const [size, setSize] = useState<number>(
+    PUZZLE_SIZES.find((n) => n === initialRequest?.n) ?? PUZZLE_SIZES[0],
+  );
+  const [difficulty, setDifficulty] = useState<Difficulty | null>(
+    initialRequest ? (initialRequest.difficulty ?? null) : DIFFICULTIES[0],
   );
   const [game, setGame] = useState<Game | null>(null);
-  const [failure, setFailure] = useState<Failure | null>(null);
-  // The request that has taken so long that it can be cancelled.
-  const [slow, setSlow] = useState<Pending | null>(null);
-  // The seed of the last request that came to an end, which may be a failure.
-  const [lastSeed, setLastSeed] = useState<string>();
   // How to play is open, and at which technique.
   const [showHowToPlay, setShowHowToPlay] = useState<
     { technique?: Technique } | false
@@ -159,94 +141,50 @@ export function PuzzleApp({
   const [autoCrosses, setAutoCrosses] = useState(() =>
     keptAutoCrosses(storage),
   );
-
-  const filled = initialRequest ?? initialForm;
-  const [size, setSize] = useState<number>(
-    PUZZLE_SIZES.find((n) => n === filled?.n) ?? PUZZLE_SIZES[0],
-  );
-  const [difficulty, setDifficulty] = useState<Difficulty>(
-    filled?.difficulty ?? DIFFICULTIES[0],
-  );
-  const [seedText, setSeedText] = useState(filled?.seed?.toString() ?? "");
-  const id = useId();
   const appRef = useRef<HTMLDivElement>(null);
-  const generateRef = useRef<HTMLButtonElement>(null);
-  const gamesRef = useRef(0);
   // Whether the focus has yet to follow from the form to the player, or back.
   const focusDueRef = useRef(false);
   // Whether the puzzle came by itself. Nobody is at the keys then, and a ring
   // round the board would only puzzle.
   const quietRef = useRef(false);
 
-  const hostRef = useRef({ onGenerated, onCleared, storage });
-  useEffect(() => {
-    hostRef.current = { onGenerated, onCleared, storage };
-  }, [onGenerated, onCleared, storage]);
-
-  // Gives the screen back to the form.
-  const leave = useCallback((puzzle: Puzzle) => {
+  /** Gives the screen back to the form, if a puzzle has it. */
+  const leave = () => {
+    if (!game) return;
     // The player has left the marks for good, also where the next puzzle turns
     // out to be the same.
-    forgetBoard(hostRef.current.storage, puzzle);
+    forgetBoard(storage, game.puzzle);
     focusDueRef.current = true;
     setGame(null);
-    // The next puzzle is a new one unless the player types this seed again.
-    setSeedText("");
-    callHost(hostRef.current.onCleared);
-  }, []);
+    callHost(onCleared);
+  };
 
-  // The one place that generates, for the initial request, for the form and for
-  // "Next puzzle". That leaves the solved puzzle on the screen, since the next one
-  // mostly comes at once. When it does not, or fails, the form is there for it. When
-  // the request is cancelled or the app is gone, the engine is told, an answer
-  // that comes all the same is dropped, and the host does not hear of it.
-  useEffect(() => {
-    if (!pending) return;
-    let dropped = false;
-    let ended = false;
-    const { n, seed, difficulty, asked, after } = pending;
-    const controller = new AbortController();
-    let left = after === undefined;
-    const toForm = () => {
-      if (after && !left) leave(after);
-      left = true;
-    };
-    const timer = setTimeout(() => {
-      setSlow(pending);
-      toForm();
-    }, CANCEL_AFTER_MS);
-    const generate = async () => {
-      try {
-        const { signal } = controller;
-        const result = await engine.generatePuzzle(n, seed, difficulty, {
-          signal,
-        });
-        if (dropped) return;
-        focusDueRef.current = true;
-        quietRef.current = asked === undefined;
-        if (after && !left) forgetBoard(hostRef.current.storage, after);
-        const board = keptBoard(hostRef.current.storage, result.puzzle);
-        const missed = result.exact === false ? difficulty : undefined;
-        setGame({ ...result, number: ++gamesRef.current, board, missed });
-        if (asked) {
-          callHost(hostRef.current.onGenerated, n, seed.toString(), asked);
-        }
-      } catch (error) {
-        if (dropped) return;
-        toForm();
-        setFailure(engineFailure(error));
-      }
-      ended = true;
-      setLastSeed(seed.toString());
-      setPending(null);
-    };
-    void generate();
-    return () => {
-      dropped = true;
-      clearTimeout(timer);
-      if (!ended) controller.abort();
-    };
-  }, [engine, pending, leave]);
+  const generator = useGenerator<Asked, GenerateResult & { seed: string }>({
+    first: initialRequest && { ...initialRequest, difficulty, from: "link" },
+    generate: async ({ n, seed: asked, difficulty }, signal) => {
+      const seed = asked ?? engine.randomSeed();
+      const puzzle = engine.generatePuzzle(n, seed, difficulty ?? undefined, {
+        signal,
+      });
+      return { ...(await puzzle), seed: seed.toString() };
+    },
+    onGenerated: (result, { n, difficulty, from }) => {
+      focusDueRef.current = true;
+      quietRef.current = from === "link";
+      if (game) forgetBoard(storage, game.puzzle);
+      setGame({
+        ...result,
+        number: (game?.number ?? 0) + 1,
+        asked: difficulty,
+        board: keptBoard(storage, result.puzzle),
+      });
+      if (from !== "link") callHost(onGenerated, n, result.seed, difficulty);
+    },
+    // "Next puzzle" leaves the solved puzzle on the screen, since the next one
+    // mostly comes at once. When it does not, or fails, the form is there for it.
+    onSlow: leave,
+    onFailed: leave,
+  });
 
   // What had the focus goes away with the form or the player, and the keys of
   // the board work only while the player has it. How to play keeps the focus
@@ -259,60 +197,12 @@ export function PuzzleApp({
     const focused = root.activeElement ?? document.activeElement;
     if (focused && focused !== document.body && !app.contains(focused)) return;
     const target = app.querySelector<HTMLElement | SVGElement>(
-      game ? ".zebra-playable" : "form select",
+      game ? ".zebra-playable" : "form input:checked",
     );
     if (game && quietRef.current) target?.setAttribute("data-quiet", "");
     target?.focus({ preventScroll: true });
   }, [game, showHowToPlay]);
 
-  const cancel = () => {
-    // The effect above aborts the request once it is no longer pending. Cancel
-    // goes away with it, and the focus moves on to the button that comes back.
-    flushSync(() => setPending(null));
-    generateRef.current?.focus({ preventScroll: true });
-  };
-
-  const submit = (event: SyntheticEvent) => {
-    // The page stays, and the form is not submitted by a click.
-    event.preventDefault();
-    if (pending) return;
-    let seed: bigint | null;
-    try {
-      seed = seedText.trim() === "" ? engine.randomSeed() : parseSeed(seedText);
-    } catch (error) {
-      setFailure(engineFailure(error));
-      return;
-    }
-    if (seed === null) {
-      setFailure({ kind: "seed" });
-      return;
-    }
-    setFailure(null);
-    setPending({ n: size, seed, difficulty, asked: difficulty });
-  };
-
-  /** Asks for a puzzle like the one on the screen, which is solved. */
-  const goOn = ({ puzzle, difficulty: has, missed }: Game) => {
-    // What was asked for, where the puzzle is of another difficulty.
-    const difficulty = missed ?? has;
-    // The form asks for the same, for when it takes over.
-    if (PUZZLE_SIZES.some((n) => n === puzzle.n)) setSize(puzzle.n);
-    setDifficulty(difficulty);
-    setFailure(null);
-    try {
-      const seed = engine.randomSeed();
-      const { n } = puzzle;
-      setPending({ n, seed, difficulty, asked: difficulty, after: puzzle });
-    } catch (error) {
-      leave(puzzle);
-      setFailure(engineFailure(error));
-    }
-  };
-
-  const cancellable = pending !== null && slow === pending;
-  const field =
-    "min-h-10 rounded-md border border-gray-400 bg-white placeholder:text-gray-500 dark:border-slate-600 dark:bg-slate-800 dark:placeholder:text-slate-400";
-  const seedErrorId = `${id}-seed-error`;
   return (
     <div
       ref={appRef}
@@ -335,148 +225,84 @@ export function PuzzleApp({
             keepAutoCrosses(storage, on);
           }}
           onNewPuzzle={() => {
-            setPending(null);
-            leave(game.puzzle);
+            generator.stop();
+            leave();
           }}
           onComplete={onComplete}
-          onNextPuzzle={() => goOn(game)}
-          nextPuzzlePending={pending !== null}
+          onNextPuzzle={() =>
+            generator.start({
+              n: game.puzzle.n,
+              seed: null,
+              difficulty: game.asked,
+              from: "next",
+            })
+          }
+          nextPuzzlePending={generator.request !== null}
           onShowHowToPlay={(technique) => setShowHowToPlay({ technique })}
           notice={
-            game.missed && (
+            game.asked &&
+            game.exact === false && (
               <p
                 role="status"
                 className="mb-1 rounded-md bg-amber-100 px-3 py-1 text-center text-xs dark:bg-amber-900/30 dark:text-amber-100"
               >
                 {texts.notExact(
-                  texts.difficulties[game.missed],
+                  texts.difficulties[game.asked],
                   texts.difficulties[game.difficulty],
                 )}
               </p>
             )
           }
           footer={
-            lastSeed !== undefined && (
-              <p className="pt-2 text-center text-xs text-gray-600 zebra-beside:text-left dark:text-slate-400">
-                {texts.seedOf(lastSeed)}
-              </p>
-            )
+            <p className="pt-2 text-center text-xs text-gray-600 zebra-beside:text-left dark:text-slate-400">
+              {texts.seedOf(game.seed)}
+            </p>
           }
         />
       ) : (
         <>
-          {showTitle && <h1 className="text-2xl font-bold">{texts.title}</h1>}
-          <button
-            type="button"
-            onClick={() => setShowHowToPlay({})}
-            className="mt-1 min-h-10 cursor-pointer px-2 text-sm text-blue-700 underline hover:text-blue-900 dark:text-blue-400 dark:hover:text-blue-300"
-          >
-            {texts.howToPlay}
-          </button>
-          <form
-            onSubmit={submit}
-            className="mt-4 grid w-full max-w-xs grid-cols-[auto_1fr] items-center gap-3"
-          >
-            <label htmlFor={`${id}-size`}>{texts.size}</label>
-            <select
-              id={`${id}-size`}
-              className={`${field} px-2`}
-              value={size}
-              onChange={(event) => setSize(Number(event.target.value))}
-            >
-              {PUZZLE_SIZES.map((n) => (
-                <option key={n} value={n}>
-                  {`${n}×${n}`}
-                </option>
-              ))}
-            </select>
-            <label htmlFor={`${id}-difficulty`}>{texts.difficulty}</label>
-            <select
-              id={`${id}-difficulty`}
-              className={`${field} px-2`}
-              value={difficulty}
-              onChange={(event) =>
-                setDifficulty(event.target.value as Difficulty)
+          {showTitle && (
+            <h1 className="mb-4 text-2xl font-bold">{texts.title}</h1>
+          )}
+          {generator.request?.from === "link" ? (
+            <Notice
+              button={
+                generator.slow && {
+                  label: texts.cancel,
+                  onPress: () => {
+                    generator.stop();
+                    callHost(onCleared);
+                  },
+                }
               }
             >
-              {DIFFICULTIES.map((name) => (
-                <option key={name} value={name}>
-                  {texts.difficulties[name]}
-                </option>
-              ))}
-            </select>
-            <label htmlFor={`${id}-seed`}>{texts.seed}</label>
-            <input
-              id={`${id}-seed`}
-              className={`${field} min-w-0 px-3`}
-              type="text"
-              inputMode="numeric"
-              autoComplete="off"
-              placeholder={texts.seedRandom}
-              value={seedText}
-              onChange={(event) => {
-                setSeedText(event.target.value);
-                if (failure?.kind === "seed") setFailure(null);
-              }}
-              aria-invalid={failure?.kind === "seed"}
-              aria-describedby={
-                failure?.kind === "seed" ? seedErrorId : undefined
+              {texts.form.preparing}
+            </Notice>
+          ) : (
+            <GenerateForm
+              messages={texts}
+              generator={generator}
+              problem={generator.failed && texts.form.failed}
+              onGenerate={(seed) =>
+                generator.start({ n: size, seed, difficulty, from: "form" })
               }
-            />
-            {/* Two buttons, and not one that changes: a press on Cancel would
-                submit the form if the button became Generate under it. */}
-            {cancellable ? (
-              <button
-                key="cancel"
-                type="button"
-                onClick={cancel}
-                className="col-span-2 mt-1 min-h-11 cursor-pointer touch-manipulation rounded-md border border-gray-400 bg-white px-4 font-semibold hover:bg-gray-200 dark:border-slate-600 dark:bg-slate-800 dark:hover:bg-slate-700"
-              >
-                {texts.cancel}
-              </button>
-            ) : (
-              <button
-                key="generate"
-                ref={generateRef}
-                type="submit"
-                // A frame that may not submit forms does not even send the event
-                // of the form, but it does the click, also for Enter in a field.
-                onClick={submit}
-                disabled={pending !== null}
-                className="col-span-2 mt-1 min-h-11 cursor-pointer touch-manipulation rounded-md border border-blue-700 bg-blue-700 px-4 font-semibold text-white enabled:hover:bg-blue-800 dark:border-blue-500 dark:bg-blue-600 dark:enabled:hover:bg-blue-700 disabled:cursor-progress disabled:opacity-60"
-              >
-                {pending ? texts.generating : texts.generate}
-              </button>
-            )}
-          </form>
-          <div className="mt-3 flex w-full max-w-xs flex-col gap-1 text-sm">
-            {cancellable && (
-              <p role="status" className="text-center">
-                {texts.generating}
-              </p>
-            )}
-            {failure && (
-              <p
-                role="alert"
-                id={seedErrorId}
-                className="text-red-700 dark:text-red-400"
-              >
-                {failure.kind === "seed"
-                  ? texts.seedInvalid
-                  : texts.generateFailed}
-              </p>
-            )}
-            {failure?.kind === "engine" && failure.message !== "" && (
-              <p className="text-xs wrap-anywhere text-gray-600 dark:text-slate-400">
-                {failure.message}
-              </p>
-            )}
-            {lastSeed !== undefined && !pending && (
-              <p className="text-xs text-gray-600 dark:text-slate-400">
-                {texts.lastSeed(lastSeed)}
-              </p>
-            )}
-          </div>
+              onShowHowToPlay={() => setShowHowToPlay({})}
+            >
+              <SizeChoice
+                messages={texts}
+                sizes={PUZZLE_SIZES}
+                value={size}
+                onChange={setSize}
+              />
+              <DifficultyChoice
+                messages={texts}
+                names={texts.difficulties}
+                difficulties={DIFFICULTIES}
+                value={difficulty}
+                onChange={setDifficulty}
+              />
+            </GenerateForm>
+          )}
         </>
       )}
       {showHowToPlay && (

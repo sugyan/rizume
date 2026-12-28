@@ -12,6 +12,7 @@ import type { Translation } from "../translation";
 import { controls } from "./controls";
 import { dialogs } from "./dialogs";
 import { difficulties } from "./difficulties";
+import { form } from "./form";
 
 const BESIDE: Record<Beside, string> = {
   above: "上",
@@ -413,19 +414,9 @@ export const zebraLoop: Translation<Messages> = {
   board: (n) => `盤面（${n}×${n}）`,
   tallyNote: "「2/4」のような表示は、4回のうち2回横切ったという意味です。",
 
-  size: "サイズ",
-  difficulty: "難易度",
+  form,
   difficulties,
-  seed: "シード",
-  seedRandom: "ランダム",
-  generate: "問題を作る",
-  generating: "作成中…",
   seedOf: (seed) => `シード：${seed}`,
-  lastSeed: (seed) => `前回のシード：${seed}`,
-  seedInvalid:
-    "シードは0から18446744073709551615までの整数です。空欄にするとランダムに決まります。",
-  generateFailed:
-    "問題を作れませんでした。もう一度試すか、ページを読み込み直してください。",
   notExact: (asked, has) =>
     `このシードでは、「${asked}」の問題が見つかりませんでした。この問題は「${has}」です。`,
 

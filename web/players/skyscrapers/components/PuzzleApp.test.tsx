@@ -2,8 +2,9 @@
 import { fireEvent } from "@testing-library/react";
 import { act, type ReactNode } from "react";
 import { createRoot, type Root } from "react-dom/client";
-import { afterEach, describe, expect, it } from "vitest";
+import { afterEach, describe, expect, it, vi } from "vitest";
 import type { GenerateResult, SkyscrapersEngine } from "../engine/types";
+import { defaultMessages } from "../messages/default-messages";
 import { markedMessages, unmarkedWords } from "../testing/marked-messages";
 import { PuzzleApp, type PuzzleAppProps } from "./PuzzleApp";
 
@@ -28,6 +29,10 @@ const GENERATED: GenerateResult = {
   difficulty: "easy",
 };
 
+/** What the engine says when none of its boards has the difficulty asked for. */
+const NOT_FOUND =
+  "failed to generate puzzle at target difficulty Master after 100 attempts";
+
 function engineOf(
   generatePuzzle: SkyscrapersEngine["generatePuzzle"],
 ): SkyscrapersEngine {
@@ -51,6 +56,7 @@ function render(node: ReactNode) {
 afterEach(() => {
   act(() => root.unmount());
   container.remove();
+  vi.useRealTimers();
 });
 
 async function click(label: string) {
@@ -61,17 +67,23 @@ async function click(label: string) {
   await act(async () => button.click());
 }
 
-function pickDifficulty(value: string) {
-  const select =
-    container.querySelector<HTMLSelectElement>("#difficulty-select")!;
-  act(() => {
-    select.value = value;
-    select.dispatchEvent(new Event("change", { bubbles: true }));
-  });
+/** Picks an option of the form by its label. */
+function pick(label: string) {
+  const option = Array.from(container.querySelectorAll("label")).find(
+    (l) => l.textContent === label,
+  );
+  act(() => option!.querySelector("input")!.click());
+}
+
+/** The labels of the options that are picked in the form. */
+function picked(): (string | null)[] {
+  return Array.from(container.querySelectorAll("label:has(:checked)")).map(
+    (label) => label.textContent,
+  );
 }
 
 function typeSeed(value: string) {
-  fireEvent.change(container.querySelector("#seed-input")!, {
+  fireEvent.change(container.querySelector('input[type="text"]')!, {
     target: { value },
   });
 }
@@ -121,36 +133,124 @@ describe("PuzzleApp", () => {
 });
 
 describe("the form", () => {
-  it("refuses what is no seed, in words, until it is changed", async () => {
-    const seeds: bigint[] = [];
-    const engine = engineOf((_, seed) => {
-      seeds.push(seed);
+  it("asks the engine for what is picked, and tells the host", async () => {
+    const asked: unknown[] = [];
+    const told: unknown[] = [];
+    const engine = engineOf((...request) => {
+      asked.push(request);
       return Promise.resolve(GENERATED);
     });
-    render(<PuzzleApp engine={engine} />);
-    for (const text of ["abc", "-1", "18446744073709551616"]) {
-      typeSeed(text);
-      expect(alertText(), text).toBeNull();
-      await click("Generate");
-      expect(alertText(), text).toMatch(/^A seed is a whole number from 0 to/);
-    }
-    expect(seeds).toEqual([]);
-
-    typeSeed("１２");
+    render(
+      <PuzzleApp
+        engine={engine}
+        onGenerated={(...puzzle) => told.push(puzzle)}
+      />,
+    );
+    expect(picked()).toEqual(["5×5", "Easy"]);
     await click("Generate");
-    expect(seeds).toEqual([12n]);
-    expect(container.textContent).toContain("Seed: 12");
+    expect(asked).toEqual([[5, 7n, "easy"]]);
+    expect(told).toEqual([[5, "7", "easy"]]);
+    expect(container.textContent).toContain("Seed: 7");
+
+    // The form comes back with what was picked, and with no seed.
+    await click("New puzzle");
+    pick("6×6");
+    pick("Any");
+    typeSeed("12");
+    await click("Generate");
+    expect(asked[1]).toEqual([6, 12n, undefined]);
+    expect(told[1]).toEqual([6, "12", null]);
+    await click("New puzzle");
+    expect(picked()).toEqual(["6×6", "Any"]);
+    await click("Generate");
+    expect(asked[2]).toEqual([6, 7n, undefined]);
   });
 
-  it("tells of an engine that throws for the first puzzle", async () => {
+  it("tells when no puzzle has the difficulty, with what to do about it", async () => {
+    render(
+      <PuzzleApp
+        engine={engineOf(() => Promise.reject(new Error(NOT_FOUND)))}
+      />,
+    );
+    pick("Master");
+    await click("Generate");
+    expect(alertText()).toBe(
+      "No master puzzle came up. Try again, or choose another difficulty.",
+    );
+    typeSeed("12");
+    expect(alertText()).toBeNull();
+    await click("Generate");
+    expect(alertText()).toBe(
+      "No master puzzle came up for seed 12. Try another seed or another difficulty.",
+    );
+  });
+
+  it("tells of an engine that fails in another way", async () => {
     const engine = engineOf(() => {
       throw new Error("no engine");
     });
-    render(<PuzzleApp engine={engine} initialRequest={{ n: 5, seed: 1n }} />);
-    await act(async () => {});
-    expect(alertText()).toBe("no engine");
+    render(<PuzzleApp engine={engine} />);
     await click("Generate");
-    expect(alertText()).toBe("no engine");
+    expect(alertText()).toMatch(/^The puzzle could not be generated/);
+  });
+});
+
+describe("a puzzle to start with", () => {
+  const request = { n: 6, seed: 1n, difficulty: "hard" } as const;
+
+  it("comes without the form, and without a word to the host", async () => {
+    const told: unknown[] = [];
+    render(
+      <PuzzleApp
+        engine={engineOf(() => Promise.resolve(GENERATED))}
+        initialRequest={request}
+        onGenerated={(...puzzle) => told.push(puzzle)}
+      />,
+    );
+    expect(container.querySelector("form")).toBeNull();
+    expect(container.textContent).toContain("Preparing the puzzle…");
+    await act(async () => {});
+    expect(container.textContent).toContain("Seed: 1");
+    expect(told).toEqual([]);
+  });
+
+  it("gives way to the form when it fails, with what it asked for", async () => {
+    render(
+      <PuzzleApp
+        engine={engineOf(() => Promise.reject(new Error(NOT_FOUND)))}
+        initialRequest={request}
+      />,
+    );
+    await act(async () => {});
+    expect(alertText()).toContain("for seed 1.");
+    expect(picked()).toEqual(["6×6", "Hard"]);
+  });
+
+  it("may be of a size that the form doesn't have", async () => {
+    render(
+      <PuzzleApp
+        engine={engineOf(() => Promise.reject(new Error(NOT_FOUND)))}
+        initialRequest={{ n: 9, seed: 1n }}
+      />,
+    );
+    await act(async () => {});
+    expect(picked()).toEqual(["5×5", "Any"]);
+  });
+
+  it("can be given up when it takes long, for the form", async () => {
+    vi.useFakeTimers();
+    let cleared = 0;
+    render(
+      <PuzzleApp
+        engine={engineOf(() => new Promise(() => {}))}
+        initialRequest={{ n: 6, seed: 1n }}
+        onCleared={() => cleared++}
+      />,
+    );
+    await act(() => vi.advanceTimersByTimeAsync(1000));
+    await click("Cancel");
+    expect(cleared).toBe(1);
+    expect(picked()).toEqual(["6×6", "Any"]);
   });
 });
 
@@ -166,7 +266,7 @@ describe("messages", () => {
         messages={markedMessages}
       />,
     );
-    expectNoOther("⟦Size:⟧");
+    expectNoOther("⟦Size⟧");
     await click("⟦How to play⟧");
     expectNoOther("⟦Goal⟧");
     await click("⟦Got it⟧");
@@ -184,25 +284,18 @@ describe("messages", () => {
 
   it("tell a failure on screen anew when they change", async () => {
     // One engine for every render, as the app asks for.
-    const engine = engineOf(() =>
-      Promise.reject(
-        new Error(
-          "failed to generate puzzle at target difficulty Master after 100 attempts",
-        ),
-      ),
-    );
-    const failure =
-      "Couldn't find a master puzzle for size 5 in 100 attempts. Try another seed, a different size, or a lower difficulty.";
+    const engine = engineOf(() => Promise.reject(new Error(NOT_FOUND)));
     render(<PuzzleApp engine={engine} />);
-    pickDifficulty("master");
+    pick("Master");
     await click("Generate");
-    expect(container.textContent).toContain(failure);
+    expect(alertText()).toBe(defaultMessages.form.notFound("master", null));
 
     act(() =>
       root.render(<PuzzleApp engine={engine} messages={markedMessages} />),
     );
-    expect(container.textContent).toContain(`⟦${failure}⟧`);
-    expect(container.textContent).toContain("⟦Last seed: 7⟧");
+    expect(alertText()).toBe(
+      markedMessages.form.notFound(markedMessages.difficulties.master, null),
+    );
     expect(unmarkedWords(container)).toEqual([]);
   });
 });

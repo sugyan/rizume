@@ -37,7 +37,6 @@ import { createEngineError } from "./engine/errors";
 import type {
   Difficulty,
   Engine,
-  EngineErrorCode,
   EngineInfo,
   GenerateRequest,
   Hand,
@@ -58,6 +57,7 @@ import {
   type SignRelation,
   type ThreeHandHintMessages,
 } from "./messages";
+import { SLOW_MS } from "../shared/use-generator";
 import { cellKey } from "./state/geometry";
 import type { EntryRefusal } from "./state/reducer";
 import { handSymbols } from "./symbols/hands";
@@ -920,7 +920,7 @@ describe("the app says nothing but the words of its host", () => {
   /** Chooses an option by its label in the default words. */
   function choose(name: string) {
     const label = [...document.querySelectorAll("label")].find(
-      ({ textContent }) => textContent.replaceAll("\u00a0", " ") === name,
+      ({ textContent }) => textContent === name,
     );
     const input = label?.querySelector("input");
     if (input == null)
@@ -929,7 +929,7 @@ describe("the app says nothing but the words of its host", () => {
   }
 
   function enterSeed(value: string) {
-    fireEvent.change(find(".guchopa-input"), { target: { value } });
+    fireEvent.change(find("input[type=text]"), { target: { value } });
   }
 
   const request: GenerateRequest = {
@@ -940,32 +940,28 @@ describe("the app says nothing but the words of its host", () => {
   };
 
   it("while it waits for the engine, and when that fails", async () => {
-    let attempts = 0;
+    let fail: () => void = () => undefined;
     const { look } = mountApp({
-      info: () => {
-        attempts += 1;
-        return attempts < 3
-          ? never()
-          : Promise.reject(new Error("a message for developers"));
-      },
+      info: () =>
+        new Promise((_, reject) => {
+          fail = () => {
+            reject(new Error("a message for developers"));
+          };
+        }),
     });
+    await wait(0);
     look("loading");
-    await wait(6000);
-    look("loading for long");
-    press("Try again");
-    look("loading once more");
-    await wait(6000);
-    press("Try again");
+    fail();
     await wait(0);
     look("failed");
+    press("Try again");
+    look("loading once more");
   });
 
   it("while it waits for the first puzzle", async () => {
     const { look } = mountApp({ info: never }, { initialRequest: request });
     look("preparing");
-    await wait(600);
-    look("preparing for a moment");
-    await wait(6000);
+    await wait(SLOW_MS);
     look("preparing for long");
   });
 
@@ -985,7 +981,7 @@ describe("the app says nothing but the words of its host", () => {
     look("the rules of the first game");
     press("Got it");
     choose("Rock, paper and scissors");
-    choose("9 × 9");
+    choose("9×9");
     look("the form of the other game");
     press("How to play");
     look("the rules of the other game");
@@ -996,42 +992,35 @@ describe("the app says nothing but the words of its host", () => {
     enterSeed("5");
     press("Generate");
     look("generating");
-    await wait(600);
-    look("generating for a moment");
+    await wait(SLOW_MS);
+    look("generating for long");
     press("Cancel");
     look("cancelled");
   });
 
-  /** Every way in which the engine can fail to generate a puzzle. */
-  const codes = Object.keys({
-    "invalid-request": true,
-    unsupported: true,
-    "target-not-reached": true,
-    "no-solution": true,
-    "not-unique": true,
-    internal: true,
-  } satisfies Record<EngineErrorCode, true>) as EngineErrorCode[];
-
-  it.each(codes)("when no puzzle comes of a request: %s", async (code) => {
-    const { look } = mountApp({
-      generate: () =>
-        Promise.reject(createEngineError(code, "a message for developers")),
-    });
-    await wait(0);
-    for (const difficulty of [
-      "Any",
-      ...Object.values(defaultMessages.difficulty),
-    ]) {
-      choose(difficulty);
-      for (const seed of ["", "5"]) {
-        enterSeed(seed);
-        press("Generate");
-        await wait(0);
-        expect(find("[role=alert]").textContent).not.toBe("");
-        look(`${difficulty}, seed: ${seed}`);
+  it.each(["target-not-reached", "internal"] as const)(
+    "when no puzzle comes of a request: %s",
+    async (code) => {
+      const { look } = mountApp({
+        generate: () =>
+          Promise.reject(createEngineError(code, "a message for developers")),
+      });
+      await wait(0);
+      for (const difficulty of [
+        "Any",
+        ...Object.values(defaultMessages.difficulty),
+      ]) {
+        choose(difficulty);
+        for (const seed of ["", "5"]) {
+          enterSeed(seed);
+          press("Generate");
+          await wait(0);
+          expect(find("[role=alert]").textContent).not.toBe("");
+          look(`${difficulty}, seed: ${seed}`);
+        }
       }
-    }
-  });
+    },
+  );
 
   it.each(
     ([2, 3] as const).flatMap((hands) =>

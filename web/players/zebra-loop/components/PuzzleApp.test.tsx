@@ -14,7 +14,6 @@ import type { Hint } from "../engine/hint";
 import type { GenerateResult, ZebraLoopEngine } from "../engine/types";
 import { easy8, tutorial6 } from "../fixtures";
 import { defaultMessages } from "../messages/en";
-import type { Difficulty } from "../types";
 import { encodePuzzle } from "../utils/encoding";
 import type { GameStorage } from "../utils/storage";
 import { PuzzleApp, type PuzzleAppProps } from "./PuzzleApp";
@@ -77,13 +76,13 @@ function storageOf(entries: Record<string, string> = {}) {
 let container: HTMLDivElement;
 let root: Root | null = null;
 
-function render(node: ReactNode) {
+async function render(node: ReactNode) {
   if (!root) {
     container = document.createElement("div");
     document.body.appendChild(container);
     root = createRoot(container);
   }
-  act(() => root!.render(node));
+  await act(async () => root!.render(node));
 }
 
 function unmount() {
@@ -96,6 +95,7 @@ afterEach(() => {
   container.remove();
 });
 
+/** Opens the app, and lets it ask the engine for a puzzle to start with. */
 const open = (engine: ZebraLoopEngine, props: Partial<PuzzleAppProps> = {}) =>
   render(<PuzzleApp engine={engine} {...props} />);
 
@@ -104,36 +104,34 @@ const button = (name: string) =>
   [...container.querySelectorAll("button")].find(
     (b) => (b.getAttribute("aria-label") ?? b.textContent) === name,
   )!;
-const press = (name: string) => act(() => button(name).click());
-/** The field that a label names. */
-function field(label: string) {
-  const { htmlFor } = [...container.querySelectorAll("label")].find(
-    (l) => l.textContent === label,
-  )!;
-  return document.getElementById(htmlFor) as
-    HTMLInputElement | HTMLSelectElement;
-}
-/** Fills in a field of the form as a player would. */
-function fill(label: string, value: string) {
-  const element = field(label);
-  const select = element instanceof HTMLSelectElement;
-  const prototype = (select ? HTMLSelectElement : HTMLInputElement).prototype;
-  // React hears only of values that its own setter did not see.
-  Object.getOwnPropertyDescriptor(prototype, "value")!.set!.call(
-    element,
-    value,
+const press = (name: string) => act(async () => button(name).click());
+/** Picks an option of the form by its label. */
+const pick = (label: string) =>
+  act(async () =>
+    [...container.querySelectorAll("label")]
+      .find((l) => l.textContent === label)!
+      .querySelector("input")!
+      .click(),
   );
-  act(() => {
-    element.dispatchEvent(
-      new Event(select ? "change" : "input", { bubbles: true }),
-    );
+const seedField = () =>
+  container.querySelector<HTMLInputElement>("input[type=text]")!;
+const typeSeed = (value: string) =>
+  act(async () => {
+    // React hears only of a value that its own setter did not see.
+    const { set } = Object.getOwnPropertyDescriptor(
+      HTMLInputElement.prototype,
+      "value",
+    )!;
+    set!.call(seedField(), value);
+    seedField().dispatchEvent(new Event("input", { bubbles: true }));
   });
-}
-const form = () => ({
-  size: field("Size").value,
-  difficulty: field("Difficulty").value,
-  seed: field("Seed").value,
-});
+/** What the form asks for: the labels of what is picked, and the seed. */
+const form = () => [
+  ...[...container.querySelectorAll("label:has(:checked)")].map(
+    (label) => label.textContent,
+  ),
+  seedField().value,
+];
 const boardSize = () =>
   Math.sqrt(container.querySelectorAll(".zebra-player [data-cell]").length);
 const alert = () =>
@@ -163,23 +161,23 @@ function markBoard() {
 describe("the title", () => {
   it("stands over the form and in the player", async () => {
     const { engine, answer } = engineOf();
-    open(engine);
+    await open(engine);
     const titles = () =>
       [...container.querySelectorAll("h1")].map((title) => title.textContent);
     expect(titles()).toEqual(["Zebra Loop"]);
-    press("Generate");
+    await press("Generate");
     await answer();
     expect(titles()).toEqual(["Zebra Loop"]);
   });
 
   it("can be left out of both, and nothing else goes with it", async () => {
     const { engine, answer } = engineOf();
-    open(engine);
+    await open(engine);
     const withTitle = text();
-    open(engine, { showTitle: false });
+    await open(engine, { showTitle: false });
     expect(container.querySelector("h1")).toBeNull();
     expect(`Zebra Loop${text()}`).toBe(withTitle);
-    press("Generate");
+    await press("Generate");
     await answer();
     expect(container.querySelector("h1")).toBeNull();
     expect(container.querySelector("header")!.textContent).toBe(
@@ -189,66 +187,46 @@ describe("the title", () => {
 });
 
 describe("the form", () => {
-  it("offers five sizes and the five difficulties, from the easiest puzzle", () => {
-    open(engineOf().engine);
-    expect(form()).toEqual({ size: "6", difficulty: "easy", seed: "" });
-    const options = (label: string) =>
-      [...field(label).querySelectorAll("option")].map((o) => o.textContent);
-    expect(options("Size")).toEqual(["6×6", "7×7", "8×8", "9×9", "10×10"]);
-    expect(options("Difficulty")).toEqual([
-      "Easy",
-      "Medium",
-      "Hard",
-      "Expert",
-      "Master",
+  it("offers five sizes and the difficulties, from the easiest puzzle", async () => {
+    await open(engineOf().engine);
+    expect(form()).toEqual(["6×6", "Easy", ""]);
+    const options = [...container.querySelectorAll("fieldset")].map((choice) =>
+      [...choice.querySelectorAll("label")].map((label) => label.textContent),
+    );
+    expect(options).toEqual([
+      ["6×6", "7×7", "8×8", "9×9", "10×10"],
+      ["Any", "Easy", "Medium", "Hard", "Expert", "Master"],
     ]);
-    expect(field("Seed").getAttribute("placeholder")).toBe("random");
-    expect(text()).not.toContain("Last seed");
   });
 
-  it("needs no submit event, which a sandboxed frame does not send", () => {
-    const { engine, asked } = engineOf();
-    open(engine);
-    const submitted = vi.fn();
-    container.addEventListener("submit", submitted);
-    press("Generate");
-    expect(asked).toHaveLength(1);
-    expect(submitted).not.toHaveBeenCalled();
+  it("asks the engine for what is picked, with a seed of its own when none is typed", async () => {
+    const { engine, asked, answer } = engineOf();
+    const onGenerated = vi.fn();
+    await open(engine, { onGenerated });
+    await press("Generate");
+    await answer();
+    await press("New puzzle");
+    await pick("10×10");
+    await pick("Any");
+    await press("Generate");
+    await answer();
+    expect(asked).toEqual([
+      [6, 99n, "easy"],
+      [10, 99n, undefined],
+    ]);
+    expect(onGenerated.mock.calls).toEqual([
+      [6, "99", "easy"],
+      [10, "99", null],
+    ]);
   });
-
-  it("asks the engine with a random seed when none is typed", () => {
-    const { engine, asked } = engineOf();
-    open(engine);
-    press("Generate");
-    expect(asked).toEqual([[6, 99n, "easy"]]);
-  });
-
-  it.each([6, 7, 8, 9, 10])("brings the size to the engine: %i", (n) => {
-    const { engine, asked } = engineOf();
-    open(engine);
-    fill("Size", String(n));
-    press("Generate");
-    expect(asked).toEqual([[n, 99n, "easy"]]);
-  });
-
-  it.each<Difficulty>(["easy", "medium", "hard", "expert", "master"])(
-    "brings the difficulty to the engine: %s",
-    (difficulty) => {
-      const { engine, asked } = engineOf();
-      open(engine);
-      fill("Difficulty", difficulty);
-      press("Generate");
-      expect(asked).toEqual([[6, 99n, difficulty]]);
-    },
-  );
 
   it("takes a typed seed, beyond what a number holds, and tells the host", async () => {
     const { engine, asked, answer } = engineOf();
     const onGenerated = vi.fn();
-    open(engine, { onGenerated });
-    fill("Seed", " 18446744073709551615 ");
-    fill("Difficulty", "hard");
-    press("Generate");
+    await open(engine, { onGenerated });
+    await typeSeed("18446744073709551615");
+    await pick("Hard");
+    await press("Generate");
     expect(asked).toEqual([[6, 18446744073709551615n, "hard"]]);
     expect(onGenerated).not.toHaveBeenCalled();
     await answer({ difficulty: "medium" });
@@ -258,232 +236,45 @@ describe("the form", () => {
     ]);
   });
 
-  it.each(["12a", "-1", "1.5", "18446744073709551616"])(
-    "refuses the seed %s in plain words, until it is changed",
-    (seed) => {
-      const { engine, asked } = engineOf();
-      open(engine);
-      fill("Seed", seed);
-      press("Generate");
-      expect(asked).toEqual([]);
-      expect(alert()).toBe(
-        "A seed is a whole number from 0 to 18446744073709551615. Leave the field empty for a random one.",
-      );
-      expect(field("Seed").getAttribute("aria-invalid")).toBe("true");
-      const described = field("Seed").getAttribute("aria-describedby")!;
-      expect(document.getElementById(described)!.textContent).toBe(alert());
-      fill("Seed", "12");
-      expect(alert()).toBeNull();
-      expect(field("Seed").getAttribute("aria-invalid")).toBe("false");
-      press("Generate");
-      expect(asked).toEqual([[6, 12n, "easy"]]);
-    },
-  );
-});
-
-describe("while the engine works", () => {
-  it("the button says so and takes no second request", async () => {
-    const { engine, asked, answer } = engineOf();
-    open(engine);
-    press("Generate");
-    expect(button("Generating…").disabled).toBe(true);
-    act(() => {
-      container
-        .querySelector("form")!
-        .dispatchEvent(
-          new Event("submit", { bubbles: true, cancelable: true }),
-        );
-    });
-    expect(asked).toHaveLength(1);
-    await answer();
-    expect(boardSize()).toBe(6);
-  });
-
-  it("an answer after the app is gone reaches nobody", async () => {
-    const { engine, answer } = engineOf();
-    const onGenerated = vi.fn();
-    open(engine, { onGenerated });
-    press("Generate");
-    unmount();
-    await answer();
-    expect(onGenerated).not.toHaveBeenCalled();
-  });
-});
-
-describe("a puzzle that is long in the making", () => {
-  beforeEach(() => {
-    vi.useFakeTimers();
-    onTestFinished(() => void vi.useRealTimers());
-  });
-  const wait = (ms: number) => act(() => vi.advanceTimersByTime(ms));
-
-  it("can be cancelled after a second, and not before", async () => {
-    const { engine, signals, answer } = engineOf();
-    open(engine);
-    press("Generate");
-    wait(999);
-    expect(button("Cancel")).toBeUndefined();
-    expect(button("Generating…").disabled).toBe(true);
-    wait(1);
-    expect(button("Cancel").disabled).toBe(false);
-    // It stands in the place of the button that waits, and a line says why.
-    expect(button("Generating…")).toBeUndefined();
-    expect(container.querySelectorAll("form button")).toHaveLength(1);
-    expect(container.querySelector("[role=status]")!.textContent).toBe(
-      "Generating…",
-    );
-    await answer();
-    expect(boardSize()).toBe(6);
+  it("gives up a request with the signal that the engine has", async () => {
+    const { engine, signals } = engineOf();
+    await open(engine);
+    await press("Generate");
     expect(signals[0].aborted).toBe(false);
-    // The next one begins its own second.
-    press("New puzzle");
-    press("Generate");
-    expect(button("Cancel")).toBeUndefined();
-    wait(1000);
-    expect(button("Cancel")).toBeDefined();
-  });
-
-  it("gives the form back as it was, and Generate works at once", async () => {
-    const { engine, asked, signals, answer } = engineOf();
-    const onGenerated = vi.fn();
-    const onCleared = vi.fn();
-    open(engine, { onGenerated, onCleared });
-    fill("Seed", "5");
-    press("Generate");
-    await answer();
-    press("New puzzle");
-    onGenerated.mockClear();
-    onCleared.mockClear();
-    fill("Size", "10");
-    fill("Difficulty", "master");
-    fill("Seed", "7");
-    const before = container.innerHTML;
-    press("Generate");
-    wait(1000);
-    expect(signals[1].aborted).toBe(false);
-    press("Cancel");
-    expect(signals[1].aborted).toBe(true);
-    // The seed of the puzzle before included: that of this one was never used.
-    expect(container.innerHTML).toBe(before);
-    expect(text()).toContain("Last seed: 5");
-    expect(document.activeElement).toBe(button("Generate"));
-    press("Generate");
-    expect(signals[2].aborted).toBe(false);
-    expect(asked.slice(1)).toEqual([
-      [10, 7n, "master"],
-      [10, 7n, "master"],
-    ]);
-    expect(onGenerated).not.toHaveBeenCalled();
-    expect(onCleared).not.toHaveBeenCalled();
-    await answer({ ...easy8 });
-    expect(boardSize()).toBe(8);
-    expect(onGenerated).toHaveBeenCalledTimes(1);
-  });
-
-  it.each(["an answer", "the error of the abort"])(
-    "drops %s that still comes after Cancel",
-    async (kind) => {
-      const { engine, answer, fail } = engineOf();
-      const onGenerated = vi.fn();
-      open(engine, { onGenerated });
-      press("Generate");
-      wait(1000);
-      press("Cancel");
-      const before = container.innerHTML;
-      if (kind === "an answer") await answer();
-      else await fail(new DOMException("aborted", "AbortError"));
-      expect(container.innerHTML).toBe(before);
-      expect(alert()).toBeNull();
-      expect(onGenerated).not.toHaveBeenCalled();
-    },
-  );
-
-  it("can be cancelled when it is the initial request, and Enter sends nothing", () => {
-    const { engine, asked, signals } = engineOf();
-    open(engine, { initialRequest: { n: 8, seed: 7n, difficulty: "hard" } });
-    wait(1000);
-    const event = new Event("submit", { bubbles: true, cancelable: true });
-    act(() => void container.querySelector("form")!.dispatchEvent(event));
-    // Without this the browser would load the page anew.
-    expect(event.defaultPrevented).toBe(true);
-    expect(asked).toHaveLength(1);
-    press("Cancel");
+    await pick("7×7");
     expect(signals[0].aborted).toBe(true);
-    expect(form()).toEqual({ size: "8", difficulty: "hard", seed: "7" });
-    expect(alert()).toBeNull();
-  });
-
-  it("is given up when the app goes away, and only then", async () => {
-    const { engine, signals, answer } = engineOf();
-    open(engine);
-    press("Generate");
-    await answer();
-    unmount();
-    expect(signals[0].aborted).toBe(false);
-    open(engine);
-    press("Generate");
-    unmount();
-    expect(signals[1].aborted).toBe(true);
-    expect(vi.getTimerCount()).toBe(0);
   });
 });
 
 describe("an engine that fails", () => {
-  it("is reported in plain words, with its own under them, and can be asked again", async () => {
+  it("is reported in plain words, and can be asked again", async () => {
     const { engine, asked, answer, fail } = engineOf();
     const onGenerated = vi.fn();
-    open(engine, { onGenerated });
-    press("Generate");
+    await open(engine, { onGenerated });
+    await press("Generate");
     await fail(new Error("no puzzle in 500 attempts"));
     expect(alert()).toBe(
       "The puzzle could not be generated. Try again, or reload the page.",
     );
-    expect(text()).toContain("no puzzle in 500 attempts");
-    // The seed that was drawn can be reported or tried again.
-    expect(text()).toContain("Last seed: 99");
-    expect(button("Generate").disabled).toBe(false);
     expect(onGenerated).not.toHaveBeenCalled();
-    press("Generate");
+    await press("Generate");
     expect(alert()).toBeNull();
     await answer();
     expect(asked).toHaveLength(2);
     expect(boardSize()).toBe(6);
   });
 
-  it("may throw what is no error, or throw instead of rejecting", async () => {
-    const { engine, fail } = engineOf();
-    open(engine);
-    press("Generate");
-    await fail("offline");
-    expect(text()).toContain("offline");
-    const generatePuzzle = () => {
-      throw new Error("not ready");
-    };
-    open({ ...engine, generatePuzzle });
-    await act(async () => button("Generate").click());
-    expect(text()).toContain("not ready");
-  });
-});
-
-describe("an engine that has no random seed", () => {
-  it("is reported like one that fails, and a typed seed still works", async () => {
+  it("can be one that has no random seed, and a typed one still works", async () => {
     const { engine, asked, answer } = engineOf();
     const randomSeed = () => {
       throw new Error("no randomness");
     };
-    open({ ...engine, randomSeed });
-    fill("Seed", "x");
-    press("Generate");
-    fill("Seed", "");
-    press("Generate");
+    await open({ ...engine, randomSeed });
+    await press("Generate");
     expect(asked).toEqual([]);
     expect(alert()).toMatch(/^The puzzle could not be generated/);
-    expect(text()).toContain("no randomness");
-    expect(text()).not.toContain("Last seed");
-    expect(button("Generate").disabled).toBe(false);
-    fill("Seed", "3");
-    press("Generate");
-    expect(alert()).toBeNull();
+    await typeSeed("3");
+    await press("Generate");
     await answer();
     expect(asked).toEqual([[6, 3n, "easy"]]);
     expect(boardSize()).toBe(6);
@@ -506,31 +297,31 @@ describe("the focus", () => {
 
   it("goes to the board with the puzzle, where the keys work, and back to the form", async () => {
     const { engine, answer } = engineOf();
-    open(engine);
+    await open(engine);
     expect(focused()).toBe(document.body);
-    act(() => field("Seed").focus());
+    act(() => seedField().focus());
     const focus = vi.spyOn(SVGElement.prototype, "focus");
     onTestFinished(() => focus.mockRestore());
-    press("Generate");
+    await press("Generate");
     await answer();
     expect(focused()).toBe(board());
     expect(focus.mock.calls).toEqual([[{ preventScroll: true }]]);
     markBoard();
     undoByKey();
     expect(container.querySelectorAll(".zebra-cross")).toHaveLength(0);
-    press("New puzzle");
-    expect(focused()).toBe(field("Size"));
+    await press("New puzzle");
+    expect(focused()!.closest("label")!.textContent).toBe("6×6");
   });
 
   it("goes to the board of an initial request too", async () => {
     const { engine, answer } = engineOf();
-    open(engine, { initialRequest: { n: 6, seed: 7n } });
+    await open(engine, { initialRequest: { n: 6, seed: 7n } });
     await answer();
     expect(focused()).toBe(board());
     // Without a ring, as nobody has used a key.
     expect(board()!.hasAttribute("data-quiet")).toBe(true);
-    press("New puzzle");
-    press("Generate");
+    await press("New puzzle");
+    await press("Generate");
     await answer();
     expect(focused()).toBe(board());
     expect(board()!.hasAttribute("data-quiet")).toBe(false);
@@ -538,12 +329,12 @@ describe("the focus", () => {
 
   it("waits until How to play is closed", async () => {
     const { engine, answer } = engineOf();
-    open(engine);
-    press("Generate");
-    press("How to play");
+    await open(engine);
+    await press("Generate");
+    await press("How to play");
     await answer();
     expect(container.querySelector("dialog")!.contains(focused())).toBe(true);
-    press("Close");
+    await press("Close");
     expect(focused()).toBe(board());
   });
 
@@ -552,26 +343,26 @@ describe("the focus", () => {
     document.body.append(outside);
     onTestFinished(() => outside.remove());
     const { engine, answer, fail } = engineOf();
-    open(engine);
-    press("Generate");
+    await open(engine);
+    await press("Generate");
     outside.focus();
     await answer();
     expect(focused()).toBe(outside);
-    press("New puzzle");
+    await press("New puzzle");
     expect(focused()).toBe(outside);
-    act(() => field("Seed").focus());
-    press("Generate");
+    act(() => seedField().focus());
+    await press("Generate");
     await fail(new Error("no"));
-    expect(focused()).toBe(field("Seed"));
+    expect(focused()).toBe(seedField());
   });
 });
 
 describe("a generated puzzle", () => {
   it("comes with the difficulty that it has, not the one asked for, and its seed", async () => {
     const { engine, answer } = engineOf();
-    open(engine);
-    fill("Difficulty", "expert");
-    press("Generate");
+    await open(engine);
+    await pick("Expert");
+    await press("Generate");
     await answer({ ...easy8, difficulty: "medium" });
     expect(boardSize()).toBe(8);
     const header = container.querySelector("[data-slot=header]")!;
@@ -584,7 +375,7 @@ describe("a generated puzzle", () => {
   it("says that it is not of the difficulty asked for, until it is left", async () => {
     const note = "No master puzzle was found for this seed; this one is hard.";
     const { engine, answer } = engineOf();
-    open(engine, {
+    await open(engine, {
       initialRequest: { n: 6, seed: 7n, difficulty: "master" },
     });
     await answer({ exact: false, difficulty: "hard" });
@@ -596,13 +387,13 @@ describe("a generated puzzle", () => {
     const header = container.querySelector("[data-slot=header]")!;
     expect(header.textContent).toContain("Hard");
     markBoard();
-    press("Check");
+    await press("Check");
     expect(notes()).toEqual([note]);
-    press("Undo");
-    press("New puzzle");
+    await press("Undo");
+    await press("New puzzle");
     expect(notes()).toEqual([]);
     // The next one is what it should be.
-    press("Generate");
+    await press("Generate");
     await answer({ exact: true, difficulty: "master" });
     expect(notes()).toEqual([]);
   });
@@ -615,7 +406,7 @@ describe("a generated puzzle", () => {
     "has no note about the difficulty if the engine %s",
     async (_, result, difficulty) => {
       const { engine, answer } = engineOf();
-      open(engine, { initialRequest: { n: 6, seed: 7n, difficulty } });
+      await open(engine, { initialRequest: { n: 6, seed: 7n, difficulty } });
       await answer(result);
       expect(boardSize()).toBe(6);
       expect(text()).not.toContain("was found for this seed");
@@ -625,68 +416,67 @@ describe("a generated puzzle", () => {
   it("is left for a form that asks for a new one, and the host is told", async () => {
     const { engine, asked, answer } = engineOf();
     const onCleared = vi.fn();
-    open(engine, { onCleared });
-    fill("Size", "10");
-    fill("Seed", "5");
-    press("Generate");
+    await open(engine, { onCleared });
+    await pick("10×10");
+    await typeSeed("5");
+    await press("Generate");
     await answer();
     expect(onCleared).not.toHaveBeenCalled();
-    press("New puzzle");
+    await press("New puzzle");
     expect(onCleared).toHaveBeenCalledTimes(1);
-    expect(form()).toEqual({ size: "10", difficulty: "easy", seed: "" });
-    expect(text()).toContain("Last seed: 5");
-    press("Generate");
+    expect(form()).toEqual(["10×10", "Easy", ""]);
+    await press("Generate");
     expect(asked[1]).toEqual([10, 99n, "easy"]);
   });
 
   it("is not left before the player agrees to lose the marks", async () => {
     const { engine, answer } = engineOf();
     const onCleared = vi.fn();
-    open(engine, { onCleared });
-    press("Generate");
+    await open(engine, { onCleared });
+    await press("Generate");
     await answer();
     markBoard();
     expect(container.querySelectorAll(".zebra-cross")).toHaveLength(1);
-    press("New puzzle");
+    await press("New puzzle");
     const inDialog = (name: string) =>
       [...container.querySelectorAll<HTMLElement>("dialog button")].find(
         (b) => b.textContent === name,
       )!;
     act(() => inDialog("Cancel").click());
     expect([boardSize(), onCleared.mock.calls.length]).toEqual([6, 0]);
-    press("New puzzle");
+    await press("New puzzle");
     act(() => inDialog("New puzzle").click());
     expect([boardSize(), onCleared.mock.calls.length]).toEqual([0, 1]);
   });
 
   it("has the switch for the automatic crosses as it was for the one before", async () => {
     const { engine, answer } = engineOf();
-    open(engine);
-    press("Generate");
+    await open(engine);
+    await press("Generate");
     await answer();
     const toggle = () =>
       container.querySelector<HTMLInputElement>("[role=switch]")!;
     expect(toggle().checked).toBe(true);
     act(() => toggle().click());
     expect(toggle().checked).toBe(false);
-    press("New puzzle");
-    press("Generate");
+    await press("New puzzle");
+    await press("Generate");
     await answer({ ...easy8 });
     expect(toggle().checked).toBe(false);
     act(() => toggle().click());
-    press("New puzzle");
-    press("Generate");
+    await press("New puzzle");
+    await press("Generate");
     await answer();
     expect(toggle().checked).toBe(true);
   });
 
   it("stays as it is when the texts change", async () => {
     const { engine, asked, answer } = engineOf();
-    open(engine);
-    press("Generate");
+    await open(engine);
+    await press("Generate");
     await answer();
     markBoard();
-    open(engine, {
+    await open(engine, {
       messages: {
         ...defaultMessages,
         newPuzzle: "Nouvelle grille",
@@ -713,7 +503,11 @@ describe("a generated puzzle", () => {
         crosses: [],
       }),
     });
-    open(engine, { initialRequest: { n: 6, seed: 5n }, storage, onComplete });
+    await open(engine, {
+      initialRequest: { n: 6, seed: 5n },
+      storage,
+      onComplete,
+    });
     await answer();
     expect(onComplete).not.toHaveBeenCalled();
     const key = (init: KeyboardEventInit) =>
@@ -727,7 +521,7 @@ describe("a generated puzzle", () => {
     key({ key: "ArrowRight", shiftKey: true });
     expect(text()).toContain("Solved!");
     expect(onComplete).toHaveBeenCalledTimes(1);
-    press("Undo");
+    await press("Undo");
     key({ key: "y", ctrlKey: true });
     expect(onComplete).toHaveBeenCalledTimes(2);
   });
@@ -742,8 +536,8 @@ describe("a generated puzzle", () => {
     const onGenerated = () => {
       throw new Error("host");
     };
-    open(engine, { onGenerated });
-    press("Generate");
+    await open(engine, { onGenerated });
+    await press("Generate");
     await answer();
     expect(boardSize()).toBe(6);
     expect(reported).toHaveBeenCalledTimes(1);
@@ -769,8 +563,8 @@ describe("the next puzzle", () => {
         crosses: [],
       }),
     });
-    const initialRequest = { n: 6, seed: 5n };
-    open(made.engine, { storage, initialRequest, ...props });
+    const initialRequest = { n: 6, seed: 5n, difficulty: "hard" } as const;
+    await open(made.engine, { storage, initialRequest, ...props });
     await made.answer(result);
     expect(solved()).toBe(true);
     return { ...made, items };
@@ -780,8 +574,14 @@ describe("the next puzzle", () => {
     const initialRequest = { n: 6, seed: 5n, difficulty: "master" } as const;
     const missed = { difficulty: "hard", exact: false } as const;
     const { asked } = await openSolved({ initialRequest }, missed);
-    press("Next puzzle");
+    await press("Next puzzle");
     expect(asked[1]).toEqual([6, 99n, "master"]);
+  });
+
+  it("may have any difficulty after one that might", async () => {
+    const { asked } = await openSolved({ initialRequest: { n: 6, seed: 5n } });
+    await press("Next puzzle");
+    expect(asked[1]).toEqual([6, 99n, undefined]);
   });
 
   it("has the size and the difficulty of the one before, and a new seed", async () => {
@@ -791,12 +591,12 @@ describe("the next puzzle", () => {
       onGenerated,
       onCleared,
     });
-    press("Next puzzle");
+    await press("Next puzzle");
     expect(asked[1]).toEqual([6, 99n, "hard"]);
     // The solved one stays until it is there, and says that it is on its way.
     expect(solved()).toBe(true);
     expect(button("Generating…").getAttribute("aria-busy")).toBe("true");
-    press("Generating…");
+    await press("Generating…");
     expect(asked).toHaveLength(2);
     // The engine may make the same puzzle again. It starts clean all the same.
     await answer({ difficulty: "hard" });
@@ -811,8 +611,8 @@ describe("the next puzzle", () => {
     expect(onGenerated.mock.calls).toEqual([[6, "99", "hard"]]);
     expect(onCleared).not.toHaveBeenCalled();
     // The form follows.
-    press("New puzzle");
-    expect(form()).toEqual({ size: "6", difficulty: "hard", seed: "" });
+    await press("New puzzle");
+    expect(form()).toEqual(["6×6", "Hard", ""]);
   });
 
   it("leaves the screen to the form when it takes long, with Cancel", async () => {
@@ -822,7 +622,7 @@ describe("the next puzzle", () => {
       onGenerated,
       onCleared,
     });
-    press("Next puzzle");
+    await press("Next puzzle");
     wait(999);
     expect(solved()).toBe(true);
     wait(1);
@@ -830,10 +630,10 @@ describe("the next puzzle", () => {
     expect(button("Cancel")).toBeDefined();
     expect(items.size).toBe(0);
     expect(onCleared).toHaveBeenCalledTimes(1);
-    press("Cancel");
+    await press("Cancel");
     expect(signals[1].aborted).toBe(true);
-    expect(form()).toEqual({ size: "6", difficulty: "hard", seed: "" });
-    press("Generate");
+    expect(form()).toEqual(["6×6", "Hard", ""]);
+    await press("Generate");
     wait(1000);
     await answer({ ...easy8 });
     expect(boardSize()).toBe(8);
@@ -843,7 +643,7 @@ describe("the next puzzle", () => {
 
   it("comes also when it takes long", async () => {
     const { answer } = await openSolved();
-    press("Next puzzle");
+    await press("Next puzzle");
     wait(1000);
     await answer({ ...easy8 });
     expect(boardSize()).toBe(8);
@@ -852,32 +652,29 @@ describe("the next puzzle", () => {
   it("is reported in the form when it fails", async () => {
     const onCleared = vi.fn();
     const { fail } = await openSolved({ onCleared });
-    press("Next puzzle");
+    await press("Next puzzle");
     await fail(new Error("no memory"));
     expect(boardSize()).toBe(0);
     expect(alert()).toMatch(/^The puzzle could not be generated/);
-    expect(text()).toContain("no memory");
-    expect(text()).toContain("Last seed: 99");
     expect(onCleared).toHaveBeenCalledTimes(1);
-    expect(button("Generate").disabled).toBe(false);
+    expect(button("Generate").hasAttribute("aria-busy")).toBe(false);
     unmount();
 
     const again = await openSolved({ onCleared });
     again.engine.randomSeed = () => {
       throw new Error("no luck");
     };
-    press("Next puzzle");
+    await press("Next puzzle");
     expect(boardSize()).toBe(0);
     expect(alert()).toMatch(/^The puzzle could not be generated/);
-    expect(text()).toContain("no luck");
   });
 
   it("is given up for the form", async () => {
     const { signals, answer } = await openSolved();
-    press("Next puzzle");
-    press("New puzzle");
+    await press("Next puzzle");
+    await press("New puzzle");
     expect(signals[1].aborted).toBe(true);
-    expect(button("Generate").disabled).toBe(false);
+    expect(button("Generate").hasAttribute("aria-busy")).toBe(false);
     await answer();
     expect(boardSize()).toBe(0);
   });
@@ -889,85 +686,76 @@ describe("initialRequest", () => {
   it("is generated right away, without a word to the host", async () => {
     const { engine, asked, answer } = engineOf();
     const onGenerated = vi.fn();
-    open(engine, { onGenerated, initialRequest: request });
+    await open(engine, { onGenerated, initialRequest: request });
     expect(asked).toEqual([[8, 7n, "hard"]]);
-    expect(button("Generating…").disabled).toBe(true);
-    expect(form()).toEqual({ size: "8", difficulty: "hard", seed: "7" });
+    expect(container.querySelector("form")).toBeNull();
+    expect(container.querySelector("[role=status]")!.textContent).toBe(
+      "Preparing the puzzle…",
+    );
     await answer({ ...easy8 });
     expect(boardSize()).toBe(8);
     expect(text()).toContain("Seed: 7");
     expect(onGenerated).not.toHaveBeenCalled();
     // The next one comes from the form.
-    press("New puzzle");
-    press("Generate");
+    await press("New puzzle");
+    await press("Generate");
     await answer();
     expect(onGenerated.mock.calls).toEqual([[8, "99", "hard"]]);
   });
 
   it("is read once", async () => {
     const { engine, asked, answer } = engineOf();
-    open(engine, { initialRequest: request });
-    open(engine, { initialRequest: { ...request } });
+    await open(engine, { initialRequest: request });
+    await open(engine, { initialRequest: { ...request } });
     await answer();
-    open(engine, { initialRequest: { n: 10, seed: 8n } });
+    await open(engine, { initialRequest: { n: 10, seed: 8n } });
     expect(asked).toHaveLength(1);
-    press("New puzzle");
+    await press("New puzzle");
     expect(boardSize()).toBe(0);
     expect(asked).toHaveLength(1);
   });
 
-  it("may leave the difficulty open, and be of a size the form has not", () => {
-    const { engine, asked } = engineOf();
-    open(engine, { initialRequest: { n: 12, seed: 7n } });
+  it("may leave the difficulty open, and be of a size the form has not", async () => {
+    const { engine, asked, answer } = engineOf();
+    await open(engine, { initialRequest: { n: 12, seed: 7n } });
     expect(asked).toEqual([[12, 7n, undefined]]);
-    expect(form()).toEqual({ size: "6", difficulty: "easy", seed: "7" });
+    await answer();
+    await press("New puzzle");
+    expect(form()).toEqual(["6×6", "Any", ""]);
+  });
+
+  it("can be given up for the form when it takes long", async () => {
+    vi.useFakeTimers();
+    onTestFinished(() => void vi.useRealTimers());
+    const { engine, signals } = engineOf();
+    const onCleared = vi.fn();
+    await open(engine, { initialRequest: request, onCleared });
+    expect(button("Cancel")).toBeUndefined();
+    await act(async () => vi.advanceTimersByTime(1000));
+    await press("Cancel");
+    expect(signals[0].aborted).toBe(true);
+    expect(onCleared).toHaveBeenCalledTimes(1);
+    expect(form()).toEqual(["8×8", "Hard", ""]);
   });
 
   it("gives the form with its values when the engine fails", async () => {
     const { engine, fail } = engineOf();
-    open(engine, { initialRequest: request });
+    await open(engine, { initialRequest: request });
     await fail(new Error("no"));
     expect(alert()).toMatch(/^The puzzle could not be generated/);
-    expect(form()).toEqual({ size: "8", difficulty: "hard", seed: "7" });
+    expect(form()).toEqual(["8×8", "Hard", ""]);
   });
 
   it("gives one puzzle under StrictMode", async () => {
-    const { engine, answer } = engineOf();
-    render(
+    const { engine, asked, answer } = engineOf();
+    await render(
       <StrictMode>
         <PuzzleApp engine={engine} initialRequest={request} />
       </StrictMode>,
     );
+    expect(asked).toHaveLength(1);
     await answer({ ...easy8 });
     expect(boardSize()).toBe(8);
-    markBoard();
-    // The answer to the request of the first mount changes nothing.
-    await answer();
-    expect(boardSize()).toBe(8);
-    expect(container.querySelectorAll(".zebra-cross")).toHaveLength(1);
-  });
-});
-
-describe("initialForm", () => {
-  it("fills the form with what it has, and generates nothing", () => {
-    const { engine, asked } = engineOf();
-    open(engine, { initialForm: { n: 10, difficulty: "hard" } });
-    expect(form()).toEqual({ size: "10", difficulty: "hard", seed: "" });
-    unmount();
-    open(engine, { initialForm: { n: 5, seed: 0n } });
-    expect(form()).toEqual({ size: "6", difficulty: "easy", seed: "0" });
-    expect(text()).not.toContain("Last seed");
-    expect(asked).toEqual([]);
-    press("Generate");
-    expect(asked).toEqual([[6, 0n, "easy"]]);
-  });
-
-  it("is not read beside an initial request", () => {
-    open(engineOf().engine, {
-      initialRequest: { n: 8, seed: 7n },
-      initialForm: { n: 10, seed: 8n, difficulty: "hard" },
-    });
-    expect(form()).toEqual({ size: "8", difficulty: "easy", seed: "7" });
   });
 });
 
@@ -984,7 +772,7 @@ describe("the storage", () => {
     unmount();
     container?.remove();
     const { engine, answer } = engineOf();
-    open(engine, { storage, initialRequest: request });
+    await open(engine, { storage, initialRequest: request });
     await answer(result);
   }
   const marks = () =>
@@ -1015,7 +803,7 @@ describe("the storage", () => {
     await reload(storage);
     expect(items.size).toBe(0);
     keys("+ArrowRight", "x", "ArrowRight");
-    press("Check");
+    await press("Check");
     expect([...items]).toEqual([[KEY, '{"lines":[0],"crosses":[1]}']]);
     await reload(storage);
     expect(marks()).toBe(2);
@@ -1023,14 +811,14 @@ describe("the storage", () => {
     expect(text()).not.toContain("Used");
     // Each change is kept, also one of Undo.
     keys("x", "ArrowRight");
-    press("Undo");
+    await press("Undo");
     keys("ArrowRight", "+ArrowDown");
     expect(items.get(KEY)).toBe('{"lines":[0,31],"crosses":[1]}');
     // A request from the form finds the marks of an equal puzzle too.
     unmount();
     const { engine, answer } = engineOf();
-    open(engine, { storage });
-    press("Generate");
+    await open(engine, { storage });
+    await press("Generate");
     await answer(structuredClone({ puzzle: tutorial6.puzzle }));
     expect(marks()).toBe(3);
   });
@@ -1040,11 +828,11 @@ describe("the storage", () => {
     await reload(storage);
     markBoard();
     expect(items.size).toBe(1);
-    press("Undo");
+    await press("Undo");
     expect(items.size).toBe(0);
     markBoard();
     expect(items.size).toBe(1);
-    press("Reset");
+    await press("Reset");
     answerQuestion();
     expect(items.size).toBe(0);
     await reload(storage);
@@ -1054,14 +842,14 @@ describe("the storage", () => {
   it("starts clean after a puzzle was left, though the next is the same", async () => {
     const { items, storage } = storageOf();
     const { engine, answer } = engineOf();
-    open(engine, { storage, initialRequest: request });
+    await open(engine, { storage, initialRequest: request });
     await answer();
     markBoard();
-    press("New puzzle");
+    await press("New puzzle");
     expect(items.size).toBe(1);
     answerQuestion();
     expect(items.size).toBe(0);
-    press("Generate");
+    await press("Generate");
     await answer();
     expect(marks()).toBe(0);
   });
@@ -1142,7 +930,7 @@ describe("the storage", () => {
         throw new DOMException("no", "QuotaExceededError");
       });
       const { engine, answer } = engineOf();
-      open(engine, {
+      await open(engine, {
         storage: { ...storage, [method]: broken },
         initialRequest: request,
       });
@@ -1152,12 +940,12 @@ describe("the storage", () => {
       act(() =>
         container.querySelector<HTMLInputElement>("[role=switch]")!.click(),
       );
-      press("Undo");
+      await press("Undo");
       expect(marks()).toBe(0);
       markBoard();
-      press("New puzzle");
+      await press("New puzzle");
       answerQuestion();
-      expect(form().size).toBe("6");
+      expect(form()).toEqual(["6×6", "Any", ""]);
       expect(broken).toHaveBeenCalled();
       expect(reported).not.toHaveBeenCalled();
       expect(alert()).toBeNull();
@@ -1208,17 +996,17 @@ describe("How to play", () => {
 
   it("opens from the form and from the player, and closes", async () => {
     const { engine, answer } = engineOf();
-    open(engine);
-    press("How to play");
+    await open(engine);
+    await press("How to play");
     expect(window()).toBe("How to play");
-    press("Close");
+    await press("Close");
     expect(window()).toBeUndefined();
-    press("Generate");
+    await press("Generate");
     await answer();
     markBoard();
-    press("How to play");
+    await press("How to play");
     expect(window()).toBe("How to play");
-    press("Got it");
+    await press("Got it");
     expect(window()).toBeUndefined();
     expect(container.querySelectorAll(".zebra-cross")).toHaveLength(1);
   });
@@ -1236,57 +1024,24 @@ describe("How to play", () => {
         [n * (n - 1), "line"],
       ],
     };
-    open({ ...engine, requestHint: () => Promise.resolve(hint) });
-    press("Generate");
+    await open({ ...engine, requestHint: () => Promise.resolve(hint) });
+    await press("Generate");
     await answer();
     await act(async () => press("Hint"));
-    press("Show why");
+    await press("Show why");
     const panel = () => container.querySelector("[data-slot=hint]")?.outerHTML;
     const before = panel();
     expect(before).toContain('data-stage="whole"');
     const scrolled = vi.spyOn(Element.prototype, "scrollBy");
     onTestFinished(() => scrolled.mockRestore());
     for (const name of ["About “Two open sides”", "How to play"]) {
-      press(name);
+      await press(name);
       expect(window()).toBe("How to play");
       expect(scrolled).toHaveBeenCalledTimes(1);
       scrolled.mockClear();
-      press("Got it");
+      await press("Got it");
       expect(window()).toBeUndefined();
       expect(panel()).toBe(before);
     }
-  });
-});
-
-describe("the texts", () => {
-  it("are those of the form, in no language that is marked", async () => {
-    const { engine, fail } = engineOf();
-    open(engine);
-    for (const name of [
-      "Size",
-      "Difficulty",
-      "Seed",
-      "How to play",
-      "Generate",
-    ]) {
-      expect(text()).toContain(name);
-    }
-    press("Generate");
-    expect(text()).toContain("Generating…");
-    await fail(new Error("x"));
-    press("How to play");
-    expect(container.querySelector("dialog")!.open).toBe(true);
-    expect(container.querySelector("[lang]")).toBeNull();
-  });
-
-  it("change what is on the screen already, an error too", async () => {
-    const { engine, fail } = engineOf();
-    open(engine);
-    press("Generate");
-    await fail(new Error("x"));
-    open(engine, {
-      messages: { ...defaultMessages, generateFailed: "Pas de grille." },
-    });
-    expect(alert()).toBe("Pas de grille.");
   });
 });

@@ -1,3 +1,4 @@
+import { DIFFICULTIES } from "../../shared/difficulty";
 import type {
   Difficulty,
   EngineInfo,
@@ -35,15 +36,6 @@ export interface Options {
 /** The size the form starts with where an engine offers it. */
 const FAVOURITE_SIZE = 6;
 
-/** The difficulties, easiest first. */
-const TIERS: readonly Difficulty[] = [
-  "easy",
-  "medium",
-  "hard",
-  "expert",
-  "master",
-];
-
 /**
  * The difficulty to settle on among those that a size and a style offer:
  * the wanted one or else the hardest one below it, and the easiest one
@@ -55,10 +47,12 @@ function settledDifficulty(
   wanted: Difficulty | null | undefined,
 ): Difficulty | null {
   if (wanted === null) return null;
-  const tiers = TIERS.filter((tier) => offered.includes(tier));
-  const level = wanted === undefined ? 0 : TIERS.indexOf(wanted);
+  const tiers = DIFFICULTIES.filter((tier) => offered.includes(tier));
+  const level = wanted === undefined ? 0 : DIFFICULTIES.indexOf(wanted);
   return (
-    tiers.findLast((tier) => TIERS.indexOf(tier) <= level) ?? tiers[0] ?? null
+    tiers.findLast((tier) => DIFFICULTIES.indexOf(tier) <= level) ??
+    tiers[0] ??
+    null
   );
 }
 
@@ -156,28 +150,4 @@ export function requestFor(settings: Settings, seed: string): GenerateRequest {
       : { difficulty: settings.difficulty }),
     style: settings.style,
   };
-}
-
-/**
- * The request that an engine offers and that comes closest to the given
- * one. That is the request itself, the very object, when the engine offers
- * its game, its size, its style and its difficulty. Otherwise it is the
- * request for the settings that `settle` finds, with the same seed, so a
- * request that names the seed of one puzzle leads to one puzzle again.
- * Returns `null` when the engine offers nothing.
- */
-export function nearestRequest(
-  info: EngineInfo,
-  request: GenerateRequest,
-): GenerateRequest | null {
-  const wanted = settingsOf(request);
-  const settled = settle(info, wanted);
-  if (settled === null) return null;
-  const { settings } = settled;
-  const offered =
-    settings.hands === wanted.hands &&
-    settings.size === wanted.size &&
-    settings.style === wanted.style &&
-    settings.difficulty === wanted.difficulty;
-  return offered ? request : requestFor(settings, request.seed);
 }

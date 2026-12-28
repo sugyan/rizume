@@ -1,5 +1,11 @@
 import type { Line } from "./grid";
 
+export {
+  DIFFICULTIES,
+  normalizeDifficultyParam,
+  type Difficulty,
+} from "../shared/difficulty";
+
 /*
  * The wire format: the values in the JSON shape that the Rust crates read and
  * write. The ids are those of `Grid`.
@@ -39,17 +45,6 @@ export interface Board {
   crosses: number[];
 }
 
-/** The difficulties, from the lowest to the highest. */
-export const DIFFICULTIES = [
-  "easy",
-  "medium",
-  "hard",
-  "expert",
-  "master",
-] as const;
-
-export type Difficulty = (typeof DIFFICULTIES)[number];
-
 /**
  * The help that a host allows: Check and Hint, only Check, or none. A number is
  * split by colour only with `"hint"`.
@@ -58,17 +53,6 @@ export type Assist = "none" | "check" | "hint";
 
 /** The board sizes that `<PuzzleApp>` offers. */
 export const PUZZLE_SIZES = [6, 7, 8, 9, 10] as const;
-
-/**
- * The difficulty that a URL or a stored setting names, in any case;
- * `undefined` if it is missing or names none.
- */
-export function normalizeDifficultyParam(
-  raw: string | undefined | null,
-): Difficulty | undefined {
-  const lower = raw?.toLowerCase();
-  return DIFFICULTIES.find((difficulty) => difficulty === lower);
-}
 
 export function isBlack(puzzle: Puzzle, cell: number): boolean {
   return puzzle.black.includes(cell);

@@ -40,7 +40,7 @@ export function NextPuzzleButton({
         <path d="M5 12h14" />
         <path d="m13 6 6 6-6 6" />
       </svg>
-      {pending ? texts.generating : texts.nextPuzzle}
+      {pending ? texts.form.generating : texts.nextPuzzle}
     </button>
   );
 }

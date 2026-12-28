@@ -71,6 +71,12 @@ The stylesheets are finished ones:
   "New puzzle" while the board has something on it. The dialogs that ask and the
   one with the rules look the same in every player
   ([Dialog.tsx](shared/Dialog.tsx)).
+- **Free play asks for a puzzle in one way.** The form
+  ([GenerateForm.tsx](shared/GenerateForm.tsx)) has the size first, then what
+  only this genre asks for, then the difficulty and the seed. All options are in
+  sight, and the easiest difficulty is picked at first. A puzzle that takes
+  longer than a second can be cancelled
+  ([use-generator.ts](shared/use-generator.ts)).
 - **All its texts can be replaced.** `defaultMessages` has them in English,
   those for screen readers included, and no component has one of its own. A page
   passes others as `messages`: the site's translations are in `src/i18n/`. A
