@@ -1388,6 +1388,17 @@ describe("the keys", () => {
     expect(isQuiet()).toBe(false);
   });
 
+  it("still do not show where they go after a dialog that a finger opened", () => {
+    open(comb4);
+    act(() => find<SVGSVGElement>(".zebra-board").focus());
+    tap(v(0, 0));
+    // A finger leaves the focus on the board, and the dialog takes it from there.
+    press("Reset");
+    expect(document.activeElement!.closest("dialog")).not.toBeNull();
+    act(() => find<SVGSVGElement>(".zebra-board").focus());
+    expect(board().hasAttribute("data-quiet")).toBe(true);
+  });
+
   it("still reach the player after a button was disabled by its own press", () => {
     open(comb4);
     tap(v(0, 0));

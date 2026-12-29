@@ -15,6 +15,7 @@ import {
   SizeChoice,
 } from "../../shared/GenerateForm";
 import { useGenerator } from "../../shared/use-generator";
+import { useViewFocus } from "../../shared/use-view-focus";
 import { requestFor, settingsOf, settle, type Settings } from "../app/options";
 import { engineErrorCode } from "../engine/errors";
 import type {
@@ -172,13 +173,12 @@ export function PuzzleApp({
   const [autoCandidates, setAutoCandidates] = useState(false);
 
   const root = useRef<HTMLDivElement>(null);
-  /** The view changed under the focus, which is to move to the app itself. */
-  const refocus = useRef(false);
+  const takeFocusAlong = useViewFocus(root, shown, helping);
 
   /** Gives the screen back to the form, if a puzzle has it. */
   const leave = () => {
     if (shown === null) return;
-    refocus.current = true;
+    takeFocusAlong();
     setShown(null);
     onCleared?.();
   };
@@ -200,8 +200,7 @@ export function PuzzleApp({
       return { request, result: await engine.generate(request, { signal }) };
     },
     onGenerated: (made) => {
-      // The button that was pressed is about to go away, and the focus with it.
-      refocus.current = root.current?.contains(document.activeElement) ?? false;
+      takeFocusAlong();
       setShown(made);
       setWanted(settingsOf(made.request));
       onGenerated?.(made.request, made.result);
@@ -229,12 +228,6 @@ export function PuzzleApp({
       dropped = true;
     };
   }, [engine, retries]);
-
-  useEffect(() => {
-    if (!refocus.current) return;
-    refocus.current = false;
-    root.current?.focus({ preventScroll: true });
-  }, [shown]);
 
   const settled = useMemo(
     () => (offer.status === "ready" ? settle(offer.info, wanted) : null),
@@ -398,8 +391,8 @@ export function PuzzleApp({
     );
   }
 
-  // The app takes the focus when its view changes under it, so it has a
-  // name to be announced by: the puzzle on show, or what the app is.
+  // The app takes the focus when what had it goes away under it, so it has a name to
+  // be announced by: the puzzle on show, or what the app is.
   const label =
     shown === null
       ? app.label

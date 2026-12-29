@@ -589,15 +589,26 @@ describe("generating", () => {
     expect(board).not.toHaveAttribute("data-celebrating");
   });
 
-  it("moves the focus to the app when the form gives way to the player", async () => {
+  it("gives the focus to the player, where the keys work, and back to the form", async () => {
     const { user, container } = setup();
     await form();
     await user.click(button("Generate"));
     await screen.findByRole("grid");
+    expect(container.querySelector("[data-takes-keys]")).toHaveFocus();
+    await user.keyboard("{ArrowDown}");
+    expect(screen.getAllByRole("gridcell")[0]).toHaveFocus();
+    await user.click(button("New puzzle"));
     expect(container.firstElementChild).toHaveFocus();
+
+    // Whoever uses the keys goes on at the first choice of the form.
+    await user.click(button("Generate"));
+    await screen.findByRole("grid");
+    button("New puzzle").focus();
+    await user.keyboard("{Enter}");
+    expect(screen.getAllByRole("radio", { checked: true })[0]).toHaveFocus();
   });
 
-  it("is named after the puzzle on show, so that the move of the focus announces it", async () => {
+  it("is named after the puzzle on show", async () => {
     const { user, container } = setup({ engine: engineWith({}, "42") });
     await form();
     expect(container.firstElementChild).toBe(
@@ -609,7 +620,6 @@ describe("generating", () => {
     expect(container.firstElementChild).toHaveAccessibleName(
       "Puzzle: 6×6, Mixed, Medium, seed 42",
     );
-    expect(container.firstElementChild).toHaveFocus();
 
     await user.click(button("New puzzle"));
     await form();
@@ -629,7 +639,7 @@ describe("generating", () => {
 
 describe("a new puzzle", () => {
   it("returns to the form with the last settings", async () => {
-    const { user, onCleared, container } = setup();
+    const { user, onCleared } = setup();
     await form();
     await user.click(size(4));
     await user.click(radio("Easy"));
@@ -644,7 +654,6 @@ describe("a new puzzle", () => {
     expect(onCleared).toHaveBeenCalledTimes(1);
     expect(size(4)).toBeChecked();
     expect(radio("Easy")).toBeChecked();
-    expect(container.firstElementChild).toHaveFocus();
   });
 
   it("returns to an empty seed field, so that the next puzzle is another one", async () => {
@@ -754,7 +763,7 @@ describe("the next puzzle", () => {
     await waitFor(() => expect(madeOf()[1]).toBe("Seed: 9"));
     expect(screen.getByRole("status")).toBeEmptyDOMElement();
     expect(button("Undo")).toHaveAttribute("aria-disabled", "true");
-    expect(container.firstElementChild).toHaveFocus();
+    expect(container.querySelector("[data-takes-keys]")).toHaveFocus();
     expect(onGenerated).toHaveBeenCalledTimes(1);
     expect(onGenerated.mock.calls[0]?.[0]).toEqual(request);
     expect(onCleared).not.toHaveBeenCalled();
@@ -937,10 +946,10 @@ describe("an initial request", () => {
     expect(screen.getAllByRole("grid")).toHaveLength(1);
   });
 
-  it("does not take the focus when its puzzle appears", async () => {
+  it("gives the focus to the player when its puzzle appears", async () => {
     const { container } = setup({ initialRequest });
     await screen.findByRole("grid");
-    expect(container.firstElementChild).not.toHaveFocus();
+    expect(container.querySelector("[data-takes-keys]")).toHaveFocus();
   });
 
   it("is not generated again when the property changes later", async () => {

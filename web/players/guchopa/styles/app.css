@@ -1,7 +1,8 @@
 @layer guchopa {
-  /* The app takes the focus when its view changes; that needs no ring. */
-  .guchopa-player.guchopa-app:focus,
-  .guchopa-player .guchopa-app:focus {
+  /* The app takes the focus when its view changes, and a page can give it to the
+     game; that needs no ring. */
+  .guchopa-player:is(.guchopa-app, .guchopa-game):focus,
+  .guchopa-player :is(.guchopa-app, .guchopa-game):focus {
     outline: none;
   }
 

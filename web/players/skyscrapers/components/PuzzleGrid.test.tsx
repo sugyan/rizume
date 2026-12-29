@@ -147,6 +147,53 @@ describe("PuzzleGrid", () => {
     ).toEqual([false, true]);
   });
 
+  it("says what is in a cell to play in, with the clues of its row and column", () => {
+    const clues = {
+      top: [2, null, null, 1],
+      bottom: [null, null, 4, null],
+      left: [3, null, 1, null],
+      right: none,
+    };
+    // The third row is full, and shows two buildings from the left.
+    const row = [2, 1, 4, 3];
+    const cells = board.map((cells, r) =>
+      cells.map((cell, c) => ({
+        ...cell,
+        value: r === 2 ? row[c] : cell.value,
+        given: r + c === 0,
+      })),
+    );
+    act(() =>
+      root.render(
+        <PuzzleGrid
+          puzzle={{ ...puzzle, clues }}
+          board={cells}
+          errors={new Set(["2,3"])}
+          onCellClick={() => {}}
+        />,
+      ),
+    );
+    const grid = container.querySelector("[role=grid]")!;
+    expect(grid.getAttribute("aria-label")).toBe("Board, 4 by 4 cells");
+    const names = [...grid.querySelectorAll(":scope > [role=row]")].map((row) =>
+      [...row.querySelectorAll(":scope > [role=gridcell]")].map((cell) =>
+        cell.getAttribute("aria-label"),
+      ),
+    );
+    expect(names.map((row) => row.length)).toEqual([n, n, n, n]);
+    expect([names[0][0], names[0][1], names[1][1], names[2][3]]).toEqual([
+      "R1C1, 3, given; clues: top 2, left 3",
+      // Its other memo mark is crossed out.
+      "R1C2, empty, memo 2; clues: left 3",
+      "R2C2, empty, memo 2 3",
+      "R3C4, 3, incorrect; clues: top 1, left 1 (not met)",
+    ]);
+    // The clues are not read a second time.
+    for (const clue of container.querySelectorAll("span.text-xl")) {
+      expect(clue.closest("[aria-hidden=true]")).not.toBeNull();
+    }
+  });
+
   it("only shows the board without onCellClick", () => {
     act(() => root.render(<PuzzleGrid puzzle={puzzle} board={board} />));
 
@@ -158,6 +205,12 @@ describe("PuzzleGrid", () => {
       "3",
       "23",
     ]);
+    // It is no grid to move in: a screen reader reads the numbers.
+    expect(
+      container.querySelector(
+        "[role], [tabindex], [aria-label], [aria-hidden]",
+      ),
+    ).toBeNull();
     // Nothing is selected, highlighted or wrong, and nothing looks clickable.
     for (const cell of cells) {
       expect(cell.classList).toContain("bg-board-bg");

@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useRef, useState } from "react";
 import { MadeOf } from "../../shared/Frame";
 import {
   DifficultyChoice,
@@ -7,6 +7,7 @@ import {
   SizeChoice,
 } from "../../shared/GenerateForm";
 import { useGenerator } from "../../shared/use-generator";
+import { useViewFocus } from "../../shared/use-view-focus";
 import { Player } from "./Player";
 import { HowToPlayModal } from "./HowToPlayModal";
 import {
@@ -120,10 +121,13 @@ export function PuzzleApp({
   );
   const [game, setGame] = useState<Game | null>(null);
   const [showHowToPlay, setShowHowToPlay] = useState(false);
+  const appRef = useRef<HTMLDivElement>(null);
+  const takeFocusAlong = useViewFocus(appRef, game, showHowToPlay);
 
   /** Gives the screen back to the form, if a puzzle has it. */
   const leave = () => {
     if (!game) return;
+    takeFocusAlong();
     setGame(null);
     onCleared?.();
   };
@@ -138,6 +142,7 @@ export function PuzzleApp({
       return { ...(await puzzle), seed: seed.toString(), asked: difficulty };
     },
     onGenerated: (game, { n, from }) => {
+      takeFocusAlong();
       setGame(game);
       // The host is told the difficulty asked for, which makes the same puzzle
       // again. The player shows the one that the puzzle has.
@@ -155,7 +160,7 @@ export function PuzzleApp({
 
   if (game) {
     return (
-      <>
+      <div ref={appRef} tabIndex={-1} className="outline-none">
         <Player
           key={`${game.puzzle.n}-${game.seed}`}
           puzzle={game.puzzle}
@@ -189,12 +194,16 @@ export function PuzzleApp({
           />
         </div>
         {howToPlay}
-      </>
+      </div>
     );
   }
 
   return (
-    <div className="px-5 pt-5 pb-10 sm:pt-8">
+    <div
+      ref={appRef}
+      tabIndex={-1}
+      className="px-5 pt-5 pb-10 outline-none sm:pt-8"
+    >
       <h1 className="mb-4 text-center text-2xl font-bold">{t.title}</h1>
       {generator.request?.from === "link" ? (
         <Notice

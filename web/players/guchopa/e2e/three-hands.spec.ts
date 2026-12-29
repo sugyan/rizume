@@ -382,7 +382,7 @@ test.describe("by the keyboard alone", () => {
     await expect(page.getByRole("grid")).toBeVisible();
     expect(await shownNames(page)).toEqual(boardNames(puzzle));
 
-    // From the app, which has the focus now, Tab leads to the board.
+    // From the player, which has the focus now, Tab leads to the board.
     const focused = page.locator(".guchopa-cell:focus");
     for (
       let presses = 0;

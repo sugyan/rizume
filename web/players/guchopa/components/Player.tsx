@@ -710,6 +710,11 @@ function Game({
       className={classNames("guchopa-game", className)}
       data-hands={state.puzzle.rules.hands}
       data-size={state.puzzle.size}
+      // A page can give it the focus, and then the arrow keys lead onto the board.
+      role="group"
+      aria-label={title}
+      tabIndex={-1}
+      data-takes-keys=""
       onKeyDown={handleKeyDown}
     >
       <Header

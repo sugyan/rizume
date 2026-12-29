@@ -1,5 +1,6 @@
 import type { BoardCell as BoardCellType, Puzzle } from "../state/types";
 import type { CluePosition, Line } from "../engine/types";
+import { useMessages } from "../messages/context";
 import type { HintMarks } from "../utils/hint";
 import { computeRowColValues } from "../utils/board";
 import { brokenClues } from "../utils/clues";
@@ -22,8 +23,17 @@ export interface PuzzleGridProps {
   celebrate?: boolean;
   /** The cells, lines and clues to mark for a hint. */
   hint?: HintMarks | null;
-  /** Called with a cell when it is clicked. Without it, cells take no clicks. */
+  /**
+   * Called with a cell when it is clicked. Without it, the board is only a picture:
+   * the cells take neither clicks nor the focus.
+   */
   onCellClick?: (row: number, col: number) => void;
+  /** Called with a cell when it gets the focus. */
+  onCellFocus?: (row: number, col: number) => void;
+  /** The cell that Tab leads to while none is selected. */
+  lastCell?: [number, number];
+  /** The id of a text that says how to play with the keys. */
+  describedBy?: string;
 }
 
 const NO_ERRORS: ReadonlySet<string> = new Set();
@@ -47,16 +57,29 @@ export function PuzzleGrid({
   celebrate = true,
   hint = null,
   onCellClick,
+  onCellFocus,
+  lastCell = [0, 0],
+  describedBy,
 }: PuzzleGridProps) {
+  const t = useMessages();
+  const playable = onCellClick !== undefined;
+  const [tabRow, tabCol] = selectedCell ?? lastCell;
   const hintCells = new Set(hint?.cells.map(([r, c]) => `${r},${c}`));
   const hintLines = new Set(hint?.lines.map(nameOf));
   const hintClues = new Set(hint?.clues.map(nameOf));
   const { n, clues } = puzzle;
   const { rowVals, colVals } = computeRowColValues(board);
   const broken = brokenClues(puzzle, board);
-  const cells: React.ReactNode[] = [];
+  const cluesOf = (r: number, c: number) =>
+    (["top", "bottom", "left", "right"] as const).flatMap((side) => {
+      const at = side === "top" || side === "bottom" ? c : r;
+      const value = clues[side][at];
+      return value === null ? [] : [{ side, value, broken: broken[side][at] }];
+    });
+  const rows: React.ReactNode[] = [];
 
   for (let gridRow = 0; gridRow < n + 2; gridRow++) {
+    const cells: React.ReactNode[] = [];
     for (let gridCol = 0; gridCol < n + 2; gridCol++) {
       const key = `${gridRow}-${gridCol}`;
 
@@ -78,6 +101,7 @@ export function PuzzleGrid({
             direction="top"
             broken={broken.top[gridCol - 1]}
             hint={hintClues.has(`top ${gridCol - 1}`)}
+            hidden={playable}
           />,
         );
         continue;
@@ -92,6 +116,7 @@ export function PuzzleGrid({
             direction="bottom"
             broken={broken.bottom[gridCol - 1]}
             hint={hintClues.has(`bottom ${gridCol - 1}`)}
+            hidden={playable}
           />,
         );
         continue;
@@ -106,6 +131,7 @@ export function PuzzleGrid({
             direction="left"
             broken={broken.left[gridRow - 1]}
             hint={hintClues.has(`left ${gridRow - 1}`)}
+            hidden={playable}
           />,
         );
         continue;
@@ -120,6 +146,7 @@ export function PuzzleGrid({
             direction="right"
             broken={broken.right[gridRow - 1]}
             hint={hintClues.has(`right ${gridRow - 1}`)}
+            hidden={playable}
           />,
         );
         continue;
@@ -171,13 +198,43 @@ export function PuzzleGrid({
           col={c}
           n={n}
           onClick={onCellClick && (() => onCellClick(r, c))}
+          onFocus={onCellFocus && (() => onCellFocus(r, c))}
+          tabStop={r === tabRow && c === tabCol}
+          label={
+            playable
+              ? t.board.cell({
+                  row: r,
+                  col: c,
+                  value: cell.value,
+                  // Without the marks that are crossed out.
+                  memo: [...cell.candidates]
+                    .filter((v) => !blocked?.has(v))
+                    .sort((a, b) => a - b),
+                  given: cell.given,
+                  wrong: errors.has(`${r},${c}`),
+                  clues: cluesOf(r, c),
+                })
+              : undefined
+          }
         />,
       );
     }
+    rows.push(
+      <div
+        key={gridRow}
+        role={playable && gridRow >= 1 && gridRow <= n ? "row" : undefined}
+        className="contents"
+      >
+        {cells}
+      </div>,
+    );
   }
 
   return (
     <div
+      role={playable ? "grid" : undefined}
+      aria-label={playable ? t.board.label(n) : undefined}
+      aria-describedby={playable ? describedBy : undefined}
       className="grid gap-0 w-fit mx-auto select-none"
       style={
         {
@@ -186,7 +243,7 @@ export function PuzzleGrid({
         } as React.CSSProperties
       }
     >
-      {cells}
+      {rows}
     </div>
   );
 }

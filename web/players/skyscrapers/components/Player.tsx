@@ -2,9 +2,11 @@ import {
   useReducer,
   useCallback,
   useEffect,
+  useId,
   useLayoutEffect,
   useRef,
   useState,
+  type KeyboardEvent,
 } from "react";
 import type { BoardCell, Puzzle, GameAction } from "../state/types";
 import type {
@@ -15,7 +17,7 @@ import type {
 import { CheckResult } from "../../shared/CheckResult";
 import { Controls } from "../../shared/Controls";
 import { ConfirmDialog } from "../../shared/Dialog";
-import { liesIn, show } from "../../shared/dom";
+import { focusedNear, show } from "../../shared/dom";
 import { Header } from "../../shared/Frame";
 import { HintPanel } from "../../shared/HintPanel";
 import { NextPuzzleButton, Solved } from "../../shared/Solved";
@@ -34,6 +36,14 @@ import { SkyscrapersTools } from "./SkyscrapersTools";
 import { HintPlace, HintStep } from "./HintText";
 
 const DOUBLE_TAP_MS = 350;
+
+/** The rows and columns that each arrow key moves by. */
+const ARROWS: Partial<Record<string, readonly [number, number]>> = {
+  ArrowUp: [-1, 0],
+  ArrowDown: [1, 0],
+  ArrowLeft: [0, -1],
+  ArrowRight: [0, 1],
+};
 
 /** The hint on screen. */
 interface OpenHint {
@@ -154,34 +164,6 @@ function puzzleKey({ board, clues }: Puzzle, solution: number[][]): string {
 }
 
 /**
- * Whether a key pressed on `target` is meant for something other than the
- * board: a text field, select or contenteditable anywhere on the page, or an
- * open dialog such as How to play or the question before a Reset. The shortcuts
- * listen on window, so they hear those keys too, and must leave them alone:
- * acting on them would change the board behind the field or dialog, and
- * preventing their default would stop Backspace, Space, Tab and the arrows
- * from working there.
- *
- * A dialog the player itself sits in doesn't count, so a host can show the
- * whole player in a modal and keep its shortcuts, even when it mounts the
- * player in a shadow root inside that modal.
- */
-function isForAnotherElement(
-  target: EventTarget | null,
-  player: Element | null,
-): boolean {
-  if (!(target instanceof Element)) return false;
-  if (
-    target.matches("input, textarea, select") ||
-    (target instanceof HTMLElement && target.isContentEditable)
-  ) {
-    return true;
-  }
-  const dialog = target.closest("dialog[open]");
-  return dialog !== null && !(player !== null && liesIn(player, dialog));
-}
-
-/**
  * Calls one of the host's callbacks. An error it throws is reported, as an
  * uncaught one would be, instead of being thrown into the player, where it
  * would leave the input or the hint request that called it half done.
@@ -221,11 +203,8 @@ function PuzzleSession({
   );
 
   // Whether this session is on screen. Once it is unmounted (a different
-  // puzzle remounts it) or an <Activity> hides it, it takes no more actions:
-  // an engine's late answer, or a key its window listener hears before React
-  // removes that listener, would reach no reducer the player shows, yet the
-  // host would record it. A layout effect's cleanup runs in the commit that
-  // removes the session, before the passive cleanups that remove the listener.
+  // puzzle remounts it) or an <Activity> hides it, an engine's late answer
+  // would reach no reducer the player shows, yet the host would record it.
   const liveRef = useRef(false);
   useLayoutEffect(() => {
     liveRef.current = true;
@@ -250,7 +229,6 @@ function PuzzleSession({
   const [checksUsed, setChecksUsed] = useState(0);
   const [hintsUsed, setHintsUsed] = useState(0);
   const rawDispatch = useCallback((action: GameAction) => {
-    if (!liveRef.current) return;
     if (action.type === "CHECK") setChecksUsed((count) => count + 1);
     // Queued before the host hears of it. The reducer applies it at the next
     // render all the same, and an action the host's callback sets off (by
@@ -283,10 +261,13 @@ function PuzzleSession({
   // memo marks that Hint filled in.
   const [askedBoard, setAskedBoard] = useState<BoardCell[][] | null>(null);
   const [filterValue, setFilterValue] = useState<number | null>(null);
+  // Whether the player ever pressed Space, which chooses what the number keys do.
+  const [modeSwitched, setModeSwitched] = useState(false);
   // The question on screen, before Reset or before the puzzle is left.
   const [asking, setAsking] = useState<"reset" | "leave" | null>(null);
   const lastTapRef = useRef<{ r: number; c: number; t: number } | null>(null);
   const rootRef = useRef<HTMLDivElement>(null);
+  const keysHelpId = useId();
 
   // Hint requests are numbered, and `handleHint` shows an answer only if its
   // request is still the latest: once the board has changed, Hint can be asked
@@ -462,144 +443,140 @@ function PuzzleSession({
   const shownHint = allowHint ? hint : null;
   const shownNoHint = allowHint ? noHint : null;
 
-  const handleKeyDown = useCallback(
-    (e: KeyboardEvent) => {
-      // Escape closes a dialog of the player, which marks the key as used.
-      if (e.defaultPrevented) return;
-      if (isForAnotherElement(e.target, rootRef.current)) return;
+  const isSelected = (row: number, col: number) =>
+    state.selectedCell?.[0] === row && state.selectedCell[1] === col;
+  // The cell that was selected last: Tab leads to it, and so does an arrow key
+  // while no cell is selected or has the focus.
+  const [lastCell, setLastCell] = useState<[number, number]>([0, 0]);
+  if (state.selectedCell !== null && state.selectedCell !== lastCell) {
+    setLastCell(state.selectedCell);
+  }
 
-      const n = puzzle.n;
-      const key = e.key;
+  const cellElements = () =>
+    Array.from(
+      rootRef.current?.querySelectorAll<HTMLElement>("[role=gridcell]") ?? [],
+    );
+  // A cell is selected when it gets the focus, as from Tab, but not when it gets it
+  // here, after what happened to the selection already.
+  const givingFocusRef = useRef(false);
+  const giveFocus = (element: HTMLElement | null, options?: FocusOptions) => {
+    if (element === null || focusedNear(element) === element) return;
+    givingFocusRef.current = true;
+    element.focus(options);
+    givingFocusRef.current = false;
+  };
+  const focusCell = (row: number, col: number, options?: FocusOptions) =>
+    giveFocus(cellElements()[row * puzzle.n + col], options);
+  // Takes the focus from a button, which the next Space would press.
+  const focusBoard = () => {
+    if (state.selectedCell === null) giveFocus(rootRef.current);
+    else focusCell(...state.selectedCell, { preventScroll: true });
+  };
+  /** Does what a button of the number pad is for. */
+  const onPad = (action: GameAction) => {
+    dispatch(action);
+    focusBoard();
+  };
+  // Whether the browser marks what has the focus: a button that the mouse pressed has
+  // it as well, without a mark.
+  const focusMarkedRef = useRef(true);
 
-      // Undo: Ctrl/Cmd+Z. Redo: the same with Shift, or Ctrl+Y. Only fire when
-      // there is something to undo or redo, so a no-op shortcut press doesn't
-      // clear the active hint via the dispatch wrapper.
-      const letter = key.toLowerCase();
-      if ((e.ctrlKey || e.metaKey) && !e.shiftKey && letter === "z") {
-        if (state.history.length === 0) return;
-        e.preventDefault();
-        dispatch({ type: "UNDO" });
-        return;
-      }
+  /** What the keys do while the player has the focus, or something in it. */
+  const handleKeyDown = (event: KeyboardEvent) => {
+    // What has keys of its own in the player marks them as used.
+    if (event.defaultPrevented) return;
+    const { key } = event;
+    const target = event.target as Element;
+    // The player's dialogs have the focus while they are open, and Tab, Space and
+    // the like do there what they always do. A dialog of the host can hold the
+    // player.
+    const dialog = target.closest("dialog");
+    if (dialog !== null && rootRef.current?.contains(dialog)) return;
+
+    if (event.ctrlKey || event.metaKey || event.altKey) {
+      // Ctrl/Cmd+Z takes a step back, and with Shift, or as Ctrl+Y, does it again.
+      // They stay with the browser while there is no step, and leave a hint open.
+      const letter = event.altKey ? "" : key.toLowerCase();
+      const undo = letter === "z" && !event.shiftKey;
+      const redo = event.shiftKey
+        ? letter === "z"
+        : letter === "y" && event.ctrlKey;
       if (
-        ((e.ctrlKey || e.metaKey) && e.shiftKey && letter === "z") ||
-        (e.ctrlKey && !e.shiftKey && letter === "y")
+        (undo && state.history.length > 0) ||
+        (redo && state.undone.length > 0)
       ) {
-        if (state.undone.length === 0) return;
-        e.preventDefault();
-        dispatch({ type: "REDO" });
+        event.preventDefault();
+        dispatch({ type: undo ? "UNDO" : "REDO" });
+      }
+      return;
+    }
+
+    const arrow = ARROWS[key];
+    if (arrow) {
+      event.preventDefault();
+      const { n } = puzzle;
+      const focused = cellElements().findIndex((cell) => cell === target);
+      const from =
+        state.selectedCell ??
+        (focused >= 0 ? [Math.floor(focused / n), focused % n] : null);
+      const [row, col] = from
+        ? from.map((at, i) => Math.min(Math.max(at + arrow[i], 0), n - 1))
+        : lastCell;
+      if (!isSelected(row, col)) dispatch({ type: "SELECT_CELL", row, col });
+      focusCell(row, col);
+      return;
+    }
+
+    if (key === " ") {
+      // It presses a button that is marked, and those of a hint, but not the one that
+      // the mouse pressed last.
+      if (
+        target.closest("button") !== null &&
+        (focusMarkedRef.current || target.closest("[data-slot=hint]") !== null)
+      ) {
         return;
       }
+      event.preventDefault();
+      if (event.repeat) return;
+      dispatch({
+        type: "SET_INPUT_MODE",
+        mode: state.inputMode === "answer" ? "candidate" : "answer",
+      });
+      setModeSwitched(true);
+      focusBoard();
+      return;
+    }
 
-      // Space toggles input mode, but for a button of a hint, which it presses.
-      if (key === " ") {
-        if (
-          e.target instanceof Element &&
-          e.target.closest("[data-slot=hint]")
-        ) {
-          return;
-        }
-        e.preventDefault();
-        dispatch({
-          type: "SET_INPUT_MODE",
-          mode: state.inputMode === "answer" ? "candidate" : "answer",
-        });
-        return;
-      }
+    if (key === "Escape") {
+      if (shownHint) setHint(null);
+      else if (state.selectedCell !== null) dispatch({ type: "DESELECT" });
+      else if (filterValue !== null) setFilterValue(null);
+      // It is for what the player is in, such as a dialog of the host.
+      else return;
+      event.preventDefault();
+      return;
+    }
 
-      // Digits 1-n
-      const digit = parseInt(key, 10);
-      if (digit >= 1 && digit <= n) {
-        if (state.selectedCell === null) {
-          setFilterValue((prev) => (prev === digit ? null : digit));
-        } else if (state.inputMode === "candidate") {
-          dispatch({ type: "TOGGLE_CANDIDATE", value: digit });
-        } else {
-          dispatch({ type: "SET_VALUE", value: digit });
-        }
-        return;
-      }
-
-      // Clear
-      if (key === "0" || key === "Backspace" || key === "Delete") {
-        if (
-          state.selectedCell !== null &&
-          !state.board[state.selectedCell[0]][state.selectedCell[1]].given
-        ) {
-          e.preventDefault();
-          if (state.inputMode === "candidate") {
-            dispatch({ type: "CLEAR_CANDIDATES" });
-          } else {
-            dispatch({ type: "CLEAR_CELL" });
-          }
-        }
-        return;
-      }
-
-      // Escape
-      if (key === "Escape") {
-        if (shownHint) {
-          setHint(null);
-        } else if (state.selectedCell !== null) {
-          dispatch({ type: "DESELECT" });
-        } else {
-          setFilterValue(null);
-        }
-        return;
-      }
-
-      // Arrow keys
-      if (state.selectedCell !== null) {
-        const [r, c] = state.selectedCell;
-        let nr = r;
-        let nc = c;
-
-        if (key === "ArrowUp") nr = Math.max(0, r - 1);
-        else if (key === "ArrowDown") nr = Math.min(n - 1, r + 1);
-        else if (key === "ArrowLeft") nc = Math.max(0, c - 1);
-        else if (key === "ArrowRight") nc = Math.min(n - 1, c + 1);
-        else if (key === "Tab") {
-          e.preventDefault();
-          // Move to next empty cell
-          for (let i = 1; i < n * n; i++) {
-            const idx = (r * n + c + i) % (n * n);
-            const tr = Math.floor(idx / n);
-            const tc = idx % n;
-            if (
-              state.board[tr][tc].value === null &&
-              !state.board[tr][tc].given
-            ) {
-              dispatch({ type: "SELECT_CELL", row: tr, col: tc });
-              return;
-            }
-          }
-          return;
-        } else {
-          return;
-        }
-
-        if (nr !== r || nc !== c) {
-          e.preventDefault();
-          dispatch({ type: "SELECT_CELL", row: nr, col: nc });
-        }
-      }
-    },
-    [
-      puzzle.n,
-      state.selectedCell,
-      state.board,
-      state.inputMode,
-      state.history.length,
-      state.undone.length,
-      shownHint,
-      dispatch,
-    ],
-  );
-
-  useEffect(() => {
-    window.addEventListener("keydown", handleKeyDown);
-    return () => window.removeEventListener("keydown", handleKeyDown);
-  }, [handleKeyDown]);
+    const clears = key === "0" || key === "Backspace" || key === "Delete";
+    const digit = Number(key);
+    if (!clears && !(digit >= 1 && digit <= puzzle.n)) return;
+    event.preventDefault();
+    // A key that is held down is one press: the next ones would take it back, or
+    // fill the history.
+    if (event.repeat) return;
+    if (state.selectedCell === null) {
+      if (!clears) setFilterValue((prev) => (prev === digit ? null : digit));
+      return;
+    }
+    const [row, col] = state.selectedCell;
+    const memo = state.inputMode === "candidate";
+    if (!clears) {
+      dispatch({ type: memo ? "TOGGLE_CANDIDATE" : "SET_VALUE", value: digit });
+    } else if (!state.board[row][col].given) {
+      dispatch({ type: memo ? "CLEAR_CANDIDATES" : "CLEAR_CELL" });
+    }
+    focusBoard();
+  };
 
   // Whether the board has an entry or a memo mark of the player.
   const hasEntries = state.board.some((row) =>
@@ -622,7 +599,25 @@ function PuzzleSession({
   return (
     <div
       ref={rootRef}
-      className="flex flex-col items-center p-5 sm:p-8"
+      // A press beside the cells gives it the focus, or a page does, and then the
+      // arrow keys lead onto the board.
+      role="group"
+      aria-label={t.title}
+      tabIndex={-1}
+      data-takes-keys=""
+      className="flex flex-col items-center p-5 outline-none sm:p-8"
+      // With `data-quiet` no cell shows that it has the focus: nobody is at the keys.
+      // It is not rendered, so that `focusPlayer` can set it as well.
+      onPointerDownCapture={({ currentTarget }) =>
+        currentTarget.setAttribute("data-quiet", "")
+      }
+      onKeyDownCapture={({ currentTarget }) =>
+        currentTarget.removeAttribute("data-quiet")
+      }
+      onKeyDown={handleKeyDown}
+      onFocus={(e) => {
+        focusMarkedRef.current = e.target.matches(":focus-visible");
+      }}
       onClick={(e) => {
         // Tapping the outer container's empty area (not grid/numpad/etc.)
         // clears any current selection.
@@ -659,6 +654,13 @@ function PuzzleSession({
           shownHint &&
           (shownHint.part === 0 ? hintPlace : hintWhole)(shownHint.result)
         }
+        lastCell={lastCell}
+        onCellFocus={(row, col) => {
+          if (!givingFocusRef.current && !isSelected(row, col)) {
+            dispatch({ type: "SELECT_CELL", row, col });
+          }
+        }}
+        describedBy={keysHelpId}
         onCellClick={(row, col) => {
           const cell = state.board[row][col];
           const now = Date.now();
@@ -682,14 +684,11 @@ function PuzzleSession({
             }
             if (effective.length === 1) {
               const only = effective[0];
-              if (
-                state.selectedCell === null ||
-                state.selectedCell[0] !== row ||
-                state.selectedCell[1] !== col
-              ) {
+              if (!isSelected(row, col)) {
                 dispatch({ type: "SELECT_CELL", row, col });
               }
               dispatch({ type: "SET_VALUE", value: only });
+              focusCell(row, col, { preventScroll: true });
               lastTapRef.current = null;
               return;
             }
@@ -697,17 +696,18 @@ function PuzzleSession({
 
           lastTapRef.current = { r: row, c: col, t: now };
 
-          if (
-            state.selectedCell !== null &&
-            state.selectedCell[0] === row &&
-            state.selectedCell[1] === col
-          ) {
+          if (isSelected(row, col)) {
             dispatch({ type: "DESELECT" });
+            giveFocus(rootRef.current, { preventScroll: true });
           } else {
             dispatch({ type: "SELECT_CELL", row, col });
+            focusCell(row, col, { preventScroll: true });
           }
         }}
       />
+      <p id={keysHelpId} hidden>
+        {t.rules.keyboardText}
+      </p>
       {allowHint && (
         <HintPanel
           messages={t.controls}
@@ -741,6 +741,7 @@ function PuzzleSession({
       <NumberPad
         n={puzzle.n}
         board={state.board}
+        keysWriteMemo={state.inputMode === "candidate"}
         currentValue={selectedCell?.value ?? null}
         currentCandidates={selectedCell?.candidates ?? null}
         answerDisabled={selectedCell === null || selectedCell.given}
@@ -749,12 +750,12 @@ function PuzzleSession({
           selectedCell.given ||
           selectedCell.value !== null
         }
-        onAnswer={(value) => dispatch({ type: "SET_VALUE", value })}
-        onClearAnswer={() => dispatch({ type: "CLEAR_CELL" })}
+        onAnswer={(value) => onPad({ type: "SET_VALUE", value })}
+        onClearAnswer={() => onPad({ type: "CLEAR_CELL" })}
         onToggleCandidate={(value) =>
-          dispatch({ type: "TOGGLE_CANDIDATE", value })
+          onPad({ type: "TOGGLE_CANDIDATE", value })
         }
-        onClearCandidates={() => dispatch({ type: "CLEAR_CANDIDATES" })}
+        onClearCandidates={() => onPad({ type: "CLEAR_CANDIDATES" })}
       />
       <SkyscrapersTools
         n={puzzle.n}
@@ -819,6 +820,12 @@ function PuzzleSession({
             </>
           )}
           {state.completed && <Solved messages={t.controls} />}
+          {modeSwitched && !checkedBy && !shownNoHint && !state.completed && (
+            // Said each time, but on screen only while it is not as usual.
+            <span className={state.inputMode === "answer" ? "sr-only" : ""}>
+              {t.controls.numberKeys(state.inputMode === "candidate")}
+            </span>
+          )}
         </p>
         {state.completed && onNextPuzzle && (
           <NextPuzzleButton

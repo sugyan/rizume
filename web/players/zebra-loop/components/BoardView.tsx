@@ -245,13 +245,14 @@ export function BoardDrawing({
       aria-label={label}
       aria-describedby={cursor?.describedBy}
       tabIndex={playable ? 0 : undefined}
+      data-takes-keys={playable ? "" : undefined}
       onContextMenu={playable ? (event) => event.preventDefault() : undefined}
       {...handlers}
       onKeyDown={cursor?.onKeyDown}
       // With `data-quiet` the board has the focus and does not show it, and
       // with `data-keys` it does even where the browser would not, since a
       // pointer gave it the focus. The attributes are not rendered, so that
-      // `<PuzzleApp>` can set the first as well.
+      // `focusPlayer` can set the first as well.
       onPointerDownCapture={
         playable
           ? ({ currentTarget }) => {
@@ -263,8 +264,12 @@ export function BoardDrawing({
       }
       onBlur={
         playable
-          ? ({ currentTarget }) => {
-              currentTarget.removeAttribute("data-quiet");
+          ? ({ currentTarget, relatedTarget }) => {
+              // A dialog over the player gives the focus back, as quiet as it was.
+              const dialog = relatedTarget?.closest("dialog");
+              if (!dialog || dialog.contains(currentTarget)) {
+                currentTarget.removeAttribute("data-quiet");
+              }
               currentTarget.removeAttribute("data-keys");
               cursor?.onLeave();
             }

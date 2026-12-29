@@ -36,3 +36,18 @@ export function focusedNear(element: Element): Element | null {
   const inTree = root instanceof ShadowRoot ? root.activeElement : null;
   return inTree ?? element.ownerDocument.activeElement;
 }
+
+/**
+ * Gives the focus to the player in an element, whose keys work only while it is in
+ * there. The player marks what takes the focus for it with `data-takes-keys`, and with
+ * `data-quiet` that shows no ring for now: nobody may be at the keys. Returns whether
+ * there is a player.
+ */
+export function focusPlayer(around: Element, quiet = true): boolean {
+  const target = around.querySelector<HTMLElement | SVGElement>(
+    "[data-takes-keys]",
+  );
+  if (quiet) target?.setAttribute("data-quiet", "");
+  target?.focus({ preventScroll: true });
+  return target !== null;
+}

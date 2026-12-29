@@ -8,6 +8,8 @@ interface NumberPadProps {
   currentCandidates: Set<number> | null;
   answerDisabled: boolean;
   memoDisabled: boolean;
+  /** Whether the number keys write memo marks, and not numbers. */
+  keysWriteMemo: boolean;
   onAnswer: (value: number) => void;
   onClearAnswer: () => void;
   onToggleCandidate: (value: number) => void;
@@ -43,53 +45,33 @@ function RemainingBars({ remaining }: { remaining: number }) {
  * desktop convention of "activate on click, cancel by dragging off" still
  * works; mouse activations flow through `onClick` normally.
  *
- * Activation paths covered, matching native button semantics:
+ * Activation paths covered:
  *   - Touch / pen tap → `onPointerDown` (preventDefault suppresses the
  *     synthesized click).
  *   - Mouse click    → `onClick`.
- *   - Enter          → `onKeyDown`, with `e.repeat` ignored so holding the
- *     key down doesn't re-fire.
- *   - Space          → `onKeyUp` (W3C button activation timing).
  *   - Programmatic `.click()` / assistive tech → `onClick` fallback.
  *
- * The handler that actually ran the action sets `suppressClickUntil` so the
- * native click that follows touch/pen/key activation doesn't double-fire the
- * action. The flag lives at module scope (not per-render closure) because
- * React re-renders between event handlers and a fresh closure would lose it.
+ * The keys of the player do what the pad does, so Tab leads past its buttons.
+ *
+ * A touch or pen tap sets `suppressClickUntil` so the native click that follows
+ * it doesn't double-fire the action. The flag lives at module scope (not
+ * per-render closure) because React re-renders between event handlers and a
+ * fresh closure would lose it.
  */
 let suppressClickUntil = 0;
 
 function tapProps(action: () => void, disabled: boolean) {
   if (disabled) return {};
-  const suppressNextClick = () => {
-    suppressClickUntil = Date.now() + 500;
-  };
   return {
+    tabIndex: -1,
     onPointerDown: (e: React.PointerEvent<HTMLButtonElement>) => {
       if (e.button !== 0) return;
       // Mouse keeps the standard click semantics; only touch/pen need the
       // pointerdown shortcut to dodge iOS Safari's click-routing quirk.
       if (e.pointerType !== "touch" && e.pointerType !== "pen") return;
       e.preventDefault();
-      suppressNextClick();
+      suppressClickUntil = Date.now() + 500;
       action();
-    },
-    onKeyDown: (e: React.KeyboardEvent<HTMLButtonElement>) => {
-      if (e.key === "Enter" && !e.repeat) {
-        e.preventDefault();
-        suppressNextClick();
-        action();
-      } else if (e.key === " ") {
-        // Prevent page scroll while Space is held; activation happens on keyup.
-        e.preventDefault();
-      }
-    },
-    onKeyUp: (e: React.KeyboardEvent<HTMLButtonElement>) => {
-      if (e.key === " ") {
-        e.preventDefault();
-        suppressNextClick();
-        action();
-      }
     },
     onClick: () => {
       if (Date.now() <= suppressClickUntil) {
@@ -126,6 +108,7 @@ export function NumberPad({
   currentCandidates,
   answerDisabled,
   memoDisabled,
+  keysWriteMemo,
   onAnswer,
   onClearAnswer,
   onToggleCandidate,
@@ -233,7 +216,8 @@ export function NumberPad({
   return (
     <div className="flex flex-col items-center gap-1.5 mt-8 mb-3">
       <div
-        className={`flex ${rowGapClass} items-end justify-center flex-wrap max-w-[90vw]`}
+        // While the keys write memo marks, the row for numbers stands back.
+        className={`flex ${rowGapClass} items-end justify-center flex-wrap max-w-[90vw] ${keysWriteMemo ? "opacity-40" : ""}`}
       >
         {answerButtons}
       </div>

@@ -17,6 +17,11 @@ interface BoardCellProps {
   col: number;
   n: number;
   onClick?: () => void;
+  onFocus?: () => void;
+  /** Whether Tab leads to it, of all cells. */
+  tabStop?: boolean;
+  /** What a screen reader calls it. Without it, it takes no focus. */
+  label?: string | undefined;
 }
 
 const PLAIN_FILL = "bg-board-bg dark:bg-board-bg-dark";
@@ -78,6 +83,9 @@ export function BoardCell({
   col,
   n,
   onClick,
+  onFocus,
+  tabStop = false,
+  label,
 }: BoardCellProps) {
   const base =
     "cell-size flex items-center justify-center border border-board-border dark:border-board-border-dark transition-colors duration-100 text-xl touch-manipulation";
@@ -113,6 +121,13 @@ export function BoardCell({
         ? "ring-2 ring-amber-500 ring-inset z-10"
         : "";
 
+  // Where the focus is while the keys are used. It lies within the ring of a selected
+  // cell, and shows on one that Escape has left. For a cell that a finger pressed,
+  // browsers take it as well, so the player says when to leave it out.
+  const focus = completed
+    ? "outline-none"
+    : "focus-visible:outline-2 focus-visible:-outline-offset-3 focus-visible:outline-dashed focus-visible:outline-selected-ring dark:focus-visible:outline-selected-ring-dark in-data-quiet:outline-none!";
+
   const font = given ? "font-bold" : "font-normal";
   const ink =
     fill === HIGHLIGHT_FILL
@@ -135,9 +150,15 @@ export function BoardCell({
 
   return (
     <div
-      className={`${base} ${fill} ${ring} ${font} ${ink} ${onClick ? "cursor-pointer" : ""}`}
+      role={label === undefined ? undefined : "gridcell"}
+      aria-label={label}
+      tabIndex={label === undefined ? undefined : tabStop ? 0 : -1}
+      className={`${base} ${fill} ${ring} ${focus} ${font} ${ink} ${onClick ? "cursor-pointer" : ""}`}
       style={style}
       onClick={onClick}
+      // The focus follows with the click, which tells whether the cell is selected.
+      onMouseDown={onClick && ((e) => e.preventDefault())}
+      onFocus={onFocus}
     >
       {value != null ? (
         value
