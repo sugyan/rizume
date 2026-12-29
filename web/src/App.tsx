@@ -90,7 +90,10 @@ function SiteHeader({ account }: { account: boolean }) {
   );
 }
 
-/** Links that every page ends with. */
+/**
+ * Links that every page ends with. A phone shows only those that neither the
+ * header nor the top page has.
+ */
 function SiteFooter() {
   const t = useText();
   const link = "hover:text-gray-900 hover:underline dark:hover:text-white";
@@ -106,20 +109,22 @@ function SiteFooter() {
             · {t.common.tagline}
           </span>
         </p>
-        <nav className="flex flex-wrap gap-x-5 gap-y-1">
-          {GENRES.map((genre) => (
-            <Fragment key={genre}>
-              <a href={`/${genre}`} className={link}>
-                {t.genres[genre]}
-              </a>
-              <a href={`/${genre}/free`} className={link}>
-                {t.titles.freePlay(t.genres[genre])}
-              </a>
-            </Fragment>
-          ))}
-          <a href="/me" className={link}>
-            {t.common.records}
-          </a>
+        <nav className="flex flex-wrap gap-x-4 gap-y-1 sm:gap-x-5">
+          <div className="contents max-sm:hidden">
+            {GENRES.map((genre) => (
+              <Fragment key={genre}>
+                <a href={`/${genre}`} className={link}>
+                  {t.genres[genre]}
+                </a>
+                <a href={`/${genre}/free`} className={link}>
+                  {t.titles.freePlay(t.genres[genre])}
+                </a>
+              </Fragment>
+            ))}
+            <a href="/me" className={link}>
+              {t.common.records}
+            </a>
+          </div>
           <a href="/privacy" className={link}>
             {t.policies.privacy.heading}
           </a>
