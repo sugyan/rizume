@@ -658,9 +658,10 @@ agrees about them.
 - The stored puzzle is canonical. Generator changes never alter past or
   scheduled puzzles. `generator_rev` records the commit of the genre's engine
   that made each one; daily-gen reads it from the workspace `Cargo.toml`.
-- So a change to `tiers.toml` shows a week later. For it to show the next day, a
-  migration deletes the stored puzzles of its tiers that aren't out yet, as 0009
-  and 0013 do, and the run after the deploy makes new ones. If that deploy fails
+- So a change to `tiers.toml`, or to what an engine rates as a tier's
+  difficulty, shows a week later. For it to show the next day, a migration
+  deletes the stored puzzles of its tiers that aren't out yet, as 0009, 0013 and
+  0014 do, and the run after the deploy makes new ones. If that deploy fails
   after its migrations, the workflow has to be run by hand.
 - Native generation is quick: the whole week, 96 puzzles, takes about two
   seconds, so daily-gen makes it again on every run and lets
