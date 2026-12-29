@@ -44,7 +44,7 @@ describe("HowToPlay", () => {
     // Every picture is named by what it shows, which is also its visible caption.
     const captions = [
       "Row 1 is fine. Row 3 holds paper three times in a row.",
-      "Row 1 is fine. Row 3 holds rock in 3 cells, but it may hold it in 2 only.",
+      "Row 1 is fine. Row 3 holds rock in 4 cells, but it may hold it in 3 only.",
       "Equal hands around every =\u00a0sign, different hands around every ×\u00a0sign.",
     ];
     for (const [index, rule] of rules.entries()) {
@@ -71,7 +71,7 @@ describe("HowToPlay", () => {
     // The violations are marked as on the board of the player.
     expect(
       container.querySelectorAll(".guchopa-cell[data-conflict]"),
-    ).toHaveLength(6);
+    ).toHaveLength(7);
     expect(container.querySelectorAll(".guchopa-sign")).toHaveLength(4);
     expect(
       container.querySelectorAll(".guchopa-sign[data-broken]"),

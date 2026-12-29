@@ -9,7 +9,7 @@ import {
 import { handsInOrder } from "../symbols/order";
 import type { SymbolSet } from "../symbols/types";
 
-/** A small board that shows a rule at work. */
+/** A board that shows a rule at work in its first three rows. */
 export interface HelpPicture {
   puzzle: Puzzle;
   /** The hands on the board. */
@@ -33,20 +33,31 @@ type Placed = readonly [row: number, col: number, sign: Sign];
 
 const HANDS: Record<string, Hand | null> = { ".": null, R: 0, P: 1, S: 2 };
 
-/** A square board from rows of the letters `.`, `R`, `P` and `S`, with signs on some edges. */
+/**
+ * The side of the board in the pictures of each game. On the smaller boards,
+ * 4×4 with two hands and 6×6 with three, a line holds every hand only twice:
+ * three equal hands in a row are one too many as well, and the first rule
+ * never decides anything.
+ */
+const SIZE = { 2: 6, 3: 9 } as const;
+
+/**
+ * A board from its first rows, in the letters `.`, `R`, `P` and `S`, with signs
+ * on some edges. The rows that are not given are empty.
+ */
 function draw(
   rules: Rules,
   rows: readonly string[],
   signs: { right?: readonly Placed[]; down?: readonly Placed[] } = {},
 ): Pick<HelpPicture, "puzzle" | "cells" | "marks"> {
-  const size = rows.length;
-  const cells = rows.map((row) =>
-    Array.from(row, (letter) => HANDS[letter] ?? null),
-  );
+  const size = SIZE[rules.hands];
   const empty = <T>(height: number, width: number): (T | null)[][] =>
     Array.from({ length: height }, () =>
       Array.from({ length: width }, () => null),
     );
+  const cells = empty<Hand>(size, size).map((row, r) =>
+    row.map((_, c) => HANDS[rows[r]?.[c] ?? "."] ?? null),
+  );
   const right = empty<Sign>(size, size - 1);
   const down = empty<Sign>(size - 1, size);
   for (const [row, col, sign] of signs.right ?? [])
@@ -69,8 +80,8 @@ function draw(
 
 /**
  * The rules of the two-hand game. In the first two pictures the first row
- * keeps the rule and the third one breaks it. On a board this small, three
- * equal hands in a row are also one too many for the row.
+ * keeps both rules and the third one breaks the one that the picture is about,
+ * and no other.
  */
 function twoHandRules(
   rules: Rules,
@@ -82,16 +93,16 @@ function twoHandRules(
   const fine = { row: 0 };
   const broken = { row: 2 };
 
-  const noThree = draw(rules, ["RRPP", "....", "PPPR", "...."]);
-  const balance = draw(rules, ["RPRP", "....", "RPRR", "...."]);
-  const signs = draw(rules, ["RR..", "..PR", "R.R.", "P.R."], {
+  const noThree = draw(rules, ["RRPPRP", "......", "RPPPRR"]);
+  const balance = draw(rules, ["RPRPRP", "......", "RPRRPR"]);
+  const signs = draw(rules, ["RR.PR.", "..P..R", "..P..P"], {
     right: [
       [0, 0, "same"],
-      [1, 2, "differ"],
+      [0, 3, "differ"],
     ],
     down: [
-      [2, 0, "differ"],
-      [2, 2, "same"],
+      [1, 2, "same"],
+      [1, 5, "differ"],
     ],
   });
 
@@ -113,7 +124,7 @@ function twoHandRules(
           fine,
           line: broken,
           hand: name(0),
-          count: 3,
+          count: 4,
           quota: quota(rules, balance.puzzle.size),
         }),
       },
@@ -127,10 +138,9 @@ function twoHandRules(
 }
 
 /**
- * The rules of the three-hand game, with pictures as above on boards of six
- * by six cells, on which every hand has two places in a line. The last
- * picture shows every pair of different hands with its winner, and the sign
- * between them in both directions.
+ * The rules of the three-hand game, with pictures as above. The last one shows
+ * every pair of different hands with its winner, and the sign between them in
+ * both directions.
  */
 function threeHandRules(
   rules: Rules,
@@ -141,23 +151,18 @@ function threeHandRules(
   const name = (hand: Hand) => symbols.hands[hand].label;
   const fine = { row: 0 };
   const broken = { row: 2 };
-  const blank = "......";
 
-  const noThree = draw(rules, ["RRPSSP", blank, "SPPPRR", blank, blank, blank]);
-  const balance = draw(rules, ["RPSRPS", blank, "RPRSPR", blank, blank, blank]);
-  const signs = draw(
-    rules,
-    ["PR....", blank, "SP.RR.", blank, "RS..P.", "....S."],
-    {
-      right: [
-        [0, 0, "first-wins"],
-        [2, 0, "first-wins"],
-        [2, 3, "same"],
-        [4, 0, "first-wins"],
-      ],
-      down: [[4, 4, "second-wins"]],
-    },
-  );
+  const noThree = draw(rules, ["RRPSSPRPS", ".........", "SPPPRRSSR"]);
+  const balance = draw(rules, ["RPSRPSRPS", ".........", "RPRSPRSPR"]);
+  const signs = draw(rules, ["PR......P", "...SP...S", "RR....RS."], {
+    right: [
+      [0, 0, "first-wins"],
+      [1, 3, "first-wins"],
+      [2, 0, "same"],
+      [2, 6, "first-wins"],
+    ],
+    down: [[0, 8, "second-wins"]],
+  });
 
   return [
     {
@@ -177,7 +182,7 @@ function threeHandRules(
           fine,
           line: broken,
           hand: name(0),
-          count: 3,
+          count: 4,
           quota: quota(rules, balance.puzzle.size),
         }),
       },
@@ -193,8 +198,8 @@ function threeHandRules(
         ...signs,
         caption: help.winSignsExample([
           { line: { row: 0 }, winner: name(1) },
-          { line: { row: 2 }, winner: name(2) },
-          { line: { row: 4 }, winner: name(0) },
+          { line: { row: 1 }, winner: name(2) },
+          { line: { row: 2 }, winner: name(0) },
         ]),
       },
     },

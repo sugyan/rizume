@@ -6,6 +6,7 @@ import { handSymbols } from "../symbols/hands";
 import { handsInOrder } from "../symbols/order";
 import type { SymbolSet } from "../symbols/types";
 import { Board } from "./Board";
+import { customProperties } from "./css";
 import { HAND_LETTERS } from "./keyboard";
 import { Root, type Theme } from "./root";
 
@@ -57,7 +58,7 @@ export function HowToPlay({
   return (
     <Root theme={theme} className="guchopa-help-root">
       <HelpDialog messages={messages} onClose={onClose}>
-        <div className="guchopa-help" data-hands={rules.hands}>
+        <div className="guchopa-help">
           <p>{help.goal(hands)}</p>
           <h3 className="guchopa-help-heading">{help.rulesTitle}</h3>
           <ol className="guchopa-help-rules">
@@ -65,7 +66,12 @@ export function HowToPlay({
               ({ id, text, picture }) => (
                 <li key={id} className="guchopa-help-rule">
                   <p>{text}</p>
-                  <figure className="guchopa-help-picture">
+                  <figure
+                    className="guchopa-help-picture"
+                    style={customProperties({
+                      "--guchopa-n": picture.puzzle.size,
+                    })}
+                  >
                     <Board
                       className="guchopa-help-board"
                       puzzle={picture.puzzle}
