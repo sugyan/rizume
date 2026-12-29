@@ -258,7 +258,9 @@ export const terms = {
       <p>
         You are welcome to share pictures of the puzzles, your results and links
         to the site. Its source code is on <a href={SOURCE_URL}>GitHub</a>,
-        under the MIT License.
+        under the MIT License.{" "}
+        <a href="/third-party-notices.txt">The parts that come from others</a>{" "}
+        are under licenses of their own.
       </p>
 
       <h2 id="liability">Warranty and liability</h2>

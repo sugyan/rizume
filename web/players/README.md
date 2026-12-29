@@ -57,6 +57,10 @@ The stylesheets are finished ones:
   sizes with the custom properties in [tokens.css](guchopa/styles/tokens.css),
   except in what every player has, and picks light or dark with `theme`.
 
+guchopa's hands are drawn after Noto Emoji and are under the Apache License 2.0. A
+page that shows them passes on `third-party-notices.txt`, which is in the package,
+as the site does.
+
 ## What every player keeps to
 
 - **It stands alone.** Nothing in here imports the site's code, which other

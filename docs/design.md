@@ -402,6 +402,10 @@ them.
 - Two of its numbers come from Cloudflare and not from the code: Workers Logs
   keep a request for 7 days, and D1's backups (Time Travel) keep a deleted row
   for 7 days on the free plan and 30 on the paid one, so the policy says 30.
+- What comes from others is under licenses that ask for a notice, such as the
+  hands of guchopa's player. The site's build drops the comments that give it in
+  the code, so the notices are in `web/public/third-party-notices.txt`, which the
+  site serves and the terms link to. The players' package has the same file.
 - The policy says that the site uses no outside analytics. Cloudflare turns its
   Web Analytics on by itself for a domain that joins the free plan, so it has to
   be turned off when the custom domain arrives.
