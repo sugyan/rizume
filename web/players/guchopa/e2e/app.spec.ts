@@ -495,7 +495,7 @@ test.describe("the rules of the game", () => {
       dialog.getByRole("img", { name: /^Puzzle board/ }),
     ).toHaveCount(0);
     // The pictures mark their violations as the board of a game does.
-    await expect(dialog.locator(".guchopa-cell[data-conflict]")).toHaveCount(6);
+    await expect(dialog.locator(".guchopa-cell[data-conflict]")).toHaveCount(7);
 
     await dialog.getByRole("button", { name: "Got it" }).click();
     await expect(dialog).toHaveCount(0);
@@ -574,6 +574,54 @@ test.describe("the rules of the game", () => {
       expect(shown.map(({ beyond }) => beyond)).toEqual([0, 0, 0]);
       expect(await pictures(large ?? "")).toEqual(shown);
     });
+
+    for (const [hands, side] of [
+      [2, 6],
+      [3, 9],
+    ] as const) {
+      test(`show the first three rows of their pictures, with ${hands} hands`, async ({
+        page,
+      }) => {
+        await page.goto(`/?hands=${hands}&size=${side}&seed=0`);
+        await page.getByRole("button", { name: "How to play" }).tap();
+        const text = page.getByRole("dialog").getByRole("region");
+        const frames = text.locator(".guchopa-board-frame");
+        await expect(frames).toHaveCount(3);
+        expect(
+          await text.evaluate((node) => node.scrollWidth - node.clientWidth),
+        ).toBe(0);
+        // A picture is the top of a board, cut off below the rows that show something.
+        const pictures = await frames.evaluateAll((all) =>
+          all.map((frame) => {
+            const box = frame.getBoundingClientRect();
+            const cells = [
+              ...frame.querySelectorAll(
+                '.guchopa-cell:is([data-row="0"], [data-row="1"], [data-row="2"])',
+              ),
+            ].map((cell) => cell.getBoundingClientRect());
+            const signs = [...frame.querySelectorAll(".guchopa-sign")].map(
+              (sign) => sign.getBoundingClientRect(),
+            );
+            return {
+              cells: cells.length,
+              cut: [...cells, ...signs].filter(
+                ({ left, right, bottom }) =>
+                  left < box.left - 0.5 ||
+                  right > box.right + 0.5 ||
+                  bottom > box.bottom,
+              ).length,
+              narrowest: Math.min(...cells.map(({ width }) => width)),
+            };
+          }),
+        );
+        for (const { cells, cut, narrowest } of pictures) {
+          expect(cells).toBe(3 * side);
+          expect(cut).toBe(0);
+          // As wide as the cells of a board that is played on, at least.
+          expect(narrowest).toBeGreaterThanOrEqual(24);
+        }
+      });
+    }
   });
 });
 
