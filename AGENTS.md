@@ -14,12 +14,11 @@ each other's solves. The name is the Japanese 理詰め, "by pure logic". The ge
 are [Skyscrapers](https://www.nikoli.co.jp/en/puzzles/skyscrapers/),
 [Zebra Loop](https://github.com/sugyan/zebra-loop) and the two games of
 [guchopa](https://github.com/sugyan/guchopa), `guchopa-2` and `guchopa-3`; more
-may follow (docs/design.md, section 2). The Worker is `rizume`, so until the custom
-domain arrives the site lives at `https://rizume.sugyan.workers.dev`. Names that
-players never see are brand-neutral and don't follow the site's name: the D1
-database and the root npm package are `daily-puzzles`, and the session cookie
-is `session`. Don't rename any of these; renaming the Worker changes the site's
-origin (see "Origin and OAuth client id" below).
+may follow (docs/design.md, section 2). The site lives at `https://rizume.app`,
+and the Worker is `rizume`. Names that players never see are brand-neutral and
+don't follow the site's name: the D1 database and the root npm package are
+`daily-puzzles`, and the session cookie is `session`. Don't rename any of these;
+for the Worker, "Origin and OAuth client id" below says why.
 
 - Three puzzles of each genre every day: beginner (Easy–Medium for
   Skyscrapers, only Easy for the others), intermediate (Hard, but Medium for
@@ -263,15 +262,17 @@ site doesn't use these builds.
 - **Secrets:** the OAuth private JWK, the session key and the Cloudflare API
   token live only in Wrangler secrets, GitHub secrets and `.dev.vars`. Never
   commit or print them.
-- **Origin and OAuth client id:** until the custom domain arrives (Phase 5),
-  the site's origin is `https://rizume.sugyan.workers.dev`, set by `name` in
-  `wrangler.toml` and the account's workers.dev subdomain. The `client_id` is
-  the URL of `/oauth/client-metadata.json` on that origin, built from the
-  `PUBLIC_URL` var, and the session cookie is host-only. Renaming the Worker
-  or changing the domain therefore means updating `PUBLIC_URL`, changes the
-  client id and drops every player's session. A renamed Worker is a new
-  Worker, so its secrets have to be set again, and `preview.yml` needs the new
-  name in its `PUBLIC_URL`.
+- **Origin and OAuth client id:** the site's origin is `https://rizume.app`, a
+  domain that is connected to the Worker in Cloudflare's dashboard, not in
+  `wrangler.toml` (docs/design.md, section 9). The `client_id` is the URL of
+  `/oauth/client-metadata.json` on that origin, built from the `PUBLIC_URL` var,
+  and the session cookie is host-only. Changing the domain therefore means
+  updating `PUBLIC_URL`, changes the client id and drops every player's session.
+  The Worker also answers at `https://rizume.sugyan.workers.dev`, the site's
+  first address, where every page leads to the same one at the origin
+  (`movedTo` in `web/src/routes.ts`). A renamed Worker is a new Worker: the
+  domain and the secrets have to be set on it again, it doesn't answer at the
+  first address, and `preview.yml` needs the new name in its `PUBLIC_URL`.
 - **Bundle size:** with atrium, the Worker is about 2.6 MB uncompressed
   (880 KiB gzipped). Run `npx wrangler deploy --dry-run --outdir /tmp/ds-dry`
   when you add Rust dependencies, and mention notable growth in the PR.

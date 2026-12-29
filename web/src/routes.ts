@@ -40,6 +40,27 @@ export type Route =
   | { page: "admin" }
   | { page: "not-found" };
 
+/** The site's origin: `PUBLIC_URL` in wrangler.toml. */
+const SITE_ORIGIN = "https://rizume.app";
+
+/** Where the site was before it had a domain. The Worker still answers there. */
+const FIRST_HOST = "rizume.sugyan.workers.dev";
+
+/**
+ * Where a page of the site's first address is now: the same page at the
+ * site's own domain. Null for a page anywhere else, such as a preview.
+ */
+export function movedTo({
+  hostname,
+  pathname,
+  search,
+  hash,
+}: Pick<Location, "hostname" | "pathname" | "search" | "hash">): string | null {
+  return hostname === FIRST_HOST
+    ? SITE_ORIGIN + pathname + search + hash
+    : null;
+}
+
 /**
  * Whether `text` is a real date written `YYYY-MM-DD`. Whether that date's
  * puzzles are out is the API's call.
