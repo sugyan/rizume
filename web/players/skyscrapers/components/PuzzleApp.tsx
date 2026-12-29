@@ -4,6 +4,7 @@ import {
   DifficultyChoice,
   GenerateForm,
   Notice,
+  PresetChoice,
   SizeChoice,
 } from "../../shared/GenerateForm";
 import { useGenerator } from "../../shared/use-generator";
@@ -12,6 +13,7 @@ import { Player } from "./Player";
 import { HowToPlayModal } from "./HowToPlayModal";
 import {
   DIFFICULTIES,
+  PRESETS,
   PUZZLE_SIZES,
   type Difficulty,
   type GenerateResult,
@@ -114,10 +116,12 @@ export function PuzzleApp({
   messages: t = defaultMessages,
 }: PuzzleAppProps) {
   const [size, setSize] = useState<number>(
-    PUZZLE_SIZES.find((n) => n === initialRequest?.n) ?? 5,
+    PUZZLE_SIZES.find((n) => n === initialRequest?.n) ?? PRESETS[0].size,
   );
   const [difficulty, setDifficulty] = useState<Difficulty | null>(
-    initialRequest ? (initialRequest.difficulty ?? null) : DIFFICULTIES[0],
+    initialRequest
+      ? (initialRequest.difficulty ?? null)
+      : PRESETS[0].difficulty,
   );
   const [game, setGame] = useState<Game | null>(null);
   const [showHowToPlay, setShowHowToPlay] = useState(false);
@@ -229,19 +233,37 @@ export function PuzzleApp({
           }
           onShowHowToPlay={() => setShowHowToPlay(true)}
         >
-          <SizeChoice
-            messages={t}
-            sizes={PUZZLE_SIZES}
-            value={size}
-            onChange={setSize}
-          />
-          <DifficultyChoice
+          <PresetChoice
             messages={t}
             names={t.difficulties}
-            difficulties={DIFFICULTIES}
-            value={difficulty}
-            onChange={setDifficulty}
-          />
+            presets={PRESETS}
+            value={PRESETS.find(
+              (preset) =>
+                preset.size === size && preset.difficulty === difficulty,
+            )}
+            onChange={(preset) => {
+              setSize(preset.size);
+              setDifficulty(preset.difficulty);
+            }}
+            picked={[
+              [t.form.sizeName(size)],
+              difficulty && t.difficulties[difficulty],
+            ]}
+          >
+            <SizeChoice
+              messages={t}
+              sizes={PUZZLE_SIZES}
+              value={size}
+              onChange={setSize}
+            />
+            <DifficultyChoice
+              messages={t}
+              names={t.difficulties}
+              difficulties={DIFFICULTIES}
+              value={difficulty}
+              onChange={setDifficulty}
+            />
+          </PresetChoice>
         </GenerateForm>
       )}
       {howToPlay}

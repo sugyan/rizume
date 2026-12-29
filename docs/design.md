@@ -227,6 +227,11 @@ Rules for page URLs (Proposed):
 - The genres share these pages, and a daily puzzle's page takes its board from
   the genre's own player (`web/src/DailyPlay.tsx`). Free play is each player's
   own app.
+- **Decided (owner, 2026-12-29):** free play recommends a beginner, an
+  intermediate and an advanced puzzle, with the sizes and difficulties of the
+  daily tiers (section 2). All others are behind a button, for those who look
+  for them: also 4×4 in Guchopa 2 and 6×6 in Guchopa 3, where the rule against
+  three in a row means nothing.
 - **Decided (owner, 2026-12-18):** the player's records live at `/me`, outside
   any genre, since a streak spans genres. Every page's header links to it,
   beside the account, and a visitor who hasn't logged in has records too.
@@ -1552,6 +1557,10 @@ the genres after Skyscrapers (section 2).
 - **`gupa` and `guchopa` as the ids of guchopa's two games** (2026-12-27; 3.2),
   from グーパー and グーチョキパー: old links to `/guchopa` would have led to the
   other game. The owner chose the numbers for now.
+- **Other ways to recommend puzzles in free play** (2026-12-29; section 3): a
+  mark on the recommended sizes doesn't say which difficulty suits them. The
+  three puzzles above a form with everything in sight do, but such a form no
+  longer fits on a phone's screen.
 - **Checking answers and giving hints on the server, so the browser never
   gets the solution** (as tryhardpuzzles.com does): hints would have to fit in
   the Worker's 10 ms of CPU, and the open-source solver lets a determined

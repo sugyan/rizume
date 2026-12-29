@@ -9,14 +9,17 @@ import {
   DifficultyChoice,
   GenerateForm,
   Notice,
+  PresetChoice,
   SizeChoice,
 } from "./GenerateForm";
 import {
   dialogMessages,
   difficultyNames,
   formMessages,
+  frameMessages,
   type FormMessages,
 } from "./messages";
+import type { Preset } from "./preset";
 import { MAX_SEED } from "./seed";
 import { SLOW_MS, useGenerator } from "./use-generator";
 import "./test-setup";
@@ -44,14 +47,19 @@ function generate(request: Asked): Promise<void> {
 function Start({
   onShowHowToPlay = () => {},
   form = formMessages,
+  presets = [],
+  first = 4,
 }: {
   onShowHowToPlay?: () => void;
   form?: FormMessages;
+  presets?: readonly Preset[];
+  /** The size that is picked at first. */
+  first?: number;
 }) {
-  const [size, setSize] = useState(4);
+  const [size, setSize] = useState(first);
   const [difficulty, setDifficulty] = useState<Difficulty | null>("easy");
   const generator = useGenerator({ generate, onGenerated: () => {} });
-  const messages = { ...dialogMessages, form };
+  const messages = { ...dialogMessages, ...frameMessages, form };
   return (
     <GenerateForm
       messages={messages}
@@ -60,19 +68,36 @@ function Start({
       onGenerate={(seed) => generator.start({ size, difficulty, seed })}
       onShowHowToPlay={onShowHowToPlay}
     >
-      <SizeChoice
-        messages={messages}
-        sizes={[4, 5, 10]}
-        value={size}
-        onChange={setSize}
-      />
-      <DifficultyChoice
+      <PresetChoice
         messages={messages}
         names={difficultyNames}
-        difficulties={DIFFICULTIES}
-        value={difficulty}
-        onChange={setDifficulty}
-      />
+        presets={presets}
+        value={presets.find(
+          (preset) => preset.size === size && preset.difficulty === difficulty,
+        )}
+        onChange={(preset) => {
+          setSize(preset.size);
+          setDifficulty(preset.difficulty);
+        }}
+        picked={[
+          [form.sizeName(size)],
+          difficulty && difficultyNames[difficulty],
+        ]}
+      >
+        <SizeChoice
+          messages={messages}
+          sizes={[4, 5, 10]}
+          value={size}
+          onChange={setSize}
+        />
+        <DifficultyChoice
+          messages={messages}
+          names={difficultyNames}
+          difficulties={DIFFICULTIES}
+          value={difficulty}
+          onChange={setDifficulty}
+        />
+      </PresetChoice>
     </GenerateForm>
   );
 }
@@ -104,6 +129,86 @@ async function type(text: string) {
   await userEvent.clear(seedField());
   await userEvent.type(seedField(), text);
 }
+
+describe("the recommended puzzles", () => {
+  const presets: Preset[] = [
+    { tier: "beginner", size: 4, difficulty: "easy" },
+    { tier: "advanced", size: 5, difficulty: "expert" },
+  ];
+  const beginner = "Beginner 4×4 · Easy";
+  const advanced = "Advanced 5×5 · Expert";
+  const own = "Choose size and difficulty";
+  const ownChoice = () => screen.queryByRole("group", { name: "Size" });
+
+  it("are all there is to choose at first, each with a size and a difficulty", async () => {
+    start({ presets });
+    expect(optionsOf("Recommended")).toEqual({
+      all: [beginner, advanced],
+      picked: [beginner],
+    });
+    expect(button(own)).toHaveAttribute("aria-expanded", "false");
+    expect(ownChoice()).toBeNull();
+
+    await userEvent.click(radio(advanced));
+    expect(optionsOf("Recommended").picked).toEqual([advanced]);
+    await userEvent.click(button("Generate"));
+    expect(asked).toEqual([{ size: 5, difficulty: "expert", seed: null }]);
+  });
+
+  it("go along with the rest, both ways", async () => {
+    start({ presets });
+    await userEvent.click(button(own));
+    expect(button(own)).toHaveAttribute("aria-expanded", "true");
+    expect(optionsOf("Size").picked).toEqual(["4×4"]);
+    await userEvent.click(radio(advanced));
+    expect(optionsOf("Size").picked).toEqual(["5×5"]);
+    expect(optionsOf("Difficulty").picked).toEqual(["Expert"]);
+
+    await userEvent.click(radio("Any"));
+    expect(optionsOf("Recommended").picked).toEqual([]);
+    await userEvent.click(radio("Expert"));
+    expect(optionsOf("Recommended").picked).toEqual([advanced]);
+  });
+
+  it("leave in sight what else is picked when the rest is closed", async () => {
+    start({ presets });
+    await userEvent.click(button(own));
+    await userEvent.click(radio("10×10"));
+    await userEvent.click(button(own));
+    expect(ownChoice()).toBeNull();
+    const closed = button(`${own} 10×10 · Easy`);
+    expect(closed).toHaveAttribute("aria-expanded", "false");
+    await userEvent.click(button("Generate"));
+    expect(asked).toEqual([{ size: 10, difficulty: "easy", seed: null }]);
+
+    await userEvent.click(radio(beginner));
+    expect(closed).toHaveAccessibleName(own);
+  });
+
+  it("start with the rest open where something else is picked", () => {
+    start({ presets, first: 10 });
+    expect(optionsOf("Recommended").picked).toEqual([]);
+    expect(button(own)).toHaveAttribute("aria-expanded", "true");
+    expect(optionsOf("Size").picked).toEqual(["10×10"]);
+  });
+
+  it("leave a request alone while the rest is opened and closed", async () => {
+    start({ presets });
+    await userEvent.click(button("Generate"));
+    await userEvent.click(button(own));
+    await userEvent.click(button(own));
+    expect(button("Generating…")).toHaveAttribute("aria-busy", "true");
+    await userEvent.click(radio(advanced));
+    expect(button("Generate")).not.toHaveAttribute("aria-busy");
+  });
+
+  it("leave no trace where there are none", () => {
+    start();
+    expect(screen.queryByRole("group", { name: "Recommended" })).toBeNull();
+    expect(screen.queryByRole("button", { name: own })).toBeNull();
+    expect(ownChoice()).not.toBeNull();
+  });
+});
 
 describe("the choices", () => {
   it("have all their options in sight, and name the picked one", async () => {

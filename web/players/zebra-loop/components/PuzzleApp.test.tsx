@@ -107,6 +107,10 @@ const button = (name: string) =>
     (b) => (b.getAttribute("aria-label") ?? b.textContent) === name,
   )!;
 const press = (name: string) => act(async () => button(name).click());
+/** The recommended puzzle that the form starts with. */
+const BEGINNER = "Beginner 6×6 · Easy";
+/** Opens the choice of everything by itself. */
+const openOwnChoice = () => press("Choose size and difficulty");
 /** Picks an option of the form by its label. */
 const pick = (label: string) =>
   act(async () =>
@@ -174,13 +178,23 @@ describe("the title", () => {
 });
 
 describe("the form", () => {
-  it("offers five sizes and the difficulties, from the easiest puzzle", async () => {
+  it("offers a puzzle for each tier, and behind a button every size and difficulty", async () => {
     await open(engineOf().engine);
-    expect(form()).toEqual(["6×6", "Easy", ""]);
-    const options = [...container.querySelectorAll("fieldset")].map((choice) =>
-      [...choice.querySelectorAll("label")].map((label) => label.textContent),
-    );
-    expect(options).toEqual([
+    const options = () =>
+      [...container.querySelectorAll("fieldset")].map((choice) =>
+        [...choice.querySelectorAll("label")].map((label) => label.textContent),
+      );
+    const presets = [
+      BEGINNER,
+      "Intermediate 8×8 · Hard",
+      "Advanced 8×8 · Expert",
+    ];
+    expect(form()).toEqual([BEGINNER, ""]);
+    expect(options()).toEqual([presets]);
+    await openOwnChoice();
+    expect(form()).toEqual([BEGINNER, "6×6", "Easy", ""]);
+    expect(options()).toEqual([
+      presets,
       ["6×6", "7×7", "8×8", "9×9", "10×10"],
       ["Any", "Easy", "Medium", "Hard", "Expert", "Master"],
     ]);
@@ -193,6 +207,7 @@ describe("the form", () => {
     await press("Generate");
     await answer();
     await press("New puzzle");
+    await openOwnChoice();
     await pick("10×10");
     await pick("Any");
     await press("Generate");
@@ -212,14 +227,14 @@ describe("the form", () => {
     const onGenerated = vi.fn();
     await open(engine, { onGenerated });
     await typeSeed("18446744073709551615");
-    await pick("Hard");
+    await pick("Intermediate 8×8 · Hard");
     await press("Generate");
-    expect(asked).toEqual([[6, 18446744073709551615n, "hard"]]);
+    expect(asked).toEqual([[8, 18446744073709551615n, "hard"]]);
     expect(onGenerated).not.toHaveBeenCalled();
     await answer({ difficulty: "medium" });
     // What was asked for, so that the same request gives the same puzzle.
     expect(onGenerated.mock.calls).toEqual([
-      [6, "18446744073709551615", "hard"],
+      [8, "18446744073709551615", "hard"],
     ]);
   });
 
@@ -228,7 +243,7 @@ describe("the form", () => {
     await open(engine);
     await press("Generate");
     expect(signals[0].aborted).toBe(false);
-    await pick("7×7");
+    await pick("Advanced 8×8 · Expert");
     expect(signals[0].aborted).toBe(true);
   });
 });
@@ -297,7 +312,7 @@ describe("the focus", () => {
     undoByKey();
     expect(container.querySelectorAll(".zebra-cross")).toHaveLength(0);
     await press("New puzzle");
-    expect(focused()!.closest("label")!.textContent).toBe("6×6");
+    expect(focused()!.closest("label")!.textContent).toBe(BEGINNER);
   });
 
   it("goes to the board of an initial request too", async () => {
@@ -361,7 +376,7 @@ describe("a generated puzzle", () => {
   it("comes with the difficulty that it has, not the one asked for, and its seed", async () => {
     const { engine, answer } = engineOf();
     await open(engine);
-    await pick("Expert");
+    await pick("Advanced 8×8 · Expert");
     await press("Generate");
     await answer({ ...easy8, difficulty: "medium" });
     expect(boardSize()).toBe(8);
@@ -420,6 +435,7 @@ describe("a generated puzzle", () => {
     const { engine, asked, answer } = engineOf();
     const onCleared = vi.fn();
     await open(engine, { onCleared });
+    await openOwnChoice();
     await pick("10×10");
     await typeSeed("5");
     await press("Generate");
@@ -738,7 +754,7 @@ describe("initialRequest", () => {
     await press("Cancel");
     expect(signals[0].aborted).toBe(true);
     expect(onCleared).toHaveBeenCalledTimes(1);
-    expect(form()).toEqual(["8×8", "Hard", ""]);
+    expect(form()).toEqual(["Intermediate 8×8 · Hard", ""]);
   });
 
   it("gives the form with its values when the engine fails", async () => {
@@ -746,7 +762,7 @@ describe("initialRequest", () => {
     await open(engine, { initialRequest: request });
     await fail(new Error("no"));
     expect(alert()).toMatch(/^The puzzle could not be generated/);
-    expect(form()).toEqual(["8×8", "Hard", ""]);
+    expect(form()).toEqual(["Intermediate 8×8 · Hard", ""]);
   });
 
   it("gives one puzzle under StrictMode", async () => {

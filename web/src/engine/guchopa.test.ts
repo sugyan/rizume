@@ -14,6 +14,7 @@ import {
   type Rules,
   type Step,
 } from "../../players/guchopa";
+import { PRESETS, settle } from "../../players/guchopa/app/options";
 import {
   allFixtures,
   createFixtureEngine,
@@ -90,6 +91,13 @@ describe.each(["guchopa-2", "guchopa-3"] as const)(
     it("has the puzzles of its own game, and no others", async () => {
       const { games } = await guchopaEngines[genre].info();
       expect(games.map(({ rules }) => rules)).toEqual([GUCHOPA_RULES[genre]]);
+    });
+
+    it("has every puzzle that its form recommends", async () => {
+      const form = settle(await guchopaEngines[genre].info(), {});
+      expect(form?.options.presets).toEqual(
+        PRESETS[GUCHOPA_RULES[genre].hands],
+      );
     });
   },
 );

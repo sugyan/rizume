@@ -1,5 +1,7 @@
 import { expect, test, type Page } from "@playwright/test";
+import { openOwnChoice } from "../../shared/e2e/form";
 import { touchingInHeader } from "../../shared/e2e/header";
+import { PRESETS } from "../app/options";
 import type { Cell, Hand } from "../engine/types";
 import { inHint } from "./hints";
 import {
@@ -14,6 +16,8 @@ import {
   nearestDifficulty,
   offeredDifficulties,
   offeredSizes,
+  option,
+  presetName,
   shownNames,
   startSettings,
   STYLE_NAMES,
@@ -35,9 +39,9 @@ const easy = generated("easy");
 
 const sizes = offeredSizes().map(({ size }) => size);
 const largest = Math.max(...sizes);
-// What the form starts with. The tests take it from what the engine offers
-// and never name a size, a style or a difficulty of their own, so that they
-// hold for whatever the engine offers next.
+// What the form starts with. The tests take it from what the form recommends
+// and the engine offers and never name a size, a style or a difficulty of their
+// own, so that they hold for whatever these are next.
 const start = startSettings();
 
 /** The name of a size in the form. */
@@ -52,39 +56,35 @@ function holding(cell: Cell, hand: Hand | null): RegExp {
 }
 
 test.describe("the start screen", () => {
-  test("shows the form with what the engine offers", async ({ page }) => {
+  test("shows the recommended puzzles, and at a press all that the engine offers", async ({
+    page,
+  }) => {
     await page.goto("/");
     await expect(
       page.getByRole("heading", { level: 1, name: "Guchopa" }),
     ).toBeVisible();
     const form = page.getByRole("form", { name: "New puzzle" });
     await expect(form).toBeVisible();
-    // The sizes are those of the engine, and so are the difficulties of the size and style.
-    const offered = form
-      .getByRole("group", { name: "Size" })
-      .getByRole("radio");
-    await expect(offered).toHaveCount(sizes.length);
-    for (const size of sizes) {
-      await expect(
-        form.getByRole("radio", { name: sizeName(size) }),
-      ).toBeVisible();
-    }
+    const optionsOf = (choice: string) =>
+      form.getByRole("group", { name: choice }).locator("label");
+    const recommended = PRESETS[2].map(presetName);
+    await expect(optionsOf("Recommended")).toHaveText(recommended);
     await expect(
-      form.getByRole("radio", { name: sizeName(start.size) }),
+      option(page, first(recommended, "recommended puzzle")),
     ).toBeChecked();
-    await expect(
-      form.getByRole("radio", { name: STYLE_NAMES[start.style] }),
-    ).toBeChecked();
-    // The easiest puzzles come first; any difficulty is a choice of its own.
-    await expect(
-      form.getByRole("radio", { name: TIER_NAMES[start.difficulty] }),
-    ).toBeChecked();
-    const tiers = start.difficulties.map((tier) => TIER_NAMES[tier]);
-    await expect(
-      form.getByRole("group", { name: "Difficulty" }).locator("label"),
-    ).toHaveText(["Any", ...tiers]);
+    await expect(optionsOf("Size")).toHaveCount(0);
     await expect(form.getByRole("textbox", { name: "Seed" })).toHaveValue("");
     await expect(page.getByRole("grid")).toHaveCount(0);
+
+    // The sizes are those of the engine, and so are the difficulties of the size and style.
+    await openOwnChoice(page);
+    await expect(optionsOf("Size")).toHaveText(sizes.map(sizeName));
+    await expect(option(page, sizeName(start.size))).toBeChecked();
+    await expect(option(page, STYLE_NAMES[start.style])).toBeChecked();
+    // Any difficulty is a choice of its own.
+    await expect(option(page, TIER_NAMES[start.difficulty])).toBeChecked();
+    const tiers = start.difficulties.map((tier) => TIER_NAMES[tier]);
+    await expect(optionsOf("Difficulty")).toHaveText(["Any", ...tiers]);
   });
 
   test("offers only the difficulties of the chosen size", async ({ page }) => {
@@ -104,30 +104,27 @@ test.describe("the start screen", () => {
     if (pair === undefined) return;
 
     await page.goto("/");
+    await openOwnChoice(page);
     const difficulties = page
       .getByRole("group", { name: "Difficulty" })
       .getByRole("radio");
-    await page.getByRole("radio", { name: sizeName(pair.from) }).check();
-    await page.getByRole("radio", { name: STYLE_NAMES.mixed }).check();
+    await option(page, sizeName(pair.from)).check();
+    await option(page, STYLE_NAMES.mixed).check();
     await expect(difficulties).toHaveCount(
       offeredDifficulties(pair.from, "mixed").length + 1,
     );
-    await page.getByRole("radio", { name: TIER_NAMES[pair.tier] }).check();
-    await page.getByRole("radio", { name: sizeName(pair.to) }).check();
+    await option(page, TIER_NAMES[pair.tier]).check();
+    await option(page, sizeName(pair.to)).check();
     await expect(difficulties).toHaveCount(
       offeredDifficulties(pair.to, "mixed").length + 1,
     );
-    await expect(
-      page.getByRole("radio", { name: TIER_NAMES[pair.tier] }),
-    ).toHaveCount(0);
+    await expect(option(page, TIER_NAMES[pair.tier])).toHaveCount(0);
     // The nearest difficulty takes its place.
     const nearest = nearestDifficulty(
       offeredDifficulties(pair.to, "mixed"),
       pair.tier,
     );
-    await expect(
-      page.getByRole("radio", { name: TIER_NAMES[nearest] }),
-    ).toBeChecked();
+    await expect(option(page, TIER_NAMES[nearest])).toBeChecked();
   });
 
   test("keeps the keyboard in the form and names the puzzle that arrives", async ({
@@ -138,11 +135,10 @@ test.describe("the start screen", () => {
     await expect(generate).toBeVisible();
     await expect(page.getByRole("group", { name: "Puzzles" })).toBeVisible();
     await page.getByRole("textbox", { name: "Seed" }).fill(small.request.seed);
-    await page
-      .getByRole("radio", { name: sizeName(small.request.size) })
-      .check();
+    await openOwnChoice(page);
+    await option(page, sizeName(small.request.size)).check();
     // This puzzle is made without a difficulty.
-    await page.getByRole("radio", { name: "Any" }).check();
+    await option(page, "Any").check();
     await generate.focus();
     await page.keyboard.press("Enter");
     await expect(page.getByRole("grid")).toBeVisible();
@@ -185,19 +181,22 @@ test.describe("the start screen", () => {
         .getByRole("radio");
       await expect(names).toHaveCount(2);
       for (const game of ["Rock, paper and scissors", "Rock and paper"]) {
-        await page.getByRole("radio", { name: game }).tap();
-        await expect(page.getByRole("radio", { name: game })).toBeChecked();
+        await option(page, game).tap();
+        await expect(option(page, game)).toBeChecked();
         await expect(
           page.getByRole("button", { name: "Generate" }),
         ).toBeInViewport({ ratio: 1 });
         expect(await excess(page)).toBe(0);
         await expectTouchTargets(page.getByRole("form").getByRole("radio"));
       }
+      // What a press opens is below that, and the page scrolls to the rest of it.
       const smallest = Math.min(...sizes);
-      await page.getByRole("radio", { name: sizeName(smallest) }).tap();
-      await expect(
-        page.getByRole("radio", { name: sizeName(smallest) }),
-      ).toBeChecked();
+      await page.getByRole("button", { name: "Choose size" }).tap();
+      await expect(option(page, sizeName(smallest))).toBeInViewport();
+      await expectTouchTargets(page.getByRole("form").getByRole("radio"));
+      expect(await overflow(page)).toBe(0);
+      await option(page, sizeName(smallest)).tap();
+      await expect(option(page, sizeName(smallest))).toBeChecked();
       await page.getByRole("button", { name: "Generate" }).tap();
       await expect(page.getByRole("grid")).toHaveAccessibleName(
         `Puzzle board, ${smallest} by ${smallest} cells`,
@@ -222,6 +221,7 @@ test.describe("the start screen", () => {
           await page.goto("/");
           const form = page.getByRole("form", { name: "New puzzle" });
           await expect(form).toBeVisible();
+          await openOwnChoice(page);
           // As for a visitor who sets a larger font size.
           await page.addStyleTag({ content: `html { font-size: ${text}; }` });
           expect(
@@ -258,7 +258,8 @@ test.describe("generating", () => {
     const { size, style, difficulty, difficulties } = start;
     const tier = difficulties[1] ?? difficulty;
     await page.goto("/");
-    await page.getByRole("radio", { name: TIER_NAMES[tier] }).check();
+    await openOwnChoice(page);
+    await option(page, TIER_NAMES[tier]).check();
     await page.getByRole("button", { name: "Generate" }).click();
 
     await expect(page.getByRole("grid")).toHaveAccessibleName(

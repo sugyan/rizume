@@ -1,3 +1,4 @@
+import type { Preset } from "../shared/preset";
 import type { Line } from "./grid";
 
 export {
@@ -53,6 +54,13 @@ export type Assist = "none" | "check" | "hint";
 
 /** The board sizes that `<PuzzleApp>` offers. */
 export const PUZZLE_SIZES = [6, 7, 8, 9, 10] as const;
+
+/** The puzzles that its form recommends. It starts with the first one. */
+export const PRESETS: readonly Preset[] = [
+  { tier: "beginner", size: 6, difficulty: "easy" },
+  { tier: "intermediate", size: 8, difficulty: "hard" },
+  { tier: "advanced", size: 8, difficulty: "expert" },
+];
 
 export function isBlack(puzzle: Puzzle, cell: number): boolean {
   return puzzle.black.includes(cell);

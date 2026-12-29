@@ -259,6 +259,8 @@ test.describe("a dialog on a touch screen", () => {
 });
 
 test("the keyboard moves the selection and places hands", async ({ page }) => {
+  // The focus comes to the puzzle a moment after the board, and takes a Tab back.
+  await expect(page.locator(".guchopa-game")).toBeFocused();
   // Past the two buttons above the board.
   await page.keyboard.press("Tab");
   await page.keyboard.press("Tab");

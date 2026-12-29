@@ -67,6 +67,11 @@ async function click(label: string) {
   await act(async () => button.click());
 }
 
+/** The recommended puzzle that the form starts with. */
+const BEGINNER = "Beginner 4×4 · Easy";
+/** The button that opens the choice of everything by itself. */
+const OWN_CHOICE = "Choose size and difficulty";
+
 /** Picks an option of the form by its label. */
 function pick(label: string) {
   const option = Array.from(container.querySelectorAll("label")).find(
@@ -148,14 +153,16 @@ describe("the form", () => {
         onGenerated={(...puzzle) => told.push(puzzle)}
       />,
     );
-    expect(picked()).toEqual(["5×5", "Easy"]);
+    expect(picked()).toEqual([BEGINNER]);
     await click("Generate");
-    expect(asked).toEqual([[5, 7n, "easy"]]);
-    expect(told).toEqual([[5, "7", "easy"]]);
+    expect(asked).toEqual([[4, 7n, "easy"]]);
+    expect(told).toEqual([[4, "7", "easy"]]);
     expect(container.textContent).toContain("Seed: 7");
 
     // The form comes back with what was picked, and with no seed.
     await click("New puzzle");
+    expect(picked()).toEqual([BEGINNER]);
+    await click(OWN_CHOICE);
     pick("6×6");
     pick("Any");
     typeSeed("12");
@@ -168,12 +175,37 @@ describe("the form", () => {
     expect(asked[2]).toEqual([6, 7n, undefined]);
   });
 
+  it("recommends a puzzle for each tier", async () => {
+    const asked: unknown[] = [];
+    const engine = engineOf((n, _seed, difficulty) => {
+      asked.push([n, difficulty]);
+      return Promise.resolve(GENERATED);
+    });
+    render(<PuzzleApp engine={engine} />);
+    for (const label of [
+      BEGINNER,
+      "Intermediate 5×5 · Hard",
+      "Advanced 6×6 · Expert",
+    ]) {
+      pick(label);
+      expect(picked()).toEqual([label]);
+      await click("Generate");
+      await click("New puzzle");
+    }
+    expect(asked).toEqual([
+      [4, "easy"],
+      [5, "hard"],
+      [6, "expert"],
+    ]);
+  });
+
   it("tells when no puzzle has the difficulty, with what to do about it", async () => {
     render(
       <PuzzleApp
         engine={engineOf(() => Promise.reject(new Error(NOT_FOUND)))}
       />,
     );
+    await click(OWN_CHOICE);
     pick("Master");
     await click("Generate");
     expect(alertText()).toBe(
@@ -209,7 +241,9 @@ describe("the focus", () => {
       container.querySelector("[role=gridcell]"),
     );
     await click("New puzzle");
-    expect(document.activeElement!.closest("label")!.textContent).toBe("5×5");
+    expect(document.activeElement!.closest("label")!.textContent).toBe(
+      BEGINNER,
+    );
   });
 
   it("goes to a puzzle that comes by itself too", async () => {
@@ -263,7 +297,7 @@ describe("a puzzle to start with", () => {
       />,
     );
     await act(async () => {});
-    expect(picked()).toEqual(["5×5", "Any"]);
+    expect(picked()).toEqual(["4×4", "Any"]);
   });
 
   it("can be given up when it takes long, for the form", async () => {
@@ -382,6 +416,8 @@ describe("messages", () => {
         messages={markedMessages}
       />,
     );
+    expectNoOther("⟦Recommended⟧");
+    await click(`⟦${OWN_CHOICE}⟧`);
     expectNoOther("⟦Size⟧");
     await click("⟦How to play⟧");
     expectNoOther("⟦Goal⟧");
@@ -402,6 +438,7 @@ describe("messages", () => {
     // One engine for every render, as the app asks for.
     const engine = engineOf(() => Promise.reject(new Error(NOT_FOUND)));
     render(<PuzzleApp engine={engine} />);
+    await click(OWN_CHOICE);
     pick("Master");
     await click("Generate");
     expect(alertText()).toBe(defaultMessages.form.notFound("master", null));

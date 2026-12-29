@@ -943,12 +943,16 @@ describe("the app says nothing but the words of its host", () => {
     const { look } = mountApp({ generate: never });
     await wait(0);
     look("the form");
+    press("Choose size and difficulty");
+    look("the form with every choice");
     press("How to play");
     look("the rules of the first game");
     press("Got it");
     choose("Rock, paper and scissors");
-    choose("9×9");
+    choose("6×6");
     look("the form of the other game");
+    press("Choose size and difficulty");
+    look("the form of the other game with something else picked");
     press("How to play");
     look("the rules of the other game");
     press("Got it");
@@ -972,6 +976,7 @@ describe("the app says nothing but the words of its host", () => {
           Promise.reject(createEngineError(code, "a message for developers")),
       });
       await wait(0);
+      press("Choose size and difficulty");
       for (const difficulty of [
         "Any",
         ...Object.values(defaultMessages.difficulty),

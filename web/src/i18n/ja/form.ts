@@ -1,8 +1,12 @@
 import type { FormMessages } from "../../../players/shared/messages";
+import { tiers } from "./tiers";
 
 /** The form for a new puzzle, which every player has. */
 export const form: FormMessages = {
   title: "新しい問題",
+  recommended: "おすすめ",
+  tiers,
+  ownChoice: "サイズや難易度を自分で選ぶ",
   size: "サイズ",
   sizeName: (n) => `${n}×${n}`,
   difficulty: "難易度",

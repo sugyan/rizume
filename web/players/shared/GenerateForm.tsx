@@ -1,13 +1,18 @@
 import { useId, useRef, useState, type ReactNode } from "react";
 import { linkButton, plainButton } from "./button";
 import type { Difficulty } from "./difficulty";
-import type { DialogMessages, FormMessages } from "./messages";
+import { Icon } from "./Icon";
+import type { DialogMessages, FormMessages, FrameMessages } from "./messages";
+import type { Preset } from "./preset";
 import { PressButton } from "./PressButton";
 import { parseSeed } from "./seed";
 import type { Generator } from "./use-generator";
 
 /** What the form says, out of the messages of a player. */
-interface Messages extends Pick<DialogMessages, "howToPlay" | "cancel"> {
+interface Messages
+  extends
+    Pick<DialogMessages, "howToPlay" | "cancel">,
+    Pick<FrameMessages, "madeOf"> {
   form: FormMessages;
 }
 
@@ -16,6 +21,8 @@ interface ChoiceProps<T> {
   options: readonly {
     value: T;
     label: string;
+    /** Stands under the label, in smaller letters. */
+    detail?: string;
     /** Shown in place of the label, which then only names the option. */
     picture?: ReactNode;
   }[];
@@ -63,7 +70,18 @@ export function Choice<T extends string | number | null>({
               className="absolute -top-px -left-px m-0 size-[calc(100%+2px)] cursor-pointer touch-manipulation opacity-0"
             />
             {option.picture === undefined ? (
-              option.label
+              option.detail === undefined ? (
+                option.label
+              ) : (
+                <span className="min-w-0 py-1.5 wrap-anywhere">
+                  <span className="font-bold @max-[19rem]:text-xs @max-[17rem]:text-[0.6875rem]">
+                    {option.label}
+                  </span>{" "}
+                  <span className="block text-xs font-normal @max-[17rem]:text-[0.6875rem]">
+                    {option.detail}
+                  </span>
+                </span>
+              )
             ) : (
               <>
                 <span className="sr-only">{option.label}</span>
@@ -77,7 +95,75 @@ export function Choice<T extends string | number | null>({
   );
 }
 
-/** The choice of a board size, which is the first one in every form. */
+interface PresetChoiceProps {
+  messages: Messages;
+  names: Record<Difficulty, string>;
+  /** Where there are none, everything is chosen by itself. */
+  presets: readonly Preset[];
+  /** The one that is picked, if what is picked is one of them. */
+  value: Preset | undefined;
+  onChange: (preset: Preset) => void;
+  /** The names of what is picked, as for `madeOf`. */
+  picked: Parameters<FrameMessages["madeOf"]>;
+  /** The choices of everything by itself. */
+  children: ReactNode;
+}
+
+/**
+ * The first choice of every form: a puzzle that the genre recommends, with its size
+ * and its difficulty in one. The choice of everything by itself is behind a button
+ * under it. It is open from the start where something else is picked, and says what
+ * that is while it is closed, so that the form always shows what it asks for.
+ */
+export function PresetChoice({
+  messages: { form, madeOf },
+  names,
+  presets,
+  value,
+  onChange,
+  picked,
+  children,
+}: PresetChoiceProps) {
+  const [open, setOpen] = useState(value === undefined);
+  if (presets.length === 0) return children;
+  return (
+    <>
+      <div className="@container -mb-2">
+        <Choice
+          legend={form.recommended}
+          options={presets.map(({ tier, size, difficulty }, index) => ({
+            value: index,
+            label: form.tiers[tier],
+            detail: madeOf([form.sizeName(size)], names[difficulty]),
+          }))}
+          value={presets.findIndex((preset) => preset === value)}
+          onChange={(index) => onChange(presets[index])}
+        />
+        <button
+          type="button"
+          aria-expanded={open}
+          className="block w-full cursor-pointer touch-manipulation border-0 bg-transparent px-2 py-3 text-center text-sm font-semibold text-blue-600 select-none hover:text-blue-800 dark:text-blue-400 dark:hover:text-blue-300"
+          onClick={() => setOpen(!open)}
+        >
+          <span className="flex items-center justify-center gap-1">
+            {form.ownChoice}
+            <Icon size="size-4">
+              <path d={open ? "m6 15 6-6 6 6" : "m6 9 6 6 6-6"} />
+            </Icon>
+          </span>
+          {!open && value === undefined && (
+            <span className="block font-normal text-gray-900 dark:text-slate-100">
+              {madeOf(...picked)}
+            </span>
+          )}
+        </button>
+      </div>
+      {open && children}
+    </>
+  );
+}
+
+/** The choice of a board size, which is the first one of those that `PresetChoice` opens. */
 export function SizeChoice({
   messages: { form },
   sizes,
@@ -100,7 +186,7 @@ export function SizeChoice({
   );
 }
 
-/** The choice of a difficulty, which is the last one in every form. `null` is any. */
+/** The choice of a difficulty, which is the last one of them. `null` is any. */
 export function DifficultyChoice({
   messages: { form },
   names,
@@ -138,7 +224,10 @@ interface GenerateFormProps {
   /** Asks for a puzzle, with a seed drawn at random where there is none. */
   onGenerate: (seed: bigint | null) => void;
   onShowHowToPlay: () => void;
-  /** The choices: `SizeChoice`, those of the genre's own, `DifficultyChoice`. */
+  /**
+   * The choices: `PresetChoice`, and in it `SizeChoice`, those of the genre's own and
+   * `DifficultyChoice`.
+   */
   children: ReactNode;
 }
 

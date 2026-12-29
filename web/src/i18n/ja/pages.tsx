@@ -2,6 +2,7 @@ import type { Dictionary } from "../en";
 import type { Translation } from "../translation";
 import { difficulties } from "./difficulties";
 import { privacy, terms } from "./policies";
+import { tiers } from "./tiers";
 
 /** The texts of the site's own pages in Japanese. */
 export const pages: Translation<Dictionary> = {
@@ -31,11 +32,7 @@ export const pages: Translation<Dictionary> = {
     "guchopa-2": "Guchopa 2",
     "guchopa-3": "Guchopa 3",
   },
-  tiers: {
-    beginner: "初級",
-    intermediate: "中級",
-    advanced: "上級",
-  },
+  tiers,
   difficulties,
 
   titles: {

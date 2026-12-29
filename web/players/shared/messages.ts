@@ -1,4 +1,5 @@
 import type { Difficulty } from "./difficulty";
+import type { Tier } from "./preset";
 
 /**
  * The texts of `Controls`, of what stands right under it, `CheckResult` and
@@ -73,6 +74,11 @@ export interface FrameMessages {
 /** The texts of the form for a new puzzle, which every player has as `form`. */
 export interface FormMessages {
   title: string;
+  /** The choice between the puzzles that the form recommends, by their tiers. */
+  recommended: string;
+  tiers: Record<Tier, string>;
+  /** The button that opens the choice of everything by itself, and closes it. */
+  ownChoice: string;
   size: string;
   sizeName: (n: number) => string;
   difficulty: string;
@@ -152,6 +158,13 @@ export const difficultyNames: Record<Difficulty, string> = {
 /** The texts of the form in English. */
 export const formMessages: FormMessages = {
   title: "New puzzle",
+  recommended: "Recommended",
+  tiers: {
+    beginner: "Beginner",
+    intermediate: "Intermediate",
+    advanced: "Advanced",
+  },
+  ownChoice: "Choose size and difficulty",
   size: "Size",
   sizeName: (n) => `${n}×${n}`,
   difficulty: "Difficulty",

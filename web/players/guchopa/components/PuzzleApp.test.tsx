@@ -137,6 +137,15 @@ function size(cells: number): HTMLInputElement {
   return radio(`${cells}×${cells}`);
 }
 
+/** The button that opens the choice of everything by itself. */
+const OWN_CHOICE = "Choose size and difficulty";
+
+/** Waits for the form and opens the choice of everything by itself. */
+async function openOwnChoice(user: UserEvent) {
+  await form();
+  await user.click(button(OWN_CHOICE));
+}
+
 /** The labels of the radio buttons of one choice, in order. */
 function choices(legend: string): string[] {
   const group = screen.getByRole("group", { name: legend });
@@ -179,12 +188,18 @@ async function solveEasy4(
 
 describe("the form", () => {
   it("is built from what the engine offers", async () => {
-    setup();
+    const { user } = setup();
     expect(screen.getByRole("status")).toHaveTextContent("Loading…");
     await form();
     expect(screen.queryByText("Loading…")).toBeNull();
     // The form has a place for announcements, which is empty.
     expect(screen.getByRole("status")).toBeEmptyDOMElement();
+    // The other two recommended puzzles are not among the fixtures.
+    expect(choices("Recommended")).toEqual(["Beginner 6×6 · Easy"]);
+    expect(radio("Beginner 6×6 · Easy")).toBeChecked();
+    expect(screen.queryByRole("group", { name: "Size" })).toBeNull();
+
+    await openOwnChoice(user);
     expect(choices("Size")).toEqual(["4×4", "6×6", "8×8", "10×10"]);
     expect(choices("Clues")).toEqual(["Mixed"]);
     expect(choices("Difficulty")).toEqual([
@@ -245,7 +260,7 @@ describe("the form", () => {
     for (const picture of pictures)
       expect(picture).toHaveAttribute("aria-hidden", "true");
     // The other choices are read as they are written.
-    expect(size(6).closest("label")).not.toHaveAttribute("title");
+    expect(radio(/^Beginner/).closest("label")).not.toHaveAttribute("title");
   });
 
   it("settles on what the other game offers, there and back", async () => {
@@ -253,7 +268,7 @@ describe("the form", () => {
       () => new Promise(() => undefined),
     );
     const { user } = setup({ engine: engineWith({ generate }) });
-    await form();
+    await openOwnChoice(user);
     const [two, three] = ["Rock and paper", "Rock, paper and scissors"];
     const all = () => ["Size", "Clues", "Difficulty"].map(choices);
     const offeredWithTwo = all();
@@ -282,9 +297,40 @@ describe("the form", () => {
     );
   });
 
+  it("keeps the tier of a recommended puzzle when the game changes", async () => {
+    const generate = vi.fn<Engine["generate"]>(
+      () => new Promise(() => undefined),
+    );
+    const { user } = setup({ engine: engineWith({ generate }) });
+    await form();
+    await user.click(radio("Rock, paper and scissors"));
+    expect(choices("Recommended")).toEqual([
+      "Beginner 9×9 · Easy",
+      "Intermediate 9×9 · Medium",
+      "Advanced 9×9 · Expert",
+    ]);
+    expect(radio(/^Beginner/)).toBeChecked();
+    await user.click(radio(/^Intermediate/));
+    await user.click(button("Generate"));
+    expect(generate).toHaveBeenCalledWith(
+      expect.objectContaining({
+        rules: { hands: 3 },
+        size: 9,
+        difficulty: "medium",
+        style: "mixed",
+      }),
+      OPTIONS,
+    );
+
+    // This one is not among the fixtures of the other game. The nearest one is.
+    await user.click(radio("Rock and paper"));
+    expect(radio(/^Beginner/)).not.toBeChecked();
+    expect(button(`${OWN_CHOICE} 6×6 · Mixed · Medium`)).toBeInTheDocument();
+  });
+
   it("offers the styles of the size and the difficulties of the size and style", async () => {
     const { user } = setup({ engine: offering(rich) });
-    await form();
+    await openOwnChoice(user);
     expect(choices("Clues")).toEqual(["Mixed", "Mostly signs", "Hands only"]);
     expect(choices("Difficulty")).toEqual(["Any", "Easy", "Medium", "Hard"]);
 
@@ -298,7 +344,7 @@ describe("the form", () => {
 
   it("keeps the chosen difficulty while it is still offered", async () => {
     const { user } = setup({ engine: offering(rich) });
-    await form();
+    await openOwnChoice(user);
     await user.click(radio("Medium"));
     await user.click(radio("Mostly signs"));
     expect(radio("Medium")).toBeChecked();
@@ -325,7 +371,7 @@ describe("the form", () => {
     const engine = offering(rich);
     const generate = vi.spyOn(engine, "generate");
     const { user } = setup({ engine });
-    await form();
+    await openOwnChoice(user);
     await user.click(radio("Any"));
     await user.click(radio("Hands only"));
     expect(radio("Any")).toBeChecked();
@@ -456,7 +502,7 @@ describe("generating", () => {
     const engine = engineWith();
     const generate = vi.spyOn(engine, "generate");
     const { user, onGenerated, onCleared } = setup({ engine });
-    await form();
+    await openOwnChoice(user);
     await user.click(radio("Medium"));
     await user.type(seedField(), "3");
     await user.click(button("Generate"));
@@ -504,11 +550,11 @@ describe("generating", () => {
     await user.click(button("Generate"));
     await screen.findByRole("grid");
     expect(madeOf()).toEqual([
-      "Rock, paper and scissors · 6×6 · Mixed · Easy",
+      "Rock, paper and scissors · 9×9 · Mixed · Easy",
       "Seed: 7",
     ]);
     expect(container.firstElementChild).toHaveAccessibleName(
-      "Puzzle: Three hands, 6×6, Mixed, Easy, seed 7",
+      "Puzzle: Three hands, 9×9, Mixed, Easy, seed 7",
     );
   });
 
@@ -516,7 +562,7 @@ describe("generating", () => {
     const engine = offering(rich);
     const { user } = setup({ engine });
     await form();
-    await user.click(radio("Hard"));
+    await user.click(radio("Intermediate 6×6 · Hard"));
     await user.click(button("Generate"));
     await screen.findByRole("grid");
     // This engine serves an easy puzzle whatever is asked.
@@ -537,7 +583,7 @@ describe("generating", () => {
         }),
       },
     });
-    await form();
+    await openOwnChoice(user);
     await user.click(size(4));
     expect(choices("Difficulty")).toEqual(["Any", "Easy"]);
     await user.click(radio("Any"));
@@ -574,7 +620,7 @@ describe("generating", () => {
   it("tells the host when the puzzle is solved, and leaves the celebration to it if asked to", async () => {
     const onSolved = vi.fn<NonNullable<PuzzleAppProps["onSolved"]>>();
     const { user, container } = setup({ onSolved, celebrate: false });
-    await form();
+    await openOwnChoice(user);
     await user.click(size(4));
     await user.click(button("Generate"));
     await screen.findByRole("grid");
@@ -614,6 +660,7 @@ describe("generating", () => {
     expect(container.firstElementChild).toBe(
       screen.getByRole("group", { name: "Puzzles" }),
     );
+    await openOwnChoice(user);
     await user.click(radio("Medium"));
     await user.click(button("Generate"));
     await screen.findByRole("grid");
@@ -640,7 +687,7 @@ describe("generating", () => {
 describe("a new puzzle", () => {
   it("returns to the form with the last settings", async () => {
     const { user, onCleared } = setup();
-    await form();
+    await openOwnChoice(user);
     await user.click(size(4));
     await user.click(radio("Easy"));
     await user.type(seedField(), "9");
@@ -730,7 +777,7 @@ describe("the next puzzle", () => {
           made++ === 0 ? engine.generate(...asked) : generate(...asked),
       },
     });
-    await form();
+    await openOwnChoice(view.user);
     await view.user.click(size(4));
     await view.user.click(button("Generate"));
     await screen.findByRole("grid");
@@ -821,7 +868,7 @@ describe("a request that fails", () => {
   async function failWith(error: Error, seed = "") {
     const engine = engineWith({ generate: () => Promise.reject(error) });
     const view = setup({ engine });
-    await form();
+    await openOwnChoice(view.user);
     await view.user.click(radio("Medium"));
     if (seed !== "") await view.user.type(seedField(), seed);
     await view.user.click(button("Generate"));

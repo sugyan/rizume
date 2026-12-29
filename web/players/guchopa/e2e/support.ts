@@ -7,6 +7,8 @@
 import { readFileSync } from "node:fs";
 import { expect, type Locator, type Page } from "@playwright/test";
 import { generate, info, initSync } from "guchopa-wasm";
+import type { Preset } from "../../shared/preset";
+import { PRESETS } from "../app/options";
 import type {
   Cell,
   Difficulty,
@@ -41,6 +43,12 @@ export const TIER_NAMES: Record<Difficulty, string> = {
   expert: "Expert",
   master: "Master",
 };
+
+/** The name of a recommended puzzle in the form. */
+export function presetName({ tier, size, difficulty }: Preset): string {
+  const { tiers } = defaultMessages.form;
+  return `${tiers[tier]} ${size}×${size} · ${TIER_NAMES[difficulty]}`;
+}
 
 /** The names of the clue styles in the form and under the player. */
 export const STYLE_NAMES: Record<Style, string> = {
@@ -324,9 +332,6 @@ export function offeredDifficulties(size: number, style: Style): Difficulty[] {
   return styles.find((item) => item.style === style)?.difficulties ?? [];
 }
 
-/** The size that the form starts with where the engine offers it. */
-const FAVOURITE_SIZE = 6;
-
 /** The settings of the form, with the difficulties that go with the size and the style. */
 export interface StartSettings {
   size: number;
@@ -335,29 +340,17 @@ export interface StartSettings {
   difficulties: Difficulty[];
 }
 
-/**
- * The settings that the form starts with: the size nearest to the favourite
- * one, of two that are equally near the one that the engine lists first, and
- * its mixed puzzles or, where it has none, those of its first style, in the
- * easiest difficulty that these have. Sizes and styles without a difficulty
- * do not count.
- */
+/** The settings that the form starts with: those of the first recommended puzzle. */
 export function startSettings(): StartSettings {
-  const playable = offeredSizes()
-    .map(({ size, styles }) => ({
-      size,
-      styles: styles.filter(({ difficulties }) => difficulties.length > 0),
-    }))
-    .filter(({ styles }) => styles.length > 0);
-  const near = (size: number) => Math.abs(size - FAVOURITE_SIZE);
-  const { size, styles } = first(
-    [...playable].sort((a, b) => near(a.size) - near(b.size)),
-    "size with a difficulty in what the engine offers",
-  );
-  const { style, difficulties } =
-    styles.find((item) => item.style === "mixed") ?? first(styles, "style");
-  const difficulty = first(difficulties, "difficulty for the first settings");
+  const { size, difficulty } = first(PRESETS[2], "recommended puzzle");
+  const style = "mixed";
+  const difficulties = offeredDifficulties(size, style);
   return { size, style, difficulty, difficulties };
+}
+
+/** An option of the form by its whole name. */
+export function option(page: Page, name: string): Locator {
+  return page.getByRole("radio", { name, exact: true });
 }
 
 /** The difficulties, easiest first. */
