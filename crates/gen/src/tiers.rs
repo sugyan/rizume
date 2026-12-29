@@ -177,8 +177,8 @@ mod tests {
             summary(&tiers.guchopa_3),
             [
                 "advanced: 9 expert",
-                "beginner: 6 easy",
-                "intermediate: 6 hard",
+                "beginner: 9 easy",
+                "intermediate: 9 medium",
             ]
         );
         assert_eq!(

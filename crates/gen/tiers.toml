@@ -40,12 +40,12 @@ n = 8
 difficulties = ["expert"]
 
 [guchopa-3.beginner]
-n = 6
+n = 9
 difficulties = ["easy"]
 
 [guchopa-3.intermediate]
-n = 6
-difficulties = ["hard"]
+n = 9
+difficulties = ["medium"]
 
 [guchopa-3.advanced]
 n = 9

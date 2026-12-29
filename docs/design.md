@@ -48,14 +48,15 @@ solves puzzles. In the browser, each genre's own player and engine
   and tier, every player gets the same puzzle. Difficulty comes mainly from
   the techniques a puzzle needs, as the genre's solver rates it:
 
-  | Tier         | Skyscrapers      | Zebra Loop (2026-12-23) | Guchopa 2 (2026-12-22) | Guchopa 3 (2026-12-27) |
+  | Tier         | Skyscrapers      | Zebra Loop (2026-12-23) | Guchopa 2 (2026-12-22) | Guchopa 3 (2026-12-28) |
   | ------------ | ---------------- | ----------------------- | ---------------------- | ---------------------- |
-  | beginner     | 4×4, Easy–Medium | 6×6, Easy               | 6×6, Easy              | 6×6, Easy              |
-  | intermediate | 5×5, Hard        | 8×8, Hard               | 6×6, Hard              | 6×6, Hard              |
+  | beginner     | 4×4, Easy–Medium | 6×6, Easy               | 6×6, Easy              | 9×9, Easy              |
+  | intermediate | 5×5, Hard        | 8×8, Hard               | 6×6, Hard              | 9×9, Medium            |
   | advanced     | 6×6, Expert      | 8×8 or 9×9, Expert      | 8×8, Expert            | 9×9, Expert            |
 
-  Zebra Loop's advanced board is 9×9 every fourth day. Until 2026-12-26, it
-  was 10×10, and Guchopa 2's beginners had 4×4 (section 14).
+  Zebra Loop's advanced board is 9×9 every fourth day. Guchopa 3's boards are all
+  9×9, since on 6×6 its rule against three in a row means nothing. Section 14 has
+  the boards that some tiers had at first.
 - Skyscrapers free play for 7×7 and 8×8.
 - Players can see other players' times.
 - Moves are recorded so a solve can be replayed later.
@@ -648,11 +649,10 @@ agrees about them.
 - The stored puzzle is canonical. Generator changes never alter past or
   scheduled puzzles. `generator_rev` records the commit of the genre's engine
   that made each one; daily-gen reads it from the workspace `Cargo.toml`.
-- So a change to `tiers.toml` shows a week later. The owner wanted the one of
-  2026-12-26 (section 2) to show the next day. Migration 0009 therefore deletes
-  the stored puzzles of its two tiers that aren't out yet, and the run after
-  the deploy makes new ones. If that deploy fails after its migrations, the
-  workflow has to be run by hand.
+- So a change to `tiers.toml` shows a week later. For it to show the next day, a
+  migration deletes the stored puzzles of its tiers that aren't out yet, as 0009
+  and 0013 do, and the run after the deploy makes new ones. If that deploy fails
+  after its migrations, the workflow has to be run by hand.
 - Native generation is quick: the whole week, 96 puzzles, takes about two
   seconds, so daily-gen makes it again on every run and lets
   `INSERT OR IGNORE` keep the puzzles already stored.
@@ -1530,6 +1530,16 @@ the genres after Skyscrapers (section 2).
 - **Other boards for the tiers** (2026-12-26; section 2):
   - 4×4, Easy–Medium for Guchopa 2's beginners, as they had at first: so easy
     that the owner found it dull.
+  - 6×6 for Guchopa 3's beginner and intermediate tiers, as they had at first
+    (2026-12-28): each line holds only two of each hand, as on 4×4 in Guchopa 2,
+    so three in a row can't happen and that rule means nothing. On 9×9, at least
+    95 in 100 puzzles have a single solution only because of it. The price is a
+    longer puzzle: a beginner fills about 65 cells rather than 29. More hands at
+    the start would shorten it, but with 45 cells to fill, two puzzles in three
+    don't need the rule either.
+  - Hard for Guchopa 3's intermediate tier, as it had on 6×6: on 9×9, such a
+    puzzle has twice the cells and more than twice the steps that need Hard
+    techniques, which is too long for this tier.
   - 10×10 for Zebra Loop's advanced tier, as it had at first: tight on a
     phone's screen. On one 390 pixels wide, a cell is 30 pixels wide on 10×10,
     34 on 9×9 and 38 on 8×8. The tier shares 8×8 with the intermediate one now,
