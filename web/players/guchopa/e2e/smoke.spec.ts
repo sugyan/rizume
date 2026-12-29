@@ -15,7 +15,7 @@ import {
   signMarks,
   typeSolution,
 } from "./support";
-import { LAYOUT, overflow } from "./layout";
+import { LAYOUT, overflow, shownBoard } from "./layout";
 
 // The puzzle that every test starts at: one with hands and signs.
 const { puzzle, solution, link } = generated("hard");
@@ -221,6 +221,37 @@ test.describe("on a touch screen", () => {
       expectCentred(await signOffsets(page));
     },
   );
+});
+
+test("the space between two cells belongs to the nearer one", async ({
+  page,
+}) => {
+  // A tap there must not depend on a browser that looks for a target around it.
+  const others = await page.getByRole("gridcell").evaluateAll((cells) => {
+    const board = cells[0]?.closest(".guchopa-board")?.getBoundingClientRect();
+    if (board === undefined) throw new Error("the page has no board");
+    return cells.flatMap((cell) => {
+      const { left, right, top, bottom } = cell.getBoundingClientRect();
+      const [x, y] = [(left + right) / 2, (top + bottom) / 2];
+      const beside: [number, number][] = [
+        [left - 1, y],
+        [right + 1, y],
+        [x, top - 1],
+        [x, bottom + 1],
+      ];
+      return beside.filter(
+        ([across, down]) =>
+          across > board.left &&
+          across < board.right &&
+          down > board.top &&
+          down < board.bottom &&
+          document.elementFromPoint(across, down) !== cell,
+      );
+    });
+  });
+  expect(others).toEqual([]);
+  // What a cell has beside it makes the board no larger than its frame.
+  expect((await shownBoard(page)).beyond).toEqual({ across: 0, down: 0 });
 });
 
 test.describe("a dialog on a touch screen", () => {
