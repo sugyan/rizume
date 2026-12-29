@@ -83,6 +83,7 @@ If the tree and this section disagree, fix this section in the same PR.
 ├── AGENTS.md            This file
 ├── README.md            Project overview for visitors
 ├── LICENSE              MIT
+├── LICENSES/            Other licenses that parts of this repository are under
 ├── docs/design.md       Design document
 ├── docs/engine-spec.md  What every genre's engine has to offer
 ├── docs/glossary-ja.md  Japanese terms for the UI

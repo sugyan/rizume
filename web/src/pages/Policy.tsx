@@ -1,7 +1,7 @@
 import { useText } from "../i18n/language";
 
 /** The days on which the texts last changed, in every language at once. */
-const UPDATED = { privacy: "2026-12-28", terms: "2026-12-28" };
+const UPDATED = { privacy: "2026-12-28", terms: "2026-12-29" };
 
 /** How the plain HTML of the texts looks. */
 const TEXT = [

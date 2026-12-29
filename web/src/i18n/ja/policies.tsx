@@ -200,6 +200,8 @@ export const terms = {
       <p>
         問題の画像、自分の結果、サイトへのリンクは、自由に共有してください。サイトのソースコードは、MITライセンスで
         <a href={SOURCE_URL}>GitHub</a>に公開しています。
+        <a href="/third-party-notices.txt">ほかの人の作品を使った部分</a>
+        は、その作品のライセンスに従います。
       </p>
 
       <h2 id="liability">保証と責任</h2>

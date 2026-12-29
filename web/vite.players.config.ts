@@ -18,6 +18,7 @@ export default defineConfig({
           "players/package.json",
           "players/README.md",
           "../LICENSE",
+          "public/third-party-notices.txt",
         ]) {
           cpSync(file, `${OUT_DIR}/${basename(file)}`);
         }
