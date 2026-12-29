@@ -680,6 +680,40 @@ describe("highlight", () => {
     expect(frame.scrollLeft).toBe(120);
   });
 
+  it("takes what lies between the cells of a group into its outline", () => {
+    const { container } = render(
+      <Board
+        puzzle={easy6.puzzle}
+        highlight={{
+          groups: [
+            // Two cells of a row with one between them, and the corners of a rectangle.
+            [
+              { row: 0, col: 1 },
+              { row: 0, col: 3 },
+            ],
+            [
+              { row: 5, col: 2 },
+              { row: 2, col: 2 },
+              { row: 2, col: 4 },
+              { row: 5, col: 4 },
+            ],
+          ],
+        }}
+      />,
+    );
+    const outlines = [
+      ...container.querySelectorAll<HTMLElement>(".guchopa-group"),
+    ].map((outline) =>
+      ["--guchopa-x", "--guchopa-y", "--guchopa-w", "--guchopa-h"].map((name) =>
+        outline.style.getPropertyValue(name),
+      ),
+    );
+    expect(outlines).toEqual([
+      ["1", "0", "3", "1"],
+      ["2", "2", "3", "4"],
+    ]);
+  });
+
   it("draws one outline for groups of the same cells and none for a group without a cell", () => {
     const pair = [
       { row: 0, col: 0 },

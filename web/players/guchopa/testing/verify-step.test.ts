@@ -1,14 +1,14 @@
 /*
- * The reader of certificates on a `last-pair`, on a `group-count` and on a
- * chain that uses the first of them, and what it asks of a
- * `cross-pair-count` and of a `line-enumeration` beyond their samples. Every
+ * The reader of certificates on a `last-pair`, on a `group-count`, on a
+ * `rectangle` and on a chain that uses the first of them, and what it asks of
+ * a `cross-pair-count` and of a `line-enumeration` beyond their samples. Every
  * certificate here is built by hand on a board that is written out in the
- * text format; three of them are the examples of the engine contract, to the
+ * text format; the main ones are the examples of the engine contract, to the
  * letter. Each wrong copy differs from a certificate in one detail, and the
  * reader has to name that detail.
  *
  * The boards are no puzzles: a reason is read on the cells and the signs of
- * its own line, so the boards hold nothing else.
+ * its own lines, so the boards hold nothing else.
  */
 import { describe, expect, test } from "vitest";
 import { deductionsOf } from "../engine/deductions";
@@ -18,6 +18,8 @@ import type {
   Edge,
   Hand,
   Implication,
+  Link,
+  Puzzle,
   Reason,
   Step,
 } from "../engine/types";
@@ -41,6 +43,7 @@ const place = (row: number, col: number, hand: Hand): Action => ({
 type ReasonOf<Kind extends Reason["kind"]> = Extract<Reason, { kind: Kind }>;
 type LastPair = ReasonOf<"last-pair">;
 type GroupCount = ReasonOf<"group-count">;
+type Rectangle = ReasonOf<"rectangle">;
 
 /**
  * A board of 6 by 6 cells with a line for every case of a `last-pair`:
@@ -192,6 +195,42 @@ const groupsWithSharedCap: Step = {
   },
 };
 
+/** Column 4 of the example of the engine contract with a cap between the two cells of its pair. */
+const capBetween = parsePuzzle(`
+  +-----------------+
+  | . . . . . . . . |
+  |                 |
+  | . . . R . . . . |
+  |                 |
+  | . . . . . . . . |
+  |                 |
+  | . . . P . . . . |
+  |                 |
+  | . . . . . . . . |
+  |       x         |
+  | . . . . . . . . |
+  |                 |
+  | . . . P . . . . |
+  |                 |
+  | . . . . . . . . |
+  +-----------------+
+`);
+
+/** An x pair, and a capped pair around its cap. */
+const groupsAroundCap: Step = {
+  technique: "group-count",
+  actions: [place(7, 3, R)],
+  reason: {
+    kind: "group-count",
+    line: { col: 3 },
+    hand: P,
+    cells: [at(3, 3), at(6, 3)],
+    pairs: [down(4, 3)],
+    capped: [{ cells: [at(0, 3), at(2, 3)], cap: at(1, 3) }],
+    triples: [],
+  },
+};
+
 /** A copy of a step with a changed `last-pair` reason. */
 function lastPair(step: Step, change: (reason: LastPair) => void): Step {
   const copy = structuredClone(step);
@@ -213,6 +252,10 @@ const onSix = (step: Step) => () => {
 };
 const onEight = (cells: Grid, step: Step) => () => {
   verifyStep(eight, cells, step);
+};
+/** On the hands and the signs of a board of its own. */
+const on = (board: Puzzle, step: Step) => () => {
+  verifyStep(board, board.givens, step);
 };
 
 describe("a last-pair", () => {
@@ -415,7 +458,11 @@ describe("a group-count", () => {
     expect(onEight(tripleBoard, groupsWithSharedCap)).not.toThrow();
   });
 
-  test("is the two examples of the engine contract, to the letter", () => {
+  test("is accepted with a capped pair that has its cap between its two cells", () => {
+    expect(on(capBetween, groupsAroundCap)).not.toThrow();
+  });
+
+  test("is the three examples of the engine contract, to the letter", () => {
     expect(JSON.stringify(groupsWithCap)).toBe(
       '{"technique":"group-count","actions":[{"kind":"place","cell":{"row":2,"col":3},"hand":0}],' +
         '"reason":{"kind":"group-count","line":{"col":3},"hand":1,"cells":[{"row":3,"col":3},' +
@@ -428,12 +475,19 @@ describe("a group-count", () => {
         '{"row":1,"col":3}],"pairs":[{"row":1,"col":1,"dir":"right"}],"capped":[],"triples":' +
         '[[{"row":1,"col":4},{"row":1,"col":5},{"row":1,"col":6}]]}}',
     );
+    expect(JSON.stringify(groupsAroundCap)).toBe(
+      '{"technique":"group-count","actions":[{"kind":"place","cell":{"row":7,"col":3},"hand":0}],' +
+        '"reason":{"kind":"group-count","line":{"col":3},"hand":1,"cells":[{"row":3,"col":3},' +
+        '{"row":6,"col":3}],"pairs":[{"row":4,"col":3,"dir":"down"}],"capped":[{"cells":' +
+        '[{"row":0,"col":3},{"row":2,"col":3}],"cap":{"row":1,"col":3}}],"triples":[]}}',
+    );
   });
 
   test("is accepted with its lists in any order", () => {
     expect(onEight(cappedBoard, reordered(groupsWithCap))).not.toThrow();
     expect(onEight(tripleBoard, reordered(groupsWithTriple))).not.toThrow();
     expect(onEight(tripleBoard, reordered(groupsWithSharedCap))).not.toThrow();
+    expect(on(capBetween, reordered(groupsAroundCap))).not.toThrow();
   });
 
   test("is accepted with groups that the walks of the engine do not build", () => {
@@ -491,7 +545,7 @@ describe("a group-count", () => {
     expect(onEight(board, groupsWithTriple)).toThrow("a pair is not empty");
   });
 
-  test("is refused with a cap that holds the wrong hand, is empty or is not next to its pair", () => {
+  test("is refused with a cap that holds the wrong hand, is empty or is not beside its pair", () => {
     const wrongHand = groupCount(groupsWithCap, (reason) => {
       reason.capped = [{ cells: [at(5, 3), at(6, 3)], cap: at(7, 3) }];
     });
@@ -507,7 +561,13 @@ describe("a group-count", () => {
       reason.capped = [{ cells: [at(5, 3), at(6, 3)], cap: at(3, 3) }];
     });
     expect(onEight(cappedBoard, apart)).toThrow(
-      "a cap is not next to its pair",
+      "a capped pair with its cap is not three cells in a row",
+    );
+    const between = groupCount(groupsAroundCap, (reason) => {
+      reason.capped = [{ cells: [at(0, 3), at(2, 3)], cap: at(3, 3) }];
+    });
+    expect(on(capBetween, between)).toThrow(
+      "a capped pair with its cap is not three cells in a row",
     );
     const across = groupCount(groupsWithCap, (reason) => {
       reason.capped = [{ cells: [at(5, 3), at(6, 3)], cap: at(5, 4) }];
@@ -517,12 +577,12 @@ describe("a group-count", () => {
     );
   });
 
-  test("is refused with a capped pair that is not two adjacent empty cells", () => {
+  test("is refused with a capped pair that is not two empty cells beside its cap", () => {
     const apart = groupCount(groupsWithCap, (reason) => {
       reason.capped = [{ cells: [at(5, 3), at(2, 3)], cap: at(4, 3) }];
     });
     expect(onEight(cappedBoard, apart)).toThrow(
-      "the cells of a capped pair are not adjacent",
+      "a capped pair with its cap is not three cells in a row",
     );
     const filled = groupCount(groupsWithSharedCap, (reason) => {
       reason.capped = [{ cells: [at(4, 2), at(4, 3)], cap: at(4, 4) }];
@@ -607,6 +667,552 @@ describe("a group-count", () => {
       onEight(cappedBoard, { ...groupsWithCap, technique: "cross-pair-count" }),
     ).toThrow(
       "the technique cross-pair-count does not give a group-count reason",
+    );
+  });
+});
+
+/** Three signs lead round from one cell of row 3 to the cell beside it. */
+const signBoard = parsePuzzle(`
+  +---------+
+  | . . . . |
+  |         |
+  | . . .=. |
+  |     = x |
+  | . R . . |
+  |         |
+  | . . . . |
+  +---------+
+`);
+
+/** An example of the engine contract: every side is a sign. */
+const bySigns: Step = {
+  technique: "rectangle",
+  actions: [place(2, 0, P)],
+  reason: {
+    kind: "rectangle",
+    line: { row: 2 },
+    cells: [at(2, 2), at(2, 3)],
+    relation: "differ",
+    sides: [
+      {
+        cells: [at(2, 2), at(1, 2)],
+        relation: "same",
+        why: { kind: "sign", edge: down(1, 2) },
+      },
+      {
+        cells: [at(1, 2), at(1, 3)],
+        relation: "same",
+        why: { kind: "sign", edge: right(1, 2) },
+      },
+      {
+        cells: [at(1, 3), at(2, 3)],
+        relation: "differ",
+        why: { kind: "sign", edge: down(1, 3) },
+      },
+    ],
+    total: 2,
+    completions: [
+      [P, R, R, P],
+      [P, R, P, R],
+    ],
+  },
+};
+
+/** Three = pairs with a corner on either side of their ends. */
+const equalPairBoard = parsePuzzle(`
+  +---------+
+  | . . . . |
+  | =       |
+  | . . . P |
+  |         |
+  | .=. . . |
+  |     =   |
+  | . . . . |
+  +---------+
+`);
+
+/** An example of the engine contract: every side ends next to an = pair. */
+const byEqualPairs: Step = {
+  technique: "rectangle",
+  actions: [place(1, 1, R)],
+  reason: {
+    kind: "rectangle",
+    line: { row: 1 },
+    cells: [at(1, 0), at(1, 2)],
+    relation: "differ",
+    sides: [
+      {
+        cells: [at(1, 0), at(2, 0)],
+        relation: "differ",
+        why: { kind: "equal-pair", edge: down(0, 0) },
+      },
+      {
+        cells: [at(2, 0), at(2, 2)],
+        relation: "differ",
+        why: { kind: "equal-pair", edge: right(2, 0) },
+      },
+      {
+        cells: [at(2, 2), at(1, 2)],
+        relation: "differ",
+        why: { kind: "equal-pair", edge: down(2, 2) },
+      },
+    ],
+    total: 2,
+    completions: [
+      [R, R, P, P],
+      [P, R, R, P],
+    ],
+  },
+};
+
+/** Row 3 has two empty cells, and column 2 has two beside its x pair. */
+const countBoard = parsePuzzle(`
+  +---------+
+  | P . . . |
+  |   x     |
+  | . . . . |
+  |         |
+  | . . R P |
+  |         |
+  | . .=. . |
+  +---------+
+`);
+
+/** An example of the engine contract: two counts, one of them with a pair, and an = pair. */
+const byCounts: Step = {
+  technique: "rectangle",
+  actions: [place(1, 0, R)],
+  reason: {
+    kind: "rectangle",
+    line: { col: 0 },
+    cells: [at(2, 0), at(3, 0)],
+    relation: "differ",
+    sides: [
+      {
+        cells: [at(2, 0), at(2, 1)],
+        relation: "differ",
+        why: { kind: "count", line: { row: 2 }, pairs: [] },
+      },
+      {
+        cells: [at(2, 1), at(3, 1)],
+        relation: "differ",
+        why: { kind: "count", line: { col: 1 }, pairs: [down(0, 1)] },
+      },
+      {
+        cells: [at(3, 1), at(3, 0)],
+        relation: "differ",
+        why: { kind: "equal-pair", edge: right(3, 1) },
+      },
+    ],
+    total: 2,
+    completions: [
+      [P, R, R, P],
+      [P, R, P, R],
+    ],
+  },
+};
+
+/** Rows 1 and 3 and column 1 have two ways left each. */
+const listBoard = parsePuzzle(`
+  +---------+
+  | . . .=. |
+  |         |
+  | . . . . |
+  | x       |
+  | . . .=. |
+  | x       |
+  | . R . . |
+  +---------+
+`);
+
+/** An example of the engine contract: every side is a list, and one way is left in the end. */
+const byLists: Step = {
+  technique: "rectangle",
+  actions: [place(0, 1, P), place(1, 1, R), place(2, 1, P)],
+  reason: {
+    kind: "rectangle",
+    line: { col: 1 },
+    cells: [at(0, 1), at(2, 1)],
+    relation: "same",
+    sides: [
+      {
+        cells: [at(0, 1), at(0, 0)],
+        relation: "same",
+        why: {
+          kind: "list",
+          line: { row: 0 },
+          total: 2,
+          completions: [
+            [R, R, P, P],
+            [P, P, R, R],
+          ],
+        },
+      },
+      {
+        cells: [at(0, 0), at(2, 0)],
+        relation: "same",
+        why: {
+          kind: "list",
+          line: { col: 0 },
+          total: 2,
+          completions: [
+            [R, P, R, P],
+            [P, R, P, R],
+          ],
+        },
+      },
+      {
+        cells: [at(2, 0), at(2, 1)],
+        relation: "same",
+        why: {
+          kind: "list",
+          line: { row: 2 },
+          total: 2,
+          completions: [
+            [R, R, P, P],
+            [P, P, R, R],
+          ],
+        },
+      },
+    ],
+    total: 1,
+    completions: [[P, R, P, R]],
+  },
+};
+
+/** A copy of a step with a changed `rectangle` reason. */
+function rectangle(step: Step, change: (reason: Rectangle) => void): Step {
+  const copy = structuredClone(step);
+  if (copy.reason.kind !== "rectangle") throw new Error("not a rectangle");
+  change(copy.reason);
+  return copy;
+}
+
+/** A copy of a step with another reason for one side of its rectangle. */
+function reasoned<Kind extends Link["kind"]>(
+  step: Step,
+  side: 0 | 1 | 2,
+  kind: Kind,
+  change: (why: Extract<Link, { kind: Kind }>) => void,
+): Step {
+  return rectangle(step, ({ sides }) => {
+    const { why } = sides[side];
+    if (why.kind !== kind) throw new Error(`the side has no ${kind}`);
+    change(why as Extract<Link, { kind: Kind }>);
+  });
+}
+
+describe("a rectangle", () => {
+  test("is accepted with signs, with equal pairs, with counts and with lists", () => {
+    expect(on(signBoard, bySigns)).not.toThrow();
+    expect(on(equalPairBoard, byEqualPairs)).not.toThrow();
+    expect(on(countBoard, byCounts)).not.toThrow();
+    expect(on(listBoard, byLists)).not.toThrow();
+  });
+
+  test("is examples of the engine contract, to the letter", () => {
+    expect(JSON.stringify(bySigns)).toBe(
+      '{"technique":"rectangle","actions":[{"kind":"place","cell":{"row":2,"col":0},"hand":1}],' +
+        '"reason":{"kind":"rectangle","line":{"row":2},"cells":[{"row":2,"col":2},{"row":2,"col":3}],' +
+        '"relation":"differ","sides":[{"cells":[{"row":2,"col":2},{"row":1,"col":2}],' +
+        '"relation":"same","why":{"kind":"sign","edge":{"row":1,"col":2,"dir":"down"}}},' +
+        '{"cells":[{"row":1,"col":2},{"row":1,"col":3}],"relation":"same",' +
+        '"why":{"kind":"sign","edge":{"row":1,"col":2,"dir":"right"}}},' +
+        '{"cells":[{"row":1,"col":3},{"row":2,"col":3}],"relation":"differ",' +
+        '"why":{"kind":"sign","edge":{"row":1,"col":3,"dir":"down"}}}],' +
+        '"total":2,"completions":[[1,0,0,1],[1,0,1,0]]}}',
+    );
+    expect(JSON.stringify(byCounts)).toBe(
+      '{"technique":"rectangle","actions":[{"kind":"place","cell":{"row":1,"col":0},"hand":0}],' +
+        '"reason":{"kind":"rectangle","line":{"col":0},"cells":[{"row":2,"col":0},{"row":3,"col":0}],' +
+        '"relation":"differ","sides":[{"cells":[{"row":2,"col":0},{"row":2,"col":1}],' +
+        '"relation":"differ","why":{"kind":"count","line":{"row":2},"pairs":[]}},' +
+        '{"cells":[{"row":2,"col":1},{"row":3,"col":1}],"relation":"differ",' +
+        '"why":{"kind":"count","line":{"col":1},"pairs":[{"row":0,"col":1,"dir":"down"}]}},' +
+        '{"cells":[{"row":3,"col":1},{"row":3,"col":0}],"relation":"differ",' +
+        '"why":{"kind":"equal-pair","edge":{"row":3,"col":1,"dir":"right"}}}],' +
+        '"total":2,"completions":[[1,0,0,1],[1,0,1,0]]}}',
+    );
+    expect(JSON.stringify(byLists)).toBe(
+      '{"technique":"rectangle","actions":[{"kind":"place","cell":{"row":0,"col":1},"hand":1},' +
+        '{"kind":"place","cell":{"row":1,"col":1},"hand":0},' +
+        '{"kind":"place","cell":{"row":2,"col":1},"hand":1}],' +
+        '"reason":{"kind":"rectangle","line":{"col":1},"cells":[{"row":0,"col":1},{"row":2,"col":1}],' +
+        '"relation":"same","sides":[{"cells":[{"row":0,"col":1},{"row":0,"col":0}],' +
+        '"relation":"same","why":{"kind":"list","line":{"row":0},"total":2,' +
+        '"completions":[[0,0,1,1],[1,1,0,0]]}},' +
+        '{"cells":[{"row":0,"col":0},{"row":2,"col":0}],"relation":"same",' +
+        '"why":{"kind":"list","line":{"col":0},"total":2,"completions":[[0,1,0,1],[1,0,1,0]]}},' +
+        '{"cells":[{"row":2,"col":0},{"row":2,"col":1}],"relation":"same",' +
+        '"why":{"kind":"list","line":{"row":2},"total":2,"completions":[[0,0,1,1],[1,1,0,0]]}}],' +
+        '"total":1,"completions":[[1,0,1,0]]}}',
+    );
+  });
+
+  test("is accepted with its lists in any order, which goes round the other way", () => {
+    expect(on(signBoard, reordered(bySigns))).not.toThrow();
+    expect(on(equalPairBoard, reordered(byEqualPairs))).not.toThrow();
+    expect(on(countBoard, reordered(byCounts))).not.toThrow();
+    expect(on(listBoard, reordered(byLists))).not.toThrow();
+  });
+
+  test("is refused when its sides do not lead from one of its cells to the other", () => {
+    const message = "the sides do not lead from one cell to the other";
+    const elsewhere = rectangle(bySigns, (reason) => {
+      reason.cells = [at(2, 0), at(2, 3)];
+    });
+    expect(on(signBoard, elsewhere)).toThrow(message);
+    const shuffled = rectangle(bySigns, ({ sides }) => {
+      sides.reverse();
+    });
+    expect(on(signBoard, shuffled)).toThrow(message);
+    const backwards = rectangle(bySigns, ({ sides }) => {
+      sides[0].cells.reverse();
+    });
+    expect(on(signBoard, backwards)).toThrow(message);
+  });
+
+  test("is refused when its corners are no rectangle", () => {
+    const slanted = rectangle(byEqualPairs, ({ sides }) => {
+      sides[0].cells = [at(1, 0), at(2, 1)];
+      sides[1].cells = [at(2, 1), at(2, 2)];
+    });
+    expect(on(equalPairBoard, slanted)).toThrow(
+      "a corner is not across from its cell",
+    );
+    const message =
+      "the other two corners are not in a line beside the first two";
+    const askew = rectangle(byEqualPairs, ({ sides }) => {
+      sides[1].cells = [at(2, 0), at(3, 2)];
+      sides[2].cells = [at(3, 2), at(1, 2)];
+    });
+    expect(on(equalPairBoard, askew)).toThrow(message);
+    const flat = rectangle(byEqualPairs, ({ sides }) => {
+      sides[0].cells = [at(1, 0), at(1, 0)];
+      sides[1].cells = [at(1, 0), at(1, 2)];
+      sides[2].cells = [at(1, 2), at(1, 2)];
+    });
+    expect(on(equalPairBoard, flat)).toThrow(message);
+  });
+
+  test("is refused with cells of another line and with a filled corner", () => {
+    const beside = rectangle(bySigns, (reason) => (reason.line = { row: 1 }));
+    expect(on(signBoard, beside)).toThrow("the cell 2,2 is not in the line");
+    const filled = parseGrid(".... / ..P. / .R.. / ....");
+    expect(on({ ...signBoard, givens: filled }, bySigns)).toThrow(
+      "a corner of the rectangle is not empty",
+    );
+  });
+
+  test("is refused with a side that is not what its reason says", () => {
+    const turned = (step: Step, side: 0 | 1 | 2) =>
+      rectangle(step, ({ sides }) => {
+        const { relation } = sides[side];
+        sides[side].relation = relation === "same" ? "differ" : "same";
+      });
+    expect(on(signBoard, turned(bySigns, 1))).toThrow(
+      "a side is differ, but its sign says same",
+    );
+    expect(on(signBoard, turned(bySigns, 2))).toThrow(
+      "a side is same, but its sign says differ",
+    );
+    expect(on(equalPairBoard, turned(byEqualPairs, 1))).toThrow(
+      "a side is same, but its equal-pair says differ",
+    );
+    expect(on(countBoard, turned(byCounts, 0))).toThrow(
+      "a side is same, but its count says differ",
+    );
+    expect(on(listBoard, turned(byLists, 1))).toThrow(
+      "a side is differ, but its list says same",
+    );
+  });
+
+  test("is refused with a sign that does not join the cells of its side or is not there", () => {
+    const above = reasoned(bySigns, 0, "sign", (why) => {
+      why.edge = down(0, 2);
+    });
+    expect(on(signBoard, above)).toThrow(
+      "the sign of a side does not join its cells",
+    );
+    const across = reasoned(bySigns, 0, "sign", (why) => {
+      why.edge = right(1, 2);
+    });
+    expect(on(signBoard, across)).toThrow("an edge does not lie in the line");
+    const bare = parsePuzzle(`
+      +---------+
+      | . . . . |
+      |         |
+      | . . . . |
+      |     = x |
+      | . R . . |
+      |         |
+      | . . . . |
+      +---------+
+    `);
+    expect(on(bare, bySigns)).toThrow("the edge of a side carries no sign");
+  });
+
+  test("is refused with an equal pair that is none, has a filled end or is not next to its side", () => {
+    const unsigned = reasoned(byEqualPairs, 0, "equal-pair", (why) => {
+      why.edge = down(1, 0);
+    });
+    expect(on(equalPairBoard, unsigned)).toThrow(
+      "a pair does not carry the stated sign",
+    );
+    const filled = parseGrid("R... / ...P / .... / ....");
+    expect(on({ ...equalPairBoard, givens: filled }, byEqualPairs)).toThrow(
+      "a pair is not empty",
+    );
+    // The = pair of row 3 is in columns 1 and 2, and column 4 is not next to it.
+    const wide = rectangle(byEqualPairs, (reason) => {
+      reason.cells = [at(1, 0), at(1, 3)];
+      reason.sides[1].cells = [at(2, 0), at(2, 3)];
+      reason.sides[2].cells = [at(2, 3), at(1, 3)];
+    });
+    expect(on(equalPairBoard, wide)).toThrow(
+      "a side is not a cell of its pair and the one next to the pair",
+    );
+  });
+
+  test("is refused with a count of another line, with a cell or a hand too many or with a pair twice", () => {
+    const beside = reasoned(byCounts, 0, "count", (why) => {
+      why.line = { row: 1 };
+    });
+    expect(on(countBoard, beside)).toThrow("a count is not about its side");
+    const unpaired = reasoned(byCounts, 1, "count", (why) => {
+      why.pairs = [];
+    });
+    expect(on(countBoard, unpaired)).toThrow(
+      "a count leaves an empty cell out",
+    );
+    const twice = reasoned(byCounts, 1, "count", (why) => {
+      why.pairs.push(down(0, 1));
+    });
+    expect(on(countBoard, twice)).toThrow("two groups of cells overlap");
+    const twoRock = parseGrid("P... / .... / ..RR / ....");
+    expect(on({ ...countBoard, givens: twoRock }, byCounts)).toThrow(
+      "the two cells of a count do not take one of each hand",
+    );
+  });
+
+  test("is refused with a list of another line and with one that is not whole", () => {
+    const beside = reasoned(byLists, 0, "list", (why) => {
+      why.line = { row: 2 };
+    });
+    expect(on(listBoard, beside)).toThrow("a list is not about its side");
+    const miscounted = reasoned(byLists, 0, "list", (why) => {
+      why.total = 3;
+    });
+    expect(on(listBoard, miscounted)).toThrow(
+      "the total is not the number of completions",
+    );
+    const other = reasoned(byLists, 0, "list", (why) => {
+      why.completions = [
+        [R, R, P, P],
+        [P, R, P, R],
+      ];
+    });
+    expect(on(listBoard, other)).toThrow("the completions are not all");
+  });
+
+  test("is refused with a list that is too long, has one way only or does not settle its side", () => {
+    const message = "the line of a side has one completion only or too many";
+    const open = parsePuzzle(`
+      +---------+
+      | . . . . |
+      |         |
+      | . . . . |
+      | x       |
+      | . . .=. |
+      | x       |
+      | . R . . |
+      +---------+
+    `);
+    expect(on(open, byLists)).toThrow(message);
+    const settled = parseGrid("...R / .... / .... / .R..");
+    expect(on({ ...listBoard, givens: settled }, byLists)).toThrow(message);
+    // With rock at its end alone the row has three ways, with one or two paper in front.
+    const loose = reasoned(byLists, 0, "list", (why) => {
+      why.total = 3;
+      why.completions = [
+        [R, P, P, R],
+        [P, R, P, R],
+        [P, P, R, R],
+      ];
+    });
+    expect(on({ ...open, givens: settled }, loose)).toThrow(
+      "the cells of a side are the same in some completions only",
+    );
+  });
+
+  test("is refused when its relation is not what the three sides say together", () => {
+    const message = "the relation is not what the sides say together";
+    const flipped = (step: Step) =>
+      rectangle(step, (reason) => {
+        reason.relation = reason.relation === "same" ? "differ" : "same";
+      });
+    // One change, three changes and none.
+    expect(on(signBoard, flipped(bySigns))).toThrow(message);
+    expect(on(equalPairBoard, flipped(byEqualPairs))).toThrow(message);
+    expect(on(listBoard, flipped(byLists))).toThrow(message);
+  });
+
+  test("is refused when the relation leaves no way in the line, too many or all that there were", () => {
+    const signed = (sign: string) =>
+      parsePuzzle(`
+        +---------+
+        | . . . . |
+        |         |
+        | . . .=. |
+        |     = x |
+        | . R .${sign}. |
+        |         |
+        | . . . . |
+        +---------+
+      `);
+    expect(on(signed(" "), bySigns)).not.toThrow();
+    expect(on(signed("="), bySigns)).toThrow(
+      "the line has no completion with the relation",
+    );
+    expect(on(signed("x"), bySigns)).toThrow(
+      "the relation rules out no completion of the line",
+    );
+    const bare = parseGrid(".... / .... / .... / ....");
+    expect(on({ ...signBoard, givens: bare }, bySigns)).toThrow(
+      "the line has too many completions with the relation",
+    );
+  });
+
+  test("is refused when it does not list the ways that are left in its line", () => {
+    const miscounted = rectangle(bySigns, (reason) => (reason.total = 3));
+    expect(on(signBoard, miscounted)).toThrow(
+      "the total is not the number of completions",
+    );
+    const all = rectangle(bySigns, (reason) => {
+      reason.completions[1] = [R, R, P, P];
+    });
+    expect(on(signBoard, all)).toThrow("the completions are not all");
+  });
+
+  test("is refused with a missing, a surplus or a wrong action", () => {
+    const message = "the actions are not what follows";
+    expect(on(signBoard, { ...bySigns, actions: [] })).toThrow(message);
+    expect(
+      on(signBoard, {
+        ...bySigns,
+        actions: [...bySigns.actions, place(2, 2, R)],
+      }),
+    ).toThrow(message);
+    expect(on(signBoard, { ...bySigns, actions: [place(2, 0, R)] })).toThrow(
+      message,
+    );
+  });
+
+  test("belongs to its own technique", () => {
+    expect(
+      on(signBoard, { ...bySigns, technique: "line-enumeration" }),
+    ).toThrow(
+      "the technique line-enumeration does not give a rectangle reason",
     );
   });
 });
@@ -769,6 +1375,7 @@ describe("a chain with a last-pair", () => {
       "a what-if chain uses a line enumeration",
       { kind: "line-enumeration", line: { col: 0 }, total: 0, completions: [] },
     ],
+    ["a what-if chain uses a rectangle", bySigns.reason],
   ])(
     "is refused with a reason that no chain follows: %s",
     (message, reason) => {

@@ -59,6 +59,7 @@ read in a sentence is there, too.
 | rock, scissors, paper  | グー, チョキ, パー |                | In this order wherever the three stand side by side. English pages have them as rock, paper, scissors. |
 | sign                   | 記号             | マーク           | What stands between two cells. |
 | = sign, × sign         | =の記号, ×の記号 |                  | Two cells with the same hand (同じ手) or different ones (違う手). |
+| rectangle, corner, side | 長方形, 角, 辺    |                  | Only in Guchopa 2's hints: four empty cells are the corners, and a side is two of them. Zebra Loop's 辺 is the side of a cell. |
 | sign that tells who wins | 勝つ手のほうに開いた記号 | 不等号, >の記号 | Only in Guchopa 3, as are the terms below. A text says which cell it opens toward, since on the board it points in four directions. |
 | note                   | メモ             |                  | As in Skyscrapers, the marks a player writes. What a cell can still hold is 候補 there, too. |
 | Auto candidates        | 候補を自動で表示 | 自動メモ         | The switch under the board. |

@@ -687,7 +687,7 @@ describe("a hint says nothing but the words of its host", () => {
   }
 
   // The chain of an engine has none of these, so no sample has one either, but the frames tell
-  // what they are given.
+  // what they are given. Of a `rectangle`, which no chain has either, they refuse to do so.
   const unchained: Reason["kind"][] = [
     "group-count",
     "balanced-block",

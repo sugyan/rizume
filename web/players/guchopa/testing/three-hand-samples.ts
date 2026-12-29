@@ -350,14 +350,14 @@ export const threeHandSampleSteps = {
   ),
   threeLastHandNoted: inGame(
     "3 hands: last-hand, noted",
-    fixtures.threeMixedExpert6,
+    fixtures.threeMixedMaster6,
     6,
   ),
   threeLastHandDiffer,
   threeLastPlace: inGame("3 hands: last-place", fixtures.threeMixedEasy6, 9),
   threeLastPlaceTriple: inGame(
     "3 hands: last-place, three in a row",
-    fixtures.threeClassicExpert9,
+    fixtures.threeClassicMaster9,
     13,
   ),
   threeLinkedLastHand: inGame(
@@ -378,13 +378,13 @@ export const threeHandSampleSteps = {
   ),
   threeLinkedLastPlaceTriple: inGame(
     "3 hands: linked-last-place, three in a row",
-    fixtures.threeMixedExpert9,
+    fixtures.threeMixedMaster9,
     33,
   ),
   threeLinkedLastPlaceMany,
   threeChainedLastHand: inGame(
     "3 hands: chained-last-hand",
-    fixtures.threeSignsExpert6,
+    fixtures.threeSignsMaster6,
     4,
   ),
   threeChainedLastHandFar: inGame(
@@ -410,7 +410,7 @@ export const threeHandSampleSteps = {
   ),
   threeLineCountBoth: inGame(
     "3 hands: line-count that fills and strikes out",
-    fixtures.threeSignsExpert6,
+    fixtures.threeSignsMaster6,
     13,
   ),
   threeLineCountMany: inGame(
@@ -430,40 +430,50 @@ export const threeHandSampleSteps = {
   ),
   threeHandFitThree: inGame(
     "3 hands: hand-fit, three ways",
-    fixtures.threeMixedExpert9,
+    fixtures.threeMixedMaster9,
     31,
   ),
   threeLineFit: inGame("3 hands: line-fit", fixtures.threeSignsHard6, 1),
   threeLineFitBoth: inGame(
     "3 hands: line-fit that fills and strikes out",
-    fixtures.threeClassicExpert9,
+    fixtures.threeClassicMaster9,
     19,
+  ),
+  threeLongLineFit: inGame(
+    "3 hands: long-line-fit, six ways",
+    fixtures.threeMixedExpert9,
+    29,
+  ),
+  threeLongLineFitPlaces: inGame(
+    "3 hands: long-line-fit that fills five cells",
+    fixtures.threeSignsExpert9,
+    5,
   ),
   threeWhatIfNoHandAtOnce: inGame(
     "3 hands: what-if, no hand left at once",
-    fixtures.threeMixedExpert6,
+    fixtures.threeMixedMaster6,
     4,
   ),
   threeWhatIfNoHand,
   threeWhatIfNoPlace: inGame(
     "3 hands: what-if, no place left",
-    fixtures.threeMixedExpert6,
+    fixtures.threeMixedMaster6,
     5,
   ),
   threeWhatIfTriple,
   threeWhatIfConflict: inGame(
     "3 hands: what-if, two hands for a cell",
-    fixtures.threeMixedExpert9,
+    fixtures.threeMixedMaster9,
     41,
   ),
   threeWhatIfSign: inGame(
     "3 hands: what-if, a broken sign",
-    fixtures.threeMixedExpert9,
+    fixtures.threeMixedMaster9,
     42,
   ),
   threeWhatIfQuota: inGame(
     "3 hands: what-if, one too many",
-    fixtures.threeClassicExpert9,
+    fixtures.threeClassicMaster9,
     20,
   ),
   threeWhatIfLong,

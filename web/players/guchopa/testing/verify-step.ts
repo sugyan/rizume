@@ -8,6 +8,8 @@ import type {
   Line,
   Puzzle,
   Reason,
+  Relation,
+  Side,
   Sign,
   Step,
   TwoHandTechnique,
@@ -41,12 +43,15 @@ const REASON_KINDS: Record<TwoHandTechnique, Reason["kind"]> = {
   "group-count": "group-count",
   "balanced-block": "balanced-block",
   "line-enumeration": "line-enumeration",
+  rectangle: "rectangle",
   "what-if-short": "what-if",
   "what-if-long": "what-if",
 };
 
-/** The largest number of completions a line enumeration may list; a line with more is left to a what-if. */
+/** The largest number of completions that a line enumeration or a rectangle may list. */
 const MAX_COMPLETIONS = 3;
+
+type ReasonOf<Kind extends Reason["kind"]> = Extract<Reason, { kind: Kind }>;
 
 function demand(condition: boolean, message: string): asserts condition {
   if (!condition) throw new Error(`hint step: ${message}`);
@@ -232,6 +237,150 @@ function completions(view: LineView): Hand[][] {
       found.push(hands);
   }
   return found;
+}
+
+/** Checks that a reason lists exactly these completions, in any order, and counts them. */
+function listed(
+  all: readonly Hand[][],
+  { total, completions }: { total: number; completions: readonly Hand[][] },
+): void {
+  demand(total === all.length, "the total is not the number of completions");
+  const sorted = (list: readonly Hand[][]) =>
+    list.map((hands) => hands.join("")).sort();
+  demand(
+    sameValue(sorted(completions), sorted(all)),
+    "the completions are not all",
+  );
+}
+
+/** What the empty cells take that hold the same hand in each of these completions. */
+function agreed(view: LineView, all: readonly Hand[][]): Action[] {
+  return emptyPositions(view).flatMap((position) => {
+    const hand = all[0]?.[position];
+    return hand !== undefined && all.every((hands) => hands[position] === hand)
+      ? fill(view, [position], hand)
+      : [];
+  });
+}
+
+/** Whether two positions of a full line hold the same hand or different ones. */
+function related(hands: readonly Hand[], first: number, second: number) {
+  return hands[first] === hands[second] ? "same" : "differ";
+}
+
+/**
+ * Checks one side of a rectangle: its two cells are empty, and what the side
+ * gives as the reason holds in their line and says the same about them.
+ */
+function linked(puzzle: Puzzle, grid: Grid, side: Side): void {
+  const [one] = side.cells;
+  const { why } = side;
+  const line: Line =
+    one.row === side.cells[1].row ? { row: one.row } : { col: one.col };
+  const view = viewOf(puzzle, grid, line);
+  const [first, second] = positionsOf(view, side.cells);
+  demand(
+    view.hands[first] === null && view.hands[second] === null,
+    "a corner of the rectangle is not empty",
+  );
+  const says = (relation: Relation) => {
+    demand(
+      side.relation === relation,
+      `a side is ${side.relation}, but its ${why.kind} says ${relation}`,
+    );
+  };
+  switch (why.kind) {
+    case "sign": {
+      const slot = slotOf(view, why.edge);
+      demand(
+        slot === first && slot + 1 === second,
+        "the sign of a side does not join its cells",
+      );
+      const sign = view.signs[slot];
+      demand(
+        sign === "same" || sign === "differ",
+        "the edge of a side carries no sign",
+      );
+      says(sign);
+      return;
+    }
+    case "equal-pair": {
+      const slot = emptyPair(view, why.edge, "same");
+      const pair = [slot, slot + 1];
+      demand(
+        (first === slot - 1 && pair.includes(second)) ||
+          (second === slot + 2 && pair.includes(first)),
+        "a side is not a cell of its pair and the one next to the pair",
+      );
+      says("differ");
+      return;
+    }
+    case "count": {
+      demand(sameValue(why.line, line), "a count is not about its side");
+      const used = new Set([first, second]);
+      for (const edge of why.pairs) {
+        const slot = emptyPair(view, edge, "differ");
+        claim(used, [slot, slot + 1]);
+      }
+      demand(
+        emptyPositions(view).every((position) => used.has(position)),
+        "a count leaves an empty cell out",
+      );
+      for (const hand of [0, 1]) {
+        const held = view.hands.filter((item) => item === hand).length;
+        demand(
+          held + why.pairs.length + 1 === view.half,
+          "the two cells of a count do not take one of each hand",
+        );
+      }
+      says("differ");
+      return;
+    }
+    case "list": {
+      demand(sameValue(why.line, line), "a list is not about its side");
+      const all = completions(view);
+      demand(
+        all.length > 1 && all.length <= MAX_COMPLETIONS,
+        "the line of a side has one completion only or too many",
+      );
+      listed(all, why);
+      const relations = new Set(
+        all.map((hands) => related(hands, first, second)),
+      );
+      demand(
+        relations.size === 1,
+        "the cells of a side are the same in some completions only",
+      );
+      for (const relation of relations) says(relation);
+      return;
+    }
+  }
+}
+
+/**
+ * Checks that the sides of a rectangle lead from one of its two cells in the
+ * line to the other one, over the two cells across from them in another line
+ * of the same direction.
+ */
+function goesRound({ line, cells, sides }: ReasonOf<"rectangle">): void {
+  const [start, end] = cells;
+  const [out, along, back] = sides;
+  const [near, far] = along.cells;
+  demand(
+    sameValue(out.cells, [start, near]) && sameValue(back.cells, [far, end]),
+    "the sides do not lead from one cell to the other",
+  );
+  const across = (cell: Cell, corner: Cell) =>
+    "row" in line ? cell.col === corner.col : cell.row === corner.row;
+  demand(
+    across(start, near) && across(end, far),
+    "a corner is not across from its cell",
+  );
+  const place = (cell: Cell) => ("row" in line ? cell.row : cell.col);
+  demand(
+    place(near) === place(far) && place(near) !== place(start),
+    "the other two corners are not in a line beside the first two",
+  );
 }
 
 /**
@@ -475,18 +624,12 @@ function follows(
       for (const { cells, cap } of reason.capped) {
         const [first, second] = positionsOf(view, cells);
         demand(
-          second === first + 1,
-          "the cells of a capped pair are not adjacent",
-        );
-        demand(
           view.hands[first] === null && view.hands[second] === null,
           "a capped pair is not empty",
         );
+        // The cap comes before the pair, behind it or between its two cells.
         const at = positionOf(view, cap);
-        demand(
-          at === first - 1 || at === second + 1,
-          "a cap is not next to its pair",
-        );
+        tripleStart(view, [...cells, cap], "a capped pair with its cap");
         demand(view.hands[at] !== null, "a cap is empty");
         demand(
           view.hands[at] === other(reason.hand),
@@ -528,23 +671,37 @@ function follows(
         all.length <= MAX_COMPLETIONS,
         "the line has too many completions for an enumeration",
       );
-      demand(
-        reason.total === all.length,
-        "the total is not the number of completions",
+      listed(all, reason);
+      return agreed(view, all);
+    }
+    case "rectangle": {
+      demand(!nested, "a what-if chain uses a rectangle");
+      const view = viewOf(puzzle, grid, reason.line);
+      const [first, second] = positionsOf(view, reason.cells);
+      goesRound(reason);
+      for (const side of reason.sides) linked(puzzle, grid, side);
+      const changes = reason.sides.filter(
+        ({ relation }) => relation === "differ",
       );
-      const sorted = (list: Hand[][]) =>
-        list.map((hands) => hands.join("")).sort();
       demand(
-        sameValue(sorted(reason.completions), sorted(all)),
-        "the completions are not all",
+        reason.relation === (changes.length % 2 === 0 ? "same" : "differ"),
+        "the relation is not what the sides say together",
       );
-      return emptyPositions(view).flatMap((position) => {
-        const hand = all[0]?.[position];
-        return hand !== undefined &&
-          all.every((hands) => hands[position] === hand)
-          ? fill(view, [position], hand)
-          : [];
-      });
+      const all = completions(view);
+      const left = all.filter(
+        (hands) => related(hands, first, second) === reason.relation,
+      );
+      demand(left.length > 0, "the line has no completion with the relation");
+      demand(
+        left.length <= MAX_COMPLETIONS,
+        "the line has too many completions with the relation",
+      );
+      demand(
+        left.length < all.length,
+        "the relation rules out no completion of the line",
+      );
+      listed(left, reason);
+      return agreed(view, left);
     }
     case "last-hand":
     case "last-place":

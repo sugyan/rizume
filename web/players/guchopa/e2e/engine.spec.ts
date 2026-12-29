@@ -72,7 +72,7 @@ test.describe("the hints of the engine", () => {
   });
 
   test("solve a puzzle that needs a what-if", async ({ page }) => {
-    const { puzzle, solution, link } = generated("expert");
+    const { puzzle, solution, link } = generated("master");
     const problems = consoleProblems(page);
     await page.goto(link);
     await expect(page.getByRole("grid")).toBeVisible();
@@ -83,6 +83,8 @@ test.describe("the hints of the engine", () => {
       .map(kindsOf)
       .filter((kinds) => kinds.includes("assumption"));
     expect(whatIfs.length).toBeGreaterThan(0);
+    // The engine makes no puzzle with more of them.
+    expect(whatIfs.length).toBeLessThanOrEqual(3);
     for (const kinds of whatIfs) {
       expect(kinds.slice(0, 2)).toEqual(["nudge", "assumption"]);
       expect(kinds.slice(-2)).toEqual(["contradiction", "conclusion"]);
@@ -98,11 +100,11 @@ test.describe("the hints of the engine", () => {
   test.describe("on a phone", () => {
     test.use({ hasTouch: true, viewport: { width: 360, height: 740 } });
 
-    // Every puzzle that needs a what-if, and every one that is larger than most.
+    // Every puzzle of the two hardest tiers, and every one that is larger than most.
     const tiers = whatIfDifficulties();
     const played = twoHandPuzzles.filter(
       ({ puzzle, result }) =>
-        tiers.includes(result.difficulty) || puzzle.size >= 10,
+        ["expert", "master"].includes(result.difficulty) || puzzle.size >= 10,
     );
     for (const { name, puzzle, result, solution, link } of played) {
       test(`solve the ${result.difficulty} puzzle ${name}, and show the cells that they fill`, async ({
@@ -206,11 +208,49 @@ test.describe("the hints of the engine", () => {
     });
   }
 
-  test("tell a chain that no rating follows deduction by deduction, and lead on to the end", async ({
+  test("explain a rectangle side by side, in an expert game that needs no what-if", async ({
+    page,
+  }) => {
+    const request = foundPuzzles().staged.rectangle;
+    const problems = consoleProblems(page);
+    await page.goto(linkTo(request));
+    await expect(page.getByRole("grid")).toBeVisible();
+
+    const name = defaultMessages.hints.technique.rectangle.name;
+    const seen: unknown[] = [];
+    const hints = await followHints(page, {
+      look: async ({ title }) => {
+        if (!title.startsWith(name)) return;
+        const ways = await hintPanel(page).getByRole("img").count();
+        seen.push({ title, ways, ...(await boardMarks(page)) });
+      },
+    });
+    // The corners are outlined where the hint speaks of all four. The first side
+    // and the line of the step list the ways to complete them.
+    const plain = { title: name, ways: 0, ghosts: 0, targets: 0, broken: 0 };
+    const side = (at: number) => `${name} (side ${at} of 3)`;
+    expect(seen).toEqual([
+      { ...plain, groups: 0 },
+      { ...plain, groups: 1 },
+      { ...plain, groups: 0, title: side(1), ways: 3 },
+      { ...plain, groups: 0, title: side(2) },
+      { ...plain, groups: 0, title: side(3) },
+      { ...plain, groups: 1 },
+      { ...plain, groups: 0, ways: 1, ghosts: 4, targets: 4 },
+    ]);
+    expect(new Set(hints.flatMap(kindsOf))).toEqual(
+      new Set(["nudge", "explanation"]),
+    );
+
+    await expectHintsUsed(page, hints.length);
+    expect(problems).toEqual([]);
+  });
+
+  test("tell a chain that no puzzle asks for deduction by deduction, and lead on to the end", async ({
     page,
   }) => {
     // One right entry of a player can leave a board on which every what-if
-    // is longer than the chains that the engine rates a puzzle with. The
+    // is longer than the chains of the puzzles that the engine makes. The
     // hint is then the shortest of them, however long.
     const { request, entry, deductions, placed } = foundPuzzles().beyond;
     const problems = consoleProblems(page);
@@ -226,7 +266,7 @@ test.describe("the hints of the engine", () => {
     const panel = hintPanel(page);
     const title = panel.getByRole("heading");
     await expect(title).toHaveText("What if? Long chain");
-    expect(deductions).toBeGreaterThan(12);
+    expect(deductions).toBeGreaterThan(4);
     // The technique, the assumption, every deduction, the contradiction and the conclusion.
     await expect(panel).toContainText(`Step 1 of ${deductions + 4}`);
     await inHint(page, "Next").click();

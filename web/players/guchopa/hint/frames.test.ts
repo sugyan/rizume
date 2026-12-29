@@ -68,11 +68,20 @@ const simple = allSampleSteps.filter(
 const whatIfs = allSampleSteps.filter(
   (sample) => sample.step.reason.kind === "what-if",
 );
-/** The simple steps whose argument has stages: they are explained in several frames. */
+const rectangles = simple.filter(
+  (sample) => sample.step.reason.kind === "rectangle",
+);
+/**
+ * The simple steps whose argument has stages: they are explained in several
+ * frames. Those of a `rectangle` have tests of their own, because each of its
+ * sides lies in another line.
+ */
 const staged = simple.filter(({ step }) =>
   ["last-pair", "group-count"].includes(step.reason.kind),
 );
-const plain = simple.filter((sample) => !staged.includes(sample));
+const plain = simple.filter(
+  (sample) => !staged.includes(sample) && !rectangles.includes(sample),
+);
 
 /**
  * The cells of a line that a text names, in the words of the default
@@ -977,14 +986,14 @@ describe("what-if steps", () => {
   });
 
   test("a move that fills a blocked cell is told with what blocks that cell", () => {
-    // The last paper of row 3 still has two cells to go to, and it is
-    // stopped in column 4 as well; the chain needs the rock in column 1.
+    // The last rock of column 4 still has two cells to go to, and it is
+    // stopped in row 5 as well; the chain needs the paper in row 2.
     const frame = defined(framesOf(sampleSteps.whatIfNoRoom)[3]);
     expect([frame.title, ...texts(frame)]).toEqual([
       "Then… (2 of 4)",
-      "Row 3 needs exactly one more paper; its other empty cells will be rock.",
-      "Not in column 1: columns 2 to 4 would then be rock three times in a row.",
-      "So the cell in column 1 must be rock.",
+      "Column 4 needs exactly one more rock; its other empty cells will be paper.",
+      "Not in row 2: rows 3 to 5 would then be paper three times in a row.",
+      "So the cell in row 2 must be paper.",
     ]);
   });
 
@@ -992,15 +1001,15 @@ describe("what-if steps", () => {
     const frame = defined(framesOf(sampleSteps.whatIfNoRoom)[4]);
     expect([frame.title, ...texts(frame)]).toEqual([
       "Then… (3 of 4)",
-      "Row 2 may hold paper in 3 cells and holds it in 1, so it needs exactly two more. " +
-        "An =\u00a0sign joins the empty cells in columns 1 and 2: they hold the same hand.",
-      "If both were paper, the row would have all its paper: every other empty cell would be " +
-        "rock, and columns 3 to 5 would hold rock three times in a row.",
-      "So the cell in column 1 must be rock.",
-      "The cell in column 2 takes rock as well, but the chain does not need it.",
+      "Column 5 may hold rock in 3 cells and holds it in 1, so it needs exactly two more. " +
+        "An =\u00a0sign joins the empty cells in rows 1 and 2: they hold the same hand.",
+      "If both were rock, the column would have all its rock: every other empty cell would be " +
+        "paper, and rows 3 to 5 would hold paper three times in a row.",
+      "So the cell in row 2 must be paper.",
+      "The cell in row 1 takes paper as well, but the chain does not need it.",
     ]);
-    expect(frame.highlight.targets).toEqual([at(1, 0)]);
-    expect(frame.highlight.groups).toEqual([[at(1, 0), at(1, 1)]]);
+    expect(frame.highlight.targets).toEqual([at(1, 4)]);
+    expect(frame.highlight.groups).toEqual([[at(0, 4), at(1, 4)]]);
   });
 
   describe("an = pair of which a move fills one cell", () => {
@@ -1095,16 +1104,16 @@ describe("what-if steps", () => {
     const frames = framesOf(sampleSteps.whatIfNoRoom);
     const frame = defined(frames.at(-3));
     // The move fills three cells, but the frame claims something about every
-    // empty cell of the column, so it shows what stops the rock in each.
+    // empty cell of the row, so it shows what stops the paper in each.
     expect([frame.title, ...texts(frame)]).toEqual([
       "Then… (4 of 4)",
-      "Column 1 needs exactly one more rock; its other empty cells will be paper.",
-      "Not in row 1: rows 1 to 3 would then be rock three times in a row.",
-      "Not in row 4: rows 2 to 4 would then be rock three times in a row.",
-      "Not in row 5: that would break the =\u00a0sign between rows 1 and 2.",
-      "Not in row 6: that would break the =\u00a0sign between rows 1 and 2.",
-      "So the cells in rows 4, 5 and 6 must be paper.",
-      "That leaves no cell for the last rock, so the column cannot be completed at all.",
+      "Row 2 needs exactly one more paper; its other empty cells will be rock.",
+      "Not in column 1: that would break the =\u00a0sign between columns 5 and 6.",
+      "Not in column 2: that would break the =\u00a0sign between columns 5 and 6.",
+      "Not in column 3: columns 3 to 5 would then be paper three times in a row.",
+      "Not in column 6: columns 1 to 3 would then be rock three times in a row.",
+      "So the cells in columns 1, 2 and 3 must be rock.",
+      "That leaves no cell for the last paper, so the row cannot be completed at all.",
     ]);
     expect(frame.pieces.map((piece) => piece.kind)).toEqual([
       "text",
@@ -1112,10 +1121,10 @@ describe("what-if steps", () => {
       "conclusion",
       "text",
     ]);
-    expect(frame.highlight.targets).toEqual([at(3, 0), at(4, 0), at(5, 0)]);
-    expect(frame.highlight.edges).toEqual([{ row: 0, col: 0, dir: "down" }]);
+    expect(frame.highlight.targets).toEqual([at(1, 0), at(1, 1), at(1, 2)]);
+    expect(frame.highlight.edges).toEqual([{ row: 1, col: 4, dir: "right" }]);
     expect(texts(defined(frames.at(-2)))).toEqual([
-      "Now column 1 holds paper three times in a row, in rows 4 to 6.",
+      "Now row 2 holds rock three times in a row, in columns 1 to 3.",
     ]);
   });
 
@@ -1209,7 +1218,7 @@ describe("what-if steps", () => {
 
   describe("a deduction from a line beyond help after others of its round", () => {
     // The last round of the sample is one deduction. Here its cells are
-    // told as moves of their own, with a move by the sign of the column
+    // told as moves of their own, with a move by the sign of the row
     // before or between them. Each of them follows from the board before
     // the round.
     const sample = sampleSteps.whatIfNoRoom;
@@ -1218,20 +1227,20 @@ describe("what-if steps", () => {
     const last = defined(chain.at(-1));
     if (last.reason.kind !== "last-one") throw new Error("not a last-one");
     const earlier = chain.filter((item) => item.round < last.round);
-    const fills = (row: number): Implication => ({
+    const fills = (col: number): Implication => ({
       ...last,
-      action: { kind: "place", cell: at(row, 0), hand: 1 },
+      action: { kind: "place", cell: at(1, col), hand: 0 },
     });
-    /** The = sign of the column, which wants rock in row 1. */
+    /** The = sign of the row, which wants paper in column 6. */
     const sign: Implication = {
       round: last.round,
-      action: { kind: "place", cell: at(0, 0), hand: 0 },
+      action: { kind: "place", cell: at(1, 5), hand: 1 },
       reason: {
         kind: "sign",
-        edge: { row: 0, col: 0, dir: "down" },
+        edge: { row: 1, col: 4, dir: "right" },
         sign: "same",
-        from: at(1, 0),
-        hand: 0,
+        from: at(1, 4),
+        hand: 1,
       },
     };
 
@@ -1258,24 +1267,24 @@ describe("what-if steps", () => {
     }
 
     const intro =
-      "Column 1 needs exactly one more rock; its other empty cells will be paper.";
+      "Row 2 needs exactly one more paper; its other empty cells will be rock.";
     const blocked = [
-      "Not in row 1: rows 1 to 3 would then be rock three times in a row.",
-      "Not in row 4: rows 2 to 4 would then be rock three times in a row.",
-      "Not in row 5: that would break the =\u00a0sign between rows 1 and 2.",
-      "Not in row 6: that would break the =\u00a0sign between rows 1 and 2.",
+      "Not in column 1: that would break the =\u00a0sign between columns 5 and 6.",
+      "Not in column 2: that would break the =\u00a0sign between columns 5 and 6.",
+      "Not in column 3: columns 3 to 5 would then be paper three times in a row.",
+      "Not in column 6: columns 1 to 3 would then be rock three times in a row.",
     ];
     const beyondHelp =
-      "That leaves no cell for the last rock, so the column cannot be completed at all.";
+      "That leaves no cell for the last paper, so the row cannot be completed at all.";
 
     test("shows the cell of one step empty again", () => {
-      const frame = defined(told(sign, fills(3)).at(-1));
+      const frame = defined(told(sign, fills(0)).at(-1));
       expect(texts(frame)).toEqual([
-        "The cell in row 1 is shown empty again: this step follows from the same board as " +
+        "The cell in column 6 is shown empty again: this step follows from the same board as " +
           "the step that filled it.",
         intro,
         ...blocked,
-        "So the cell in row 4 must be paper.",
+        "So the cell in column 1 must be rock.",
         beyondHelp,
       ]);
       expect(frame.pieces.map((piece) => piece.kind)).toEqual([
@@ -1288,11 +1297,11 @@ describe("what-if steps", () => {
     });
 
     test("speaks of the steps when several of them filled the cells", () => {
-      const frames = told(fills(3), sign, fills(4));
+      const frames = told(fills(0), sign, fills(1));
       expect(frames.map((frame) => frame.highlight.targets)).toEqual([
-        [at(3, 0)],
-        [at(0, 0)],
-        [at(4, 0)],
+        [at(1, 0)],
+        [at(1, 5)],
+        [at(1, 1)],
       ]);
       expect(texts(defined(frames[0]))[0]).toBe(intro);
       // A sign speaks of its two cells only and needs no other cell to be empty.
@@ -1300,17 +1309,17 @@ describe("what-if steps", () => {
         "shown empty again",
       );
       expect(texts(defined(frames[2]))[0]).toBe(
-        "The cells in rows 1 and 4 are shown empty again: this step follows from the same " +
+        "The cells in columns 1 and 6 are shown empty again: this step follows from the same " +
           "board as the steps that filled them.",
       );
     });
 
     test("lists the same cells when it fills all of them", () => {
-      const [frame] = told(fills(0), fills(3), fills(4), fills(5));
+      const [frame] = told(fills(0), fills(1), fills(2), fills(5));
       expect(texts(defined(frame))).toEqual([
         intro,
         ...blocked,
-        "So the cells in rows 1, 4, 5 and 6 must be paper.",
+        "So the cells in columns 1, 2, 3 and 6 must be rock.",
         beyondHelp,
       ]);
     });
@@ -1557,11 +1566,11 @@ describe("the steps that are explained in stages", () => {
   );
 
   // The sentence about two pairs that each lie next to a filled cell names them in a list of
-  // its own, in the last two samples; its frame shows no tentative hand at all, which the
+  // its own, in two of the samples; its frame shows no tentative hand at all, which the
   // tests of a group-count hold it to.
   test("the check of the cells that are called empty has cells to look at", () => {
     expect(staged.map((sample) => calledEmpty(sample).length)).toEqual([
-      2, 2, 2, 4, 2, 0, 0,
+      2, 2, 2, 4, 2, 0, 0, 4,
     ]);
   });
 
@@ -1863,6 +1872,7 @@ describe("a group-count", () => {
     groupCountTriple,
     groupCountSharedCap,
     groupCountAdjacent,
+    groupCountCapBetween,
   } = sampleSteps;
 
   test("tells every kind of group in a frame of its own, then the count", () => {
@@ -2015,6 +2025,38 @@ describe("a group-count", () => {
     });
   });
 
+  test("tells two empty cells with a filled one between them as it tells neighbours", () => {
+    const frames = framesOf(groupCountCapBetween);
+    expect(frames.slice(1).map((frame) => texts(frame))).toEqual([
+      [
+        "In column 4, a ×\u00a0sign joins the empty cells in rows 5 and 6: " +
+          "exactly one of them is paper.",
+      ],
+      [
+        "In column 4, the empty cells in rows 1 and 3 lie next to the cell in row 2, which " +
+          "holds rock. Rock in both would make three in a row, so at least one of them is paper.",
+      ],
+      [
+        "Column 4 already holds paper in 2 cells, and each of these groups holds at least one " +
+          "more: rows 1 and 3, rows 5 and 6. That is 4 already, as many as a column may hold. " +
+          "Each group therefore holds paper exactly once, and no other cell of the column can " +
+          "be paper.",
+        "So the cell in row 8 must be rock.",
+      ],
+    ]);
+    // The group is the two empty cells. The rock between them is marked where the frame is
+    // about it; the outline of the board goes around all three.
+    expect(frames[2]?.highlight).toEqual({
+      lines: [{ col: 3 }],
+      cells: [at(0, 3), at(2, 3), at(1, 3)],
+      groups: [[at(0, 3), at(2, 3)]],
+    });
+    expect(frames[3]?.highlight.groups).toEqual([
+      [at(0, 3), at(2, 3)],
+      [at(4, 3), at(5, 3)],
+    ]);
+  });
+
   test("told in one frame, it lists all its groups with their signs and the cells that cap them", () => {
     // An engine never uses a group-count in a chain and the reader of hints
     // refuses one; the frames tell what they are given. Only the frame of the
@@ -2077,6 +2119,7 @@ describe("a group-count", () => {
     groupCountTriple,
     groupCountSharedCap,
     groupCountAdjacent,
+    groupCountCapBetween,
   ])(
     "$name lists the groups of each kind in the frame of that kind, and all of them with the count",
     (sample) => {
@@ -2100,12 +2143,23 @@ describe("a group-count", () => {
       expect(new Set(keys(all))).toEqual(new Set(keys(kinds.flat())));
       const starts = all.map((cells) => position(defined(cells[0])));
       expect(starts).toEqual([...starts].sort((a, b) => a - b));
+      // The two cells of a pair with the filled cell between them, if there is one.
+      const around = new Set(
+        reason.capped.flatMap(({ cells: [first, second], cap }) =>
+          position(first) < position(cap) && position(cap) < position(second)
+            ? keys([[first, second]])
+            : [],
+        ),
+      );
+      expect(around.size).toBe(sample === groupCountCapBetween ? 1 : 0);
       for (const frame of frames) {
         for (const cells of frame.highlight.groups ?? []) {
-          // Two or three empty cells next to each other, all of them marked as cells too.
+          // Two or three empty cells next to each other, but for a pair around its cap, and
+          // all of them marked as cells too.
           const places = cells.map(position);
+          const step = around.has(defined(keys([cells])[0])) ? 2 : 1;
           expect(places).toEqual(
-            places.map((_, offset) => defined(places[0]) + offset),
+            places.map((_, index) => defined(places[0]) + index * step),
           );
           for (const cell of cells) {
             expect(handAt(sample.cells, cell)).toBeNull();
@@ -2126,6 +2180,7 @@ describe("a group-count", () => {
     groupCountTriple,
     groupCountSharedCap,
     groupCountAdjacent,
+    groupCountCapBetween,
   ])(
     "$name says exactly once of a pair without a sign or of a triple only after the count",
     (sample) => {
@@ -2157,6 +2212,7 @@ describe("a group-count", () => {
     groupCountTriple,
     groupCountSharedCap,
     groupCountAdjacent,
+    groupCountCapBetween,
   ])(
     "$name marks empty cells as groups and filled cells as what holds the hand or caps a pair",
     (sample) => {
@@ -2179,6 +2235,356 @@ describe("a group-count", () => {
       }
     },
   );
+});
+
+describe("a rectangle", () => {
+  const {
+    rectangleCounts,
+    rectangleSigns,
+    rectangleEqualPair,
+    rectangleLists,
+    rectangleOneChange,
+  } = sampleSteps;
+
+  /** The reason of a sample of a rectangle. */
+  function rectangleOf({ step }: SampleStep) {
+    if (step.reason.kind !== "rectangle") throw new Error("not a rectangle");
+    return step.reason;
+  }
+
+  /** The one line that a frame tints. */
+  function lineOfFrame({ highlight }: HintFrame): Line {
+    expect(highlight.lines).toHaveLength(1);
+    return defined(highlight.lines?.[0]);
+  }
+
+  /** The frames of a sample that tell its three sides. */
+  function sideFrames(sample: SampleStep): HintFrame[] {
+    return framesOf(sample).slice(2, 5);
+  }
+
+  test("is told by its corners, its sides one by one, what these say together and the ways that are left", () => {
+    const frames = framesOf(rectangleCounts);
+    expect(frames.map((frame) => [frame.title, ...texts(frame)])).toEqual([
+      [
+        "Rectangle",
+        "Four empty cells are the corners of a rectangle. What three of its sides tell settles " +
+          "the fourth.",
+        "Look at row 4.",
+      ],
+      [
+        "Rectangle",
+        "Look at the empty cells in columns 4 and 5 of row 4, and at those in the same columns " +
+          "of row 1: they are the corners of a rectangle. Its other three sides tell whether " +
+          "the two cells of row 4 hold the same hand.",
+      ],
+      [
+        "Rectangle (side 1 of 3)",
+        "In column 4, ×\u00a0signs join the empty cells in rows 2 and 3, and in rows 5 and 6: " +
+          "each pair takes one rock and one paper. The column needs one more of each for its " +
+          "other two empty cells, in rows 1 and 4. So these two hold different hands.",
+      ],
+      [
+        "Rectangle (side 2 of 3)",
+        "In row 1, only the cells in columns 4 and 5 are empty, and the row needs one more rock " +
+          "and one more paper. So the two hold different hands.",
+      ],
+      [
+        "Rectangle (side 3 of 3)",
+        "Column 5 needs 3 more rock and 3 more paper. With the =\u00a0sign between rows 1 and 2, " +
+          "the ×\u00a0sign between rows 5 and 6, and without three equal hands in a row, it can " +
+          "be completed in 2 ways only. In each of them, the cells in rows 1 and 4 hold " +
+          "different hands.",
+        "rock, rock, paper, paper, rock, paper",
+        "paper, paper, rock, rock, paper, rock",
+      ],
+      [
+        "Rectangle",
+        "The hand changes along all three sides: the second change undoes the first, and the " +
+          "third one changes it again. So the cells in columns 4 and 5 of row 4 hold different " +
+          "hands.",
+      ],
+      [
+        "Rectangle",
+        "Row 4 needs 2 more rock and 3 more paper. With different hands in the cells in columns " +
+          "4 and 5, the ×\u00a0sign between columns 1 and 2, and without three equal hands in a " +
+          "row, 3 ways are left to complete it. They agree in the marked cell.",
+        "rock, paper, rock, rock, paper, paper",
+        "rock, paper, rock, paper, rock, paper",
+        "paper, rock, rock, paper, rock, paper",
+        "So the cell in column 6 must be paper.",
+      ],
+    ]);
+    expect(frames.map((frame) => frame.kind)).toEqual([
+      "nudge",
+      ...frames.slice(1).map(() => "explanation"),
+    ]);
+  });
+
+  test("outlines all of it where it is spoken of as a whole, and marks what makes each side known", () => {
+    const [, corners, first, second, third, together, left] =
+      framesOf(rectangleCounts);
+    const around = [at(3, 3), at(0, 3), at(0, 4), at(3, 4)];
+    expect(corners?.highlight).toEqual({
+      lines: [{ row: 3 }],
+      cells: around,
+      groups: [around],
+    });
+    // The x pairs are outlined, and only the two cells of the side are marked as cells.
+    expect(first?.highlight).toEqual({
+      lines: [{ col: 3 }],
+      cells: [at(3, 3), at(0, 3)],
+      edges: [
+        { row: 1, col: 3, dir: "down" },
+        { row: 4, col: 3, dir: "down" },
+      ],
+      groups: [
+        [at(1, 3), at(2, 3)],
+        [at(4, 3), at(5, 3)],
+      ],
+    });
+    expect(second?.highlight).toEqual({
+      lines: [{ row: 0 }],
+      cells: [at(0, 3), at(0, 4)],
+      edges: [],
+      groups: [],
+    });
+    expect(third?.highlight).toEqual({
+      lines: [{ col: 4 }],
+      cells: [at(0, 4), at(3, 4)],
+      edges: [
+        { row: 0, col: 4, dir: "down" },
+        { row: 4, col: 4, dir: "down" },
+      ],
+    });
+    expect(together?.highlight).toEqual(corners?.highlight);
+    expect(left?.highlight).toEqual({
+      lines: [{ row: 3 }],
+      cells: [at(3, 3), at(3, 4)],
+      edges: [{ row: 3, col: 0, dir: "right" }],
+      targets: [at(3, 5)],
+      ghosts: rectangleCounts.step.actions,
+    });
+  });
+
+  test("tells a side by the sign between its two cells", () => {
+    const [differ, same] = sideFrames(rectangleSigns);
+    expect(texts(defined(differ))).toEqual([
+      "In column 5, a ×\u00a0sign joins the cells in rows 5 and 6: they hold different hands.",
+    ]);
+    expect(differ?.highlight).toEqual({
+      lines: [{ col: 4 }],
+      cells: [at(4, 4), at(5, 4)],
+      edges: [{ row: 4, col: 4, dir: "down" }],
+    });
+    expect(texts(defined(same))).toEqual([
+      "In row 6, an =\u00a0sign joins the cells in columns 5 and 6: they hold the same hand.",
+    ]);
+    expect(same?.highlight.edges).toEqual([{ row: 5, col: 4, dir: "right" }]);
+  });
+
+  test("tells a side by an = pair of which one of its cells is an end", () => {
+    const [side] = sideFrames(rectangleEqualPair);
+    expect(texts(defined(side))).toEqual([
+      "In row 2, an =\u00a0sign joins the empty cells in columns 4 and 5: they hold the same " +
+        "hand. With that hand in column 6 as well, there would be three in a row. So the cells " +
+        "in columns 5 and 6 hold different hands.",
+    ]);
+    // The pair is outlined: its first cell is no corner of the rectangle.
+    expect(side?.highlight).toEqual({
+      lines: [{ row: 1 }],
+      cells: [at(1, 5), at(1, 4)],
+      edges: [{ row: 1, col: 3, dir: "right" }],
+      groups: [[at(1, 3), at(1, 4)]],
+    });
+  });
+
+  test("tells a side by a count with a single x pair", () => {
+    const [side] = sideFrames(rectangleOneChange);
+    expect(texts(defined(side))).toEqual([
+      "In column 3, a ×\u00a0sign joins the empty cells in rows 2 and 3, which take one rock and " +
+        "one paper. The column needs one more of each for its other two empty cells, in rows 1 " +
+        "and 4. So these two hold different hands.",
+    ]);
+    expect(side?.highlight.groups).toEqual([[at(1, 2), at(2, 2)]]);
+  });
+
+  test("tells a side by the ways to complete its line, and marks the two cells in the list", () => {
+    const [, side] = sideFrames(rectangleOneChange);
+    const [intro, list] = defined(side).pieces;
+    expect(intro).toEqual({
+      kind: "text",
+      text:
+        "Row 1 needs 2 more rock and 3 more paper. With the ×\u00a0sign between columns 3 and 4, " +
+        "the ×\u00a0sign between columns 4 and 5, and without three equal hands in a row, it can " +
+        "be completed in 3 ways only. In each of them, the cells in columns 3 and 5 hold the " +
+        "same hand.",
+    });
+    if (list?.kind !== "completions") throw new Error("no completions");
+    const { why } = defined(rectangleOf(rectangleOneChange).sides[1]);
+    if (why.kind !== "list") throw new Error("not a list");
+    expect(list.rows.map((row) => row.hands)).toEqual(why.completions);
+    expect(list.placed).toEqual([0]);
+    expect(list.compared).toEqual([2, 4]);
+    // The rows agree in no cell that the text would speak of.
+    expect(list.agreeing).toEqual([]);
+  });
+
+  test("says along which sides the hand changes, and what that means for the two cells", () => {
+    const together = (sample: SampleStep) =>
+      texts(defined(framesOf(sample).at(-2)));
+    expect(together(rectangleLists)).toEqual([
+      "The hand stays the same along all three sides. So the cells in rows 2 and 3 of column 1 " +
+        "hold the same hand.",
+    ]);
+    expect(together(rectangleOneChange)).toEqual([
+      "The hand changes along only one of the three sides, in column 3. So the cells in columns " +
+        "3 and 5 of row 4 hold different hands.",
+    ]);
+    expect(together(rectangleSigns)).toEqual([
+      "The hand changes along two of the three sides, in column 5 and in column 6, and the second " +
+        "change undoes the first. So the cells in columns 5 and 6 of row 5 hold the same hand.",
+    ]);
+  });
+
+  test("lists the ways that are left without a claim that the line has no others", () => {
+    for (const sample of rectangles) {
+      const last = defined(framesOf(sample).at(-1));
+      const [intro, list] = last.pieces;
+      if (intro?.kind !== "text" || list?.kind !== "completions")
+        throw new Error("no completions");
+      expect(intro.text).toMatch(/(is|are) left to complete it\./);
+      expect(intro.text).not.toContain("only");
+      const { line, cells, completions } = rectangleOf(sample);
+      const position = (cell: Cell) => ("row" in line ? cell.col : cell.row);
+      expect(list.rows.map((row) => row.hands)).toEqual(completions);
+      expect(list.compared).toEqual(cells.map(position));
+      expect(list.agreeing).toEqual(
+        sample.step.actions.map(({ cell }) => position(cell)),
+      );
+      expect(list.placed).toEqual(
+        lineCells(line, sample.fixture.puzzle.size).flatMap((cell, index) =>
+          handAt(sample.cells, cell) === null ? [] : [index],
+        ),
+      );
+    }
+    // One way needs no word on where the ways agree.
+    const [intro] = defined(framesOf(rectangleLists).at(-1)).pieces;
+    expect(intro).toEqual({
+      kind: "text",
+      text:
+        "Column 1 needs 2 more rock and 3 more paper. With the same hand in the cells in rows 2 " +
+        "and 3, the ×\u00a0sign between rows 4 and 5, and without three equal hands in a row, one " +
+        "way is left to complete it.",
+    });
+  });
+
+  test.each(rectangles)(
+    "$name: a side has a frame with its line and its cells, and says what the solution shows",
+    (sample) => {
+      const { line, sides } = rectangleOf(sample);
+      const frames = framesOf(sample);
+      expect(
+        frames.map((frame) => frame.title.replace("Rectangle", "")),
+      ).toEqual([
+        "",
+        "",
+        " (side 1 of 3)",
+        " (side 2 of 3)",
+        " (side 3 of 3)",
+        "",
+        "",
+      ]);
+      frames.forEach((frame, index) => {
+        const side = sides[index - 2];
+        if (side === undefined) {
+          expect(lineOfFrame(frame)).toEqual(line);
+          return;
+        }
+        const own = lineCells(lineOfFrame(frame), sample.fixture.puzzle.size);
+        for (const cell of side.cells) expect(own).toContainEqual(cell);
+        expect(frame.highlight.cells).toEqual(side.cells);
+        const [first, second] = side.cells.map((cell) =>
+          handAt(sample.fixture.solution, cell),
+        );
+        expect(texts(frame).join(" ")).toContain(
+          first === second ? "hold the same hand" : "hold different hands",
+        );
+      });
+    },
+  );
+
+  test.each(rectangles)(
+    "$name: a frame marks every cell and every sign that it names",
+    (sample) => {
+      const { size } = sample.fixture.puzzle;
+      const between = /between (?:rows|columns) (\d+) and \d+/g;
+      for (const frame of framesOf(sample).slice(1)) {
+        const line = lineOfFrame(frame);
+        const said = frame.pieces.flatMap((piece) =>
+          piece.kind === "text" || piece.kind === "conclusion"
+            ? [piece.text]
+            : [],
+        );
+        const shownCells = new Set([
+          ...marked(frame),
+          ...(frame.highlight.groups ?? []).flat().map(cellKey),
+        ]);
+        const named = said.flatMap((text) =>
+          cellsNamed(line, size, text.replace(between, "")),
+        );
+        expect(named.length).toBeGreaterThan(0);
+        expect(named.filter((cell) => !shownCells.has(cellKey(cell)))).toEqual(
+          [],
+        );
+        // A sign that limits the ways of a line is named by the cells on both sides of it.
+        const signs = said.flatMap((text) =>
+          [...text.matchAll(between)].map(([, start]) => Number(start) - 1),
+        );
+        const listing = frame.pieces.some(
+          (piece) => piece.kind === "completions",
+        );
+        if (listing) {
+          expect(
+            frame.highlight.edges?.map(({ row, col }) =>
+              "row" in line ? col : row,
+            ),
+          ).toEqual(signs);
+        } else expect(signs).toEqual([]);
+      }
+    },
+  );
+
+  test.each(rectangles)(
+    "$name: only the last frame gives the answer away",
+    (sample) => {
+      for (const { pieces, highlight } of framesOf(sample).slice(0, -1)) {
+        expect(pieces.map((piece) => piece.kind)).not.toContain("conclusion");
+        expect(highlight.targets).toBeUndefined();
+        expect(highlight.ghosts).toBeUndefined();
+      }
+    },
+  );
+
+  test("goes round the same way when the engine lists its cells and sides from the other end", () => {
+    const reversed = reordered(rectangleCounts.step);
+    expect(rectangleOf({ ...rectangleCounts, step: reversed }).cells).toEqual([
+      at(3, 4),
+      at(3, 3),
+    ]);
+    const lines = (step: Step) =>
+      framesOf(rectangleCounts, step).map((frame) => frame.highlight.lines);
+    expect(lines(reversed)).toEqual(lines(rectangleCounts.step));
+  });
+
+  test("inside a what-if is refused, not explained wrongly", () => {
+    const step = structuredClone(sampleSteps.whatIfTriple.step);
+    if (step.reason.kind !== "what-if") throw new Error("not a what-if");
+    defined(step.reason.chain[0]).reason = rectangleOf(rectangleCounts);
+    expect(() => framesOf(sampleSteps.whatIfTriple, step)).toThrow(
+      "guchopa: hints do not cover a rectangle inside a what-if",
+    );
+  });
 });
 
 describe("stuckFrame", () => {

@@ -59,10 +59,12 @@ export interface BoardHighlight {
   edges?: readonly Edge[] | undefined;
   /**
    * Sets of cells to show as belonging together, such as the cells of which
-   * a deduction says that one of them holds a hand. Each set gets one
-   * outline, around the smallest rectangle of cells that holds it, so two
-   * sets that lie side by side can be told apart. A set without a cell
-   * shows nothing.
+   * a deduction says that one of them holds a hand, or the corners of a
+   * rectangle. Each set gets one outline, around the smallest rectangle of
+   * cells that holds it, so two sets that lie side by side can be told apart.
+   * The outline takes in what lies between the cells of a set: two empty
+   * cells and the filled one that keeps them apart have it around all three.
+   * A set without a cell shows nothing.
    */
   groups?: readonly (readonly Cell[])[] | undefined;
   /** Cells to mark as the ones that are about to change. */

@@ -43,7 +43,8 @@ const TWO_HAND_LADDER: readonly [Technique, Difficulty][] = [
   ["group-count", "hard"],
   ["balanced-block", "hard"],
   ["line-enumeration", "hard"],
-  ["what-if-short", "expert"],
+  ["rectangle", "expert"],
+  ["what-if-short", "master"],
   ["what-if-long", "master"],
 ];
 
@@ -59,7 +60,8 @@ const THREE_HAND_LADDER: readonly [Technique, Difficulty][] = [
   ["line-count", "hard"],
   ["hand-fit", "hard"],
   ["line-fit", "hard"],
-  ["what-if-short", "expert"],
+  ["long-line-fit", "expert"],
+  ["what-if-short", "master"],
   ["what-if-long", "master"],
 ];
 

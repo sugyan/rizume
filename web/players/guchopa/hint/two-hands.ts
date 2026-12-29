@@ -4,8 +4,8 @@
  *
  * A simple step has one explanation: the reason, with the premise
  * highlighted and the placements shown as ghost hands. A `line-enumeration`
- * names and marks the signs that limit the completions it lists. Two reasons
- * are explained in stages:
+ * names and marks the signs that limit the completions it lists. Three
+ * reasons are explained in stages:
  *
  * - a `last-pair` in three frames: what the line needs and its = pair; the
  *   trial, which shows the hand in both cells of the pair and the other hand
@@ -18,7 +18,14 @@
  *   each of these frames lists its groups, so that the board outlines every
  *   one of them: two groups without a sign can lie side by side, and the marks
  *   of their cells are the same. The pairs of a `cross-pair-count` and the
- *   blocks of a `balanced-block` are groups of the highlight as well.
+ *   blocks of a `balanced-block` are groups of the highlight as well;
+ * - a `rectangle` in six frames: its four corners; each of its three sides,
+ *   on the way round from the first of the two cells of the line to the
+ *   second, with what tells whether its own two cells hold the same hand;
+ *   what the three say together about the two cells of the line; and the ways
+ *   to complete the line that are left with that, as those of a
+ *   `line-enumeration`, with the conclusion. A side is a statement about a
+ *   line of its own, and its frame tints that line.
  *
  * A move of a what-if is told in one frame. A `last-pair` in a chain names
  * what its trial breaks and marks those cells or that sign. Where a chain
@@ -41,10 +48,17 @@ import type {
   Hand,
   Line,
   Reason,
+  Side,
   Step,
   ThreeHandReason,
 } from "../engine/types";
-import type { CellPair, HandCount, HintFlaw, HintPlacement } from "../messages";
+import type {
+  CellPair,
+  HandCount,
+  HintFlaw,
+  HintLineWays,
+  HintPlacement,
+} from "../messages";
 import {
   cellKey,
   edgeEnds,
@@ -72,10 +86,16 @@ import {
 } from "./frame";
 
 /**
- * A reason of a what-if chain or of a simple step of the two-hand game: every
- * kind of that game but the what-if itself.
+ * A reason of a simple step of the two-hand game: every kind of that game but
+ * the what-if.
  */
 type SimpleReason = Exclude<Reason, { kind: "what-if" } | ThreeHandReason>;
+
+/**
+ * A reason that can be told in one frame, as a move of a what-if is. A
+ * `rectangle` always has its stages, and no chain uses one.
+ */
+type MoveReason = Exclude<SimpleReason, { kind: "rectangle" }>;
 
 /**
  * The reason as one of the two-hand game. A kind of the other game is refused,
@@ -96,6 +116,7 @@ function covered(reason: Exclude<Reason, { kind: "what-if" }>): SimpleReason {
     case "last-pair":
     case "group-count":
     case "line-enumeration":
+    case "rectangle":
       return reason;
     default:
       return unsupported(`the reason ${reason.kind}`);
@@ -170,6 +191,29 @@ function lineOf(reason: SimpleReason): Line {
   return reason.kind === "sign" ? lineOfEdge(reason.edge) : reason.line;
 }
 
+/** The line that two cells share, such as those of a side of a `rectangle`. */
+function lineThrough([first, second]: CellPair): Line {
+  return first.row === second.row ? { row: first.row } : { col: first.col };
+}
+
+/** Two cells of a line in the order of the line. */
+function pairIn(line: Line, [first, second]: CellPair): CellPair {
+  return positionIn(line, first) < positionIn(line, second)
+    ? [first, second]
+    : [second, first];
+}
+
+/**
+ * The sides of a `rectangle` on the way round that starts at the first of its
+ * two cells in the order of the line, as the frames tell them.
+ */
+function sidesOf({ line, cells, sides }: ReasonOf<"rectangle">): Side[] {
+  const [first, second] = cells;
+  return positionIn(line, first) < positionIn(line, second)
+    ? [...sides]
+    : [...sides].reverse();
+}
+
 /**
  * The blocked cells of a `last-one` that the frame of `actions` lists with
  * what stops the hand there. A step that places the hand itself rests on
@@ -200,7 +244,7 @@ function shownBlocked(
  * empty = pair.
  */
 function leftOut(
-  reason: SimpleReason,
+  reason: MoveReason,
   actions: readonly Action[],
 ): Action | null {
   switch (reason.kind) {
@@ -227,7 +271,7 @@ function leftOut(
  * so that the other cell is seen to belong to the argument.
  */
 function premise(
-  reason: SimpleReason,
+  reason: MoveReason,
   actions: readonly Action[],
 ): Pick<BoardHighlight, "cells" | "edges" | "groups"> {
   const named = namedBy(reason, actions);
@@ -237,7 +281,7 @@ function premise(
 
 /** The part of `premise` that the fields of a reason name. */
 function namedBy(
-  reason: SimpleReason,
+  reason: MoveReason,
   actions: readonly Action[],
 ): Pick<BoardHighlight, "cells" | "edges" | "groups"> {
   switch (reason.kind) {
@@ -320,7 +364,7 @@ function namedBy(
  * so does a `last-pair` with the other hand in a cell outside its pair:
  * its trial puts that hand there as well.
  */
-function disturbs(reason: SimpleReason, action: Action): boolean {
+function disturbs(reason: MoveReason, action: Action): boolean {
   const key = cellKey(action.cell);
   const onEdge = (edge: Edge) =>
     edgeEnds(edge).some((cell) => cellKey(cell) === key);
@@ -388,6 +432,59 @@ function frameBuilders({
       hand: name(hand),
       count,
       quota: quota(puzzle.rules, puzzle.size),
+    };
+  }
+
+  /** `total` ways to complete a line of `board`, with what rules every other way out, for the text. */
+  function waysOf(line: Line, total: number, board: Grid): HintLineWays {
+    const hands = lineCells(line, puzzle.size).map((cell) =>
+      handAt(board, cell),
+    );
+    return {
+      line,
+      total,
+      needs: ([0, 1] as const)
+        .map((hand) => ({
+          hand: name(hand),
+          count:
+            quota(puzzle.rules, puzzle.size) -
+            hands.filter((item) => item === hand).length,
+        }))
+        .filter(({ count }) => count > 0),
+      signs: openSigns(line, board).map((edge) => ({
+        sign: signOn(edge),
+        pair: pairOf(edge),
+      })),
+    };
+  }
+
+  /** The list of those ways, in which the cells of `agreeing` and of `compared` stand out. */
+  function listOf(
+    line: Line,
+    completions: readonly Hand[][],
+    board: Grid,
+    {
+      agreeing = [],
+      compared = [],
+    }: Partial<Record<"agreeing" | "compared", readonly Cell[]>>,
+  ): HintPiece {
+    const positions = (cells: readonly Cell[]) =>
+      cells.map((cell) => positionIn(line, cell)).sort((a, b) => a - b);
+    return {
+      kind: "completions",
+      rows: [...completions]
+        .sort((a, b) => a.join("").localeCompare(b.join("")))
+        .map((hands) => ({
+          hands,
+          label: hints.completion(hands.map((hand) => name(hand))),
+        })),
+      placed: positions(
+        lineCells(line, puzzle.size).filter(
+          (cell) => handAt(board, cell) !== null,
+        ),
+      ),
+      agreeing: positions(agreeing),
+      ...(compared.length > 0 ? { compared: positions(compared) } : {}),
     };
   }
 
@@ -524,7 +621,7 @@ function frameBuilders({
    * is the board that the reason is read on.
    */
   function explain(
-    reason: SimpleReason,
+    reason: MoveReason,
     actions: readonly Action[],
     board: Grid,
   ): HintPiece[] {
@@ -630,48 +727,20 @@ function frameBuilders({
           count,
         );
       }
-      case "line-enumeration": {
-        const targets = new Set(actions.map((action) => cellKey(action.cell)));
-        const at = lineCells(line, puzzle.size);
-        const positions = (wanted: (cell: Cell) => boolean) =>
-          at.flatMap((cell, position) => (wanted(cell) ? [position] : []));
-        const needs = ([0, 1] as const)
-          .map((hand) => ({
-            hand: name(hand),
-            count:
-              quota(puzzle.rules, puzzle.size) -
-              at.filter((cell) => handAt(board, cell) === hand).length,
-          }))
-          .filter(({ count }) => count > 0);
-        const signs = openSigns(line, board).map((edge) => ({
-          sign: signOn(edge),
-          pair: pairOf(edge),
-        }));
+      case "line-enumeration":
         return [
           {
             kind: "text",
             text: hints.lineEnumeration({
-              line,
-              total: reason.total,
-              needs,
-              signs,
-              agreeing: targets.size,
+              ...waysOf(line, reason.total, board),
+              agreeing: actions.length,
             }),
           },
-          {
-            kind: "completions",
-            rows: [...reason.completions]
-              .sort((a, b) => a.join("").localeCompare(b.join("")))
-              .map((hands) => ({
-                hands,
-                label: hints.completion(hands.map((hand) => name(hand))),
-              })),
-            placed: positions((cell) => handAt(board, cell) !== null),
-            agreeing: positions((cell) => targets.has(cellKey(cell))),
-          },
+          listOf(line, reason.completions, board, {
+            agreeing: actions.map((action) => action.cell),
+          }),
           conclusion,
         ];
-      }
     }
   }
 
@@ -838,9 +907,141 @@ function frameBuilders({
   }
 
   /**
+   * What the frame of one side of a `rectangle` says, and what it marks
+   * besides the line and the two cells of the side: what makes known whether
+   * the two hold the same hand.
+   */
+  function sideStage({ cells: ends, relation, why }: Side): Stage {
+    const { rectangle } = hints;
+    const line = lineThrough(ends);
+    const cells = pairIn(line, ends);
+    const stage = (
+      text: string,
+      marks: BoardHighlight,
+      ...pieces: HintPiece[]
+    ): Stage => ({
+      pieces: [{ kind: "text", text }, ...pieces],
+      highlight: { lines: [line], cells: ends, ...marks },
+    });
+    switch (why.kind) {
+      case "sign":
+        return stage(rectangle.sign({ line, cells, sign: signOn(why.edge) }), {
+          edges: [why.edge],
+        });
+      case "equal-pair": {
+        const pair = pairOf(why.edge);
+        const joined = new Set(pair.map(cellKey));
+        const next = cells.find((cell) => !joined.has(cellKey(cell)));
+        if (next === undefined)
+          return unsupported("a pair without a cell beside it");
+        return stage(rectangle.equalPair({ line, cells, pair, next }), {
+          edges: [why.edge],
+          groups: [[...pair]],
+        });
+      }
+      case "count": {
+        const pairs = inOrder(line, why.pairs).map(pairOf);
+        return stage(
+          rectangle.count({ line, cells, pairs, hands: [name(0), name(1)] }),
+          { edges: why.pairs, groups: pairs.map((pair) => [...pair]) },
+        );
+      }
+      case "list":
+        return stage(
+          rectangle.list({
+            ...waysOf(line, why.total, boardCells),
+            cells,
+            relation,
+          }),
+          { edges: openSigns(line, boardCells) },
+          listOf(line, why.completions, boardCells, { compared: cells }),
+        );
+    }
+  }
+
+  /**
+   * The stages of a `rectangle`: its corners, its three sides, what they say
+   * together about its two cells in the line, and the ways to complete the
+   * line that are left with that. The board outlines the whole rectangle
+   * where a frame is about all of it.
+   */
+  function rectangleStages(step: Step, reason: ReasonOf<"rectangle">): Stage[] {
+    const { line, relation, total, completions } = reason;
+    const { rectangle } = hints;
+    const cells = pairIn(line, reason.cells);
+    const sides = sidesOf(reason);
+    const lines = sides.map((side) => lineThrough(side.cells));
+    const [, across = line] = lines;
+    const corners = distinct(
+      sides.flatMap((side) => side.cells),
+      cellKey,
+    );
+    const whole: BoardHighlight = { cells: corners, groups: [corners] };
+    const targets = step.actions.map((action) => action.cell);
+    return [
+      {
+        pieces: [
+          { kind: "text", text: rectangle.corners({ line, across, cells }) },
+        ],
+        highlight: whole,
+      },
+      ...sides.map((side, index) => ({
+        title: rectangle.sideTitle(index + 1, sides.length),
+        ...sideStage(side),
+      })),
+      {
+        pieces: [
+          {
+            kind: "text",
+            text: rectangle.relation({
+              line,
+              cells,
+              relation,
+              changes: lines.filter(
+                (_, index) => sides[index]?.relation === "differ",
+              ),
+            }),
+          },
+        ],
+        highlight: whole,
+      },
+      {
+        pieces: [
+          {
+            kind: "text",
+            text: rectangle.waysLeft({
+              ...waysOf(line, total, boardCells),
+              cells,
+              relation,
+              agreeing: targets.length,
+            }),
+          },
+          listOf(line, completions, boardCells, {
+            agreeing: targets,
+            compared: cells,
+          }),
+          {
+            kind: "conclusion",
+            text: hints.conclusion({
+              line,
+              placements: placements(line, step.actions),
+            }),
+          },
+        ],
+        highlight: {
+          cells: reason.cells,
+          edges: openSigns(line, boardCells),
+          targets,
+          ghosts: step.actions,
+        },
+      },
+    ];
+  }
+
+  /**
    * The nudge and the explanation of a step that is not a what-if. A
-   * `last-pair` and a `group-count` are explained in stages, each a frame
-   * of its own; every other reason has one frame.
+   * `last-pair`, a `group-count` and a `rectangle` are explained in stages,
+   * each a frame of its own; every other reason has one frame.
    */
   function simple(step: Step, reason: SimpleReason): HintFrame[] {
     const technique = described(step.technique, messages);
@@ -850,19 +1051,21 @@ function frameBuilders({
         ? lastPairStages(step, reason)
         : reason.kind === "group-count"
           ? groupCountStages(step, reason)
-          : [
-              {
-                pieces: explain(reason, step.actions, boardCells),
-                highlight: {
-                  ...premise(reason, step.actions),
-                  ...(reason.kind === "line-enumeration"
-                    ? { edges: openSigns(line, boardCells) }
-                    : {}),
-                  targets: step.actions.map((action) => action.cell),
-                  ghosts: step.actions,
+          : reason.kind === "rectangle"
+            ? rectangleStages(step, reason)
+            : [
+                {
+                  pieces: explain(reason, step.actions, boardCells),
+                  highlight: {
+                    ...premise(reason, step.actions),
+                    ...(reason.kind === "line-enumeration"
+                      ? { edges: openSigns(line, boardCells) }
+                      : {}),
+                    targets: step.actions.map((action) => action.cell),
+                    ghosts: step.actions,
+                  },
                 },
-              },
-            ];
+              ];
     return [
       {
         kind: "nudge",
@@ -873,12 +1076,11 @@ function frameBuilders({
         ],
         highlight: { lines: [line] },
       },
-      ...stages.map(({ pieces, highlight, marks }): HintFrame => ({
+      ...stages.map((stage): HintFrame => ({
         kind: "explanation",
         title: technique.name,
-        pieces,
-        highlight: { lines: [line], ...highlight },
-        ...(marks ? { marks } : {}),
+        ...stage,
+        highlight: { lines: [line], ...stage.highlight },
       })),
     ];
   }
@@ -967,9 +1169,12 @@ function frameBuilders({
     const moves = deductionsOf(chain).map((implications) => {
       const [{ round, reason: why }] = implications;
       if (why.kind === "what-if") unsupported("a what-if inside a what-if");
+      const reason = covered(why);
+      if (reason.kind === "rectangle")
+        return unsupported("a rectangle inside a what-if");
       return {
         round,
-        reason: covered(why),
+        reason,
         actions: implications.map(({ action }) => action),
       };
     });

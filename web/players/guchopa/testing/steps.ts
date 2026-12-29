@@ -19,8 +19,8 @@ import { parseGrid } from "./text";
  * chain of a what-if sample ends in the one contradiction it names: the
  * assumption alone breaks no rule, and nothing else is broken at the end.
  *
- * Two samples are no work of a hand but answers of the engine on the board
- * of the sample, because no board that is made by hand shows the same:
+ * Some samples are no work of a hand but answers of the engine on the board
+ * of the sample: those of a `rectangle`, `groupCountCapBetween`,
  * `whatIfNoRoom` and `whatIfBeyond`. Each is the `step` of
  *
  *     hint({ puzzle: sample.fixture.puzzle, board: { cells: sample.cells } })
@@ -30,12 +30,12 @@ import { parseGrid } from "./text";
  * src/engine/guchopa.test.ts makes this call and compares. A change to the
  * logic solver that gives another step there asks for a new sample.
  *
- * The samples of a `last-pair` and of a `group-count` are written by hand
- * like the others, and three of them are the examples of the engine
- * contract, to the letter. `lastPair`, `lastPairColumn`, `lastPairSign` and
- * `groupCount` are also steps that the engine takes on their fixtures when
- * it comes to them. On the boards of the other group counts and of the
- * what-if with a `last-pair` as its first deduction it has an easier step.
+ * The samples of a `last-pair` and the other ones of a `group-count` are
+ * written by hand, and three of them are examples of the engine contract, to
+ * the letter. `lastPair`, `lastPairColumn`, `lastPairSign` and `groupCount`
+ * are also steps that the engine takes on their fixtures when it comes to
+ * them. On the boards of the other group counts that are made by hand and of
+ * the what-if with a `last-pair` as its first deduction it has an easier step.
  */
 export interface SampleStep {
   /** A short name for test titles and demo menus. */
@@ -465,6 +465,33 @@ const groupCountAdjacent: SampleStep = {
   },
 };
 
+/**
+ * A column of an 8x8 board with two papers and an empty x pair, whose first
+ * and third cell are empty with a rock between them: the rock caps the two. An
+ * answer of the engine on the board that its hints lead to, and an example of
+ * the engine contract.
+ */
+const groupCountCapBetween: SampleStep = {
+  name: "group-count, cap between",
+  fixture: fixtures.capBetween8,
+  cells: parseGrid(
+    ".R...P.R / .PRRP... / ........ / ...P.... / RRP..... / ........ / ..RPPR.. / ........",
+  ),
+  step: {
+    technique: "group-count",
+    actions: [place(7, 3, R)],
+    reason: {
+      kind: "group-count",
+      line: { col: 3 },
+      hand: P,
+      cells: [at(3, 3), at(6, 3)],
+      pairs: [down(4, 3)],
+      capped: [{ cells: [at(0, 3), at(2, 3)], cap: at(1, 3) }],
+      triples: [],
+    },
+  },
+};
+
 /** A block of four and an x pair in a column of a 10x10 board use up its papers. */
 const balancedBlock: SampleStep = {
   name: "balanced-block",
@@ -505,6 +532,286 @@ const lineEnumeration: SampleStep = {
         [P, R, R, P, R, R, P, P],
         [P, R, R, P, R, P, R, P],
         [P, R, R, P, R, P, P, R],
+      ],
+    },
+  },
+};
+
+/**
+ * Two empty cells of a row and the two in the same columns of the first row.
+ * Counting shows that two sides hold different hands, one of them with x pairs
+ * and one without, and the list of a column shows the same for the third.
+ * Three ways are left for the row. An answer of the engine, like the other
+ * samples of a rectangle, each on the board that the hints of its puzzle lead
+ * to.
+ */
+const rectangleCounts: SampleStep = {
+  name: "rectangle, by counting",
+  fixture: fixtures.rectangleSigns6,
+  cells: parseGrid("PPR..R / ...... / ...... / ..R... / ..P... / .RP..."),
+  step: {
+    technique: "rectangle",
+    actions: [place(3, 5, P)],
+    reason: {
+      kind: "rectangle",
+      line: { row: 3 },
+      cells: [at(3, 3), at(3, 4)],
+      relation: "differ",
+      sides: [
+        {
+          cells: [at(3, 3), at(0, 3)],
+          relation: "differ",
+          why: {
+            kind: "count",
+            line: { col: 3 },
+            pairs: [down(1, 3), down(4, 3)],
+          },
+        },
+        {
+          cells: [at(0, 3), at(0, 4)],
+          relation: "differ",
+          why: { kind: "count", line: { row: 0 }, pairs: [] },
+        },
+        {
+          cells: [at(0, 4), at(3, 4)],
+          relation: "differ",
+          why: {
+            kind: "list",
+            line: { col: 4 },
+            total: 2,
+            completions: [
+              [R, R, P, P, R, P],
+              [P, P, R, R, P, R],
+            ],
+          },
+        },
+      ],
+      total: 3,
+      completions: [
+        [R, P, R, R, P, P],
+        [R, P, R, P, R, P],
+        [P, R, R, P, R, P],
+      ],
+    },
+  },
+};
+
+/**
+ * A rectangle in the last two rows with a sign on two of its sides, an x sign
+ * and an = sign. The third side is a column with three ways to be completed.
+ */
+const rectangleSigns: SampleStep = {
+  name: "rectangle, by signs",
+  fixture: fixtures.rectangleSigns6,
+  cells: parseGrid("PPR..R / ...... / ...... / ..R..P / ..P... / .RP..."),
+  step: {
+    technique: "rectangle",
+    actions: [place(4, 1, R)],
+    reason: {
+      kind: "rectangle",
+      line: { row: 4 },
+      cells: [at(4, 4), at(4, 5)],
+      relation: "same",
+      sides: [
+        {
+          cells: [at(4, 4), at(5, 4)],
+          relation: "differ",
+          why: { kind: "sign", edge: down(4, 4) },
+        },
+        {
+          cells: [at(5, 4), at(5, 5)],
+          relation: "same",
+          why: { kind: "sign", edge: right(5, 4) },
+        },
+        {
+          cells: [at(5, 5), at(4, 5)],
+          relation: "differ",
+          why: {
+            kind: "list",
+            line: { col: 5 },
+            total: 3,
+            completions: [
+              [R, R, P, P, R, P],
+              [R, P, R, P, R, P],
+              [R, P, R, P, P, R],
+            ],
+          },
+        },
+      ],
+      total: 2,
+      completions: [
+        [R, R, P, R, P, P],
+        [P, R, P, P, R, R],
+      ],
+    },
+  },
+};
+
+/**
+ * A rectangle in the last two columns: one side is a cell and the end of an =
+ * pair right next to it. The step fills four cells of the column, the only way
+ * that is left for it.
+ */
+const rectangleEqualPair: SampleStep = {
+  name: "rectangle, by an equal pair",
+  fixture: fixtures.rectangleSigns6,
+  cells: parseGrid("PPR..R / ...... / ...... / RPR..P / .RP... / .RP..."),
+  step: {
+    technique: "rectangle",
+    actions: [place(1, 5, P), place(2, 5, R), place(4, 5, R), place(5, 5, P)],
+    reason: {
+      kind: "rectangle",
+      line: { col: 5 },
+      cells: [at(1, 5), at(5, 5)],
+      relation: "same",
+      sides: [
+        {
+          cells: [at(1, 5), at(1, 4)],
+          relation: "differ",
+          why: { kind: "equal-pair", edge: right(1, 3) },
+        },
+        {
+          cells: [at(1, 4), at(5, 4)],
+          relation: "differ",
+          why: {
+            kind: "list",
+            line: { col: 4 },
+            total: 2,
+            completions: [
+              [R, R, P, P, R, P],
+              [P, P, R, R, P, R],
+            ],
+          },
+        },
+        {
+          cells: [at(5, 4), at(5, 5)],
+          relation: "same",
+          why: { kind: "sign", edge: right(5, 4) },
+        },
+      ],
+      total: 1,
+      completions: [[R, P, R, P, R, P]],
+    },
+  },
+};
+
+/**
+ * A rectangle of two rows, whose three sides all hold the same hand twice: two
+ * of them by the ways to complete a row, and an = sign between those. The step
+ * fills the five empty cells of the first column.
+ */
+const rectangleLists: SampleStep = {
+  name: "rectangle, by two lists",
+  fixture: fixtures.rectangle6,
+  cells: parseGrid("R...P. / ....RP / ....PR / .....P / ...R.. / ...PR."),
+  step: {
+    technique: "rectangle",
+    actions: [
+      place(1, 0, P),
+      place(2, 0, P),
+      place(3, 0, R),
+      place(4, 0, P),
+      place(5, 0, R),
+    ],
+    reason: {
+      kind: "rectangle",
+      line: { col: 0 },
+      cells: [at(1, 0), at(2, 0)],
+      relation: "same",
+      sides: [
+        {
+          cells: [at(1, 0), at(1, 3)],
+          relation: "same",
+          why: {
+            kind: "list",
+            line: { row: 1 },
+            total: 2,
+            completions: [
+              [R, P, P, R, R, P],
+              [P, R, R, P, R, P],
+            ],
+          },
+        },
+        {
+          cells: [at(1, 3), at(2, 3)],
+          relation: "same",
+          why: { kind: "sign", edge: down(1, 3) },
+        },
+        {
+          cells: [at(2, 3), at(2, 0)],
+          relation: "same",
+          why: {
+            kind: "list",
+            line: { row: 2 },
+            total: 2,
+            completions: [
+              [R, P, P, R, P, R],
+              [P, R, R, P, P, R],
+            ],
+          },
+        },
+      ],
+      total: 1,
+      completions: [[R, P, P, R, P, R]],
+    },
+  },
+};
+
+/**
+ * A rectangle along which the hand changes on one side only, which the count
+ * of a column with one x pair shows. The lists of a row and of a column show
+ * that the other two sides hold the same hand twice.
+ */
+const rectangleOneChange: SampleStep = {
+  name: "rectangle, one change",
+  fixture: fixtures.rectangleCount6,
+  cells: parseGrid("R..... / P..... / RP.... / PR.P.. / PRPRRP / RPRPPR"),
+  step: {
+    technique: "rectangle",
+    actions: [place(3, 5, R)],
+    reason: {
+      kind: "rectangle",
+      line: { row: 3 },
+      cells: [at(3, 2), at(3, 4)],
+      relation: "differ",
+      sides: [
+        {
+          cells: [at(3, 2), at(0, 2)],
+          relation: "differ",
+          why: { kind: "count", line: { col: 2 }, pairs: [down(1, 2)] },
+        },
+        {
+          cells: [at(0, 2), at(0, 4)],
+          relation: "same",
+          why: {
+            kind: "list",
+            line: { row: 0 },
+            total: 3,
+            completions: [
+              [R, R, P, R, P, P],
+              [R, P, R, P, R, P],
+              [R, P, P, R, P, R],
+            ],
+          },
+        },
+        {
+          cells: [at(0, 4), at(3, 4)],
+          relation: "same",
+          why: {
+            kind: "list",
+            line: { col: 4 },
+            total: 2,
+            completions: [
+              [R, P, P, R, R, P],
+              [P, R, R, P, R, P],
+            ],
+          },
+        },
+      ],
+      total: 2,
+      completions: [
+        [P, R, R, P, P, R],
+        [P, R, P, P, R, R],
       ],
     },
   },
@@ -766,98 +1073,97 @@ const whatIfLastOne: SampleStep = {
 };
 
 /**
- * A chain that ends in a column that cannot be completed: no empty cell can
- * take the last rock of the first column. That one deduction fills three
- * of the four cells that it blocks. A deduction of the second round fills a
- * blocked cell of a row whose last paper still has two cells to go to, and
- * another one is a `last-pair` of which the chain needs only one cell.
+ * A chain that ends in a row that cannot be completed: no empty cell can take
+ * the last paper of the second row. That one deduction fills three of the four
+ * cells that it blocks. A deduction of the second round fills a blocked cell
+ * of a column whose last rock still has two cells to go to, and another one is
+ * a `last-pair` of which the chain needs only one cell.
  *
- * An answer of the engine on the puzzle of the fixture with one right
- * entry, the paper in the third row.
+ * An answer of the engine on the first board of the puzzle.
  */
 const whatIfNoRoom: SampleStep = {
   name: "what-if, no cell for the last one",
-  fixture: fixtures.master6,
-  cells: parseGrid("...... / ...... / ....P. / ...... / .P.... / ......"),
+  fixture: fixtures.noRoom6,
+  cells: parseGrid("...R.. / ...... / ...... / ...... / ...... / ......"),
   step: {
     technique: "what-if-short",
-    actions: [place(0, 5, P)],
+    actions: [place(5, 2, R)],
     reason: {
       kind: "what-if",
-      cell: at(0, 5),
-      assumed: R,
+      cell: at(5, 2),
+      assumed: P,
       chain: [
-        ...[1, 2].map((row) =>
-          implies(1, place(row, 5, P), {
+        ...[3, 4].map((col) =>
+          implies(1, place(5, col, R), {
             kind: "equal-pair-capped",
-            line: { col: 5 },
-            edge: down(1, 5),
-            cap: at(0, 5),
-            hand: R,
+            line: { row: 5 },
+            edge: right(5, 3),
+            cap: at(5, 2),
+            hand: P,
           }),
         ),
-        implies(2, place(2, 0, R), {
+        implies(2, place(1, 3, P), {
           kind: "last-one",
-          line: { row: 2 },
-          hand: P,
-          cells: [at(2, 4), at(2, 5)],
+          line: { col: 3 },
+          hand: R,
+          cells: [at(0, 3), at(5, 3)],
           blocked: [
             {
-              cell: at(2, 0),
+              cell: at(1, 3),
               witness: {
                 kind: "triple",
-                cells: [at(2, 1), at(2, 2), at(2, 3)],
-                hand: R,
+                cells: [at(2, 3), at(3, 3), at(4, 3)],
+                hand: P,
               },
             },
             {
-              cell: at(2, 3),
+              cell: at(4, 3),
               witness: {
                 kind: "triple",
-                cells: [at(2, 0), at(2, 1), at(2, 2)],
-                hand: R,
+                cells: [at(1, 3), at(2, 3), at(3, 3)],
+                hand: P,
               },
             },
           ],
-          free: [at(2, 1), at(2, 2)],
+          free: [at(2, 3), at(3, 3)],
         }),
-        implies(2, place(1, 0, R), {
+        implies(2, place(1, 4, P), {
           kind: "last-pair",
-          line: { row: 1 },
-          edge: right(1, 0),
-          hand: P,
-          cells: [at(1, 5)],
+          line: { col: 4 },
+          edge: down(0, 4),
+          hand: R,
+          cells: [at(5, 4)],
           witness: {
             kind: "triple",
-            cells: [at(1, 2), at(1, 3), at(1, 4)],
-            hand: R,
+            cells: [at(2, 4), at(3, 4), at(4, 4)],
+            hand: P,
           },
         }),
-        ...[3, 4, 5].map((row) =>
-          implies(3, place(row, 0, P), {
+        ...[0, 1, 2].map((col) =>
+          implies(3, place(1, col, R), {
             kind: "last-one",
-            line: { col: 0 },
-            hand: R,
-            cells: [at(1, 0), at(2, 0)],
+            line: { row: 1 },
+            hand: P,
+            cells: [at(1, 3), at(1, 4)],
             blocked: [
+              { cell: at(1, 0), witness: { kind: "sign", edge: right(1, 4) } },
+              { cell: at(1, 1), witness: { kind: "sign", edge: right(1, 4) } },
               {
-                cell: at(0, 0),
+                cell: at(1, 2),
                 witness: {
                   kind: "triple",
-                  cells: [at(0, 0), at(1, 0), at(2, 0)],
-                  hand: R,
+                  cells: [at(1, 2), at(1, 3), at(1, 4)],
+                  hand: P,
                 },
               },
               {
-                cell: at(3, 0),
+                cell: at(1, 5),
                 witness: {
                   kind: "triple",
-                  cells: [at(1, 0), at(2, 0), at(3, 0)],
+                  cells: [at(1, 0), at(1, 1), at(1, 2)],
                   hand: R,
                 },
               },
-              { cell: at(4, 0), witness: { kind: "sign", edge: down(0, 0) } },
-              { cell: at(5, 0), witness: { kind: "sign", edge: down(0, 0) } },
             ],
             free: [],
           }),
@@ -865,7 +1171,7 @@ const whatIfNoRoom: SampleStep = {
       ],
       contradiction: {
         kind: "rule",
-        violation: { kind: "triple", line: { col: 0 }, start: 3, hand: P },
+        violation: { kind: "triple", line: { row: 1 }, start: 0, hand: R },
       },
     },
   },
@@ -1094,8 +1400,14 @@ export const sampleSteps = {
   groupCountTriple,
   groupCountSharedCap,
   groupCountAdjacent,
+  groupCountCapBetween,
   balancedBlock,
   lineEnumeration,
+  rectangleCounts,
+  rectangleSigns,
+  rectangleEqualPair,
+  rectangleLists,
+  rectangleOneChange,
   whatIfConflict,
   whatIfTriple,
   whatIfQuota,
