@@ -1,5 +1,6 @@
 import type { Difficulty } from "../../shared/difficulty";
 import type { GenerateOptions } from "../../shared/engine";
+import type { Preset } from "../../shared/preset";
 import type { BoardCell, Puzzle } from "../state/types";
 
 export {
@@ -11,6 +12,13 @@ export type { GenerateOptions };
 
 /** The board sizes that `<PuzzleApp>` offers. */
 export const PUZZLE_SIZES = [4, 5, 6, 7, 8] as const;
+
+/** The puzzles that its form recommends. It starts with the first one. */
+export const PRESETS: readonly Preset[] = [
+  { tier: "beginner", size: 4, difficulty: "easy" },
+  { tier: "intermediate", size: 5, difficulty: "hard" },
+  { tier: "advanced", size: 6, difficulty: "expert" },
+];
 
 export interface GenerateResult {
   puzzle: Puzzle;

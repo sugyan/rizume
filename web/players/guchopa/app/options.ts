@@ -1,4 +1,5 @@
 import { DIFFICULTIES } from "../../shared/difficulty";
+import type { Preset } from "../../shared/preset";
 import type {
   Difficulty,
   EngineInfo,
@@ -21,6 +22,8 @@ export interface Settings {
 export interface Options {
   /** The games, each by the number of its hands. */
   games: Rules["hands"][];
+  /** The recommended puzzles of the chosen game. */
+  presets: Preset[];
   /** The sizes of the chosen game. */
   sizes: number[];
   /** The styles of the chosen size. */
@@ -33,8 +36,25 @@ export interface Options {
   difficulties: Difficulty[];
 }
 
-/** The size the form starts with where an engine offers it. */
-const FAVOURITE_SIZE = 6;
+/**
+ * The puzzles that the form recommends for each game. All of them have mixed clues.
+ * The first one is what the form starts with where an engine offers it.
+ *
+ * None is on a board where a line has only two of each hand, 4×4 with two hands and
+ * 6×6 with three: the rule against three in a row means nothing there.
+ */
+export const PRESETS: Record<Rules["hands"], readonly Preset[]> = {
+  2: [
+    { tier: "beginner", size: 6, difficulty: "easy" },
+    { tier: "intermediate", size: 6, difficulty: "hard" },
+    { tier: "advanced", size: 8, difficulty: "expert" },
+  ],
+  3: [
+    { tier: "beginner", size: 9, difficulty: "easy" },
+    { tier: "intermediate", size: 9, difficulty: "medium" },
+    { tier: "advanced", size: 9, difficulty: "expert" },
+  ],
+};
 
 /**
  * The difficulty to settle on among those that a size and a style offer:
@@ -99,7 +119,8 @@ export function settle(
     games.find(({ rules }) => rules.hands === wanted.hands) ?? games[0];
   if (game === undefined) return null;
 
-  const target = wanted.size ?? FAVOURITE_SIZE;
+  const presets = PRESETS[game.rules.hands];
+  const target = wanted.size ?? presets[0].size;
   // The sort is stable: of two sizes that are equally near, the one listed first wins.
   const [size] = game.sizes.toSorted(
     (a, b) => Math.abs(a.size - target) - Math.abs(b.size - target),
@@ -122,11 +143,35 @@ export function settle(
     },
     options: {
       games: games.map(({ rules }) => rules.hands),
+      presets: presets.filter(({ size, difficulty }) =>
+        game.sizes
+          .find((item) => item.size === size)
+          ?.styles.find((item) => item.style === "mixed")
+          ?.difficulties.includes(difficulty),
+      ),
       sizes: game.sizes.map((item) => item.size),
       styles: size.styles.map((item) => item.style),
       difficulties: [...style.difficulties],
     },
   };
+}
+
+/** The recommended puzzle that the settings ask for, if they ask for one. */
+export function presetOf(
+  settings: Settings,
+  presets: readonly Preset[],
+): Preset | undefined {
+  return presets.find(
+    ({ size, difficulty }) =>
+      settings.style === "mixed" &&
+      settings.size === size &&
+      settings.difficulty === difficulty,
+  );
+}
+
+/** The settings that ask for a recommended puzzle, but for the game. */
+export function settingsFor({ size, difficulty }: Preset): Partial<Settings> {
+  return { size, difficulty, style: "mixed" };
 }
 
 /** The settings that a request stands for: one without a difficulty asks for any. */

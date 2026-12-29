@@ -132,6 +132,8 @@ assuming a value is 仮定, as in Zebra Loop's hints.
 | Got it              | わかりました             |                  | Closes How to play. |
 | New puzzle          | 新しい問題               |                  | Its dialog, on a board with something on it: 「新しい問題に移りますか？」 「この盤面に入力した数字とメモは失われます。」 The button there: 新しい問題へ. |
 | Generate            | 問題を作る               | 生成             | Free play's form. |
+| Recommended         | おすすめ                 |                  | What the form offers first: a beginner, an intermediate and an advanced puzzle, by the names of the daily tiers. |
+| Choose size and difficulty | サイズや難易度を自分で選ぶ | 詳しく選ぶ, カスタム | The button under them. |
 | Size, Difficulty    | サイズ, 難易度           |                  | |
 | Any (difficulty)    | 指定なし                 | おまかせ         | The puzzle can turn out to have any of them. |
 | Seed                | シード                   |                  | |

@@ -5,8 +5,10 @@
  * of one game is left on the page of the other, and the palette, the notes
  * and long hints find their room on a phone.
  */
-import { expect, test, type Page } from "@playwright/test";
+import { expect, test, type Locator, type Page } from "@playwright/test";
+import { openOwnChoice } from "../../shared/e2e/form";
 import { withoutSettling } from "../../shared/e2e/hint";
+import { PRESETS } from "../app/options";
 import type { Cell, Hand } from "../engine/types";
 import {
   allGenerated,
@@ -20,7 +22,9 @@ import {
   handAt,
   HAND_NAMES,
   offeredSizes,
+  option,
   linkTo,
+  presetName,
   shownNames,
   shownSigns,
   signMarks,
@@ -102,18 +106,15 @@ test.describe("the form", () => {
       const problems = consoleProblems(page);
       await page.goto("/");
       const form = page.getByRole("form", { name: "New puzzle" });
-      await expect(
-        form.getByRole("radio", { name: TWO, exact: true }),
-      ).toBeChecked();
-      await form.getByRole("radio", { name: THREE }).check();
-      await form.getByRole("radio", { name: `${size}×${size}` }).check();
-      await form.getByRole("radio", { name: STYLE_NAMES[style] }).check();
+      await expect(option(page, TWO)).toBeChecked();
+      await option(page, THREE).check();
+      await openOwnChoice(page);
+      await option(page, `${size}×${size}`).check();
+      await option(page, STYLE_NAMES[style]).check();
       await expect(
         form.getByRole("group", { name: "Difficulty" }).locator("label"),
       ).toHaveText(["Any", ...difficulties.map((tier) => TIER_NAMES[tier])]);
-      await form
-        .getByRole("radio", { name: TIER_NAMES[result.difficulty] })
-        .check();
+      await option(page, TIER_NAMES[result.difficulty]).check();
       await form.getByRole("textbox", { name: "Seed" }).fill(request.seed);
       await form.getByRole("button", { name: "Generate" }).click();
 
@@ -136,6 +137,37 @@ test.describe("the form", () => {
     });
   }
 
+  test("recommends puzzles for each game, and goes from one to the other in the same tier", async ({
+    page,
+  }) => {
+    await page.goto("/");
+    const recommended = page
+      .getByRole("group", { name: "Recommended" })
+      .locator("label");
+    for (const [hands, game] of [
+      [2, TWO],
+      [3, THREE],
+    ] as const) {
+      const names = PRESETS[hands].map(presetName);
+      await option(page, game).check();
+      await expect(recommended).toHaveText(names);
+      // The tier that was picked in the other game is still picked.
+      const [beginner, , advanced] = names;
+      await expect(
+        option(page, (hands === 2 ? beginner : advanced) ?? ""),
+      ).toBeChecked();
+      for (const preset of PRESETS[hands]) {
+        await option(page, presetName(preset)).check();
+        await page.getByRole("button", { name: "Generate" }).click();
+        const { size, difficulty } = preset;
+        const line = [game, `${size}×${size}`, "Mixed", TIER_NAMES[difficulty]];
+        await expect(page.getByText(line.join(" · "))).toBeVisible();
+        await page.getByRole("button", { name: "New puzzle" }).click();
+        await expect(option(page, presetName(preset))).toBeChecked();
+      }
+    }
+  });
+
   test("settles on what each game offers, and a game leaves nothing behind for the other", async ({
     page,
   }) => {
@@ -147,18 +179,19 @@ test.describe("the form", () => {
     const sizes = (hands: 2 | 3) =>
       offeredSizes(hands).map(({ size }) => `${size}×${size}`);
     const start = startSettings();
+    await openOwnChoice(page);
     await expect(optionsOf("Size")).toHaveText(sizes(2));
 
     // Neither the size nor the difficulty is there with three hands.
-    await form.getByRole("radio", { name: "8×8" }).check();
-    await form.getByRole("radio", { name: "Master" }).check();
-    await form.getByRole("radio", { name: THREE }).check();
+    await option(page, "8×8").check();
+    await option(page, "Master").check();
+    await option(page, THREE).check();
     await expect(optionsOf("Size")).toHaveText(sizes(3));
-    await expect(form.getByRole("radio", { name: "9×9" })).toBeChecked();
-    await expect(form.getByRole("radio", { name: "Expert" })).toBeChecked();
-    await expect(form.getByRole("radio", { name: "Master" })).toHaveCount(0);
-    await form.getByRole("radio", { name: "6×6" }).check();
-    await form.getByRole("radio", { name: "Easy" }).check();
+    await expect(option(page, "9×9")).toBeChecked();
+    await expect(option(page, "Expert")).toBeChecked();
+    await expect(option(page, "Master")).toHaveCount(0);
+    await option(page, "6×6").check();
+    await option(page, "Easy").check();
     await form.getByRole("button", { name: "Generate" }).click();
     await expect(page.getByRole("grid")).toBeVisible();
 
@@ -170,7 +203,7 @@ test.describe("the form", () => {
     await page.getByRole("button", { name: "New puzzle" }).click();
 
     // Back to two hands: the form is the one it was, and so is the page of the puzzle.
-    await form.getByRole("radio", { name: TWO, exact: true }).check();
+    await option(page, TWO).check();
     await expect(optionsOf("Size")).toHaveText(sizes(2));
     await expect(optionsOf("Difficulty")).toHaveText([
       "Any",
@@ -359,23 +392,27 @@ test.describe("by the keyboard alone", () => {
     await expect(form).toBeVisible();
 
     // Tab stops once at every choice, where the arrow keys choose.
-    const tabTo = async (name: string) => {
-      const choice = form.getByRole("radio", { name, exact: true });
+    const tabTo = async (target: Locator) => {
       for (let presses = 0; presses < 10; presses += 1) {
         await press("Tab");
         if (
-          await choice.evaluate((element) => element === document.activeElement)
+          await target.evaluate((element) => element === document.activeElement)
         )
           return;
       }
-      throw new Error(`Tab does not lead to "${name}"`);
+      throw new Error(`Tab does not lead to ${target}`);
     };
-    await tabTo(TWO);
+    await tabTo(option(page, TWO));
     await press("ArrowRight");
-    await expect(form.getByRole("radio", { name: THREE })).toBeChecked();
-    await tabTo("Easy");
+    await expect(option(page, THREE)).toBeChecked();
+    await tabTo(form.getByRole("button", { name: "Choose size" }));
+    await press("Enter");
+    await tabTo(option(page, "9×9"));
+    await press("ArrowLeft");
+    await expect(option(page, "6×6")).toBeChecked();
+    await tabTo(option(page, "Easy"));
     await press("ArrowRight");
-    await expect(form.getByRole("radio", { name: "Medium" })).toBeChecked();
+    await expect(option(page, "Medium")).toBeChecked();
     await press("Tab");
     await page.keyboard.type(request.seed);
     await press("Enter");

@@ -499,7 +499,11 @@ describe("the messages of a host", () => {
         });
       openApp({ engine: { ...engine, generatePuzzle } });
       const { difficulties } = defaultMessages;
-      look("title", "form.title", "howToPlay", "form.size", "form.sizeName");
+      look("title", "form.title", "howToPlay", "form.recommended");
+      const { tiers } = defaultMessages.form;
+      look(...Object.keys(tiers).map((name) => `form.tiers.${name}`));
+      await press("form.ownChoice");
+      look("form.ownChoice", "form.size", "form.sizeName");
       look("form.difficulty", "form.anyDifficulty");
       look(...Object.keys(difficulties).map((name) => `difficulties.${name}`));
       look("form.seed", "form.seedRandom", "form.seedHelp", "form.generate");

@@ -12,11 +12,20 @@ import {
   DifficultyChoice,
   GenerateForm,
   Notice,
+  PresetChoice,
   SizeChoice,
 } from "../../shared/GenerateForm";
 import { useGenerator } from "../../shared/use-generator";
 import { useViewFocus } from "../../shared/use-view-focus";
-import { requestFor, settingsOf, settle, type Settings } from "../app/options";
+import {
+  PRESETS,
+  presetOf,
+  requestFor,
+  settingsFor,
+  settingsOf,
+  settle,
+  type Settings,
+} from "../app/options";
 import { engineErrorCode } from "../engine/errors";
 import type {
   Engine,
@@ -136,10 +145,11 @@ function HandRow({ hands, symbols }: { hands: Hand[]; symbols: SymbolSet }) {
  * and the seed that give this puzzle again.
  *
  * The form is built from `engine.info()`: it offers the sizes, clue styles
- * and difficulties that the engine lists, and the choice between games when
- * there is more than one. An empty seed field asks `engine.randomSeed()` for
- * a seed. An initial request is held to the same list: what the engine does not
- * offer gives way to the nearest thing that it offers.
+ * and difficulties that the engine lists, recommends only puzzles that are among
+ * them, and has the choice between games when there is more than one. An empty
+ * seed field asks `engine.randomSeed()` for a seed. An initial request is held
+ * to the same list: what the engine does not offer gives way to the nearest
+ * thing that it offers.
  *
  * The player of a three-hand puzzle starts with automatic candidates when they
  * were on at the end of the one before.
@@ -332,6 +342,12 @@ export function PuzzleApp({
     /** The settings below the changed one follow as far as they are still offered. */
     const change = (changed: Partial<Settings>) =>
       setWanted({ ...settings, ...changed });
+    const preset = presetOf(settings, options.presets);
+    /** A recommended puzzle gives way to that of the same tier in the other game. */
+    const changeGame = (hands: Rules["hands"]) => {
+      const next = PRESETS[hands].find(({ tier }) => tier === preset?.tier);
+      change({ ...(next && settingsFor(next)), hands });
+    };
     view = (
       <GenerateForm
         key="form"
@@ -361,32 +377,47 @@ export function PuzzleApp({
               ),
             }))}
             value={settings.hands}
-            onChange={(hands) => change({ hands })}
+            onChange={changeGame}
             columns={2}
           />
         )}
-        <SizeChoice
-          messages={messages}
-          sizes={options.sizes}
-          value={settings.size}
-          onChange={(size) => change({ size })}
-        />
-        <Choice
-          legend={app.style}
-          options={options.styles.map((style) => ({
-            value: style,
-            label: app.styleName[style],
-          }))}
-          value={settings.style}
-          onChange={(style) => change({ style })}
-        />
-        <DifficultyChoice
+        <PresetChoice
           messages={messages}
           names={messages.difficulty}
-          difficulties={options.difficulties}
-          value={settings.difficulty}
-          onChange={(difficulty) => change({ difficulty })}
-        />
+          presets={options.presets}
+          value={preset}
+          onChange={(preset) => change(settingsFor(preset))}
+          picked={[
+            [
+              messages.form.sizeName(settings.size),
+              app.styleName[settings.style],
+            ],
+            settings.difficulty && messages.difficulty[settings.difficulty],
+          ]}
+        >
+          <SizeChoice
+            messages={messages}
+            sizes={options.sizes}
+            value={settings.size}
+            onChange={(size) => change({ size })}
+          />
+          <Choice
+            legend={app.style}
+            options={options.styles.map((style) => ({
+              value: style,
+              label: app.styleName[style],
+            }))}
+            value={settings.style}
+            onChange={(style) => change({ style })}
+          />
+          <DifficultyChoice
+            messages={messages}
+            names={messages.difficulty}
+            difficulties={options.difficulties}
+            value={settings.difficulty}
+            onChange={(difficulty) => change({ difficulty })}
+          />
+        </PresetChoice>
       </GenerateForm>
     );
   }

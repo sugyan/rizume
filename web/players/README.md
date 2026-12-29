@@ -98,10 +98,12 @@ The stylesheets are finished ones:
   one with the rules look the same in every player
   ([Dialog.tsx](shared/Dialog.tsx)).
 - **Free play asks for a puzzle in one way.** The form
-  ([GenerateForm.tsx](shared/GenerateForm.tsx)) has the size first, then what
-  only this genre asks for, then the difficulty and the seed. All options are in
-  sight, and the easiest difficulty is picked at first. A puzzle that takes
-  longer than a second can be cancelled, unless the engine holds up the page
+  ([GenerateForm.tsx](shared/GenerateForm.tsx)) recommends three puzzles, each a
+  size with a difficulty that suits it (`PRESETS`), and picks the easiest at
+  first. A button under them opens everything else: the size, then what only this
+  genre asks for, then the difficulty, with all options in sight. It is open from
+  the start where none of the three is picked. A puzzle that takes longer than a
+  second can be cancelled, unless the engine holds up the page
   ([use-generator.ts](shared/use-generator.ts)).
 - **It says what puzzle it is in one way.** Over the board stand its name, as the
   heading of the page, the difficulty, "?" for the rules and "New puzzle". Under a

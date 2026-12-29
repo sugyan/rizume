@@ -1,6 +1,13 @@
 import { describe, expect, it } from "vitest";
 import type { EngineInfo, GameInfo } from "../engine/types";
-import { requestFor, settingsOf, settle } from "./options";
+import {
+  PRESETS,
+  presetOf,
+  requestFor,
+  settingsFor,
+  settingsOf,
+  settle,
+} from "./options";
 
 function info(...games: GameInfo[]): EngineInfo {
   return { engineVersion: "0.0.0", generatorVersion: 1, techniques: [], games };
@@ -34,15 +41,30 @@ const threeHands: GameInfo = {
 };
 
 describe("settle", () => {
-  it("starts with the first game, the favourite size, mixed clues and the easiest puzzles", () => {
+  it("starts with the first game and what it recommends to a beginner", () => {
     expect(settle(info(twoHands, threeHands), {})).toEqual({
       settings: { hands: 2, size: 6, style: "mixed", difficulty: "easy" },
       options: {
         games: [2, 3],
+        presets: [PRESETS[2][0], PRESETS[2][1]],
         sizes: [4, 6, 10],
         styles: ["mixed", "sign-heavy", "classic"],
         difficulties: ["easy", "medium", "hard"],
       },
+    });
+  });
+
+  it("starts on a board of its own for each game, whatever other sizes there are", () => {
+    const [size] = threeHands.sizes;
+    const both: GameInfo = {
+      rules: { hands: 3 },
+      sizes: [{ ...size, size: 6 }, size, { ...size, size: 12 }],
+    };
+    expect(settle(info(both), {})?.settings).toEqual({
+      hands: 3,
+      size: 9,
+      style: "mixed",
+      difficulty: "easy",
     });
   });
 
@@ -167,6 +189,7 @@ describe("settle", () => {
       settings: { hands: 3, size: 9, style: "mixed", difficulty: "easy" },
       options: {
         games: [2, 3],
+        presets: [PRESETS[3][0]],
         sizes: [9],
         styles: ["mixed"],
         difficulties: ["easy"],
@@ -198,6 +221,7 @@ describe("settle", () => {
       settings: { hands: 2, size: 8, style: "classic", difficulty: "easy" },
       options: {
         games: [2],
+        presets: [],
         sizes: [8],
         styles: ["classic"],
         difficulties: ["easy"],
@@ -210,6 +234,39 @@ describe("settle", () => {
     expect(
       settle(info({ rules: { hands: 2 }, sizes: [] }), { size: 6 }),
     ).toBeNull();
+  });
+});
+
+describe("the recommended puzzles", () => {
+  it("are on boards where a line has room for three equal hands", () => {
+    for (const hands of [2, 3] as const) {
+      for (const { size } of PRESETS[hands]) {
+        expect(size / hands).toBeGreaterThanOrEqual(3);
+      }
+    }
+  });
+
+  it("have mixed clues, and are recognized by all that they ask for", () => {
+    const presets = PRESETS[2];
+    for (const preset of presets) {
+      const settings = {
+        hands: 2,
+        size: 4,
+        style: "classic",
+        difficulty: null,
+        ...settingsFor(preset),
+      } as const;
+      expect(settings.style).toBe("mixed");
+      expect(presetOf(settings, presets)).toBe(preset);
+      expect(presetOf({ ...settings, size: 4 }, presets)).toBeUndefined();
+      expect(
+        presetOf({ ...settings, style: "classic" }, presets),
+      ).toBeUndefined();
+      expect(
+        presetOf({ ...settings, difficulty: null }, presets),
+      ).toBeUndefined();
+      expect(presetOf(settings, [])).toBeUndefined();
+    }
   });
 });
 

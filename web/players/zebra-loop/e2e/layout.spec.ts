@@ -1,4 +1,5 @@
 import { expect, test, type Locator, type Page } from "@playwright/test";
+import { openOwnChoice } from "../../shared/e2e/form";
 import { touchingInHeader } from "../../shared/e2e/header";
 import { withoutSettling } from "../../shared/e2e/hint";
 import { hintWords } from "../hints/words";
@@ -993,13 +994,15 @@ test("a hint whose name is one long word is no wider than its place", async ({
 /**
  * Checks the page with the form, in a window of a size. A field scrolls what is
  * too long for it; that the longest seed fits in its field is true beside the
- * labels that the player has, and is asked for with `seedFits`.
+ * labels that the player has, and is asked for with `seedFits`. The form is in
+ * view as a whole, unless `opened` says that everything is chosen by itself.
  */
 async function checkForm(
   page: Page,
   window: Window,
   about: string,
   seedFits: boolean,
+  opened: boolean,
 ) {
   const [width, height] = window;
   await resize(page, window);
@@ -1056,7 +1059,7 @@ async function checkForm(
   // A phone on its side scrolls to the rest.
   expect
     .soft(seen.bottom, say("the last part"))
-    .toBeLessThanOrEqual(isLow(window) ? seen.pageHeight : height);
+    .toBeLessThanOrEqual(isLow(window) || opened ? seen.pageHeight : height);
 }
 
 for (const letters of LETTERS) {
@@ -1071,13 +1074,14 @@ for (const letters of LETTERS) {
       await expect(buttonOf(page, texts.form.generate)).toBeVisible();
       await setLetters(page, letters);
     },
-    checkAll: async (about: string) => {
+    checkAll: async (about: string, opened = false) => {
       for (const window of windows) {
         await checkForm(
           page,
           window,
           `${letters} letters, ${about}`,
           letters === "own",
+          opened,
         );
       }
     },
@@ -1097,6 +1101,14 @@ for (const letters of LETTERS) {
     await button.click();
     await expect(page.getByRole("alert")).toHaveText(texts.form.seedInvalid);
     await checkAll("with a wrong seed");
+
+    await open();
+    await openOwnChoice(page);
+    await page.getByRole("radio", { name: "Medium" }).check();
+    await checkAll("with everything in sight", true);
+    await buttonOf(page, texts.form.ownChoice).click();
+    await expect(page.getByText("6×6 · Medium")).toBeVisible();
+    await checkAll("with something else picked");
 
     // A route that does not answer holds the engine back.
     await page.route(file, () => {});
@@ -1293,6 +1305,7 @@ test.describe("in the dark look", () => {
       part.evaluate((element) => getComputedStyle(element).colorScheme);
 
     await page.goto("/");
+    await openOwnChoice(page);
     await page.getByRole("textbox").fill("12a");
     await buttonOf(page, texts.form.generate).click();
     await expect(page.getByRole("alert")).toBeVisible();
