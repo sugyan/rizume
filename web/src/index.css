@@ -93,9 +93,9 @@
    have to match the page around it; the others are its own. It is light or
    dark by its `theme` (useGuchopaTheme in src/appearance.ts). */
 .guchopa-player {
-  /* The board and the buttons under it fit in the window, as in guchopa's own
-     web app. */
-  --guchopa-board-max: min(35rem, max(18rem, 100dvh - 17.75rem));
+  /* The board and the buttons under it fit in the window while the bars of the
+     browser show, so nothing changes its size when they go. */
+  --guchopa-board-max: min(35rem, max(18rem, 100svh - 17.75rem));
   --guchopa-color-bg: var(--color-white);
 
   @variant dark {
@@ -112,8 +112,21 @@
    widths below for that, whatever the height of the window leaves them. */
 .guchopa-game > .guchopa-stage {
   --board-least: 18rem;
+  /* The height of what is around the board, down to the buttons. */
+  --board-around: 17.75rem;
+  /* On a phone the board is what needs the room. It is as wide as the page
+     there, up to the width of nine cells of 44 pixels, and the page scrolls to
+     the last buttons where the window is too low for them. */
+  --board-wide: 0rem;
   --guchopa-cell-min: 2rem;
-  --guchopa-board-max: min(35rem, max(var(--board-least), 100dvh - 17.75rem));
+  --guchopa-board-max: min(
+    35rem,
+    max(var(--board-least), var(--board-wide), 100svh - var(--board-around))
+  );
+
+  @media (width < 40rem) {
+    --board-wide: 26.75rem;
+  }
 }
 
 .guchopa-game[data-size="10"] > .guchopa-stage {
@@ -129,7 +142,7 @@
    44 pixels wide with 6×6 and 32 with 9×9. */
 .guchopa-game[data-hands="3"] > .guchopa-stage {
   --board-least: 20rem;
-  --guchopa-board-max: min(35rem, max(var(--board-least), 100dvh - 23.75rem));
+  --board-around: 23.75rem;
 }
 
 .guchopa-game[data-hands="3"][data-size="6"] > .guchopa-stage {

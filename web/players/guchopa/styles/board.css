@@ -63,6 +63,31 @@
     cursor: default;
   }
 
+  /*
+   * The space between two cells belongs to them by halves, so that a finger
+   * finds the nearer one there. It is the target of the tap as well, since a
+   * browser need not look for a cell around it. On the edge of the board there
+   * is nothing to share, and the frame would scroll to what sticks out.
+   */
+  .guchopa-player .guchopa-board:not([data-static]) .guchopa-cell::after {
+    content: "";
+    position: absolute;
+    inset: calc(-1px - var(--guchopa-gap) / 2);
+  }
+
+  .guchopa-player
+    .guchopa-board:not([data-static])
+    .guchopa-cell:last-child::after {
+    right: -1px;
+  }
+
+  .guchopa-player
+    .guchopa-board:not([data-static])
+    .guchopa-row:last-child
+    .guchopa-cell::after {
+    bottom: -1px;
+  }
+
   /* A board that is only a picture offers nothing to click. */
   .guchopa-player .guchopa-board[data-static] .guchopa-cell {
     cursor: default;
