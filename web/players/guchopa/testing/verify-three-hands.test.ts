@@ -116,6 +116,7 @@ describe("the sample steps of the three-hand game", () => {
         "line-count",
         "hand-fit",
         "line-fit",
+        "long-line-fit",
         "what-if-short",
         "what-if-long",
       ]),
@@ -138,7 +139,14 @@ describe("the sample steps of the three-hand game", () => {
       why.kind === "linked" ? [why.why.kind] : [],
     );
     expect(new Set(inner)).toEqual(
-      new Set(["noted", "quota", "triple", "pair-quota", "linked"]),
+      new Set([
+        "noted",
+        "quota",
+        "triple",
+        "pair-quota",
+        "pair-capped",
+        "linked",
+      ]),
     );
   });
 
@@ -279,6 +287,40 @@ describe("the reader of the three-hand game", () => {
     );
   });
 
+  test("holds a line-fit to at most three completions and a long-line-fit to four to six", () => {
+    const { threeLineFit: few, threeLongLineFit: many } = threeHandSampleSteps;
+    expect(reasonOf(few, "line-fit").total).toBeLessThanOrEqual(3);
+    expect(check(few, { ...few.step, technique: "long-line-fit" })).toThrow(
+      "a long-line-fit does not list as many completions",
+    );
+    const { line, total, excluded } = reasonOf(many, "line-fit");
+    expect(total).toBe(6);
+    expect(check(many, { ...many.step, technique: "line-fit" })).toThrow(
+      "a line-fit does not list as many completions",
+    );
+    // With one exclusion left out, the line has more ways, and a reason can list them all.
+    const { puzzle } = many.fixture;
+    const longer = excluded.flatMap((_, index) => {
+      const rest = excluded.filter((__, other) => other !== index);
+      const completions = fillingsOf(puzzle, many.cells, line, rest);
+      return completions.length > 6
+        ? [
+            changed(many, {
+              excluded: rest,
+              total: completions.length,
+              completions,
+            }),
+          ]
+        : [];
+    });
+    expect(longer.length).toBeGreaterThan(0);
+    for (const step of longer) {
+      expect(check(many, step)).toThrow(
+        "a long-line-fit does not list as many completions",
+      );
+    }
+  });
+
   test("counts the length of a chain, and one more for a contradiction that is worked out", () => {
     const {
       threeWhatIfNoHandAtOnce,
@@ -373,7 +415,7 @@ describe("the reader of the three-hand game", () => {
               kind === "place" && cellKey(cell) === cellKey(left.cell),
           );
           expect(accepts(sample, changed(sample, { excluded }))).toBe(
-            fillings === reason.total && placed,
+            fillings.length === reason.total && placed,
           );
         });
       },
@@ -608,27 +650,27 @@ describe("the reader of the three-hand game", () => {
   });
 });
 
-/** The number of ways to fill a line that keep its hands and avoid the excluded ones, by brute force. */
+/** The ways to fill a line that keep its hands and avoid the excluded ones, by brute force. */
 function fillingsOf(
   puzzle: Puzzle,
   cells: SampleStep["cells"],
   line: Line,
   excluded: readonly Excluded[],
-): number {
+): Hand[][] {
   // The other lines are left empty: a puzzle of one line says nothing about them.
   const along = lineCells(line, puzzle.size);
   const out = new Set(
     excluded.map(({ cell, hand }) => `${cellKey(cell)} ${hand}`),
   );
-  const fill = (hands: Hand[]): number => {
+  const fill = (hands: Hand[]): Hand[][] => {
     const cell = along[hands.length];
-    if (cell === undefined) return 1;
+    if (cell === undefined) return [hands];
     const placed = handAt(cells, cell);
-    return ([0, 1, 2] as const).reduce<number>((sum, hand) => {
+    return ([0, 1, 2] as const).flatMap((hand) => {
       if (
         placed !== null ? placed !== hand : out.has(`${cellKey(cell)} ${hand}`)
       )
-        return sum;
+        return [];
       const next = [...hands, hand];
       const full =
         next.filter((item) => item === hand).length > puzzle.size / 3;
@@ -648,8 +690,8 @@ function fillingsOf(
         sign == null ||
         before === undefined ||
         steps[sign].includes((hand - before + 3) % 3);
-      return full || three || !kept ? sum : sum + fill(next);
-    }, 0);
+      return full || three || !kept ? [] : fill(next);
+    });
   };
   return fill([]);
 }
@@ -675,5 +717,5 @@ test("the fillings of an empty line without signs are all lines of the game", ()
     +-------------+
   `);
   // Two of each hand in six cells: 90 orders, and none has three in a row.
-  expect(fillingsOf(puzzle, cells, { row: 0 }, [])).toBe(90);
+  expect(fillingsOf(puzzle, cells, { row: 0 }, [])).toHaveLength(90);
 });

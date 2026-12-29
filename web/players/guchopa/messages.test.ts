@@ -1,9 +1,11 @@
 import { describe, expect, it } from "vitest";
+import type { Line } from "./engine/types";
 import {
   defaultMessages as messages,
   type CellDescription,
   type HandKey,
   type HintExclusion,
+  type HintSign,
 } from "./messages";
 
 const cell: CellDescription = {
@@ -119,8 +121,8 @@ describe("hint texts", () => {
       expect(description).toMatch(/\.$/);
       expect(description).not.toMatch(/rock|paper|scissors/);
     }
-    // Fourteen for two hands and nine more that only the game with three hands has.
-    expect(Object.keys(hints.technique)).toHaveLength(23);
+    // Fifteen for two hands and ten more that only the game with three hands has.
+    expect(Object.keys(hints.technique)).toHaveLength(25);
   });
 
   it("points at rows, columns and cells counted from one", () => {
@@ -483,6 +485,187 @@ describe("hint texts", () => {
     );
     expect(hints.completion(["rock", "paper", "paper", "rock"])).toBe(
       "rock, paper, paper, rock",
+    );
+  });
+
+  it("names the corners of a rectangle by the line of the step and the one across from it", () => {
+    const { rectangle } = hints;
+    expect(
+      rectangle.corners({
+        line: row,
+        across: { row: 3 },
+        cells: [at(0, 1), at(0, 4)],
+      }),
+    ).toBe(
+      "Look at the empty cells in columns 2 and 5 of row 1, and at those in the same columns " +
+        "of row 4: they are the corners of a rectangle. Its other three sides tell whether the " +
+        "two cells of row 1 hold the same hand.",
+    );
+    expect(
+      rectangle.corners({
+        line: col,
+        across: { col: 0 },
+        cells: [at(2, 5), at(3, 5)],
+      }),
+    ).toBe(
+      "Look at the empty cells in rows 3 and 4 of column 6, and at those in the same rows of " +
+        "column 1: they are the corners of a rectangle. Its other three sides tell whether the " +
+        "two cells of column 6 hold the same hand.",
+    );
+    expect(rectangle.sideTitle(2, 3)).toBe("Rectangle (side 2 of 3)");
+  });
+
+  it("tells why the two cells of a side hold the same hand or different ones", () => {
+    const { rectangle } = hints;
+    const cells = [at(0, 2), at(0, 3)] as const;
+    expect(rectangle.sign({ line: row, cells, sign: "same" })).toBe(
+      "In row 1, an =\u00a0sign joins the cells in columns 3 and 4: they hold the same hand.",
+    );
+    expect(
+      rectangle.sign({
+        line: col,
+        cells: [at(0, 5), at(1, 5)],
+        sign: "differ",
+      }),
+    ).toBe(
+      "In column 6, a ×\u00a0sign joins the cells in rows 1 and 2: they hold different hands.",
+    );
+    // The cell beside the pair can come before it or after it.
+    expect(
+      rectangle.equalPair({
+        line: row,
+        cells,
+        pair: [at(0, 3), at(0, 4)],
+        next: at(0, 2),
+      }),
+    ).toBe(
+      "In row 1, an =\u00a0sign joins the empty cells in columns 4 and 5: they hold the same " +
+        "hand. With that hand in column 3 as well, there would be three in a row. So the cells " +
+        "in columns 3 and 4 hold different hands.",
+    );
+    expect(
+      rectangle.equalPair({
+        line: col,
+        cells: [at(2, 5), at(3, 5)],
+        pair: [at(1, 5), at(2, 5)],
+        next: at(3, 5),
+      }),
+    ).toBe(
+      "In column 6, an =\u00a0sign joins the empty cells in rows 2 and 3: they hold the same " +
+        "hand. With that hand in row 4 as well, there would be three in a row. So the cells in " +
+        "rows 3 and 4 hold different hands.",
+    );
+  });
+
+  it("counts what is left for the two cells of a side beside the x pairs of its line", () => {
+    const { rectangle } = hints;
+    const parts = {
+      line: row,
+      cells: [at(0, 2), at(0, 7)],
+      hands: ["rock", "paper"],
+    } as const;
+    expect(rectangle.count({ ...parts, pairs: [] })).toBe(
+      "In row 1, only the cells in columns 3 and 8 are empty, and the row needs one more rock " +
+        "and one more paper. So the two hold different hands.",
+    );
+    const pairs = [
+      [at(0, 0), at(0, 1)],
+      [at(0, 3), at(0, 4)],
+      [at(0, 5), at(0, 6)],
+    ] as const;
+    expect(rectangle.count({ ...parts, pairs: pairs.slice(0, 1) })).toBe(
+      "In row 1, a ×\u00a0sign joins the empty cells in columns 1 and 2, which take one rock and " +
+        "one paper. The row needs one more of each for its other two empty cells, in columns 3 " +
+        "and 8. So these two hold different hands.",
+    );
+    expect(rectangle.count({ ...parts, pairs })).toBe(
+      "In row 1, ×\u00a0signs join the empty cells in columns 1 and 2, in columns 4 and 5, and " +
+        "in columns 6 and 7: each pair takes one rock and one paper. The row needs one more of " +
+        "each for its other two empty cells, in columns 3 and 8. So these two hold different " +
+        "hands.",
+    );
+  });
+
+  it("says what the ways to complete the line of a side have in common", () => {
+    const { rectangle } = hints;
+    const parts = {
+      line: col,
+      total: 2,
+      needs: [
+        { hand: "rock", count: 1 },
+        { hand: "paper", count: 2 },
+      ],
+      signs: [],
+      cells: [at(0, 5), at(3, 5)],
+    } as const;
+    expect(rectangle.list({ ...parts, relation: "same" })).toBe(
+      "Column 6 needs 1 more rock and 2 more paper. Without three equal hands in a row, it can " +
+        "be completed in 2 ways only. In each of them, the cells in rows 1 and 4 hold the same " +
+        "hand.",
+    );
+    const signs = [
+      { sign: "differ", pair: [at(1, 5), at(2, 5)] },
+    ] satisfies HintSign[];
+    expect(rectangle.list({ ...parts, signs, relation: "differ" })).toBe(
+      "Column 6 needs 1 more rock and 2 more paper. With the ×\u00a0sign between rows 2 and 3, " +
+        "and without three equal hands in a row, it can be completed in 2 ways only. In each of " +
+        "them, the cells in rows 1 and 4 hold different hands.",
+    );
+  });
+
+  it("counts the changes of the hand along the three sides", () => {
+    const { rectangle } = hints;
+    const cells = [at(0, 1), at(0, 4)] as const;
+    const changed = (relation: "same" | "differ", ...changes: Line[]) =>
+      rectangle.relation({ line: row, cells, relation, changes });
+    const same = "So the cells in columns 2 and 5 of row 1 hold the same hand.";
+    const differ =
+      "So the cells in columns 2 and 5 of row 1 hold different hands.";
+    const [down, across, up] = [{ col: 1 }, { row: 3 }, { col: 4 }];
+    expect(changed("same")).toBe(
+      `The hand stays the same along all three sides. ${same}`,
+    );
+    expect(changed("differ", across)).toBe(
+      `The hand changes along only one of the three sides, in row 4. ${differ}`,
+    );
+    expect(changed("same", down, up)).toBe(
+      "The hand changes along two of the three sides, in column 2 and in column 5, and the " +
+        `second change undoes the first. ${same}`,
+    );
+    expect(changed("differ", down, across, up)).toBe(
+      "The hand changes along all three sides: the second change undoes the first, and the " +
+        `third one changes it again. ${differ}`,
+    );
+  });
+
+  it("names the two cells among what limits the ways that are left", () => {
+    const { rectangle } = hints;
+    const parts = {
+      line: row,
+      needs: [
+        { hand: "rock", count: 3 },
+        { hand: "paper", count: 3 },
+      ],
+      signs: [],
+      cells: [at(0, 1), at(0, 4)],
+    } as const;
+    expect(
+      rectangle.waysLeft({ ...parts, total: 1, relation: "same", agreeing: 6 }),
+    ).toBe(
+      "Row 1 needs 3 more rock and 3 more paper. With the same hand in the cells in columns 2 " +
+        "and 5, and without three equal hands in a row, one way is left to complete it.",
+    );
+    const signs = [
+      { sign: "same", pair: [at(0, 2), at(0, 3)] },
+    ] satisfies HintSign[];
+    const several = { ...parts, signs, relation: "differ" } as const;
+    expect(rectangle.waysLeft({ ...several, total: 3, agreeing: 1 })).toBe(
+      "Row 1 needs 3 more rock and 3 more paper. With different hands in the cells in columns 2 " +
+        "and 5, the =\u00a0sign between columns 3 and 4, and without three equal hands in a row, " +
+        "3 ways are left to complete it. They agree in the marked cell.",
+    );
+    expect(rectangle.waysLeft({ ...several, total: 2, agreeing: 2 })).toMatch(
+      /, 2 ways are left to complete it\. They agree in the marked cells\.$/,
     );
   });
 

@@ -30,11 +30,16 @@ type Ladder = ThreeHandTechnique | "sign" | "what-if-short" | "what-if-long";
 
 /**
  * What every technique has to show: the kind of its reason and, for those
- * that share a kind, how far the farthest of its exclusions reaches.
+ * that share a kind, how far the farthest of its exclusions reaches or how
+ * many completions of the line it lists.
  */
 const TECHNIQUES: Record<
   Ladder,
-  { kind: Reason["kind"]; reach?: (reach: number) => boolean }
+  {
+    kind: Reason["kind"];
+    reach?: (reach: number) => boolean;
+    total?: (total: number) => boolean;
+  }
 > = {
   sign: { kind: "sign" },
   "last-hand": { kind: "last-hand", reach: (reach) => reach === 0 },
@@ -45,15 +50,22 @@ const TECHNIQUES: Record<
   "chained-last-place": { kind: "last-place", reach: (reach) => reach >= 2 },
   "line-count": { kind: "line-count" },
   "hand-fit": { kind: "hand-fit" },
-  "line-fit": { kind: "line-fit" },
+  "line-fit": {
+    kind: "line-fit",
+    total: (total) => total >= 1 && total <= 3,
+  },
+  "long-line-fit": {
+    kind: "line-fit",
+    total: (total) => total >= 4 && total <= 6,
+  },
   "what-if-short": { kind: "what-if" },
   "what-if-long": { kind: "what-if" },
 };
 
 const HANDS: readonly Hand[] = [0, 1, 2];
 
-/** The most fits of a `hand-fit` and the most completions of a `line-fit`. */
-const MAX_WAYS = 3;
+/** The most fits of a `hand-fit`. */
+const MAX_FITS = 3;
 
 /** The longest chain of a `what-if-short`. */
 const SHORT_CHAIN = 4;
@@ -514,7 +526,7 @@ function reading(puzzle: Puzzle, grid: Grid, notes: Board["notes"]) {
       return (a[at] ?? 0) - (b[at] ?? 0);
     });
     demand(
-      all.length >= 1 && all.length <= MAX_WAYS,
+      all.length >= 1 && all.length <= MAX_FITS,
       "the hand does not fit in one to three ways",
     );
     demand(
@@ -582,10 +594,7 @@ function reading(puzzle: Puzzle, grid: Grid, notes: Board["notes"]) {
           signAllows(sign, before, hand, puzzle.rules))
       );
     });
-    demand(
-      all.length >= 1 && all.length <= MAX_WAYS,
-      "the line has not one to three completions",
-    );
+    demand(all.length > 0, "the line has no completion");
     demand(total === all.length, "the total is not the number of completions");
     demand(sameValue(completions, all), "the completions are not all");
     return emptyCells(line).flatMap((cell): Action[] => {
@@ -748,7 +757,7 @@ function reading(puzzle: Puzzle, grid: Grid, notes: Board["notes"]) {
       Object.hasOwn(TECHNIQUES, technique),
       `${technique} is not of the three-hand game`,
     );
-    const { kind, reach } = TECHNIQUES[technique as Ladder];
+    const { kind, reach, total } = TECHNIQUES[technique as Ladder];
     demand(
       kind === reason.kind,
       `the technique ${technique} does not give a ${reason.kind}`,
@@ -762,6 +771,11 @@ function reading(puzzle: Puzzle, grid: Grid, notes: Board["notes"]) {
       demand(
         reach === undefined || reach(found.reach),
         `the exclusions of a ${technique} do not reach as far as it says`,
+      );
+      demand(
+        total === undefined ||
+          (reason.kind === "line-fit" && total(reason.total)),
+        `a ${technique} does not list as many completions`,
       );
     }
     demand(expected.length > 0, "nothing follows from the reason");

@@ -14,10 +14,13 @@
  *   column; every list of cells of a reason (the cells of a witness, of a
  *   capped pair and of a triple among them) and its `blocked` list ascend
  *   by position in the line, every list of edges by the position of the
- *   first end, and `capped` and `triples` by their first cell;
+ *   first end, and `capped` and `triples` by their first cell. The two cells
+ *   of a side of a `rectangle` are the exception: they come in the order of
+ *   the way that the three sides make;
  * - the actions of a step about one line ascend along that line, and a
  *   what-if step has exactly one action;
- * - `completions` come in the order of their hands, rock before paper;
+ * - `completions` come in the order of their hands, rock before paper, those
+ *   of a side of a `rectangle` too;
  * - a `chain` is sorted by `round`, and inside a round by the order in which
  *   the solver finds the deductions that the chain takes: by technique in
  *   the order of the ladder, then rows before columns, then in the order in
@@ -150,9 +153,10 @@ export interface GenerateResult {
   solution: Hand[][];
   /**
    * The rating of the generated puzzle (always present). A request without a
-   * difficulty gets whatever rating comes up: with two hands any of the
-   * five, also one that `StyleInfo.difficulties` does not list for the size
-   * and style, and with three hands none above the last one of that list.
+   * difficulty gets whatever rating comes up, also one that
+   * `StyleInfo.difficulties` does not list for the size and style: with two
+   * hands any of the five, and with three hands none above the last one of
+   * that list.
    */
   difficulty: Difficulty;
   /** Echo of the request. */
@@ -172,12 +176,14 @@ export type Hint =
   | { kind: "step"; step: Step }
   | { kind: "solved" }
   /**
-   * No technique applies and no what-if of any length refutes a hand. That
-   * has not been seen on a generated puzzle, but it is not ruled out.
+   * No technique applies and no what-if of any length refutes a hand. That is
+   * very rare: a game on a generated three-hand master puzzle is known to have
+   * come to it, after right entries that the hints would have made later. With
+   * two hands it has not been seen, but it is not ruled out.
    */
   | { kind: "stuck" };
 
-/** The fourteen techniques of the two-hand game, cheapest first. */
+/** The fifteen techniques of the two-hand game, cheapest first. */
 export type TwoHandTechnique =
   | "pair"
   | "sandwich"
@@ -191,12 +197,13 @@ export type TwoHandTechnique =
   | "group-count"
   | "balanced-block"
   | "line-enumeration"
+  | "rectangle"
   | "what-if-short"
   | "what-if-long";
 
 /**
  * The techniques that only the three-hand game has, cheapest first. Its
- * ladder starts with `sign`, goes on with these nine and ends with
+ * ladder starts with `sign`, goes on with these ten and ends with
  * `what-if-short` and `what-if-long`.
  */
 export type ThreeHandTechnique =
@@ -208,7 +215,8 @@ export type ThreeHandTechnique =
   | "chained-last-place"
   | "line-count"
   | "hand-fit"
-  | "line-fit";
+  | "line-fit"
+  | "long-line-fit";
 
 /** The solving techniques of the logic solver, those of both games. */
 export type Technique = TwoHandTechnique | ThreeHandTechnique;
@@ -317,11 +325,11 @@ export type Reason =
   /**
    * Groups of empty cells that each hold A at least once: the "x" edges in
    * `pairs` (both ends empty, exactly one A); the entries of `capped` (two
-   * adjacent empty cells whose placed line neighbour `cap` holds B, so they
-   * are not both B); the `triples` (three consecutive empty cells, not all
-   * B). The groups are pairwise disjoint, at least one of them is a capped
-   * pair or a triple, and with the placed `cells` they use up the quota of
-   * A. Actions: B in every empty cell of the line outside the groups.
+   * empty cells that are three in a row with the placed cell `cap`, which
+   * holds B, so they are not both B); the `triples` (three consecutive empty
+   * cells, not all B). The groups are pairwise disjoint, at least one of them
+   * is a capped pair or a triple, and with the placed `cells` they use up the
+   * quota of A. Actions: B in every empty cell of the line outside the groups.
    */
   | {
       kind: "group-count";
@@ -350,13 +358,37 @@ export type Reason =
    * `completions` are all `total` ways to fill the line (each lists the
    * `size` hands in line order) that respect the placed cells, the quota,
    * the no-three rule and the signs inside the line. There are at most 3:
-   * an engine leaves a line with more completions to a what-if, also where
-   * all of them agree on a cell. Actions: every empty cell that holds the
-   * same hand in all of them.
+   * an engine leaves a line with more completions to a `rectangle` or a
+   * what-if, also where all of them agree on a cell. Actions: every empty
+   * cell that holds the same hand in all of them.
    */
   | {
       kind: "line-enumeration";
       line: Line;
+      total: number;
+      completions: Hand[][];
+    }
+  /**
+   * Four empty cells are the corners of a rectangle: the two `cells` of
+   * `line`, and the cells across from them in another line of the same
+   * direction. The three `sides` go round it from the first of `cells` to the
+   * second, so the second cell of a side is the first one of the next, and
+   * each tells whether its two cells hold the same hand. That settles the
+   * `relation` of `cells`, which are the fourth side: `differ` when an odd
+   * number of the sides is `differ`.
+   *
+   * `completions` are all `total` ways to fill the line, as in a
+   * `line-enumeration`, in which `cells` are in that relation: at least one
+   * and at most 3. The line has more ways than these, and they are the only
+   * ones no sooner than the relation is known. Actions: every empty cell that
+   * holds the same hand in all of them. Nothing is assumed.
+   */
+  | {
+      kind: "rectangle";
+      line: Line;
+      cells: [Cell, Cell];
+      relation: Relation;
+      sides: [Side, Side, Side];
       total: number;
       completions: Hand[][];
     }
@@ -450,13 +482,16 @@ export type ThreeHandReason =
       fits: Cell[][];
     }
   /**
-   * `completions` are all `total` ways, at most 3, to fill the line (each
-   * lists the `size` hands in line order) that keep the placed cells, avoid
-   * every hand of `excluded` and respect the quota, the no-three rule and the
-   * signs inside the line. `excluded` lists every excluded hand of every
-   * empty cell of the line. Actions: an empty cell with the same hand in all
-   * completions takes it; every other empty cell loses each hand that is not
-   * in `excluded` and that no completion gives it.
+   * `completions` are all `total` ways to fill the line (each lists the
+   * `size` hands in line order) that keep the placed cells, avoid every hand
+   * of `excluded` and respect the quota, the no-three rule and the signs
+   * inside the line. `excluded` lists every excluded hand of every empty cell
+   * of the line. Actions: an empty cell with the same hand in all completions
+   * takes it; every other empty cell loses each hand that is not in
+   * `excluded` and that no completion gives it.
+   *
+   * The techniques `line-fit` and `long-line-fit` share this kind. They
+   * differ in the number of the completions: at most 3, or 4 to 6.
    */
   | {
       kind: "line-fit";
@@ -553,20 +588,64 @@ export type Witness =
   /** The sign that would be broken. */
   | { kind: "sign"; edge: Edge };
 
-/** Two adjacent empty cells and the placed line neighbour that keeps them from both holding its hand. */
+/**
+ * Two empty cells and the placed cell that keeps them from both holding its
+ * hand, because the three are in a row: `cap` lies before the two, behind them
+ * or between them.
+ */
 export interface CappedPair {
   cells: [Cell, Cell];
   cap: Cell;
 }
 
+/** What two empty cells of the two-hand game have to do with each other: equal hands or different ones. */
+export type Relation = "same" | "differ";
+
+/** One of the three sides of a `rectangle` that settle the fourth. */
+export interface Side {
+  /** Two corners in one line, both empty, in the order of the way round. */
+  cells: [Cell, Cell];
+  relation: Relation;
+  why: Link;
+}
+
+/**
+ * Why the two cells of a side of a `rectangle` hold the same hand or different
+ * hands, as something that can be checked on the board alone. "The line" is
+ * the one that the two cells share.
+ */
+export type Link =
+  /** The two cells are neighbours, and `edge` between them carries `same` or `differ`. */
+  | { kind: "sign"; edge: Edge }
+  /**
+   * `edge` is an "=" edge of the line with both ends empty. One of the two
+   * cells is an end of it, and the other one is the cell right before or after
+   * the pair: with the same hand the three would be three in a row. The
+   * relation is `differ`.
+   */
+  | { kind: "equal-pair"; edge: Edge }
+  /**
+   * The two cells are the only empty cells of `line` outside `pairs`, "x"
+   * edges as in cross-pair-count, of which there can be none here. Each pair
+   * takes one of each hand, and beside them the line needs each hand once
+   * more. The relation is `differ`.
+   */
+  | { kind: "count"; line: Line; pairs: Edge[] }
+  /**
+   * `completions` are all `total` ways to fill `line`, 2 or 3, as in a
+   * `line-enumeration`. The two cells are equal in all of them, or different
+   * in all of them.
+   */
+  | { kind: "list"; line: Line; total: number; completions: Hand[][] };
+
 /**
  * One forced move of a what-if chain. `round` starts at 1. `reason` is one
  * of the first nine kinds of the two-hand game, down to `last-pair`: a chain
- * uses no `group-count`, no `balanced-block`, no `line-enumeration` and no
- * what-if. With three hands it is a `sign`, or a `last-hand` or a
- * `last-place` whose exclusions reach at most 1. `action` is a `place`.
- * It is the reason of the deduction that the chain takes for the move,
- * which need not be the cheapest technique that gives the cell: a chain
+ * uses no `group-count`, no `balanced-block`, no `line-enumeration`, no
+ * `rectangle` and no what-if. With three hands it is a `sign`, or a
+ * `last-hand` or a `last-place` whose exclusions reach at most 1. `action` is
+ * a `place`. It is the reason of the deduction that the chain takes for the
+ * move, which need not be the cheapest technique that gives the cell: a chain
  * reuses a deduction for every cell that it gives.
  */
 export interface Implication {
@@ -615,7 +694,7 @@ export interface EngineInfo {
   /** Crate version, e.g. "0.1.0". */
   engineVersion: string;
   generatorVersion: number;
-  /** The ladder of the two-hand game with its fourteen techniques, cheapest first. */
+  /** The ladder of the two-hand game with its fifteen techniques, cheapest first. */
   techniques: { technique: Technique; difficulty: Difficulty }[];
   /** What `generate` supports. */
   games: GameInfo[];
@@ -627,9 +706,8 @@ export interface GameInfo {
   sizes: SizeInfo[];
   /**
    * The ladder of this game, cheapest first. Present for the three-hand game,
-   * with its twelve techniques; omitted for the two-hand game, whose ladder
-   * is `EngineInfo.techniques`. Its last tier can be one that no style
-   * offers: ratings and hints use it all the same.
+   * with its thirteen techniques; omitted for the two-hand game, whose ladder
+   * is `EngineInfo.techniques`.
    */
   techniques?: { technique: Technique; difficulty: Difficulty }[];
 }
@@ -645,8 +723,9 @@ export interface StyleInfo {
   style: Style;
   /**
    * The difficulties that can be asked for with this size and style,
-   * easiest first. They are no list of the ratings that a puzzle can have:
-   * a two-hand puzzle that is made without a difficulty can have any of the
+   * easiest first. The list can skip one between two others. It is no list of
+   * the ratings that a puzzle can have: a puzzle that is made without a
+   * difficulty can have one that is missing here, with two hands any of the
    * five. A three-hand puzzle of that kind is never harder than the last
    * difficulty here.
    */

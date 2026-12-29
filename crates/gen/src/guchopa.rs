@@ -111,7 +111,7 @@ mod tests {
         for (hands, n, difficulty) in [
             (Hands::Two, 5, Difficulty::Easy),
             (Hands::Three, 8, Difficulty::Easy),
-            (Hands::Three, 9, Difficulty::Master),
+            (Hands::Three, 6, Difficulty::Expert),
         ] {
             let tier = Tier {
                 n,

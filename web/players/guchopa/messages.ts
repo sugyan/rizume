@@ -90,6 +90,21 @@ export interface HintSign {
   pair: CellPair;
 }
 
+/**
+ * All ways to complete a line that fit what the text says: `total` of them,
+ * one or more, which the frame lists after it. What rules every other way out
+ * is said as well, so that a reader can go through them: how many cells each
+ * hand still `needs`, the `signs` of the line with an empty end, which can be
+ * none and are marked on the board, and the rule against three equal hands in
+ * a row.
+ */
+export interface HintLineWays {
+  line: Line;
+  total: number;
+  needs: readonly { hand: string; count: number }[];
+  signs: readonly HintSign[];
+}
+
 /** A cell next to another one, and on which side of it. */
 export interface HintNeighbour {
   cell: Cell;
@@ -360,6 +375,82 @@ export interface ThreeHandHintMessages {
 }
 
 /**
+ * What the hint of a `rectangle` says. Two empty cells of the line that the
+ * step is about are the `cells` of these texts, and `relation` tells whether
+ * they hold the same hand or different ones. A side of the rectangle is told
+ * by its own line and its own two `cells`.
+ */
+export interface RectangleHintMessages {
+  /**
+   * The `cells` are corners of a rectangle with the two empty cells across
+   * from them in `across`, a line of the same direction that need not be the
+   * next one. The other three sides, which the frames after this one tell one
+   * by one, show whether `cells` hold the same hand.
+   */
+  corners(parts: { line: Line; across: Line; cells: CellPair }): string;
+  /** The caption of a frame that tells one side. `current` counts the sides from one. */
+  sideTitle(current: number, total: number): string;
+  /** A side whose `cells` a sign joins. */
+  sign(parts: { line: Line; cells: CellPair; sign: "same" | "differ" }): string;
+  /**
+   * A side of different hands: an = sign joins the empty cells `pair`, of
+   * which one is a cell of the side. The other one is `next`, the empty cell
+   * right beside the pair, which would make three in a row with the hand of
+   * the pair.
+   */
+  equalPair(parts: {
+    line: Line;
+    cells: CellPair;
+    pair: CellPair;
+    next: Cell;
+  }): string;
+  /**
+   * A side of different hands: besides the empty x pairs `pairs`, which can
+   * be none, its `cells` are the only empty ones of the line. Every pair
+   * takes each of `hands` once, and the line then needs each of them once
+   * more.
+   */
+  count(parts: {
+    line: Line;
+    cells: CellPair;
+    pairs: readonly CellPair[];
+    hands: readonly [string, string];
+  }): string;
+  /**
+   * A side whose line can be completed in a few ways only, two or more: in
+   * each of them its `cells` are in this `relation`.
+   */
+  list(
+    parts: HintLineWays & { cells: CellPair; relation: "same" | "differ" },
+  ): string;
+  /**
+   * What the three sides say together. `changes` are the lines of the sides
+   * with different hands, in the order of the way round the rectangle from
+   * one of `cells` to the other: the hand changes along each of them, and two
+   * changes undo each other.
+   */
+  relation(parts: {
+    line: Line;
+    cells: CellPair;
+    relation: "same" | "differ";
+    changes: readonly Line[];
+  }): string;
+  /**
+   * The ways to complete the line in which `cells` are in this `relation`.
+   * The line has more ways than these, so the text names the relation among
+   * what rules the others out. `agreeing` counts the empty cells that hold the
+   * same hand in every way, which are marked; there is at least one.
+   */
+  waysLeft(
+    parts: HintLineWays & {
+      cells: CellPair;
+      relation: "same" | "differ";
+      agreeing: number;
+    },
+  ): string;
+}
+
+/**
  * Everything the hints say. The texts are built from structured parameters:
  * lines and cells with zero-based numbers, and the names of hands as the
  * symbol set gives them. Inside a sentence about one line, cells are named
@@ -502,23 +593,15 @@ export interface HintMessages {
     parts: HandCount & { groups: readonly (readonly Cell[])[] },
   ): string;
   /**
-   * The line can be completed in `total` ways only, one or more, which the
-   * frame lists after this text. What rules every other way out is said as
-   * well, so that a reader can go through them: how many cells each hand
-   * still `needs`, the `signs` of the line with an empty end, which can be
-   * none and are marked on the board, and the rule against three equal hands
-   * in a row. `agreeing` counts the empty cells that hold the same hand in
-   * every way, which are marked as well; there is at least one.
+   * The line can be completed in these ways only. `agreeing` counts the empty
+   * cells that hold the same hand in every way, which are marked; there is at
+   * least one.
    */
-  lineEnumeration(parts: {
-    line: Line;
-    total: number;
-    needs: readonly { hand: string; count: number }[];
-    signs: readonly HintSign[];
-    agreeing: number;
-  }): string;
+  lineEnumeration(parts: HintLineWays & { agreeing: number }): string;
   /** The accessible name of one completion: the names of its hands in line order. */
   completion(hands: readonly string[]): string;
+  /** What only a `rectangle` says. */
+  rectangle: RectangleHintMessages;
 
   /** The captions of the frames of a what-if. */
   assumptionTitle: string;
@@ -1168,6 +1251,110 @@ const threeHands: ThreeHandHintMessages = {
         `${lineNoun(line)} needs it in ${need}. It cannot be completed at all.`,
 };
 
+/**
+ * How many of each hand a line needs, and what limits the ways to complete it,
+ * down to the comma before what follows from that. `given` comes first among
+ * the limits: "Row 3 needs 2 more rock. With `given`, the = sign between
+ * columns 2 and 3, and without three equal hands in a row".
+ */
+function limitsOf(
+  { line, needs, signs }: HintLineWays,
+  ...given: readonly string[]
+): string {
+  const missing = needs.map(({ hand, count }) => `${count} more ${hand}`);
+  const limits = [
+    ...given,
+    ...signs.map(
+      ({ sign, pair }) =>
+        `the ${SIGNS[sign]}\u00a0sign between ${placesIn(line, pair)}`,
+    ),
+  ];
+  return (
+    `${capitalised(lineName(line))} needs ${listed(missing)}. ` +
+    (limits.length === 0
+      ? "Without three equal hands in a row"
+      : `With ${listedApart([...limits, "without three equal hands in a row"])}`)
+  );
+}
+
+/** Follows the number of the ways to complete a line, of which there are several. */
+function agreed(count: number): string {
+  return `They agree in the marked ${count === 1 ? "cell" : "cells"}.`;
+}
+
+/** "the same hand" or "different hands". */
+const RELATED = { same: "the same hand", differ: "different hands" } as const;
+
+/** Along which of the three sides of a rectangle the hand changes: along those in `changes`. */
+function changedAlong(changes: readonly Line[]): string {
+  const places = listed(changes.map((line) => `in ${lineName(line)}`));
+  switch (changes.length) {
+    case 0:
+      return "The hand stays the same along all three sides.";
+    case 1:
+      return `The hand changes along only one of the three sides, ${places}.`;
+    case 2:
+      return (
+        `The hand changes along two of the three sides, ${places}, ` +
+        `and the second change undoes the first.`
+      );
+    default:
+      return (
+        "The hand changes along all three sides: the second change undoes the first, " +
+        "and the third one changes it again."
+      );
+  }
+}
+
+const rectangle: RectangleHintMessages = {
+  corners: ({ line, across, cells }) =>
+    `Look at the empty cells in ${placesIn(line, cells)} of ${lineName(line)}, and at those in ` +
+    `the same ${"row" in line ? "columns" : "rows"} of ${lineName(across)}: they are the corners ` +
+    `of a rectangle. Its other three sides tell whether the two cells of ${lineName(line)} hold ` +
+    `the same hand.`,
+  sideTitle: (current, total) => `Rectangle (side ${current} of ${total})`,
+  sign: ({ line, cells, sign }) =>
+    `In ${lineName(line)}, ${A_SIGN[sign]} joins ${cellsIn(line, cells)}: ${SIGN_MEANINGS[sign]}.`,
+  equalPair: ({ line, cells, pair, next }) =>
+    `In ${lineName(line)}, an =\u00a0sign joins the empty cells in ${placesIn(line, pair)}: ` +
+    `${SIGN_MEANINGS.same}. With that hand in ${placesIn(line, [next])} as well, there would be ` +
+    `three in a row. So ${cellsIn(line, cells)} hold different hands.`,
+  count: ({ line, cells, pairs, hands: [first, second] }) => {
+    const noun = lineNoun(line);
+    const each = `one ${first} and one ${second}`;
+    const places = pairs.map((pair) => `in ${placesIn(line, pair)}`);
+    if (places.length === 0) {
+      return (
+        `In ${lineName(line)}, only ${cellsIn(line, cells)} are empty, and the ${noun} needs one ` +
+        `more ${first} and one more ${second}. So the two hold different hands.`
+      );
+    }
+    return (
+      `In ${lineName(line)}, ` +
+      (places.length === 1
+        ? `a ×\u00a0sign joins the empty cells ${places.join("")}, which take ${each}. `
+        : `×\u00a0signs join the empty cells ${listedApart(places)}: each pair takes ${each}. `) +
+      `The ${noun} needs one more of each for its other two empty cells, in ` +
+      `${placesIn(line, cells)}. So these two hold different hands.`
+    );
+  },
+  list: ({ cells, relation, ...ways }) =>
+    `${limitsOf(ways)}, it can be completed in ${ways.total} ways only. In each of them, ` +
+    `${cellsIn(ways.line, cells)} hold ${RELATED[relation]}.`,
+  relation: ({ line, cells, relation, changes }) =>
+    `${changedAlong(changes)} So ${cellsIn(line, cells)} of ${lineName(line)} hold ` +
+    `${RELATED[relation]}.`,
+  waysLeft: ({ cells, relation, agreeing, ...ways }) => {
+    const limits = limitsOf(
+      ways,
+      `${RELATED[relation]} in ${cellsIn(ways.line, cells)}`,
+    );
+    return ways.total === 1
+      ? `${limits}, one way is left to complete it.`
+      : `${limits}, ${ways.total} ways are left to complete it. ${agreed(agreeing)}`;
+  },
+};
+
 const hints: HintMessages = {
   technique: {
     pair: {
@@ -1228,6 +1415,12 @@ const hints: HintMessages = {
       description:
         "When a line can be completed in a few ways only, look for what they share.",
     },
+    rectangle: {
+      name: "Rectangle",
+      description:
+        "Four empty cells are the corners of a rectangle. What three of its sides tell settles " +
+        "the fourth.",
+    },
     "last-hand": {
       name: "Last hand",
       description:
@@ -1273,6 +1466,11 @@ const hints: HintMessages = {
       name: "Fitting a whole line",
       description:
         "When a line can be completed in a few ways only, look for what they share.",
+    },
+    "long-line-fit": {
+      name: "Fitting a whole line, 4 to 6 ways",
+      description:
+        "When a line can be completed in four to six ways, look for what they share.",
     },
     "what-if-short": {
       name: "What if?",
@@ -1426,26 +1624,12 @@ const hints: HintMessages = {
       `and no other cell of the ${lineNoun(line)} can be ${hand}.`
     );
   },
-  lineEnumeration: ({ line, total, needs, signs, agreeing }) => {
-    const missing = listed(
-      needs.map(({ hand, count }) => `${count} more ${hand}`),
-    );
-    const joined = signs.map(
-      ({ sign, pair }) =>
-        `the ${SIGNS[sign]}\u00a0sign between ${placesIn(line, pair)}`,
-    );
-    const limits =
-      joined.length === 0
-        ? "Without three equal hands in a row"
-        : `With ${listedApart([...joined, "without three equal hands in a row"])}`;
-    const ways =
-      total === 1
-        ? "it can be completed in one way only."
-        : `it can be completed in ${total} ways only. ` +
-          `They agree in the marked ${agreeing === 1 ? "cell" : "cells"}.`;
-    return `${capitalised(lineName(line))} needs ${missing}. ${limits}, ${ways}`;
-  },
+  lineEnumeration: ({ agreeing, ...ways }) =>
+    ways.total === 1
+      ? `${limitsOf(ways)}, it can be completed in one way only.`
+      : `${limitsOf(ways)}, it can be completed in ${ways.total} ways only. ${agreed(agreeing)}`,
   completion: (hands) => hands.join(", "),
+  rectangle,
 
   assumptionTitle: "Suppose…",
   implicationTitle: (current, total) => `Then… (${current} of ${total})`,

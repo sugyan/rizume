@@ -51,10 +51,37 @@ describe("a part of a hint", () => {
         );
       expect(marked("data-placed")).toEqual([1, 4]);
       expect(marked("data-agreeing")).toEqual([0, 2, 3]);
+      expect(marked("data-compared")).toEqual([]);
     }
     expect(container.querySelector(".guchopa-hint-completions")).toHaveStyle({
       "--guchopa-n": "8",
     });
+  });
+
+  it("marks the two cells that a text about completions compares", () => {
+    const marked = (row: Element | undefined, attribute: string) =>
+      [...(row?.children ?? [])].flatMap((slot, position) =>
+        slot.hasAttribute(attribute) ? [position] : [],
+      );
+    // The ways to complete the line of a side, which agree in no cell.
+    const side = setup(sampleSteps.rectangleCounts, 4);
+    const ofSide = screen.getAllByRole("img");
+    expect(ofSide.map((row) => row.textContent)).toEqual(["RRPPRP", "PPRRPR"]);
+    for (const row of ofSide) {
+      expect(marked(row, "data-compared")).toEqual([0, 3]);
+      expect(marked(row, "data-agreeing")).toEqual([]);
+    }
+    side.unmount();
+
+    // The ways that are left in the end, with the cell in which they agree.
+    setup(sampleSteps.rectangleCounts, 6);
+    const left = screen.getAllByRole("img");
+    expect(left).toHaveLength(3);
+    for (const row of left) {
+      expect(marked(row, "data-compared")).toEqual([3, 4]);
+      expect(marked(row, "data-agreeing")).toEqual([5]);
+      expect(marked(row, "data-placed")).toEqual([2]);
+    }
   });
 
   it("draws the ways to place a hand, with the cells that stay open", () => {

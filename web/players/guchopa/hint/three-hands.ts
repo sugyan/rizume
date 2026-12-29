@@ -19,9 +19,10 @@
  *   the ways that are out from the start, then those that this step rules
  *   out, by their count or because no arrangement of the hand goes with them,
  *   and then what is left.
- * - A `line-fit` goes through the hands that are out in the line, because its
- *   list of completions is complete only without them, and then shows the
- *   list. An exclusion that lies on the way of another one is told with it.
+ * - A `line-fit`, the reason of a `long-line-fit` as well, goes through the
+ *   hands that are out in the line, because its list of completions is
+ *   complete only without them, and then shows the list. An exclusion that
+ *   lies on the way of another one is told with it.
  * - A what-if follows a `sign`, a `last-hand` or a `last-place`. Such a
  *   deduction has one frame, unless several of its exclusions look through a
  *   sign: then it has one for each of them, all with the number of the
@@ -92,9 +93,6 @@ type SimpleReason = ReasonOf<"sign"> | ThreeHandReason;
 
 /** A reason that a what-if of the three-hand game follows. */
 type ChainReason = ReasonOf<"sign" | "last-hand" | "last-place">;
-
-/** A stage with the lines that it tints: not every frame of a hint is about the same line. */
-type OpenStage = Omit<Stage, "highlight"> & { highlight: BoardHighlight };
 
 /** One hand in one cell. */
 interface Entry {
@@ -507,10 +505,10 @@ function frameBuilders({
     cell: Cell,
     excluded: readonly Excluded[],
     joined: boolean,
-  ): OpenStage[] {
+  ): Stage[] {
     const sorted = [...excluded].sort((a, b) => a.hand - b.hand);
     const told: Entry[] = [];
-    return framed(sorted.map(certificateOf), joined).map((group): OpenStage => {
+    return framed(sorted.map(certificateOf), joined).map((group): Stage => {
       told.push(
         ...group.map(({ item }) => ({ cell: item.cell, hand: item.hand })),
       );
@@ -543,14 +541,14 @@ function frameBuilders({
     }: Pick<ReasonOf<"last-place">, "line" | "hand" | "blocked">,
     board: Grid,
     joined: boolean,
-  ): OpenStage[] {
+  ): Stage[] {
     const sorted = [...blocked].sort(
       (a, b) => positionIn(line, a.cell) - positionIn(line, b.cell),
     );
     const told: Entry[] = [];
     const groups = framed(sorted.map(certificateOf), joined);
     return (groups.length === 0 && joined ? [[]] : groups).map(
-      (group): OpenStage => {
+      (group): Stage => {
         told.push(...group.map(({ item }) => ({ cell: item.cell, hand })));
         return {
           pieces: toldTogether(group, { kind: "place", line }),
@@ -579,10 +577,10 @@ function frameBuilders({
 
   /** Puts texts before the pieces of the first stage and marks further cells with it. */
   function ledBy(
-    stages: readonly OpenStage[],
+    stages: readonly Stage[],
     leads: readonly string[],
     cells: readonly Cell[],
-  ): OpenStage[] {
+  ): Stage[] {
     return stages.map((stage, index) =>
       index > 0
         ? stage
@@ -629,7 +627,7 @@ function frameBuilders({
     pieces: HintPiece[],
     actions: readonly Action[],
     highlight: BoardHighlight = {},
-  ): OpenStage {
+  ): Stage {
     return {
       pieces,
       highlight: {
@@ -668,7 +666,7 @@ function frameBuilders({
   function signStage(
     reason: ReasonOf<"sign">,
     actions: readonly Action[],
-  ): OpenStage {
+  ): Stage {
     const [action] = actions;
     if (action === undefined) return unsupported("a sign that fills no cell");
     const line = lineOfEdge(reason.edge);
@@ -686,7 +684,7 @@ function frameBuilders({
   function lastHandStages(
     reason: ReasonOf<"last-hand">,
     actions: readonly Action[],
-  ): OpenStage[] {
+  ): Stage[] {
     const { cell, hand, excluded } = reason;
     const [first, second] = handOrder.filter((item) => item !== hand).map(name);
     if (first === undefined || second === undefined)
@@ -718,7 +716,7 @@ function frameBuilders({
   function lastPlaceStages(
     reason: ReasonOf<"last-place">,
     actions: readonly Action[],
-  ): OpenStage[] {
+  ): Stage[] {
     const { line, hand, cells, blocked } = reason;
     const lead = needsText(line, hand, cells.length);
     const stages = placeStages(reason, boardCells, false);
@@ -924,7 +922,7 @@ function frameBuilders({
   function unitStages(
     reason: ReasonOf<"line-count" | "hand-fit">,
     actions: readonly Action[],
-  ): OpenStage[] {
+  ): Stage[] {
     const { line, hand, need } = reason;
     const units = [...reason.units].sort(
       (a, b) =>
@@ -956,7 +954,7 @@ function frameBuilders({
     const deadStages = framed(
       dead.map(({ state }) => certificateOf(state.dead)),
       false,
-    ).map((group): OpenStage => {
+    ).map((group): Stage => {
       const ways = group.flatMap(({ item }) =>
         dead.filter(({ state }) => state.dead === item),
       );
@@ -1034,7 +1032,7 @@ function frameBuilders({
     const joined = units
       .map(({ cells }) => cells)
       .filter((cells) => cells.length > 1);
-    const intro: OpenStage = {
+    const intro: Stage = {
       pieces: [
         text(needed),
         text(
@@ -1075,7 +1073,7 @@ function frameBuilders({
   function lineFitStages(
     reason: ReasonOf<"line-fit">,
     actions: readonly Action[],
-  ): OpenStage[] {
+  ): Stage[] {
     const { line, total, completions } = reason;
     const excluded = [...reason.excluded].sort(
       (a, b) =>
@@ -1089,7 +1087,7 @@ function frameBuilders({
     );
     const out: Entry[] = [];
     const stages = framed(main.map(certificateOf), false).map(
-      (group): OpenStage => {
+      (group): Stage => {
         const too = excluded.filter((item) =>
           group.some(
             (other) => other.item !== item && liesOnWay(item, other.item),
@@ -1194,10 +1192,7 @@ function frameBuilders({
     ];
   }
 
-  function stagesOf(
-    reason: SimpleReason,
-    actions: readonly Action[],
-  ): OpenStage[] {
+  function stagesOf(reason: SimpleReason, actions: readonly Action[]): Stage[] {
     switch (reason.kind) {
       case "sign":
         return [signStage(reason, actions)];
@@ -1282,7 +1277,7 @@ function frameBuilders({
     { reason, actions }: Move<ChainReason>,
     board: Grid,
     chained: ReadonlySet<string>,
-  ): OpenStage[] {
+  ): Stage[] {
     switch (reason.kind) {
       case "sign":
         return [signStage(reason, actions)];
@@ -1349,10 +1344,10 @@ function frameBuilders({
 
   /** The stages with the conclusion in the last one, which fills in what the move places. */
   function endedBy(
-    stages: readonly OpenStage[],
+    stages: readonly Stage[],
     pieces: readonly HintPiece[],
     actions: readonly Action[],
-  ): OpenStage[] {
+  ): Stage[] {
     return stages.map((stage, index) =>
       index < stages.length - 1
         ? stage
@@ -1375,7 +1370,7 @@ function frameBuilders({
     contradiction: Contradiction,
     chain: readonly Action[],
     board: Grid,
-  ): (OpenStage & { marks?: ViolationMarks })[] {
+  ): Stage[] {
     switch (contradiction.kind) {
       case "conflict": {
         const { cell } = contradiction;
@@ -1437,7 +1432,7 @@ function frameBuilders({
   function brokenRule(
     violation: Extract<Contradiction, { kind: "rule" }>["violation"],
     board: Grid,
-  ): OpenStage & { marks: ViolationMarks } {
+  ): Stage & { marks: ViolationMarks } {
     const marks = violationMarks([violation], board);
     switch (violation.kind) {
       case "triple": {

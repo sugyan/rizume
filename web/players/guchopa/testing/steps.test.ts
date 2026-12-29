@@ -90,13 +90,14 @@ describe("sample steps", () => {
         "group-count",
         "balanced-block",
         "line-enumeration",
+        "rectangle",
         "what-if-short",
         "what-if-long",
       ]),
     );
     expect(
       new Set(allSampleSteps.map((sample) => sample.step.reason.kind)).size,
-    ).toBe(13);
+    ).toBe(14);
   });
 
   test("cover both kinds of witness, with a triple of either hand", () => {
@@ -126,7 +127,7 @@ describe("sample steps", () => {
     expect(open.free.length).toBeGreaterThan(1);
   });
 
-  test("hold the three examples of the engine contract for a last-pair and a group-count", () => {
+  test("hold the four examples of the engine contract for a last-pair and a group-count", () => {
     expect(JSON.stringify(sampleSteps.lastPair.step)).toBe(
       '{"technique":"last-pair","actions":[{"kind":"place","cell":{"row":4,"col":0},"hand":1},' +
         '{"kind":"place","cell":{"row":4,"col":1},"hand":1}],"reason":{"kind":"last-pair",' +
@@ -145,6 +146,12 @@ describe("sample steps", () => {
         '"reason":{"kind":"group-count","line":{"row":1},"hand":1,"cells":[{"row":1,"col":0},' +
         '{"row":1,"col":3}],"pairs":[{"row":1,"col":1,"dir":"right"}],"capped":[],"triples":' +
         '[[{"row":1,"col":4},{"row":1,"col":5},{"row":1,"col":6}]]}}',
+    );
+    expect(JSON.stringify(sampleSteps.groupCountCapBetween.step)).toBe(
+      '{"technique":"group-count","actions":[{"kind":"place","cell":{"row":7,"col":3},"hand":0}],' +
+        '"reason":{"kind":"group-count","line":{"col":3},"hand":1,"cells":[{"row":3,"col":3},' +
+        '{"row":6,"col":3}],"pairs":[{"row":4,"col":3,"dir":"down"}],"capped":[{"cells":' +
+        '[{"row":0,"col":3},{"row":2,"col":3}],"cap":{"row":1,"col":3}}],"triples":[]}}',
     );
   });
 
@@ -222,6 +229,75 @@ describe("sample steps", () => {
     ]);
     // Eight cells have no room for that and a cell to fill: six cells and two papers.
     expect(fixture.puzzle.size).toBe(10);
+  });
+
+  test("show a capped pair with its cap in front of it, behind it and between its two cells", () => {
+    const places = [
+      sampleSteps.groupCount,
+      sampleSteps.groupCountSharedCap,
+      sampleSteps.groupCountCapBetween,
+    ].flatMap(({ step: { reason } }) => {
+      if (reason.kind !== "group-count") throw new Error("not a group-count");
+      const { line } = reason;
+      const position = (cell: Cell) => ("row" in line ? cell.col : cell.row);
+      return reason.capped.map(({ cells: [first, second], cap }) =>
+        [first, second].map((cell) => position(cell) - position(cap)),
+      );
+    });
+    expect(places).toEqual([
+      [1, 2],
+      [-2, -1],
+      [1, 2],
+      [-1, 1],
+    ]);
+  });
+
+  test("show a rectangle with every way to settle a side, any number of changes and one to three ways left", () => {
+    const rectangles = [
+      sampleSteps.rectangleCounts,
+      sampleSteps.rectangleSigns,
+      sampleSteps.rectangleEqualPair,
+      sampleSteps.rectangleLists,
+      sampleSteps.rectangleOneChange,
+    ].map(({ step }) => {
+      if (step.reason.kind !== "rectangle") throw new Error("not a rectangle");
+      return step.reason;
+    });
+    expect(
+      rectangles.map(({ sides }) =>
+        sides.map(({ relation, why }) => `${why.kind} ${relation}`),
+      ),
+    ).toEqual([
+      ["count differ", "count differ", "list differ"],
+      ["sign differ", "sign same", "list differ"],
+      ["equal-pair differ", "list differ", "sign same"],
+      ["list same", "sign same", "list same"],
+      ["count differ", "list same", "list same"],
+    ]);
+    expect(rectangles.map(({ relation }) => relation)).toEqual([
+      "differ",
+      "same",
+      "same",
+      "same",
+      "differ",
+    ]);
+    expect(rectangles.map(({ total }) => total)).toEqual([3, 2, 1, 1, 2]);
+    expect(rectangles.map(({ line }) => Object.keys(line)[0])).toEqual([
+      "row",
+      "row",
+      "col",
+      "col",
+      "row",
+    ]);
+    const whys = rectangles.flatMap(({ sides }) => sides.map(({ why }) => why));
+    expect(
+      new Set(
+        whys.flatMap((why) => (why.kind === "count" ? [why.pairs.length] : [])),
+      ),
+    ).toEqual(new Set([0, 1, 2]));
+    expect(
+      new Set(whys.flatMap((why) => (why.kind === "list" ? [why.total] : []))),
+    ).toEqual(new Set([2, 3]));
   });
 
   test("one chain has a last-pair that fills two cells, as its first deduction of three", () => {

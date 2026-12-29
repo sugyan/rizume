@@ -102,9 +102,9 @@ const threeHands6: Fixture = {
  * A 6x6 puzzle with two what-ifs: one leaves a cell without a hand, the other
  * a line without a place for one.
  */
-const threeMixedExpert6: Fixture = {
-  name: "6x6 three hands, expert",
-  difficulty: "expert",
+const threeMixedMaster6: Fixture = {
+  name: "6x6 three hands, master",
+  difficulty: "master",
   puzzle: parsePuzzle(`
     hands=3
     +-------------+
@@ -124,7 +124,7 @@ const threeMixedExpert6: Fixture = {
   solution: parseSolution(
     "SRPPSR / PSRPRS / PRSSRP / RPRSPS / SPPRSR / RSSRPP",
   ),
-  steps: parseSteps(threeHandSteps.threeMixedExpert6),
+  steps: parseSteps(threeHandSteps.threeMixedMaster6),
 };
 
 /** A 6x6 puzzle with a single given. */
@@ -212,9 +212,9 @@ const threeSignsHard6: Fixture = {
 };
 
 /** A 6x6 puzzle with a single given and one what-if. */
-const threeSignsExpert6: Fixture = {
-  name: "6x6 three hands, signs, expert",
-  difficulty: "expert",
+const threeSignsMaster6: Fixture = {
+  name: "6x6 three hands, signs, master",
+  difficulty: "master",
   style: "sign-heavy",
   puzzle: parsePuzzle(`
     hands=3
@@ -235,7 +235,7 @@ const threeSignsExpert6: Fixture = {
   solution: parseSolution(
     "SRRPSP / SPPSRR / PRSRSP / PPSRRS / RSRPPS / RSPSPR",
   ),
-  steps: parseSteps(threeHandSteps.threeSignsExpert6),
+  steps: parseSteps(threeHandSteps.threeSignsMaster6),
 };
 
 /** A 6x6 puzzle without a sign. */
@@ -368,12 +368,48 @@ const threeMixedHard9: Fixture = {
 };
 
 /**
- * A 9x9 puzzle with two what-ifs: one ends in a cell that would hold two
- * hands, the other in a broken rule.
+ * A 9x9 puzzle that takes no what-if. A row has five ways to be completed,
+ * and then a column and a row have six each.
  */
 const threeMixedExpert9: Fixture = {
   name: "9x9 three hands, expert",
   difficulty: "expert",
+  puzzle: parsePuzzle(`
+    hands=3
+    +-------------------+
+    | . . . . R S . . . |
+    |                   |
+    | . . . . .=.<. . . |
+    | v     v     ^     |
+    | . . . .<. . . . S |
+    |   v v             |
+    | S . . . . . . S . |
+    | ^ ^             = |
+    | .<. . . . . . . . |
+    | ^   v       ^     |
+    | . . P . . . . . . |
+    | ^           v     |
+    | . . . . . . .=R . |
+    |                 v |
+    | .=. . P . . P S . |
+    |                   |
+    | . R<. . R . R . S |
+    +-------------------+
+  `),
+  solution: parseSolution(`
+    RPRSRSSPP / SSRPRRPSP / PPSRPRSRS / SRPRPPSSR /
+    RPSPSSRPR / PSPRSRPRS / SSRSPPRRP / RRSPSPPSR / PRPSRSRPS
+  `),
+  steps: parseSteps(threeHandSteps.threeMixedExpert9),
+};
+
+/**
+ * A 9x9 puzzle with two what-ifs: one ends in a cell that would hold two
+ * hands, the other in a broken rule.
+ */
+const threeMixedMaster9: Fixture = {
+  name: "9x9 three hands, master",
+  difficulty: "master",
   puzzle: parsePuzzle(`
     hands=3
     +-------------------+
@@ -400,7 +436,7 @@ const threeMixedExpert9: Fixture = {
     PSRPSPRSR / RPSPSPRRS / SRPRRSPSP / SPRPSRSPR / PRSSRPSRP /
     PSSRPRPRS / SSPSPRRPR / RPRSRSSPP / RRPRPSPSS
   `),
-  steps: parseSteps(threeHandSteps.threeMixedExpert9),
+  steps: parseSteps(threeHandSteps.threeMixedMaster9),
 };
 
 /** A 9x9 puzzle with a single given. */
@@ -506,13 +542,51 @@ const threeSignsHard9: Fixture = {
 };
 
 /**
- * A 9x9 puzzle with a single given. Signs fix a whole row at the start, and of
- * two what-ifs one breaks a rule and the other leaves a line without a place
- * for a hand.
+ * A 9x9 puzzle with a single given that takes no what-if: a column has four
+ * ways to be completed, once the signs around it have ruled out a hand in five
+ * of its cells.
  */
 const threeSignsExpert9: Fixture = {
   name: "9x9 three hands, signs, expert",
   difficulty: "expert",
+  style: "sign-heavy",
+  puzzle: parsePuzzle(`
+    hands=3
+    +-------------------+
+    | . . .<. .>. . . . |
+    |   v       = =   v |
+    | . . . .>. .<.<. . |
+    |     v     v       |
+    | . . . . .>. .<. . |
+    |               ^   |
+    | . . . . . . .<. . |
+    | v         =   v   |
+    | .>. . . .=. P>. . |
+    |   ^               |
+    | . . . . .>. . . . |
+    |                   |
+    | . . . .>. .>.>. . |
+    |     ^             |
+    | . . . . . . . . . |
+    |   ^ ^ v   v       |
+    | . . . . .=.>. . . |
+    +-------------------+
+  `),
+  solution: parseSolution(`
+    SPRPRSRSP / SRPSPSRPR / PSRRSPSRP / RSSPPRRPS /
+    SPSPRRPRS / RSPRSPSPR / RRPSPSPRS / PRSRSPPSR / PPRSRRSSP
+  `),
+  steps: parseSteps(threeHandSteps.threeSignsExpert9),
+};
+
+/**
+ * A 9x9 puzzle with a single given. Signs fix a whole row at the start, and of
+ * two what-ifs one breaks a rule and the other leaves a line without a place
+ * for a hand.
+ */
+const threeSignsMaster9: Fixture = {
+  name: "9x9 three hands, signs, master",
+  difficulty: "master",
   style: "sign-heavy",
   puzzle: parsePuzzle(`
     hands=3
@@ -540,7 +614,7 @@ const threeSignsExpert9: Fixture = {
     SSPRPPRRS / PSRPSRRPS / RRPSRSPSP / SRPRSRPSP / RPRPSPSRS /
     PPSSRSRPR / SRRPPSSPR / PSSRPRSRP / RPSSRPPSR
   `),
-  steps: parseSteps(threeHandSteps.threeSignsExpert9),
+  steps: parseSteps(threeHandSteps.threeSignsMaster9),
 };
 
 /** A 9x9 puzzle without a sign. */
@@ -612,9 +686,9 @@ const threeClassicHard9: Fixture = {
 };
 
 /** A 9x9 puzzle without a sign, with two what-ifs. */
-const threeClassicExpert9: Fixture = {
-  name: "9x9 three hands, hands only, expert",
-  difficulty: "expert",
+const threeClassicMaster9: Fixture = {
+  name: "9x9 three hands, hands only, master",
+  difficulty: "master",
   style: "classic",
   puzzle: parsePuzzle(`
     hands=3
@@ -642,7 +716,7 @@ const threeClassicExpert9: Fixture = {
     RRPRPSSPS / SSPSRRPRP / RSSPSPRRP / RPPSRPSSR / PSRPRSSRP /
     SRSSPPRPR / PPRRSRPSS / PPRRPSRSS / SRSPSRPPR
   `),
-  steps: parseSteps(threeHandSteps.threeClassicExpert9),
+  steps: parseSteps(threeHandSteps.threeClassicMaster9),
 };
 
 /** The canned puzzles of the three-hand game by name, the smaller boards first. */
@@ -650,21 +724,23 @@ export const threeHandFixtures = {
   threeMixedEasy6,
   threeMixedMedium6,
   threeHands6,
-  threeMixedExpert6,
+  threeMixedMaster6,
   threeSignsEasy6,
   threeSignsMedium6,
   threeSignsHard6,
-  threeSignsExpert6,
+  threeSignsMaster6,
   threeClassicEasy6,
   threeMixedEasy9,
   threeMixedMedium9,
   threeMixedHard9,
   threeMixedExpert9,
+  threeMixedMaster9,
   threeSignsEasy9,
   threeSignsMedium9,
   threeSignsHard9,
   threeSignsExpert9,
+  threeSignsMaster9,
   threeClassicEasy9,
   threeClassicHard9,
-  threeClassicExpert9,
+  threeClassicMaster9,
 };

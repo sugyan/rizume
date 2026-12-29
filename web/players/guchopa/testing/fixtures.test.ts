@@ -88,7 +88,7 @@ const SEARCH_TIME = 60_000;
 describe("fixtures", () => {
   test("cover the boards the player is built for", () => {
     expect(twoHands.map((fixture) => fixture.puzzle.size)).toEqual([
-      4, 6, 6, 6, 6, 8, 8, 10,
+      4, 6, 6, 6, 6, 6, 6, 6, 6, 8, 8, 8, 10,
     ]);
     expect(new Set(threeHands.map((fixture) => fixture.puzzle.size))).toEqual(
       new Set([6, 9]),
@@ -167,11 +167,11 @@ describe("the fixtures of the three-hand game", () => {
       "mixed easy",
       "mixed medium",
       "mixed hard",
-      "mixed expert",
+      "mixed master",
       "sign-heavy easy",
       "sign-heavy medium",
       "sign-heavy hard",
-      "sign-heavy expert",
+      "sign-heavy master",
       "classic easy",
     ]);
     expect(offered(9)).toEqual([
@@ -179,13 +179,15 @@ describe("the fixtures of the three-hand game", () => {
       "mixed medium",
       "mixed hard",
       "mixed expert",
+      "mixed master",
       "sign-heavy easy",
       "sign-heavy medium",
       "sign-heavy hard",
       "sign-heavy expert",
+      "sign-heavy master",
       "classic easy",
       "classic hard",
-      "classic expert",
+      "classic master",
     ]);
   });
 

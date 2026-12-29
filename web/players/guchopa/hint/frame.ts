@@ -21,10 +21,10 @@ import type { SymbolSet } from "../symbols/types";
 /**
  * What a frame is for. Every hint starts with a `nudge`. A simple step then
  * has one `explanation`, or several where its argument has stages, as that
- * of a `last-pair` and of a `group-count` has; a what-if goes on with its
- * `assumption`, an `implication` for every deduction of its chain, the
- * `contradiction` and the `conclusion`. In the three-hand game nearly every
- * argument has stages, also that of a deduction and of a contradiction.
+ * of a `last-pair`, a `group-count` or a `rectangle` has; a what-if goes on
+ * with its `assumption`, an `implication` for every deduction of its chain,
+ * the `contradiction` and the `conclusion`. In the three-hand game nearly
+ * every argument has stages, also that of a deduction and of a contradiction.
  * `stuck` is the single frame of a board without a hint.
  */
 export type HintFrameKind =
@@ -81,13 +81,16 @@ export type HintPiece =
   /**
    * Every way to fill a line, as rows of hands. `placed` are the positions
    * that the board fills already and `agreeing` the empty positions that
-   * hold the same hand in every row.
+   * hold the same hand in every row. `compared` are the two positions of
+   * which the text says that they hold the same hand in every row, or
+   * different hands in every row, whichever hands these are.
    */
   | {
       kind: "completions";
       rows: HintCompletion[];
       placed: number[];
       agreeing: number[];
+      compared?: number[];
     }
   /** Every way to place one hand in a line. `placed` are the positions that the board fills already. */
   | { kind: "fits"; rows: HintFit[]; placed: number[] }
@@ -123,10 +126,15 @@ export type ReasonOf<Kind extends Reason["kind"]> = Extract<
   { kind: Kind }
 >;
 
-/** One frame of the explanation of a simple step, without what all of them share. */
+/**
+ * One frame of the explanation of a simple step, without what all of them
+ * share. Its highlight has `lines` where the frame is not only about the line
+ * of the step, and a `title` stands for the name of the technique.
+ */
 export interface Stage {
+  title?: string;
   pieces: HintPiece[];
-  highlight: Omit<BoardHighlight, "lines">;
+  highlight: BoardHighlight;
   marks?: ViolationMarks;
 }
 

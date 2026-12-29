@@ -898,6 +898,32 @@ describe("the completions of a line", () => {
     expect(drawn(last, at(5, 2))).toBe("0 1x 2");
   });
 
+  test("are told in the same way when there are four to six, under a name of their own", () => {
+    const sample = threeHandSampleSteps.threeLongLineFit;
+    const frames = framesOf(sample);
+    expect(frames).toHaveLength(3);
+    expect(new Set(frames.map(({ title }) => title))).toEqual(
+      new Set(["Fitting a whole line, 4 to 6 ways"]),
+    );
+    expect(sentencesOf(defined(frames[0]))).toEqual([
+      "When a line can be completed in four to six ways, look for what they share.",
+      "Look at column 4.",
+    ]);
+    const last = defined(frames[2]);
+    expect(sentencesOf(last)).toEqual([
+      "Column 4 needs 2 more rock, 1 more paper and 3 more scissors. Without the hands that are " +
+        "crossed out and without three equal hands in a row, it can be completed in 6 ways only. " +
+        "They agree on the cell in row 9. A hand that none of them has in a cell is out there.",
+      "So the cell in row 9 must be scissors, and the cells in rows 1 and 7 cannot be paper.",
+    ]);
+    const piece = last.pieces.find((item) => item.kind === "completions");
+    expect(piece).toMatchObject({ placed: [1, 2, 7], agreeing: [8] });
+    expect(piece?.rows.map(({ hands }) => hands)).toEqual(
+      reasonOf(sample, "line-fit").completions,
+    );
+    expect(piece?.rows).toHaveLength(6);
+  });
+
   test("name the signs of the line, which are marked", () => {
     const last = defined(framesOf(threeHandSampleSteps.threeLineFit).at(-1));
     expect(sentencesOf(last)[0]).toContain(

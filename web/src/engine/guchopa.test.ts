@@ -143,6 +143,12 @@ describe("what the player's tests take for the engine's", () => {
 
   // The other steps of two hands are made by hand (players/guchopa/testing).
   it.each([
+    sampleSteps.groupCountCapBetween,
+    sampleSteps.rectangleCounts,
+    sampleSteps.rectangleSigns,
+    sampleSteps.rectangleEqualPair,
+    sampleSteps.rectangleLists,
+    sampleSteps.rectangleOneChange,
     sampleSteps.whatIfNoRoom,
     sampleSteps.whatIfBeyond,
     ...Object.values(threeHandSampleSteps),

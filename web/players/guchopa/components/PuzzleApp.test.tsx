@@ -201,7 +201,7 @@ describe("the form", () => {
 
     await openOwnChoice(user);
     expect(choices("Size")).toEqual(["4×4", "6×6", "8×8", "10×10"]);
-    expect(choices("Clues")).toEqual(["Mixed"]);
+    expect(choices("Clues")).toEqual(["Mixed", "Mostly signs"]);
     expect(choices("Difficulty")).toEqual([
       "Any",
       "Easy",
@@ -280,18 +280,18 @@ describe("the form", () => {
     expect(radio("Any")).toBeChecked();
     expect(choices("Size")).toEqual(["6×6", "9×9"]);
     await user.click(size(6));
-    await user.click(radio("Expert"));
+    await user.click(radio("Master"));
 
     await user.click(radio(two));
     expect(size(6)).toBeChecked();
-    expect(radio("Expert")).toBeChecked();
+    expect(radio("Master")).toBeChecked();
     expect(all()).toEqual(offeredWithTwo);
     await user.click(button("Generate"));
     expect(generate).toHaveBeenCalledWith(
       expect.objectContaining({
         rules: { hands: 2 },
         size: 6,
-        difficulty: "expert",
+        difficulty: "master",
       }),
       OPTIONS,
     );

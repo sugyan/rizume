@@ -5,6 +5,7 @@ import {
   type HelpMessages,
   type HintBar,
   type HintExclusion,
+  type HintLineWays,
   type HintLink,
   type HintMessages,
   type HintPlacement,
@@ -12,6 +13,7 @@ import {
   type Line,
   type Messages,
   type PaletteMessages,
+  type RectangleHintMessages,
   type SignRelation,
   type Style,
   type SymbolSet,
@@ -396,6 +398,85 @@ const threeHands: ThreeHandHintMessages = {
         `この${lineNoun(line)}は埋められません。`,
 };
 
+/** How many of each hand a line needs: "3行目に入るのは、あとグー1つとパー2つです。". */
+function stillNeeded({ line, needs }: HintLineWays): string {
+  return `${lineName(line)}に入るのは、あと${neededHands(needs)}です。`;
+}
+
+/** What the ways to complete a line keep to, before the word for them. */
+function limitsOf({ line, signs }: HintLineWays): string {
+  const joined = signs.map(
+    ({ sign, pair }) => `${placesIn(line, pair)}の間の${SIGNS[sign]}`,
+  );
+  const fitting = joined.length === 0 ? "" : `${listedApart(joined)}に合い、`;
+  return `${fitting}同じ手が3つ続かない`;
+}
+
+/** Follows the number of the ways to complete a line. */
+function agreed({ total }: HintLineWays): string {
+  return total === 1
+    ? ""
+    : "印のついたマスの手は、どの埋め方でも変わりません。";
+}
+
+/** Along which of the three sides of a rectangle the hand changes: along those in `changes`. */
+function changedAlong(changes: readonly Line[]): string {
+  const places = listed(changes.map(lineName));
+  switch (changes.length) {
+    case 0:
+      return "3つの辺のどこでも、手は変わりません。だから、";
+    case 1:
+      return `手が変わる辺は、${places}の1つだけです。だから、`;
+    case 2:
+      return `手が変わる辺は、${places}の2つです。2回変わると元に戻るので、`;
+    default:
+      return "3つの辺すべてで手が変わります。2回変わると元に戻り、3回目でもう一度変わるので、";
+  }
+}
+
+const rectangle: RectangleHintMessages = {
+  corners: ({ line, across, cells }) =>
+    `${lineName(line)}の${placesIn(line, cells)}の空きマスと、${lineName(across)}の` +
+    `同じ${"row" in line ? "列" : "行"}の空きマスは、長方形の4つの角になっています。` +
+    `ほかの3つの辺から、${lineName(line)}の2マスが同じ手か違う手かがわかります。`,
+  sideTitle: (current, total) => `長方形の辺（${current}/${total}）`,
+  sign: ({ line, cells, sign }) =>
+    `${lineName(line)}では、${cellsIn(line, cells)}が${SIGNS[sign]}でつながっているので、` +
+    `${SIGN_MEANINGS[sign]}が入ります。`,
+  equalPair: ({ line, cells, pair, next }) =>
+    `${lineName(line)}では、${placesIn(line, pair)}の空きマスが「=」でつながっているので、` +
+    `同じ手が入ります。すぐとなりの${placesIn(line, [next])}も同じ手だと、3つ続いてしまいます。` +
+    `だから、${cellsIn(line, cells)}は違う手です。`,
+  count: ({ line, cells, pairs, hands }) => {
+    const ones = listed(hands.map((hand) => `${hand}1つ`));
+    const places = pairs.map((pair) => placesIn(line, pair));
+    if (places.length === 0) {
+      return (
+        `${lineName(line)}の空きマスは${placesIn(line, cells)}だけで、入るのはあと${ones}です。` +
+        `だから、この2マスは違う手です。`
+      );
+    }
+    return (
+      `${lineName(line)}では、${listedApart(places)}の空きマスが` +
+      (places.length === 1
+        ? `「×」でつながっているので、${listed(hands)}が1つずつ入ります。`
+        : `それぞれ「×」でつながっているので、どの組にも${listed(hands)}が1つずつ入ります。`) +
+      `ほかの空きマスは${placesIn(line, cells)}だけで、残りは${ones}です。` +
+      `だから、この2マスは違う手です。`
+    );
+  },
+  list: ({ cells, relation, ...ways }) =>
+    `${stillNeeded(ways)}${limitsOf(ways)}埋め方は、${ways.total}通りしかありません。` +
+    `どの埋め方でも、${cellsIn(ways.line, cells)}は${SIGN_MEANINGS[relation]}です。`,
+  relation: ({ line, cells, relation, changes }) =>
+    `${changedAlong(changes)}${lineName(line)}の${cellsIn(line, cells)}は` +
+    `${SIGN_MEANINGS[relation]}です。`,
+  waysLeft: ({ cells, relation, ...ways }) =>
+    `${stillNeeded(ways)}${cellsIn(ways.line, cells)}が${SIGN_MEANINGS[relation]}で、` +
+    `${limitsOf(ways)}埋め方は、${ways.total}通り${ways.total === 1 ? "だけ" : ""}です。` +
+    agreed(ways),
+};
+
 const hints: HintMessages = {
   technique: {
     pair: {
@@ -455,6 +536,11 @@ const hints: HintMessages = {
       description:
         "行や列の埋め方が数通りしかないときは、すべて書き出して、どれにも共通するところを探します。",
     },
+    rectangle: {
+      name: "長方形",
+      description:
+        "空きマス4つを長方形の角として見ます。3つの辺からわかることで、残りの辺の2マスが同じ手か違う手かが決まります。",
+    },
     "last-hand": {
       name: "残った手",
       description: "2つの手が入らないとわかったマスには、残りの手が入ります。",
@@ -498,6 +584,11 @@ const hints: HintMessages = {
       name: "行や列全体の埋め方",
       description:
         "行や列の埋め方が数通りしかないときは、どれにも共通するところを探します。",
+    },
+    "long-line-fit": {
+      name: "行や列全体の埋め方（4〜6通り）",
+      description:
+        "行や列の埋め方が4〜6通りのときも、どれにも共通するところを探します。",
     },
     "what-if-short": {
       name: "仮定",
@@ -636,18 +727,11 @@ const hints: HintMessages = {
       `つまり、${exact}、この${noun}のほかのマスに${hand}は入りません。`
     );
   },
-  lineEnumeration: ({ line, total, needs, signs }) => {
-    const joined = signs.map(
-      ({ sign, pair }) => `${placesIn(line, pair)}の間の${SIGNS[sign]}`,
-    );
-    const limits = joined.length === 0 ? "" : `${listedApart(joined)}に合い、`;
-    return (
-      `${lineName(line)}に入るのは、あと${neededHands(needs)}です。` +
-      `${limits}同じ手が3つ続かない埋め方は、${total}通りしかありません。` +
-      (total === 1 ? "" : "印のついたマスの手は、どの埋め方でも変わりません。")
-    );
-  },
+  lineEnumeration: (ways) =>
+    `${stillNeeded(ways)}${limitsOf(ways)}埋め方は、${ways.total}通りしかありません。` +
+    agreed(ways),
   completion: (hands) => hands.join("・"),
+  rectangle,
 
   assumptionTitle: "もし…",
   implicationTitle: (current, total) => `すると…（${current}/${total}）`,

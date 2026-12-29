@@ -129,7 +129,7 @@ and nothing else is needed for that. It has these functions:
 
 ## 8. Where the engines stand
 
-As of 2026-12-27. A pull request that moves an engine's pin brings its part up
+As of 2026-12-29. A pull request that moves an engine's pin brings its part up
 to date.
 
 **Skyscrapers** lacks:
@@ -143,7 +143,9 @@ to date.
 - *Should:* seeds that don't depend on the versions of `rand`, `rand_chacha` and
   `latin-sampler` (4).
 
-**guchopa** and **Zebra Loop** lack nothing.
+**guchopa** and **Zebra Loop** lack nothing. guchopa's pin is on its branch
+`retier` for now, not on its `main` (2): the branch is merged once guchopa's demo
+page has a player that knows the new techniques, and that player comes from here.
 
 What two of them do in another way can stay:
 

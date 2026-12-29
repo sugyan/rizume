@@ -77,6 +77,18 @@
   }
 
   /*
+   * The two positions that the text compares have a line under them. It stands
+   * out less, because a list can have positions in which its rows agree as well.
+   */
+  .guchopa-player .guchopa-hint-slot[data-compared]::after {
+    content: "";
+    position: absolute;
+    inset-inline: 15%;
+    bottom: 1px;
+    border-bottom: 2px solid var(--guchopa-color-hint);
+  }
+
+  /*
    * The groups of a line side by side, each with its three ways below its
    * name. A way is a row of hands with the number of those that count.
    */

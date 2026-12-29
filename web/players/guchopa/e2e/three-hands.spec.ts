@@ -182,15 +182,16 @@ test.describe("the form", () => {
     await openOwnChoice(page);
     await expect(optionsOf("Size")).toHaveText(sizes(2));
 
-    // Neither the size nor the difficulty is there with three hands.
+    // The size is not there with three hands, and the difficulty only on the larger board.
     await option(page, "8×8").check();
-    await option(page, "Master").check();
+    await option(page, "Expert").check();
     await option(page, THREE).check();
     await expect(optionsOf("Size")).toHaveText(sizes(3));
     await expect(option(page, "9×9")).toBeChecked();
     await expect(option(page, "Expert")).toBeChecked();
-    await expect(option(page, "Master")).toHaveCount(0);
     await option(page, "6×6").check();
+    await expect(option(page, "Expert")).toHaveCount(0);
+    await expect(option(page, "Hard")).toBeChecked();
     await option(page, "Easy").check();
     await form.getByRole("button", { name: "Generate" }).click();
     await expect(page.getByRole("grid")).toBeVisible();
@@ -331,17 +332,21 @@ test.describe("by hints alone", () => {
   test.describe.configure({ timeout: 180_000 });
   test.beforeEach(({ page }) => withoutSettling(page));
 
-  for (const index of [0, 1] as const) {
+  for (const [index, which] of [
+    [0, "small master"],
+    [1, "large expert"],
+  ] as const) {
     for (const candidates of [false, true]) {
       const how = candidates ? "with automatic candidates" : "without a note";
-      test(`the ${index === 0 ? "small" : "large"} expert puzzle is solved ${how}`, async ({
-        page,
-      }) => {
+      test(`the ${which} puzzle is solved ${how}`, async ({ page }) => {
         const request = foundPuzzles().hinted[index];
+        const isMaster = request.difficulty === "master";
         const problems = consoleProblems(page);
         await page.goto(linkTo(request));
         await expect(page.getByRole("grid")).toBeVisible();
-        await expect(page.getByText("Difficulty: Expert")).toBeAttached();
+        await expect(
+          page.getByText(`Difficulty: ${TIER_NAMES[request.difficulty]}`),
+        ).toBeAttached();
         const { auto } = paletteOf(page);
         if (candidates) await auto.click();
 
@@ -351,19 +356,22 @@ test.describe("by hints alone", () => {
           expect(frames[0]?.kind).toBe("nudge");
           expect(frames.length).toBeGreaterThan(1);
         }
-        // The what-if that makes the puzzle an expert one is told from its assumption to its end.
+        // The what-if that makes a puzzle a master one is told from its assumption to its end.
         const whatIfs = hints
           .map(kindsOf)
           .filter((kinds) => kinds.includes("assumption"));
-        expect(whatIfs.length).toBeGreaterThan(0);
+        expect(whatIfs.length > 0).toBe(isMaster);
         for (const kinds of whatIfs) {
           expect(kinds[1]).toBe("assumption");
           expect(kinds.at(-1)).toBe("conclusion");
           expect(kinds).toContain("contradiction");
         }
-        expect(
-          hints.some((frames) => frames[0]?.title === "Counting ways"),
-        ).toBe(true);
+        // An expert puzzle asks for what four to six ways to fill a line have in common.
+        const titles = hints.map(([nudge]) => nudge?.title);
+        expect(titles).toContain("Counting ways");
+        expect(titles.includes("Fitting a whole line, 4 to 6 ways")).toBe(
+          !isMaster,
+        );
 
         const names = await shownNames(page);
         expect(

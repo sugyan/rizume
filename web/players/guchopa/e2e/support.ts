@@ -194,34 +194,38 @@ export function allGenerated(): Generated[] {
  * no longer there.
  */
 const FOUND = {
-  generatorVersion: 3,
+  generatorVersion: 4,
   /**
    * A puzzle and a right entry after which every what-if of the board is
-   * longer than the 12 deductions that a rating follows: the hint is a
-   * chain of `deductions` all the same, and it places `placed`. Found by
-   * asking for the hint after every single right entry of the 6x6 master
-   * puzzles of the seeds from 0 to 4,999: 4 of the mixed puzzles have such
-   * an entry, and 20 of the sign-heavy ones. The player has this one as its
-   * fixture `master6`.
+   * longer than the 4 deductions that a puzzle of the engine asks for: the
+   * hint is a chain of `deductions` all the same, and it places `placed`.
+   * Found by asking for the hint after every single right entry of the 6x6
+   * master puzzles of the seeds from 0 to 4,999: 13 of the mixed puzzles have
+   * such an entry, and 41 of the sign-heavy ones. No chain among them is
+   * longer than this one. The tests of the player in Node have a hint of 13
+   * deductions, the sample `whatIfBeyond`.
    */
   beyond: {
     request: {
       rules: { hands: 2 },
       size: 6,
       difficulty: "master",
-      style: "mixed",
-      seed: "3891",
+      style: "sign-heavy",
+      seed: "138",
     },
-    entry: { cell: { row: 3, col: 2 }, hand: 1 },
-    deductions: 13,
-    placed: { cell: { row: 0, col: 0 }, hand: 1 },
+    entry: { cell: { row: 5, col: 2 }, hand: 0 },
+    deductions: 7,
+    placed: { cell: { row: 2, col: 1 }, hand: 1 },
   },
   /**
    * Puzzles whose hints from the givens come to a technique that is
    * explained in stages. Found by following the hints of the seeds from 0
    * on: a `last-pair` is rare among the medium puzzles of 6x6, one in the
-   * first 60 seeds, while 26 of the first 40 hard puzzles of 8x8 have a
-   * `group-count`.
+   * first 60 seeds, while 27 of the first 40 hard puzzles of 8x8 have a
+   * `group-count`. Every expert puzzle has a `rectangle`. This one has a
+   * single one, whose sides are known by the ways to complete a line, by a
+   * count and by a sign, and it is the shortest game of 6x6 with three kinds
+   * of sides in the first 60 seeds.
    */
   staged: {
     "last-pair": {
@@ -238,18 +242,27 @@ const FOUND = {
       style: "mixed",
       seed: "1",
     },
+    rectangle: {
+      rules: { hands: 2 },
+      size: 6,
+      difficulty: "expert",
+      style: "mixed",
+      seed: "43",
+    },
   },
   /**
    * Games of the three-hand game that the tests win by hints alone, one of
-   * every size. Among the expert puzzles with mixed clues of the seeds from 0
-   * to 60 these take the fewest frames, 84 for 27 hints and 184 for 62. Both
-   * come to steps that rule hands out, to a `line-count` and to a what-if.
+   * every size: a master puzzle, which needs a what-if, and an expert one,
+   * which needs a `long-line-fit`. Among the puzzles of their kind with mixed
+   * clues of the seeds from 0 to 60 these take the fewest frames, 84 for 27
+   * hints and 175 for 61. Both come to steps that rule hands out and to a
+   * `line-count`.
    */
   hinted: [
     {
       rules: { hands: 3 },
       size: 6,
-      difficulty: "expert",
+      difficulty: "master",
       style: "mixed",
       seed: "1",
     },
@@ -258,22 +271,23 @@ const FOUND = {
       size: 9,
       difficulty: "expert",
       style: "mixed",
-      seed: "39",
+      seed: "34",
     },
   ],
   /**
    * A three-hand game whose hint after `followed` others has a frame that is
    * much longer than the room under the board of a phone, and frames of a few
-   * lines around it. Found among the same puzzles: the seed 59 comes to a
-   * what-if whose last deduction needs 489 pixels in the font of the system,
-   * where a window of 360 by 740 has room for about 300. Frames of up to 550
-   * pixels are known, all of them deeper in a game.
+   * lines around it. Found among the same small puzzles, of which none has a
+   * longer frame: the seed 59 comes to a what-if whose last deduction needs 463
+   * pixels in the font of the system, where a window of 360 by 740 has 364
+   * under the board. The puzzles of 9x9 have frames of up to 526 pixels, all of
+   * them deeper in a game.
    */
   long: {
     request: {
       rules: { hands: 3 },
       size: 6,
-      difficulty: "expert",
+      difficulty: "master",
       style: "mixed",
       seed: "59",
     },
@@ -288,7 +302,7 @@ const FOUND = {
     placed: { cell: Cell; hand: Hand };
   };
   staged: Record<
-    Extract<Technique, "last-pair" | "group-count">,
+    Extract<Technique, "last-pair" | "group-count" | "rectangle">,
     GenerateRequest
   >;
   hinted: readonly GenerateRequest[];

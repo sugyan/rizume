@@ -51,11 +51,14 @@ describe("info", () => {
                 style: "mixed",
                 difficulties: ["easy", "medium", "expert", "master"],
               },
+              { style: "sign-heavy", difficulties: ["expert"] },
             ],
           },
           {
             size: 8,
-            styles: [{ style: "mixed", difficulties: ["easy", "hard"] }],
+            styles: [
+              { style: "mixed", difficulties: ["easy", "hard", "master"] },
+            ],
           },
           { size: 10, styles: [{ style: "mixed", difficulties: ["easy"] }] },
         ],
@@ -75,17 +78,17 @@ describe("info", () => {
         {
           size: 6,
           styles: [
-            offer("mixed", "easy", "medium", "hard", "expert"),
-            offer("sign-heavy", "easy", "medium", "hard", "expert"),
+            offer("mixed", "easy", "medium", "hard", "master"),
+            offer("sign-heavy", "easy", "medium", "hard", "master"),
             offer("classic", "easy"),
           ],
         },
         {
           size: 9,
           styles: [
-            offer("mixed", "easy", "medium", "hard", "expert"),
-            offer("sign-heavy", "easy", "medium", "hard", "expert"),
-            offer("classic", "easy", "hard", "expert"),
+            offer("mixed", "easy", "medium", "hard", "expert", "master"),
+            offer("sign-heavy", "easy", "medium", "hard", "expert", "master"),
+            offer("classic", "easy", "hard", "master"),
           ],
         },
       ],
@@ -105,14 +108,15 @@ describe("info", () => {
       "line-count hard",
       "hand-fit hard",
       "line-fit hard",
-      "what-if-short expert",
+      "long-line-fit expert",
+      "what-if-short master",
       "what-if-long master",
     ]);
   });
 
   test("lists the ladder of techniques, cheapest first", async () => {
     const { techniques } = await createFixtureEngine().info();
-    expect(techniques).toHaveLength(14);
+    expect(techniques).toHaveLength(15);
     expect(techniques.slice(7, 11)).toEqual([
       { technique: "last-one", difficulty: "medium" },
       { technique: "last-pair", difficulty: "medium" },
@@ -120,10 +124,11 @@ describe("info", () => {
       { technique: "balanced-block", difficulty: "hard" },
     ]);
     expect(techniques[0]).toEqual({ technique: "pair", difficulty: "easy" });
-    expect(techniques.at(-1)).toEqual({
-      technique: "what-if-long",
-      difficulty: "master",
-    });
+    expect(techniques.slice(-3)).toEqual([
+      { technique: "rectangle", difficulty: "expert" },
+      { technique: "what-if-short", difficulty: "master" },
+      { technique: "what-if-long", difficulty: "master" },
+    ]);
     const tiers = ["easy", "medium", "hard", "expert", "master"];
     const order = techniques.map(({ difficulty }) => tiers.indexOf(difficulty));
     expect(order).toEqual([...order].sort((a, b) => a - b));
@@ -156,19 +161,20 @@ describe("generate", () => {
   test("picks among the matching fixtures by seed, reproducibly", async () => {
     const engine = createFixtureEngine();
     const puzzles = await Promise.all(
-      ["0", "1", "2", "18446744073709551615"].map((seed) =>
+      ["0", "1", "2", "3", "18446744073709551615"].map((seed) =>
         engine.generate(request({ seed })),
       ),
     );
-    // Four fixtures of that size, in their order.
+    // Seven fixtures of that size and style, in their order.
     expect(puzzles.map((result) => result.difficulty)).toEqual([
       "easy",
       "medium",
       "master",
       "expert",
+      "medium",
     ]);
     expect(puzzles[1]?.puzzle).toEqual(fixtures.medium6.puzzle);
-    expect(puzzles[3]?.seed).toBe("18446744073709551615");
+    expect(puzzles[4]?.seed).toBe("18446744073709551615");
   });
 
   test("honours the requested difficulty", async () => {
@@ -206,7 +212,7 @@ describe("generate", () => {
       "unsupported",
     );
     expect(
-      await rejection(engine.generate({ ...three, difficulty: "master" })),
+      await rejection(engine.generate({ ...three, difficulty: "expert" })),
     ).toBe("unsupported");
     expect(
       await rejection(
@@ -458,7 +464,7 @@ describe("hint along a game that is played by hints", () => {
   );
 
   // The game of this fixture up to the first hint that only takes a hand away.
-  const { puzzle, solution, steps = [] } = fixtures.threeMixedExpert6;
+  const { puzzle, solution, steps = [] } = fixtures.threeMixedMaster6;
   const at = steps.findIndex(({ actions }) =>
     actions.every(({ kind }) => kind === "eliminate"),
   );

@@ -9,17 +9,20 @@ function Slot({
   symbols,
   placed = false,
   agreeing = false,
+  compared = false,
 }: {
   hand: Hand | null;
   symbols: SymbolSet;
   placed?: boolean;
   agreeing?: boolean;
+  compared?: boolean;
 }) {
   return (
     <span
       className="guchopa-hint-slot"
       data-placed={placed || undefined}
       data-agreeing={agreeing || undefined}
+      data-compared={compared || undefined}
     >
       {hand !== null && (
         <span className="guchopa-hand" data-hand={hand}>
@@ -34,13 +37,15 @@ function Slot({
 function Rows({
   rows,
   symbols,
-  isPlaced,
-  isAgreeing = () => false,
+  placed,
+  agreeing = [],
+  compared = [],
 }: {
   rows: readonly { hands: readonly (Hand | null)[]; label: string }[];
   symbols: SymbolSet;
-  isPlaced: (position: number) => boolean;
-  isAgreeing?: (position: number) => boolean;
+  placed: readonly number[];
+  agreeing?: readonly number[];
+  compared?: readonly number[] | undefined;
 }) {
   const size = Math.max(0, ...rows.map((row) => row.hands.length));
   return (
@@ -60,8 +65,9 @@ function Rows({
               key={position}
               hand={hand}
               symbols={symbols}
-              placed={isPlaced(position)}
-              agreeing={isAgreeing(position)}
+              placed={placed.includes(position)}
+              agreeing={agreeing.includes(position)}
+              compared={compared.includes(position)}
             />
           ))}
         </div>
@@ -89,18 +95,13 @@ function Piece({ piece, symbols }: { piece: HintPiece; symbols: SymbolSet }) {
         <Rows
           rows={piece.rows}
           symbols={symbols}
-          isPlaced={(position) => piece.placed.includes(position)}
-          isAgreeing={(position) => piece.agreeing.includes(position)}
+          placed={piece.placed}
+          agreeing={piece.agreeing}
+          compared={piece.compared}
         />
       );
     case "fits":
-      return (
-        <Rows
-          rows={piece.rows}
-          symbols={symbols}
-          isPlaced={(position) => piece.placed.includes(position)}
-        />
-      );
+      return <Rows rows={piece.rows} symbols={symbols} placed={piece.placed} />;
     case "units":
       return (
         <div className="guchopa-hint-units">
