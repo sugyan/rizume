@@ -149,26 +149,15 @@
   --board-least: 17.75rem;
 }
 
-/* On a phone a board takes the margins of the page as well, as far as it needs
-   them for its smallest cells. The one of 9×9 takes most of them in any case, so
-   that a finger finds its cells. A board that doesn't fit even then scrolls
-   sideways in its frame, which goes on to the edge of the window to show that
-   there is more. */
+/* On a phone such a board first takes the margins of the page, as far as it
+   needs them. One that doesn't fit even then scrolls sideways in its frame,
+   which goes on to the edge of the window to show that there is more. */
 .guchopa-game > .guchopa-stage > .guchopa-board-frame {
   --board-lack: (var(--board-least) - 100%);
-  --board-beyond: 0rem;
   max-width: none;
-  margin-inline: calc(
-    -1 * clamp(var(--board-beyond), var(--board-lack) / 2, 1.25rem)
-  );
+  margin-inline: calc(-1 * clamp(0rem, var(--board-lack) / 2, 1.25rem));
   padding-inline: clamp(0rem, (var(--board-lack) - 2.5rem) * 1000, 1.25rem);
   overscroll-behavior-x: contain;
-}
-
-@media (width < 40rem) {
-  .guchopa-game[data-size="9"] > .guchopa-stage > .guchopa-board-frame {
-    --board-beyond: 1rem;
-  }
 }
 
 /* Zebra Loop's player fits in what the header and the heading leave of the
