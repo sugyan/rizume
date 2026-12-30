@@ -1,10 +1,12 @@
 import { describe, expect, it } from "vitest";
+import wranglerToml from "../../wrangler.toml?raw";
 import {
   archivePath,
   dailyPath,
   dayPath,
   GENRES,
   isDate,
+  movedTo,
   playerPath,
   redirectFor,
   replayPath,
@@ -134,6 +136,32 @@ describe("redirectFor", () => {
     "/guchopas",
   ])("leaves %s, which has no page, alone", (pathname) => {
     expect(redirectFor(pathname)).toBeNull();
+  });
+});
+
+describe("movedTo", () => {
+  const FIRST_ORIGIN = "https://rizume.sugyan.workers.dev";
+
+  it.each([
+    "/",
+    "/skyscrapers/2026-12-09/advanced",
+    "/skyscrapers/free?n=7&seed=123&difficulty=hard",
+    "/terms#records",
+    "/guchopa/",
+    "/nope",
+    "//evil.example/",
+  ])("sends %s to the same page at the site's own origin", (page) => {
+    const [, origin] = /^PUBLIC_URL = "(.+)"$/m.exec(wranglerToml)!;
+    expect(movedTo(new URL(FIRST_ORIGIN + page))).toBe(origin + page);
+  });
+
+  it.each([
+    "https://rizume.app/skyscrapers",
+    "https://pr-155-rizume.sugyan.workers.dev/skyscrapers",
+    "http://127.0.0.1:8787/skyscrapers",
+    "http://localhost:5173/",
+  ])("leaves %s alone", (url) => {
+    expect(movedTo(new URL(url))).toBeNull();
   });
 });
 

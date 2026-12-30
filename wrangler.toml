@@ -1,11 +1,12 @@
-# The Worker's name, which with the account's workers.dev subdomain sets the
-# hostname rizume.sugyan.workers.dev: the site's origin until the custom
-# domain arrives (Phase 5). Renaming it creates a new Worker, changes the
-# origin and the OAuth client id, and drops every player's session
-# (AGENTS.md).
+# The Worker's name. The site's domain, rizume.app, is connected to the Worker
+# in Cloudflare's dashboard, not here (docs/design.md, section 9). Renaming the
+# Worker creates a new one, without the domain and the secrets (AGENTS.md).
 name = "rizume"
 main = "crates/server/build/index.js"
 compatibility_date = "2026-11-27"
+# Keeps the site's first address, rizume.sugyan.workers.dev, whose pages lead to
+# the same ones at rizume.app (web/src/routes.ts).
+workers_dev = true
 # Gives each preview an address ([previews], below).
 preview_urls = true
 
@@ -38,7 +39,7 @@ database_name = "daily-puzzles"
 # ADMIN_DIDS has the accounts that can open /admin, which shows how the site is
 # used (section 6.8): the owner's, @sugyan.com.
 [vars]
-PUBLIC_URL = "https://rizume.sugyan.workers.dev"
+PUBLIC_URL = "https://rizume.app"
 OAUTH_CLIENT_MODE = "confidential"
 ADMIN_DIDS = "did:plc:4ee6oesrsbtmuln4gqsqf6fp"
 

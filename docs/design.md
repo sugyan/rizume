@@ -35,7 +35,8 @@ solves puzzles. In the browser, each genre's own player and engine
 
 **Decided**
 
-- The site is called Rizume (2026-12-06). The domain is Open (section 13).
+- The site is called Rizume (2026-12-06), and its domain is `rizume.app`
+  (2026-12-30).
 - Skyscrapers is the first genre. It may also grow through variant rules
   (special cells, non-square boards). (2026-12-05)
 - Two more puzzles that the owner is making come next,
@@ -149,11 +150,13 @@ two hands was `guchopa` at first. It got its new id before the launch:
 migration 0012 renamed the stored rows, and each path under `/guchopa` leads to
 the same one under `/guchopa-2`.
 
-Names: **Decided (owner, 2026-12-08):** the Worker is `rizume`, so until the
-custom domain arrives in Phase 5 the site's origin is
-`https://rizume.sugyan.workers.dev`, and the OAuth client id is built from it
-(4.3). Names that players never see stay brand-neutral and don't follow the
-site's name (Proposed): the D1 database and the root npm package are
+Names: **Decided (owner, 2026-12-30):** the site's origin is
+`https://rizume.app`, and the OAuth client id is built from it (4.3). The Worker
+is `rizume` (owner, 2026-12-08), so it also answers at
+`https://rizume.sugyan.workers.dev`, where the site was before it had a domain.
+Each page there leads to the same one at the origin (`movedTo` in
+`web/src/routes.ts`). Names that players never see stay brand-neutral and don't
+follow the site's name (Proposed): the D1 database and the root npm package are
 `daily-puzzles`, and the session cookie is `session`.
 
 Reserved names (Proposed): a genre id must not equal another top-level path:
@@ -408,7 +411,7 @@ them.
   site serves and the terms link to. The players' package has the same file.
 - The policy says that the site uses no outside analytics. Cloudflare turns its
   Web Analytics on by itself for a domain that joins the free plan, so it has to
-  be turned off when the custom domain arrives.
+  be off for `rizume.app` in Cloudflare's dashboard.
 - **Decided (owner, 2026-12-28):** the pages name the operator as sugyan, with
   @sugyan.com on Bluesky and GitHub's Issues as the contacts
   (`web/src/contact.ts`). They give no real name and no email address.
@@ -730,9 +733,9 @@ and daily-gen. `Date::at(now)` gives the date at a moment. `Date::at` and
 - A puzzle never changes once it is published, so responses can be cached at
   the edge. Today's list can still grow on the day itself, when daily-gen
   fills a missing day or a newly added tier (5.2), so cache a response only
-  briefly while it covers today, or while its `next` is still null.
-  Check whether edge caching works on `*.workers.dev`; if it doesn't, caching
-  arrives with the custom domain in Phase 5.
+  briefly while it covers today, or while its `next` is still null. The site
+  caches nothing at the edge yet. It can at `rizume.app`, since the Workers
+  Cache API works on a custom domain.
 
 ## 6. Plays, leaderboard and replays
 
@@ -1382,6 +1385,11 @@ Without `SESSION_SECRET`, `/api/me` and the login endpoints answer 500, and
 without `OAUTH_PRIVATE_JWK`, the login endpoints do. The pages still work, and
 show the "Log in" link.
 
+The domain, `rizume.app`, is in the owner's Cloudflare account and was
+connected to the Worker once, in the dashboard (Workers & Pages, `rizume`,
+Domains). `wrangler.toml` has no `routes` for it, so the deploy token needs no
+permission on the domain, and a deploy leaves the connection as it is.
+
 `wrangler.toml` names the database without a `database_id`: Wrangler looks it
 up by name in the account it deploys to, so the repository holds no
 account-specific ids. The deploy workflow creates the database on its first
@@ -1485,7 +1493,7 @@ upgrading, or another platform. Logs could also move out of the main database:
 
 ## 12. Phases
 
-Each phase ends with a deploy to `*.workers.dev` and a check on the live site.
+Each phase ends with a deploy and a check on the live site.
 Phases 0–3 are built and deployed. Phase 4 is under way: the leaderboard, with
 the names and icons of players who show them, those players' pages (6.7),
 replays (6.3) and the archive of past days (3.3) are built.
@@ -1497,7 +1505,7 @@ replays (6.3) and the archive of past days (3.3) are built.
 | 2. Daily puzzles (built)   | Every device gets the same three Skyscrapers puzzles on the same day, and tomorrow's can't be fetched         | —                                      |
 | 3. Records (built)         | Plays and move logs are saved; history and streak show correctly over several days                            | —                                      |
 | 4. Leaderboard and replays | Another account's play appears in the leaderboard, under the name its player chose (6.7), and its replay plays back | Numbered puzzles (3.4) |
-| 5. Launch prep             | Share text and link cards, privacy and terms pages (3.6; built) and the custom domain are in place, so the site can be shared | Domain (section 13)                    |
+| 5. Launch prep             | Share text and link cards, privacy and terms pages (3.6; built) and the custom domain (3.2; built) are in place, so the site can be shared | Link cards of their own (3.3) |
 
 Work that runs alongside the phases: the upstream changes in section 10, and
 the genres after Skyscrapers (section 2).
@@ -1512,7 +1520,6 @@ the genres after Skyscrapers (section 2).
 | Tier filters for extreme puzzles (5.1). Until then, only Zebra Loop's          | Before the launch (Phase 5)         |
 | Free play links: seed links, the engine version or the puzzle in the link (3.4) | Phase 5, before free play sharing   |
 | Link cards of their own for shared pages (3.3)                                 | Phase 5, with the share text        |
-| Domain (one origin for all genres, 3.2)                                        | Phase 5                             |
 | Whether a puzzle that is over gets a walkthrough of its solution. On hold (owner, 2026-12-28): there is more than one way to solve a puzzle, so one of them may not help much | Not needed for the launch |
 | Whether some pages get Japanese URLs for search engines (3.5)                  | When searches in Japanese matter    |
 | When to offer keeping records in the player's PDS, and its lexicon (4.2)       | After Phase 3                       |
@@ -1736,6 +1743,8 @@ the genres after Skyscrapers (section 2).
 - Workers Logs, how long they are kept: https://developers.cloudflare.com/workers/observability/logs/workers-logs/
 - Cloudflare Web Analytics, FAQ: https://developers.cloudflare.com/web-analytics/faq/
 - Cloudflare Web Analytics, on by default for free domains: https://blog.cloudflare.com/the-rum-diaries-enabling-web-analytics-by-default
+- Custom domains for Workers: https://developers.cloudflare.com/workers/configuration/routing/custom-domains/
+- Workers Cache API, and where it works: https://developers.cloudflare.com/workers/runtime-apis/cache/
 - Google Analytics, consent in the European Economic Area: https://support.google.com/analytics/answer/14009343
 - KV pricing: https://developers.cloudflare.com/kv/platform/pricing/
 - atrium: https://github.com/atrium-rs/atrium
