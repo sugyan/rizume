@@ -1,0 +1,12 @@
+# Every page forbids others to change it on its way to the browser. Without that,
+# Cloudflare adds the script of its Web Analytics to the pages of rizume.app, and
+# the privacy policy says that the site uses no outside analytics (docs/design.md,
+# section 3.6).
+/*
+  Cache-Control: public, max-age=0, must-revalidate, no-transform
+
+# Cloudflare wouldn't compress these either, and they are large. They keep the
+# header that they have without this file.
+/assets/*
+  ! Cache-Control
+  Cache-Control: public, max-age=0, must-revalidate

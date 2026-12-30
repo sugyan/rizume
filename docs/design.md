@@ -409,9 +409,10 @@ them.
   hands of guchopa's player. The site's build drops the comments that give it in
   the code, so the notices are in `web/public/third-party-notices.txt`, which the
   site serves and the terms link to. The players' package has the same file.
-- The policy says that the site uses no outside analytics. Cloudflare turns its
-  Web Analytics on by itself for a domain that joins the free plan, so it has to
-  be off for `rizume.app` in Cloudflare's dashboard.
+- The policy says that the site uses no outside analytics. Cloudflare adds its
+  Web Analytics to the pages of a domain on the free plan by itself, with nothing
+  set up for it. It leaves a page alone that is sent with `no-transform`, so
+  `web/public/_headers` sends all of them that way.
 - **Decided (owner, 2026-12-28):** the pages name the operator as sugyan, with
   @sugyan.com on Bluesky and GitHub's Issues as the contacts
   (`web/src/contact.ts`). They give no real name and no email address.
