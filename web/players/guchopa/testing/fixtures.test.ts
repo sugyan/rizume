@@ -241,7 +241,8 @@ describe("the fixtures of the three-hand game", () => {
       });
       expect(tiers[Math.max(...used)], name).toBe(difficulty);
     }
-    // Every technique of the ladder but the one that no style offers.
+    // Every technique of the ladder but the long what-if, which only a master
+    // puzzle can need, and none of these does.
     const seen = new Set(
       threeHands.flatMap(({ steps = [] }) => steps.map((s) => s.technique)),
     );

@@ -389,7 +389,7 @@ describe("a step", () => {
   });
 
   it("walks through a chain of more than twelve deductions and applies its end", async () => {
-    const sample = sampleSteps.whatIfBeyond;
+    const sample = sampleSteps.whatIfLong;
     if (sample.step.reason.kind !== "what-if") throw new Error("not a what-if");
     const { chain } = sample.step.reason;
     const deductions = deductionsOf(chain);

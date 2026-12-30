@@ -752,7 +752,7 @@ describe("what-if steps", () => {
   });
 
   test("the last two moves of the longest chain want one cell, and the second one says so", () => {
-    const last = defined(framesOf(sampleSteps.whatIfBeyond).at(-3));
+    const last = defined(framesOf(sampleSteps.whatIfLong).at(-3));
     expect([last.title, ...texts(last)]).toEqual([
       "Then… (13 of 13)",
       "The cell in row 4 is still empty for this step, which follows from the same board as " +
@@ -766,12 +766,12 @@ describe("what-if steps", () => {
   });
 
   test("a chain of any length has a frame for every deduction", () => {
-    const { reason } = sampleSteps.whatIfBeyond.step;
+    const { reason } = sampleSteps.whatIfLong.step;
     if (reason.kind !== "what-if") throw new Error("not a what-if");
     const deductions = deductionsOf(reason.chain);
     expect(deductions.length).toBeGreaterThan(12);
     expect(reason.chain.length).toBeGreaterThan(deductions.length);
-    const frames = framesOf(sampleSteps.whatIfBeyond);
+    const frames = framesOf(sampleSteps.whatIfLong);
     expect(frames.map((frame) => frame.title)).toEqual([
       "What if? Long chain",
       "Suppose…",
@@ -1336,7 +1336,7 @@ describe("what-if steps", () => {
   });
 
   test("the long chain is named as such", () => {
-    expect(framesOf(sampleSteps.whatIfBeyond)[0]?.title).toBe(
+    expect(framesOf(sampleSteps.whatIfLong)[0]?.title).toBe(
       "What if? Long chain",
     );
     expect(framesOf(sampleSteps.whatIfTriple)[0]?.title).toBe("What if?");

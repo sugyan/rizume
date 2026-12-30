@@ -282,8 +282,8 @@ const threeWhatIfTriple: SampleStep = {
 };
 
 /**
- * Twelve deductions, as many as a rating follows, with several in one round and
- * two hands for one cell at the end.
+ * Twelve deductions, with several in one round and two hands for one cell at the
+ * end.
  */
 const threeWhatIfLong: SampleStep = {
   name: "3 hands: what-if, long",

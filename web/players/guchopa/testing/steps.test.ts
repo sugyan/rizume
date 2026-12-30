@@ -404,8 +404,8 @@ describe("sample steps", () => {
     },
   );
 
-  test("one chain is longer than the twelve deductions that a rating follows", () => {
-    const { step } = sampleSteps.whatIfBeyond;
+  test("one chain is a long one, with thirteen deductions over seven rounds", () => {
+    const { step } = sampleSteps.whatIfLong;
     if (step.reason.kind !== "what-if") throw new Error("not a what-if");
     expect(step.technique).toBe("what-if-long");
     const deductions = deductionsOf(step.reason.chain);
@@ -683,29 +683,29 @@ describe("verifyStep", () => {
   });
 
   test("reads a chain of more than twelve deductions to its end", () => {
-    const { whatIfBeyond } = sampleSteps;
-    expect(check(whatIfBeyond, whatIfBeyond.step)).not.toThrow();
+    const { whatIfLong } = sampleSteps;
+    expect(check(whatIfLong, whatIfLong.step)).not.toThrow();
 
     // A flaw in the last round is found, and so is a move that is missing before it.
-    const late = copyOf(whatIfBeyond);
+    const late = copyOf(whatIfLong);
     if (late.reason.kind !== "what-if") throw new Error("not a what-if");
     expect(deductionsOf(late.reason.chain)).toHaveLength(13);
     const pair = late.reason.chain.at(-2);
     if (pair?.reason.kind !== "pair") throw new Error("not the pair");
     pair.reason.hand = 0;
-    expect(check(whatIfBeyond, late)).toThrow(
+    expect(check(whatIfLong, late)).toThrow(
       "the cells of a pair do not hold the hand",
     );
 
-    const gap = copyOf(whatIfBeyond);
+    const gap = copyOf(whatIfLong);
     if (gap.reason.kind !== "what-if") throw new Error("not a what-if");
     gap.reason.chain.splice(-4, 1);
-    expect(check(whatIfBeyond, gap)).toThrow("hint step:");
+    expect(check(whatIfLong, gap)).toThrow("hint step:");
 
-    const short = copyOf(whatIfBeyond);
+    const short = copyOf(whatIfLong);
     if (short.reason.kind !== "what-if") throw new Error("not a what-if");
     short.reason.chain.pop();
-    expect(check(whatIfBeyond, short)).toThrow(
+    expect(check(whatIfLong, short)).toThrow(
       "there is no conflict on the cell",
     );
   });

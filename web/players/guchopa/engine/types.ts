@@ -176,10 +176,12 @@ export type Hint =
   | { kind: "step"; step: Step }
   | { kind: "solved" }
   /**
-   * No technique applies and no what-if of any length refutes a hand. That is
-   * very rare: a game on a generated three-hand master puzzle is known to have
-   * come to it, after right entries that the hints would have made later. With
-   * two hands it has not been seen, but it is not ruled out.
+   * No technique applies and no what-if of any length refutes a hand. With
+   * three hands there is no hint of last resort either (see the reason
+   * `what-if`). That is very rare: the boards of generated puzzles that are
+   * known to come to it are those of three-hand master puzzles, with right
+   * entries of a player and without notes that the hints up to there would
+   * have left. With two hands it has not been seen, but it is not ruled out.
    */
   | { kind: "stuck" };
 
@@ -404,11 +406,14 @@ export type Reason =
    * the chain can be empty: the contradiction then stands on the board with
    * the assumption alone.
    *
-   * A chain has no greatest length. A puzzle is rated with chains of 12
-   * deductions at most, 4 of them for a `what-if-short`, but the chain of a
-   * `what-if-long` step in a hint can be longer: on a board where every
-   * what-if is longer, which right entries can bring about, the hint is the
-   * shortest of them all the same.
+   * The engine takes the shortest what-if of a board. Its length is 4 at most
+   * for a `what-if-short` and greater for a `what-if-long`, which has no
+   * greatest length, neither in the rating of a puzzle nor in a hint.
+   *
+   * With three hands, a hint of last resort is a what-if too. The engine
+   * gives one where it has no other step, which right entries of a player can
+   * bring about. Only its assumption is unusual: `assumed` is ruled out in
+   * `cell` already, by a look through one sign or more at an empty neighbour.
    */
   | {
       kind: "what-if";
