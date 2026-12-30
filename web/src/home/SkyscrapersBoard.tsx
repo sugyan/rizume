@@ -1,16 +1,25 @@
-import { cluesOf, EXAMPLE_BOARD } from "./example";
-
 const CELL = 40;
 /** Room for the clues on each side. */
 const MARGIN = 30;
 
-/** The solved example board with its clues around it. */
-export default function SkyscrapersBoard() {
-  const n = EXAMPLE_BOARD.length;
-  const clues = cluesOf(EXAMPLE_BOARD);
+/** A number of the board or around it. Null is an empty place. */
+type Value = number | null;
+
+/** A Skyscrapers board with its clues around it, for a picture. */
+export default function SkyscrapersBoard({
+  cells,
+  given = () => false,
+  clues,
+}: {
+  cells: readonly (readonly Value[])[];
+  /** Whether the puzzle came with the number of a cell. */
+  given?: (row: number, column: number) => boolean;
+  clues: Record<"top" | "bottom" | "left" | "right", readonly Value[]>;
+}) {
+  const n = cells.length;
   const size = n * CELL;
   const center = (i: number) => MARGIN + i * CELL + CELL / 2;
-  const clue = (x: number, y: number, value: number, key: string) => (
+  const clue = (x: number, y: number, value: Value, key: string) => (
     <text
       key={key}
       x={x}
@@ -54,7 +63,7 @@ export default function SkyscrapersBoard() {
           strokeWidth={1.5}
         />
       </g>
-      {EXAMPLE_BOARD.map((row, r) =>
+      {cells.map((row, r) =>
         row.map((value, c) => (
           <text
             key={`${r}-${c}`}
@@ -62,7 +71,7 @@ export default function SkyscrapersBoard() {
             y={center(r)}
             textAnchor="middle"
             dominantBaseline="central"
-            className="fill-blue-600 text-[21px] font-semibold dark:fill-blue-400"
+            className={`text-[21px] font-semibold ${given(r, c) ? "fill-gray-900 dark:fill-slate-100" : "fill-blue-600 dark:fill-blue-400"}`}
           >
             {value}
           </text>

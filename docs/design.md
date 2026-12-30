@@ -160,11 +160,11 @@ follow the site's name (Proposed): the D1 database and the root npm package are
 `daily-puzzles`, and the session cookie is `session`.
 
 Reserved names (Proposed): a genre id must not equal another top-level path:
-`admin`, `api`, `assets`, `login`, `me`, `oauth`, `players`, `privacy`,
-`settings` and `terms` today. A page the site adds later takes a name no genre
-has. A genre id is never two letters long, since two-letter top-level paths
-stay free for languages (3.5). No fixed path directly under a genre, such as
-`free` or `archive`, may look like a date.
+`admin`, `api`, `assets`, `cards`, `login`, `me`, `oauth`, `players`,
+`privacy`, `settings` and `terms` today. A page the site adds later takes a name
+no genre has. A genre id is never two letters long, since two-letter top-level
+paths stay free for languages (3.5). No fixed path directly under a genre, such
+as `free` or `archive`, may look like a date.
 
 ### 3.3 Pages
 
@@ -198,13 +198,6 @@ Rules for page URLs (Proposed):
   never to today's page, whose puzzles change every day.
 - A path that may have been shared keeps working. A page that moves leaves a
   redirect in `web/src/routes.ts`.
-- Every page is the same `index.html`, so a link posted on Bluesky or
-  elsewhere shows the same link card whatever page it names. Its description
-  says what the site is and names no genre (owner, 2026-12-30), so it stays true
-  as genres are added. A card of its own, such as a daily puzzle's date and
-  tier, needs the Worker to answer that path (`run_worker_first`) and write the
-  page's title, description and image into the HTML, at a Worker request per
-  visit (section 11). Decide with the share text, in Phase 5.
 
 | Path                                          | Page                                                                            | Phase |
 | --------------------------------------------- | ------------------------------------------------------------------------------- | ----- |
@@ -267,6 +260,24 @@ away, whether or not the player played them.
   links to the archive too, and so do the top page and `/me`.
 - The archive reads the days from `GET /api/days` (5.4), and the visitor's
   plays of them from `GET /api/me/plays?from={date}&to={date}` (section 8).
+
+Link cards (built; `web/link-cards/`): a link posted on Bluesky or elsewhere
+shows a card with a picture of what it leads to.
+
+- **Decided (owner, 2026-12-30):** the card of a daily puzzle has the genre, the
+  tier and a half-solved board of that kind. It names no date, since the share
+  text does (6.3). A genre's other pages have a card with the genre alone, and
+  every other page has the site's.
+- The board is no day's puzzle, so a stamp on it says SAMPLE: nobody should look
+  for it behind the link. The words are in English (3.5).
+- A card takes no Worker request. The build makes a copy of `index.html` for
+  each one, with its title and picture, and the static assets' `_redirects`
+  serve the copy at the paths of its pages.
+- The description is the same on every card. It says what the site is and names
+  no genre (owner, 2026-12-30), so it stays true as genres are added.
+- The pictures are in `web/public/cards/`. `npm run link-cards` draws them, with
+  boards from the engines. A test holds the cards to the genres, the tiers and
+  their sizes, and the build fails where a picture is missing.
 
 Settings (Proposed): one page, `/settings`, holds every setting a player has,
 so there is one place to look. Every page's header links to it, beside
@@ -366,14 +377,17 @@ text that it lacks shows in English.
 - The API's error messages stay in English, for developers. A page says
   what went wrong in its own text, chosen by the error's `code`, and shows
   the API's message only as a detail, in parentheses.
-- Share texts (Phase 5) are in the sharer's language. The link in them names
-  no language.
+- Share texts (6.3) are in the sharer's language. The link in them names no
+  language, and its card (3.3) can't follow the reader's. So the card is in
+  English, with its title and description, as the HTML of every page is.
 - A page hands its player the texts to show, hints included, as its
   `messages` (`usePlayerText()`). **Decided (owner, 2026-12-24 and 26):** the
   translations of a player's texts are here with the site's own, and the player
   has only the English ones. A solver returns a hint as data, never as text, and
   the player builds the sentences from it, so a language needs no change in an
   engine either.
+- **Decided (owner, 2026-12-30):** the tagline, "Daily puzzles, solved by pure
+  logic.", stays in English in every language, as the site's name does.
 - `docs/glossary-ja.md` lists the Japanese terms. **Decided (owner,
   2026-12-23 and 24):** the genres' names stay in Latin letters, and the
   difficulties are 簡単, 普通, 難しい, 激ムズ and 極限, from Easy to Master.
@@ -834,6 +848,13 @@ and daily-gen. `Date::at(now)` gives the date at a moment. `Date::at` and
   puzzle. It waits a moment, so that the player sees the finished board first,
   and closing it leads back to the board. A note above the board opens it
   again.
+- **Decided (owner, 2026-12-30):** players can share their results as a short
+  text with a link (`web/src/share-text.ts`): that of one puzzle, or those of a
+  genre's whole day together. The result offers the first, and the second too
+  once all of that day's puzzles are solved. The day's page offers the second.
+  The text shows the help level's color (6.5) and, on the puzzle's own date, the
+  streak. A phone opens its share sheet. Elsewhere the page shows the text, to
+  copy or to post on X or Bluesky.
 - The site celebrates a solved puzzle itself, in the same way for every genre,
   as the owner suggested (2026-12-23): a puzzle need not have a grid, and a new
   genre needs no celebration of its own. The players turn the finished board
@@ -974,7 +995,8 @@ player remembers them.
 A play's help level sums it up: 0 for no help, 1 for checks only, and 2 for
 any hint, the three grades tryhardpuzzles.com gives its solves. Wherever a
 play appears (its result, the day page, `/me`, share texts), its level shows
-as a color: green, yellow or orange. The result also names the counts.
+as a color: green, yellow or orange. The result and the share texts also name
+the counts.
 
 **Decided (owner, 2026-12-18):** Check and Hint ask for no confirmation, even
 when a tap gives up the ranking, since a confirmation would slow down every
@@ -1517,7 +1539,7 @@ replays (6.3) and the archive of past days (3.3) are built.
 | 2. Daily puzzles (built)   | Every device gets the same three Skyscrapers puzzles on the same day, and tomorrow's can't be fetched         | —                                      |
 | 3. Records (built)         | Plays and move logs are saved; history and streak show correctly over several days                            | —                                      |
 | 4. Leaderboard and replays | Another account's play appears in the leaderboard, under the name its player chose (6.7), and its replay plays back | Numbered puzzles (3.4) |
-| 5. Launch prep             | Share text and link cards, privacy and terms pages (3.6; built) and the custom domain (3.2; built) are in place, so the site can be shared | Link cards of their own (3.3) |
+| 5. Launch prep             | Share texts (6.3; built), link cards (3.3; built), privacy and terms pages (3.6; built) and the custom domain (3.2; built) are in place, so the site can be shared | — |
 
 Work that runs alongside the phases: the upstream changes in section 10, and
 the genres after Skyscrapers (section 2).
@@ -1531,7 +1553,6 @@ the genres after Skyscrapers (section 2).
 | Whether the advanced tier may include Master (5.1). Until then, Expert only    | Before the launch (Phase 5)         |
 | Tier filters for extreme puzzles (5.1). Until then, only Zebra Loop's          | Before the launch (Phase 5)         |
 | Free play links: seed links, the engine version or the puzzle in the link (3.4) | Phase 5, before free play sharing   |
-| Link cards of their own for shared pages (3.3)                                 | Phase 5, with the share text        |
 | Whether a puzzle that is over gets a walkthrough of its solution. On hold (owner, 2026-12-28): there is more than one way to solve a puzzle, so one of them may not help much | Not needed for the launch |
 | Whether some pages get Japanese URLs for search engines (3.5)                  | When searches in Japanese matter    |
 | When to offer keeping records in the player's PDS, and its lexicon (4.2)       | After Phase 3                       |
@@ -1721,6 +1742,12 @@ the genres after Skyscrapers (section 2).
     on two sizes don't compare.
   - The streak in every page's header: each page would read up to 400 days of
     plays for it (section 11).
+- **Other link cards for a daily puzzle** (2026-12-30; 3.3): the site's stamp
+  with the puzzle's date, or that day's board. The Worker would have to write
+  the tags of each page, at a request per visit (section 11), and the board
+  would be seen before Start (6.1).
+- **A row of bars in the share text** (2026-12-30; 6.3), for when in a play its
+  moves came: the owner chose the shorter text.
 - **Players in the genres' own repositories** (until 2026-12-27; 3.2): each
   need of the site took a change, a build and a new pin for every genre, and the
   players still drifted apart. They had little to do with the engines next to

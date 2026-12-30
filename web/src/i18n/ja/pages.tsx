@@ -7,7 +7,6 @@ import { tiers } from "./tiers";
 /** The texts of the site's own pages in Japanese. */
 export const pages: Translation<Dictionary> = {
   common: {
-    tagline: "理詰めで解く、毎日のパズル",
     sentenceGap: "",
     todaysPuzzles: "今日の問題",
     pastPuzzles: "過去の問題",
@@ -182,6 +181,21 @@ export const pages: Translation<Dictionary> = {
       genre === null ? `次の問題：${tier}` : `次の問題：${genre} ${tier}`,
     allToday: "今日の問題はこれで全部です。",
     allThisDay: "この日の問題はこれで全部です。",
+  },
+
+  share: {
+    result: "結果をシェア",
+    results: "結果をシェア",
+    all: (puzzles) => `${puzzles}問まとめてシェア`,
+
+    copy: "コピー",
+    copied: "コピーしました",
+    copyFailed:
+      "コピーできませんでした。上の文章を選んで、コピーしてください。",
+    post: (site) => `${site}に投稿`,
+
+    help: (notes) => `（${notes.join("、")}）`,
+    streak: (days) => `${days}日連続`,
   },
 
   leaderboard: {

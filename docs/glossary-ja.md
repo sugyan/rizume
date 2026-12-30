@@ -30,6 +30,7 @@ read in a sentence is there, too.
 | English     | Japanese    | Other candidates                       | Notes |
 | ----------- | ----------- | -------------------------------------- | ----- |
 | Rizume      | Rizume      | 理詰め                                 | The site's name stays in Latin letters in both languages. The Japanese top page says what it means. |
+| Daily puzzles, solved by pure logic. | (the same) | 理詰めで解く、毎日のパズル | The tagline stays in English, as the name does (Decided, owner, 2026-12-30). |
 | Skyscrapers | Skyscrapers | ビルディングパズル, スカイスクレイパー | A genre's name stays in Latin letters, too (Decided, owner, 2026-12-23). ビルディングパズル is the title of the puzzle's Japanese Wikipedia article. |
 | Zebra Loop  | Zebra Loop  |                                        | |
 | Guchopa 2   | Guchopa 2   |                                        | From グー, チョキ and パー, with the number of hands in the game. |
@@ -189,6 +190,10 @@ assuming a value is 仮定, as in Zebra Loop's hints.
 | Speed (of a replay)         | 再生速度                           | 速さ             | |
 | help levels 0, 1 and 2      | 自力, チェックあり, ヒントあり     | なし, チェックのみ, ヒントあり | docs/design.md, 6.5. 自力 says the player solved it on their own. |
 | on its day, after its day   | 当日, 後日                         |                  | Whether a play is official. |
+| Share your result           | 結果をシェア                       | 結果を共有       | On a result, and on a day's page (docs/design.md, 6.3). シェア is what people call it on social media. The terms of use are more formal and say 共有. |
+| Share all 3                 | 3問まとめてシェア                  | 3問の結果をシェア | A genre's whole day in one text. |
+| Copy, Copied                | コピー, コピーしました             |                  | |
+| Post on X                   | Xに投稿                            | Xでシェア, ポスト | The same for each site: 「Blueskyに投稿」. |
 | Privacy policy              | プライバシーポリシー               |                  | `/privacy` (docs/design.md, 3.6). |
 | Terms of use                | 利用規約                           |                  | `/terms`. |
 | operator                    | 運営者                             |                  | Who runs the site, in both of these. |

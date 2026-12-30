@@ -41,7 +41,7 @@ export type Route =
   | { page: "not-found" };
 
 /** The site's origin: `PUBLIC_URL` in wrangler.toml. */
-const SITE_ORIGIN = "https://rizume.app";
+export const SITE_ORIGIN = "https://rizume.app";
 
 /** Where the site was before it had a domain. The Worker still answers there. */
 const FIRST_HOST = "rizume.sugyan.workers.dev";
@@ -55,7 +55,7 @@ export function movedTo({
   pathname,
   search,
   hash,
-}: Pick<Location, "hostname" | "pathname" | "search" | "hash">): string | null {
+}: Record<"hostname" | "pathname" | "search" | "hash", string>): string | null {
   return hostname === FIRST_HOST
     ? SITE_ORIGIN + pathname + search + hash
     : null;

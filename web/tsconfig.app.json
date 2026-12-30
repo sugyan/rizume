@@ -24,6 +24,11 @@
     "noFallthroughCasesInSwitch": true,
     "noUncheckedSideEffectImports": true
   },
-  "include": ["src", "players"],
-  "exclude": ["players/*/e2e", "players/*/styles/*.test.ts"]
+  "include": ["src", "players", "link-cards"],
+  "exclude": [
+    "players/*/e2e",
+    "players/*/styles/*.test.ts",
+    "link-cards/draw.ts",
+    "link-cards/plugin.ts"
+  ]
 }

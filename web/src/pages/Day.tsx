@@ -9,6 +9,8 @@ import {
 import { useText } from "../i18n/language";
 import { formatTime, playOf, type MyDay } from "../plays";
 import { archivePath, dailyPath, dayPath, type Genre } from "../routes";
+import { dayText } from "../share-text";
+import ShareButtons from "../ShareButtons";
 import { useDaily, useNow } from "../use-daily";
 import { useMyDay } from "../use-plays";
 
@@ -77,8 +79,8 @@ export default function Day({
 }
 
 /**
- * The day's date, its puzzles with the visitor's times, when the next ones
- * come out, and links to other days.
+ * The day's date, its puzzles with the visitor's times and a way to share them,
+ * when the next ones come out, and links to other days.
  */
 function Puzzles({ genre, daily }: { genre: Genre; daily: Daily }) {
   const t = useText();
@@ -87,7 +89,9 @@ function Puzzles({ genre, daily }: { genre: Genre; daily: Daily }) {
   const isToday = now < daily.endsAt;
   const puzzles = puzzlesOf(genre, daily);
   const myDay = useMyDay(daily.date);
-  const plays = myDay.status === "ok" ? myDay.myDay.plays : [];
+  const { plays, streak } =
+    myDay.status === "ok" ? myDay.myDay : { plays: [], streak: 0 };
+  const solved = puzzlesOf(genre, { puzzles: plays });
   return (
     <>
       <p className="mt-1 text-gray-600 dark:text-slate-400">
@@ -128,6 +132,22 @@ function Puzzles({ genre, daily }: { genre: Genre; daily: Daily }) {
             );
           })}
         </ul>
+      )}
+      {solved.length > 0 && (
+        <ShareButtons
+          texts={[
+            {
+              label: t.share.results,
+              text: dayText(
+                solved,
+                isToday ? streak : 0,
+                window.location.origin,
+                t,
+              ),
+            },
+          ]}
+          className="mt-4"
+        />
       )}
       <p className={`mt-6 ${NOTE}`}>
         {isToday ? (

@@ -3,6 +3,7 @@ import CoveredBoard from "./CoveredBoard";
 import {
   genreName,
   nextPuzzle,
+  puzzlesOf,
   tierName,
   type Daily,
   type DailyPuzzle,
@@ -22,6 +23,8 @@ import { encodeLog, type ActionCodes } from "./replay/log";
 import { PlayRecorder, type PlayerAction } from "./replay/recorder";
 import ResultDialog from "./ResultDialog";
 import { dailyPath, dayPath, type Genre } from "./routes";
+import { dayText, playText } from "./share-text";
+import ShareButtons, { type Shared } from "./ShareButtons";
 import SolvedStamp from "./SolvedStamp";
 import { useDaily } from "./use-daily";
 import { useLeaderboard, type LeaderboardState } from "./use-leaderboard";
@@ -223,10 +226,11 @@ function DailyPlayer<
   }, []);
 
   // The play once it is stored, and everyone's, with it.
-  const saved =
+  const stored =
     finish?.save.status === "stored" || finish?.save.status === "earlier"
-      ? finish.save.play
+      ? finish.save
       : undefined;
+  const saved = stored?.play;
   const leaderboard = useLeaderboard(
     puzzle.genre,
     daily.date,
@@ -349,6 +353,21 @@ function DailyPlayer<
         <ResultDialog
           date={daily.date}
           finish={finish}
+          share={
+            stored && (
+              <ShareButtons
+                texts={sharedTexts(
+                  daily,
+                  stored.play,
+                  earlierPlays,
+                  // The streak is today's, which past puzzles aren't part of.
+                  finish.onDate && stored.play.official ? stored.streak : 0,
+                  t,
+                )}
+                className="mt-4"
+              />
+            )
+          }
           leaderboard={
             saved && (
               <LeaderboardPanel
@@ -460,6 +479,36 @@ function Clock({
       {formatTime(recorder.elapsed())}
     </span>
   );
+}
+
+/**
+ * What a player can share of a play of `daily`: its result, and the day's of
+ * its genre once they have solved all of them. `others` has their other plays.
+ */
+function sharedTexts(
+  daily: Daily,
+  play: Play,
+  others: readonly Play[],
+  streak: number,
+  t: Dictionary,
+): Shared[] {
+  const { origin } = window.location;
+  const puzzles = puzzlesOf(play.genre, daily);
+  const plays = puzzles.flatMap(
+    ({ genre, tier }) => playOf([play, ...others], genre, tier) ?? [],
+  );
+  const result = {
+    label: t.share.result,
+    text: playText(play, streak, origin, t),
+  };
+  if (plays.length < puzzles.length) return [result];
+  return [
+    result,
+    {
+      label: t.share.all(puzzles.length),
+      text: dayText(plays, streak, origin, t),
+    },
+  ];
 }
 
 /** What comes after a saved play. */

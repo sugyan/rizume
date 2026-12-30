@@ -10,12 +10,13 @@ const NOTE = "text-sm text-gray-600 dark:text-slate-400";
 
 /**
  * The result of a play completed on this visit, in a dialog over the page: its
- * time, the streak it keeps, everyone's times and what is next. Closing it
- * shows the finished board (docs/design.md, 6.3).
+ * time, the streak it keeps, a way to share it, everyone's times and what is
+ * next. Closing it shows the finished board (docs/design.md, 6.3).
  */
 export default function ResultDialog({
   date,
   finish: { timeMs, save },
+  share,
   leaderboard,
   next,
   onRetry,
@@ -24,6 +25,8 @@ export default function ResultDialog({
   /** The puzzle's date, for the stamp. */
   date: string;
   finish: Finish;
+  /** The buttons that share it, once the play is saved. */
+  share: ReactNode;
   /** Everyone's times, once the play is saved. */
   leaderboard: ReactNode;
   /** Null until the play is saved. */
@@ -104,6 +107,7 @@ export default function ResultDialog({
         <p role="status" className={`mt-2 ${NOTE}`}>
           {outcome}
         </p>
+        {share}
       </div>
       {leaderboard && (
         <div className="border-t border-gray-200 px-2 dark:border-slate-600">

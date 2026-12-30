@@ -97,6 +97,8 @@ If the tree and this section disagree, fix this section in the same PR.
 ├── web/                 Frontend (Vite + React). web/vendor/ holds the
 │   │                    engines' wasm that scripts/ builds (gitignored)
 │   ├── src/             The site
+│   ├── link-cards/      What a link to a page shows where it is posted. Draws
+│   │                    the pictures in public/cards/
 │   └── players/         The genres' React players, which other pages can
 │                        install as a package. README.md says what each keeps to
 ├── migrations/          D1 migrations (`wrangler d1 migrations`)
@@ -156,6 +158,14 @@ players, an engine or an npm package:
 npx playwright install chromium   # once
 npm run test:guchopa
 npm run test:zebra-loop
+```
+
+The pictures of the link cards (docs/design.md, 3.3) are drawn in a browser too.
+Draw them again after a change to a tier's size, or to the look of a board, and
+look at them before you commit them:
+
+```bash
+npm run link-cards
 ```
 
 Local development:

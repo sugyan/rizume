@@ -25,6 +25,7 @@
   "include": [
     "vite.config.ts",
     "vite.players.config.ts",
-    "players/*/styles/*.test.ts"
+    "players/*/styles/*.test.ts",
+    "link-cards/draw.ts"
   ]
 }

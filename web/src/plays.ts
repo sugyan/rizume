@@ -217,17 +217,23 @@ export function usedHelp(
   return play.hintsUsed > 0 || play.checksUsed > 0;
 }
 
-/**
- * What else to say about a play: the hints and checks it used, and whether it
- * came after its day.
- */
-export function playNotes(
-  play: Pick<Play, "hintsUsed" | "checksUsed" | "official">,
+/** The hints and checks that a play used, if any. */
+export function helpNotes(
+  play: Pick<Play, "hintsUsed" | "checksUsed">,
   t: Dictionary,
 ): string[] {
   const notes: string[] = [];
   if (play.hintsUsed > 0) notes.push(t.records.hints(play.hintsUsed));
   if (play.checksUsed > 0) notes.push(t.records.checks(play.checksUsed));
+  return notes;
+}
+
+/** What else to say about a play: its help, and whether it came after its day. */
+export function playNotes(
+  play: Pick<Play, "hintsUsed" | "checksUsed" | "official">,
+  t: Dictionary,
+): string[] {
+  const notes = helpNotes(play, t);
   if (!play.official) notes.push(t.records.late);
   return notes;
 }

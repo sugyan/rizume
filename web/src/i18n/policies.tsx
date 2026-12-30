@@ -170,6 +170,11 @@ export const privacy = {
           account, Rizume looks up its ID and handle there and in the public
           directory of accounts, plc.directory.
         </li>
+        <li>
+          When you share a result, its text goes only to the app or the site
+          that you pick, such as X or Bluesky. Rizume doesn't record that you
+          shared it.
+        </li>
       </ul>
       <p>
         What these companies do with it is in the privacy policies of{" "}

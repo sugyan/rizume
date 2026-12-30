@@ -16,6 +16,7 @@ import {
 } from "../icons";
 import type { Genre } from "../routes";
 import SkyscrapersHowToPlay from "../SkyscrapersHowToPlay";
+import { TAGLINE } from "../title";
 import { useDaily, useNow } from "../use-daily";
 import ZebraLoopHowToPlay from "../ZebraLoopHowToPlay";
 
@@ -102,8 +103,11 @@ function Hero({ date }: { date: string | null }) {
       />
       <div className="relative mx-auto grid max-w-5xl items-center gap-6 px-5 pt-8 pb-10 sm:gap-8 sm:pt-14 md:grid-cols-[1fr_auto] md:gap-12 md:pb-16">
         <div>
-          <h1 className="text-4xl font-extrabold tracking-tight text-balance text-gray-900 sm:text-5xl dark:text-white">
-            {t.common.tagline}
+          <h1
+            lang="en"
+            className="text-4xl font-extrabold tracking-tight text-balance text-gray-900 sm:text-5xl dark:text-white"
+          >
+            {TAGLINE}
           </h1>
           <p className={`mt-4 max-w-xl text-pretty sm:mt-5 sm:text-lg ${NOTE}`}>
             {t.home.intro}

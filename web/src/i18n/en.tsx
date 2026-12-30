@@ -17,14 +17,13 @@ function count(n: number, noun: string): string {
  *
  * A text with values in it is a function that builds the whole sentence,
  * since another language may put them in another order. A sentence with a
- * link in it takes the link. Numbers, dates, times, board sizes such as 4×4
- * and the site's name read the same in every language, so they stay in the
- * code.
+ * link in it takes the link. Numbers, dates, times, board sizes such as 4×4,
+ * the site's name and its tagline read the same in every language, so they
+ * stay in the code.
  */
 export const en = {
   /** Texts that more than one page shows. */
   common: {
-    tagline: "Daily puzzles, solved by pure logic.",
     /** What stands between two sentences, or a sentence and a link. */
     sentenceGap: " ",
     todaysPuzzles: "Today's puzzles",
@@ -227,6 +226,28 @@ export const en = {
       genre === null ? `Next: ${tier}` : `Next: ${genre}, ${tier}`,
     allToday: "That's all of today's puzzles.",
     allThisDay: "That's all of this day's puzzles.",
+  },
+
+  /** Sharing results, and what the shared text says about them (6.3). */
+  share: {
+    /** One puzzle's result. */
+    result: "Share your result",
+    /** Those of a genre's day so far. */
+    results: "Share your results",
+    /** The same, once all `puzzles` are solved. */
+    all: (puzzles: number) => `Share all ${puzzles}`,
+
+    // Below the text, where the system has no share sheet.
+    copy: "Copy",
+    copied: "Copied",
+    copyFailed: "Couldn't copy the text. Select it above and copy it yourself.",
+    /** `site` is X or Bluesky. */
+    post: (site: string) => `Post on ${site}`,
+
+    // In the text.
+    /** After a time. `notes` are such as "1 check". */
+    help: (notes: readonly string[]) => ` (${notes.join(", ")})`,
+    streak: (days: number) => `${days}-day streak`,
   },
 
   /**
