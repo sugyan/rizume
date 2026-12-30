@@ -1,6 +1,8 @@
 import { defineConfig } from "vitest/config";
 import react from "@vitejs/plugin-react-swc";
 import tailwindcss from "@tailwindcss/vite";
+import { linkCardPages } from "./link-cards/plugin.ts";
+import { SITE_ORIGIN } from "./src/routes.ts";
 
 // Where `npx wrangler dev` listens. The dev server forwards the Worker's paths
 // there, so the page and the API share one origin, as they do when deployed.
@@ -8,7 +10,12 @@ const WORKER_ORIGIN = "http://127.0.0.1:8787";
 
 // https://vite.dev/config/
 export default defineConfig({
-  plugins: [react(), tailwindcss()],
+  plugins: [
+    react(),
+    tailwindcss(),
+    // A preview has an origin of its own (.github/workflows/preview.yml).
+    linkCardPages(process.env.PUBLIC_URL ?? SITE_ORIGIN),
+  ],
   optimizeDeps: {
     // The engines: pre-bundling the wasm-pack output trips Vite's dependency
     // analyzer.

@@ -3,6 +3,7 @@ import type { ReactNode } from "react";
 import { useGuchopaTheme } from "../appearance";
 import { useText } from "../i18n/language";
 import Stamp from "../Stamp";
+import { cluesOf, EXAMPLE_BOARD } from "./example";
 import { PUZZLE, SOLUTION } from "./guchopa-2-example";
 import SkyscrapersBoard from "./SkyscrapersBoard";
 import ZebraLoopExample from "./ZebraLoopExample";
@@ -47,7 +48,10 @@ export default function SolvedBoards({
         </div>
       </Sheet>
       <Sheet className="top-[40%] left-[24%] -rotate-2">
-        <SkyscrapersBoard />
+        <SkyscrapersBoard
+          cells={EXAMPLE_BOARD}
+          clues={cluesOf(EXAMPLE_BOARD)}
+        />
       </Sheet>
       {/* On the corner of the sheet on top, where it hides little of the board.
           It comes down once the date is there. */}

@@ -1,0 +1,131 @@
+/* The look of the link cards. The site's own styles are for what the cards show
+   of the site. index.css doesn't look for Tailwind's classes in this folder,
+   since the site would get what it finds, so there are none here. */
+@import "../src/index.css";
+
+body {
+  font-family: "Inter Variable", "Noto Sans JP Variable", sans-serif;
+}
+
+/* A sheet of squared paper, as large as the pictures (cards.ts). */
+.link-card {
+  position: relative;
+  box-sizing: border-box;
+  width: 1200px;
+  height: 630px;
+  overflow: hidden;
+  padding: 58px 64px;
+  color: var(--color-brand-900);
+  background:
+    linear-gradient(to right, #dfe7f6 2px, transparent 2px) -3px -9px / 42px
+      42px,
+    linear-gradient(to bottom, #dfe7f6 2px, transparent 2px) -3px -9px / 42px
+      42px,
+    var(--color-brand-50);
+  line-height: 1;
+  white-space: nowrap;
+
+  /* Nothing moves, so that no picture is taken in the middle of it. */
+  * {
+    animation: none;
+  }
+}
+
+.link-card-name {
+  display: flex;
+  align-items: center;
+  gap: 17px;
+  font-size: 44px;
+  font-weight: 700;
+  letter-spacing: -0.025em;
+
+  svg {
+    width: 62px;
+  }
+}
+
+.link-card-genre {
+  margin-top: 102px;
+  font-size: 84px;
+  font-weight: 800;
+  letter-spacing: -0.035em;
+}
+
+.link-card-puzzle {
+  margin-top: 32px;
+  color: var(--color-brand-600);
+  font-size: 37px;
+  font-weight: 600;
+  word-spacing: 0.2em;
+
+  b {
+    font-size: 46px;
+    font-weight: 700;
+  }
+}
+
+/* The paper that the board is on. */
+.link-card-sheet {
+  position: absolute;
+  top: 48px;
+  left: 618px;
+  box-sizing: border-box;
+  display: grid;
+  align-items: center;
+  width: 534px;
+  height: 534px;
+  border-radius: 12px;
+  background: white;
+  box-shadow:
+    0 1px 2px rgb(18 28 54 / 0.18),
+    0 14px 34px rgb(18 28 54 / 0.22);
+  rotate: 3deg;
+
+  /* The counts over and beside the board make it look off the middle. */
+  &[data-genre="zebra-loop"] {
+    padding: 10px 26px 10px 8px;
+  }
+
+  .guchopa-player {
+    --guchopa-board-max: 476px;
+    --guchopa-cell-max: 5rem;
+    --guchopa-cell-min: 1rem;
+  }
+}
+
+.link-card-site {
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+
+  .link-card-name {
+    gap: 26px;
+    font-size: 100px;
+    font-weight: 800;
+    letter-spacing: -0.04em;
+
+    svg {
+      width: 112px;
+    }
+  }
+}
+
+.link-card-tagline {
+  margin-top: 56px;
+  font-size: 37px;
+  font-weight: 700;
+}
+
+.link-card-tagline-en {
+  margin-top: 24px;
+  color: var(--color-brand-600);
+  font-size: 27px;
+  font-weight: 500;
+}
+
+.link-card-boards {
+  position: absolute;
+  top: 62px;
+  left: 577px;
+  width: 600px;
+}
