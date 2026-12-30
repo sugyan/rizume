@@ -199,11 +199,12 @@ Rules for page URLs (Proposed):
 - A path that may have been shared keeps working. A page that moves leaves a
   redirect in `web/src/routes.ts`.
 - Every page is the same `index.html`, so a link posted on Bluesky or
-  elsewhere shows the same link card whatever page it names. A card of its
-  own, such as a daily puzzle's date and tier, needs the Worker to answer that
-  path (`run_worker_first`) and write the page's title, description and image
-  into the HTML, at a Worker request per visit (section 11). Decide with the
-  share text, in Phase 5.
+  elsewhere shows the same link card whatever page it names. Its description
+  says what the site is and names no genre (owner, 2026-12-30), so it stays true
+  as genres are added. A card of its own, such as a daily puzzle's date and
+  tier, needs the Worker to answer that path (`run_worker_first`) and write the
+  page's title, description and image into the HTML, at a Worker request per
+  visit (section 11). Decide with the share text, in Phase 5.
 
 | Path                                          | Page                                                                            | Phase |
 | --------------------------------------------- | ------------------------------------------------------------------------------- | ----- |
