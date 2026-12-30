@@ -17,14 +17,13 @@ function count(n: number, noun: string): string {
  *
  * A text with values in it is a function that builds the whole sentence,
  * since another language may put them in another order. A sentence with a
- * link in it takes the link. Numbers, dates, times, board sizes such as 4×4
- * and the site's name read the same in every language, so they stay in the
- * code.
+ * link in it takes the link. Numbers, dates, times, board sizes such as 4×4,
+ * the site's name and its tagline read the same in every language, so they
+ * stay in the code.
  */
 export const en = {
   /** Texts that more than one page shows. */
   common: {
-    tagline: "Daily puzzles, solved by pure logic.",
     /** What stands between two sentences, or a sentence and a link. */
     sentenceGap: " ",
     todaysPuzzles: "Today's puzzles",

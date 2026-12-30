@@ -269,8 +269,7 @@ shows a card with a picture of what it leads to.
   text does (6.3). A genre's other pages have a card with the genre alone, and
   every other page has the site's.
 - The board is no day's puzzle, so a stamp on it says SAMPLE: nobody should look
-  for it behind the link. The words are in English (3.5). The site's card has a
-  line in Japanese as well, since the site is in both languages.
+  for it behind the link. The words are in English (3.5).
 - A card takes no Worker request. The build makes a copy of `index.html` for
   each one, with its title and picture, and the static assets' `_redirects`
   serve the copy at the paths of its pages.
@@ -387,6 +386,8 @@ text that it lacks shows in English.
   has only the English ones. A solver returns a hint as data, never as text, and
   the player builds the sentences from it, so a language needs no change in an
   engine either.
+- **Decided (owner, 2026-12-30):** the tagline, "Daily puzzles, solved by pure
+  logic.", stays in English in every language, as the site's name does.
 - `docs/glossary-ja.md` lists the Japanese terms. **Decided (owner,
   2026-12-23 and 24):** the genres' names stay in Latin letters, and the
   difficulties are 簡単, 普通, 難しい, 激ムズ and 極限, from Easy to Master.

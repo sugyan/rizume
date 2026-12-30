@@ -4,7 +4,7 @@
 @import "../src/index.css";
 
 body {
-  font-family: "Inter Variable", "Noto Sans JP Variable", sans-serif;
+  font-family: "Inter Variable", sans-serif;
 }
 
 /* A sheet of squared paper, as large as the pictures (cards.ts). */
@@ -121,18 +121,13 @@ body {
 }
 
 .link-card-tagline {
-  margin-top: 44px;
-  font-size: 44px;
+  width: 500px;
+  margin-top: 48px;
+  font-size: 46px;
   font-weight: 700;
   letter-spacing: -0.02em;
   line-height: 1.25;
-}
-
-.link-card-tagline-ja {
-  margin-top: 28px;
-  color: var(--color-brand-600);
-  font-size: 28px;
-  font-weight: 600;
+  text-wrap: balance;
 }
 
 .link-card-boards {

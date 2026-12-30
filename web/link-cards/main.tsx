@@ -4,7 +4,6 @@
  */
 import { createRoot } from "react-dom/client";
 import "@fontsource-variable/inter";
-import "@fontsource-variable/noto-sans-jp";
 import { halfSolvedBoard } from "./boards";
 import Card from "./Card";
 import { LINK_CARDS } from "./cards";

@@ -7,7 +7,6 @@ import { tiers } from "./tiers";
 /** The texts of the site's own pages in Japanese. */
 export const pages: Translation<Dictionary> = {
   common: {
-    tagline: "理詰めで解く、毎日のパズル",
     sentenceGap: "",
     todaysPuzzles: "今日の問題",
     pastPuzzles: "過去の問題",

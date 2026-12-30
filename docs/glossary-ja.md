@@ -30,6 +30,7 @@ read in a sentence is there, too.
 | English     | Japanese    | Other candidates                       | Notes |
 | ----------- | ----------- | -------------------------------------- | ----- |
 | Rizume      | Rizume      | 理詰め                                 | The site's name stays in Latin letters in both languages. The Japanese top page says what it means. |
+| Daily puzzles, solved by pure logic. | (the same) | 理詰めで解く、毎日のパズル | The tagline stays in English, as the name does (Decided, owner, 2026-12-30). |
 | Skyscrapers | Skyscrapers | ビルディングパズル, スカイスクレイパー | A genre's name stays in Latin letters, too (Decided, owner, 2026-12-23). ビルディングパズル is the title of the puzzle's Japanese Wikipedia article. |
 | Zebra Loop  | Zebra Loop  |                                        | |
 | Guchopa 2   | Guchopa 2   |                                        | From グー, チョキ and パー, with the number of hands in the game. |

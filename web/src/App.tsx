@@ -26,7 +26,7 @@ import SkyscrapersReplay from "./pages/SkyscrapersReplay";
 import ZebraLoopDaily from "./pages/ZebraLoopDaily";
 import ZebraLoopFreePlay from "./pages/ZebraLoopFreePlay";
 import ZebraLoopReplay from "./pages/ZebraLoopReplay";
-import { pageTitle } from "./title";
+import { pageTitle, TAGLINE } from "./title";
 
 /** A player's page and the owner's set their titles themselves. */
 type TitledRoute = Exclude<Route, { page: "player" | "admin" }>;
@@ -106,7 +106,7 @@ function SiteFooter() {
             <span className="font-semibold text-gray-900 dark:text-white">
               Rizume
             </span>{" "}
-            · {t.common.tagline}
+            · <span lang="en">{TAGLINE}</span>
           </span>
         </p>
         <nav className="flex flex-wrap gap-x-4 gap-y-1 sm:gap-x-5">

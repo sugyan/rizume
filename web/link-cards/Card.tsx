@@ -1,6 +1,7 @@
 import type { ReactNode } from "react";
 import SolvedBoards from "../src/home/SolvedBoards";
 import { SealMark } from "../src/Logo";
+import { TAGLINE } from "../src/title";
 import { DAILY, TIERS, type LinkCard } from "./cards";
 
 /**
@@ -22,13 +23,7 @@ export default function Card({
           <SealMark />
           Rizume
         </p>
-        <p className="link-card-tagline">
-          Daily puzzles,
-          <br />
-          solved by pure logic
-        </p>
-        {/* In Japanese too, since the site is in both languages. */}
-        <p className="link-card-tagline-ja">理詰めで解く、毎日のパズル</p>
+        <p className="link-card-tagline">{TAGLINE}</p>
         {/* The picture stays the same every day, so the stamp has no date. */}
         <SolvedBoards date="RIZUME" className="link-card-boards" />
       </div>
