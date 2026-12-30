@@ -69,7 +69,6 @@ export const pages: Translation<Dictionary> = {
     play: "今日の問題を解く",
     solvedBoards:
       "解き終えた3つの盤面。数字の入ったSkyscrapers、グーとパーの入ったGuchopa、1本の輪がマスをめぐるZebra Loop",
-    everyDay: "毎日新しい問題",
     freePlay: (size) => `フリープレイ（${size}まで）`,
     skyscrapers: (
       <>
