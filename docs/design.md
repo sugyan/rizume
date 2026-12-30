@@ -411,8 +411,9 @@ them.
   site serves and the terms link to. The players' package has the same file.
 - The policy says that the site uses no outside analytics. Cloudflare adds its
   Web Analytics to the pages of a domain on the free plan by itself, with nothing
-  set up for it. It leaves a page alone that is sent with `no-transform`, so
-  `web/public/_headers` sends all of them that way.
+  set up for it. The owner turned it off for `rizume.app` in the dashboard
+  (2026-12-30). Cloudflare also leaves a page alone that is sent with
+  `no-transform`, so `web/public/_headers` sends all of them that way.
 - **Decided (owner, 2026-12-28):** the pages name the operator as sugyan, with
   @sugyan.com on Bluesky and GitHub's Issues as the contacts
   (`web/src/contact.ts`). They give no real name and no email address.
