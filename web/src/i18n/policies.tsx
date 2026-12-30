@@ -70,17 +70,20 @@ export const privacy = {
         </li>
       </ul>
       <p>What you do in free play isn't recorded.</p>
-      <h3>When you log in with Bluesky</h3>
+      <h3>When you log in</h3>
       <ul>
         <li>
-          Your account's ID (DID) and handle, and when you first and last logged
-          in.
+          With Google: the ID that Google has for your account. Rizume doesn't
+          get your name, your email address or your picture.
         </li>
+        <li>With Bluesky: your account's ID (DID) and handle.</li>
+        <li>When you first and last logged in with each account.</li>
       </ul>
       <p>
         The records of this browser then become those of your account. You enter
-        your password on Bluesky's page, so it never reaches Rizume, and Rizume
-        can't read your messages or post for you.
+        your password on the page of Google or Bluesky, so it never reaches
+        Rizume, and Rizume can't read your mail or your messages, or post for
+        you.
       </p>
       <h3>When you choose what others see</h3>
       <ul>
@@ -126,9 +129,10 @@ export const privacy = {
           Hint.
         </li>
         <li>
-          Your name, only if you choose to show it. Your Bluesky handle and icon
-          then stand beside your times, and anyone can open a page of your
-          records. Until then, others see you as Anonymous.
+          Your name, only if you log in with Bluesky and choose to show it. Your
+          Bluesky handle and icon then stand beside your times, and anyone can
+          open a page of your records. Until then, others see you as Anonymous.
+          They never learn that you logged in with Google.
         </li>
         <li>Your replays, only if you choose to share them.</li>
       </ul>
@@ -165,10 +169,16 @@ export const privacy = {
           looked up, but not which page of Rizume you have open.
         </li>
         <li>
-          When you log in, you go to the page of the server that has your
-          account, which is Bluesky's for most people. To make sure of the
-          account, Rizume looks up its ID and handle there and in the public
+          When you log in with Bluesky, you go to the page of the server that
+          has your account, which is Bluesky's for most people. To make sure of
+          the account, Rizume looks up its ID and handle there and in the public
           directory of accounts, plc.directory.
+        </li>
+        <li>
+          <b>Google LLC (United States)</b> comes in only when you log in with
+          Google. You pick your account on Google's page, so Google learns that
+          you use it on Rizume, your IP address and what kind of browser you
+          use. All that Rizume gets from Google is the ID of that account.
         </li>
         <li>
           When you share a result, its text goes only to the app or the site
@@ -178,9 +188,10 @@ export const privacy = {
       </ul>
       <p>
         What these companies do with it is in the privacy policies of{" "}
-        <a href="https://www.cloudflare.com/privacypolicy/">Cloudflare</a> and{" "}
-        <a href="https://bsky.social/about/support/privacy-policy">Bluesky</a>.
-        Rizume gives your data to nobody else, unless the law requires it.
+        <a href="https://www.cloudflare.com/privacypolicy/">Cloudflare</a>,{" "}
+        <a href="https://bsky.social/about/support/privacy-policy">Bluesky</a>{" "}
+        and <a href="https://policies.google.com/privacy">Google</a>. Rizume
+        gives your data to nobody else, unless the law requires it.
       </p>
 
       <h2 id="how-long">How long it is kept</h2>
@@ -192,8 +203,10 @@ export const privacy = {
       <h2 id="your-data">Seeing, correcting and deleting your data</h2>
       <p>
         To see what Rizume has about you, or to have it corrected or deleted,
-        please <a href="#contact">get in touch</a>. If you have logged in, write
-        from that Bluesky account, which shows that the data is yours.
+        please <a href="#contact">get in touch</a>. If you have logged in with
+        Bluesky, write from that account, which shows that the data is yours. If
+        you have only logged in with Google, the operator will ask you to log in
+        once more at a time that you agree on, which shows the same.
       </p>
       <p>
         If you have never logged in, your records carry nothing but the random
@@ -247,8 +260,8 @@ export const terms = {
       <h2 id="account">Your account, and what others see</h2>
       <ul>
         <li>
-          Log in with a Bluesky account of your own. Looking after that account
-          is up to you.
+          Log in with a Google or Bluesky account of your own. Looking after
+          that account is up to you.
         </li>
         <li>
           Others can see your times. They see your name, your icon and your
@@ -303,6 +316,11 @@ export const terms = {
       <p>
         When these terms are going to change, this page says beforehand what
         changes, and from which day. The new terms apply from that day on.
+      </p>
+      <p>
+        What they say about Google accounts is new. It applies from January 15,
+        2027, and to those who log in with Google before then, from their login
+        on.
       </p>
 
       <h2 id="law">Law and language</h2>
