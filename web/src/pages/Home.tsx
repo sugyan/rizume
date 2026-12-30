@@ -150,10 +150,7 @@ function GenreCard({
       className="grid items-center gap-8 rounded-2xl border border-gray-200 p-6 sm:p-8 md:grid-cols-2 dark:border-slate-700"
     >
       <div>
-        <p className="text-sm font-semibold text-seal-600 dark:text-seal-400">
-          {t.home.everyDay}
-        </p>
-        <h2 id={id} className="mt-1 text-2xl font-bold tracking-tight">
+        <h2 id={id} className="text-2xl font-bold tracking-tight">
           {t.genres[id]}
         </h2>
         <p className={`mt-3 text-pretty ${NOTE}`}>{rules}</p>
