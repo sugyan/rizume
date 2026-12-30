@@ -1,7 +1,10 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
 import {
   accountName,
+  blueskyAccount,
   fetchMe,
+  hasGoogleAccount,
+  isLoggedIn,
   logOut,
   loginPath,
   parseLoginSearch,
@@ -49,6 +52,13 @@ const ALICE: Me = {
   showReplays: null,
 };
 
+/** Alice, once she logs in with Google as well. */
+const GOOGLE = {
+  provider: "google",
+  subject: "110000000000000000001",
+  handle: null,
+};
+
 describe("fetchMe", () => {
   it("returns who the visitor is", async () => {
     respond(200, ALICE);
@@ -62,9 +72,27 @@ describe("fetchMe", () => {
   });
 });
 
+describe("the visitor's logins", () => {
+  it.each([
+    ["none", [], false, false, false],
+    ["Bluesky", [ALICE.identities[0]], true, true, false],
+    ["Google", [GOOGLE], true, false, true],
+    ["both", [GOOGLE, ALICE.identities[0]], true, true, true],
+  ])("tells %s", (_, identities, loggedIn, bluesky, google) => {
+    const me = { ...ANONYMOUS, identities };
+    expect(isLoggedIn(me)).toBe(loggedIn);
+    expect(blueskyAccount(me)).toBe(bluesky ? ALICE.identities[0] : null);
+    expect(hasGoogleAccount(me)).toBe(google);
+  });
+});
+
 describe("accountName", () => {
   it("is null for a visitor who didn't log in", () => {
     expect(accountName(ANONYMOUS)).toBeNull();
+  });
+
+  it("is null for one with a Google account only, which has no name", () => {
+    expect(accountName({ ...ALICE, identities: [GOOGLE] })).toBeNull();
   });
 
   it("is the Bluesky handle", () => {
@@ -211,6 +239,7 @@ describe("parseLoginSearch", () => {
       returnTo: "/skyscrapers",
     });
     expect(parseLoginSearch("?error=cancelled").error).toBe("cancelled");
+    expect(parseLoginSearch("?error=taken").error).toBe("taken");
     expect(parseLoginSearch("?error=failed").error).toBe("failed");
   });
 
