@@ -185,6 +185,21 @@ export const pages: Translation<Dictionary> = {
     allThisDay: "この日の問題はこれで全部です。",
   },
 
+  share: {
+    result: "結果をシェア",
+    results: "結果をシェア",
+    all: (puzzles) => `${puzzles}問まとめてシェア`,
+
+    copy: "コピー",
+    copied: "コピーしました",
+    copyFailed:
+      "コピーできませんでした。上の文章を選んで、コピーしてください。",
+    post: (site) => `${site}に投稿`,
+
+    help: (notes) => `（${notes.join("、")}）`,
+    streak: (days) => `${days}日連続`,
+  },
+
   leaderboard: {
     solved: (n, more) => `これまでに${n}人${more ? "以上" : ""}が解きました。`,
     none: "まだ誰も解いていません。一番乗りのチャンスです！",

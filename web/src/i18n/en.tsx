@@ -230,6 +230,28 @@ export const en = {
     allThisDay: "That's all of this day's puzzles.",
   },
 
+  /** Sharing results, and what the shared text says about them (6.3). */
+  share: {
+    /** One puzzle's result. */
+    result: "Share your result",
+    /** Those of a genre's day so far. */
+    results: "Share your results",
+    /** The same, once all `puzzles` are solved. */
+    all: (puzzles: number) => `Share all ${puzzles}`,
+
+    // Below the text, where the system has no share sheet.
+    copy: "Copy",
+    copied: "Copied",
+    copyFailed: "Couldn't copy the text. Select it above and copy it yourself.",
+    /** `site` is X or Bluesky. */
+    post: (site: string) => `Post on ${site}`,
+
+    // In the text.
+    /** After a time. `notes` are such as "1 check". */
+    help: (notes: readonly string[]) => ` (${notes.join(", ")})`,
+    streak: (days: number) => `${days}-day streak`,
+  },
+
   /**
    * Everyone who solved a daily puzzle, on its page (6.3). `more` says that
    * there are more of them than `n`.

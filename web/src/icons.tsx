@@ -127,3 +127,15 @@ export function LockIcon({ className }: { className?: string }) {
     </svg>
   );
 }
+
+/** An arrow up out of a box: share. */
+export function ShareIcon({ className }: { className?: string }) {
+  return (
+    <svg viewBox="0 0 24 24" aria-hidden="true" className={className}>
+      <path
+        d="M12 14.5v-11M8.25 7 12 3.25 15.75 7M8 10.5H5.5v10h13v-10H16"
+        {...STROKE}
+      />
+    </svg>
+  );
+}
