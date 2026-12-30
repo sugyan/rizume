@@ -40,8 +40,9 @@ export const privacy = {
       <p>
         This page says what Rizume keeps about you, what for, and who can see
         it. You can play without an account, and Rizume never asks for your name
-        or your email address. It has no ads and uses no outside analytics
-        service.
+        or your email address. It has no ads. To learn which pages are opened
+        and on what kind of devices, it uses an{" "}
+        <a href="#services">analytics service without cookies</a>.
       </p>
 
       <h2 id="operator">Who runs Rizume</h2>
@@ -110,6 +111,10 @@ export const privacy = {
         <li>
           Counting how many people come, and how often each puzzle is solved.
         </li>
+        <li>
+          Learning which pages are opened, from which countries and on what kind
+          of devices, and how fast they load.
+        </li>
         <li>Finding out how hard puzzles are, to make better ones.</li>
         <li>Finding faults and misuse, and dealing with them.</li>
       </ul>
@@ -140,6 +145,18 @@ export const privacy = {
           what kind of browser you use and which addresses you open. The
           operator may look at these logs to find faults. What the operator can
           see of them is gone within 7 days.
+        </li>
+        <li>
+          <b>Cloudflare Web Analytics</b> is a service of the same company. A
+          small script from Cloudflare tells it which page you open, the site
+          whose link led you there, what kind of device, system and browser you
+          use, and how long the page took to load. Cloudflare leaves out what
+          follows a question mark in the address, adds your country and counts
+          it all up. It uses no cookies and doesn't recognize you when you come
+          back, so the operator learns how often a page was opened, but not by
+          whom. The operator can see the last 6 months. In the European Economic
+          Area, the United Kingdom and Switzerland, pages come without this
+          script.
         </li>
         <li>
           <b>Bluesky Social, PBC (United States)</b> has the names and icons of

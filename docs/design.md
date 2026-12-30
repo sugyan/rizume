@@ -402,16 +402,20 @@ them.
 - **They have to stay true.** A change to what the site stores, to who can see
   it, or to the services that the Worker or a visitor's browser contacts changes
   the policy, with its date, in the same pull request.
-- Two of its numbers come from Cloudflare and not from the code: Workers Logs
-  keep a request for 7 days, and D1's backups (Time Travel) keep a deleted row
-  for 7 days on the free plan and 30 on the paid one, so the policy says 30.
+- Three of its numbers come from Cloudflare and not from the code: Workers Logs
+  keep a request for 7 days, Web Analytics shows the last 6 months, and D1's
+  backups (Time Travel) keep a deleted row for 7 days on the free plan and 30 on
+  the paid one, so the policy says 30.
 - What comes from others is under licenses that ask for a notice, such as the
   hands of guchopa's player. The site's build drops the comments that give it in
   the code, so the notices are in `web/public/third-party-notices.txt`, which the
   site serves and the terms link to. The players' package has the same file.
-- The policy says that the site uses no outside analytics. Cloudflare turns its
-  Web Analytics on by itself for a domain that joins the free plan, so it has to
-  be off for `rizume.app` in Cloudflare's dashboard.
+- **Decided (owner, 2026-12-30):** the site uses Cloudflare's Web Analytics (6.8).
+  Nothing in this repository shows it: Cloudflare adds the script to the pages of
+  `rizume.app` on their way to the browser. Its setting in the dashboard (Web
+  Analytics, Manage site) leaves out visitors from the European Economic Area,
+  the United Kingdom and Switzerland, whose rules on consent are strict. The
+  policy says so too, so the two change together.
 - **Decided (owner, 2026-12-28):** the pages name the operator as sugyan, with
   @sugyan.com on Bluesky and GitHub's Issues as the contacts
   (`web/src/contact.ts`). They give no real name and no email address.
@@ -1214,6 +1218,13 @@ its own. At 1,000 players a day that is too much for the free plan (section
 This is not the analysis of play data that v1 leaves out (section 2): that one
 would learn from the moves which puzzles are hard.
 
+**Decided (owner, 2026-12-30):** for what the site doesn't record, the owner
+looks at Cloudflare's Web Analytics: which pages are opened, from which
+countries and on what kind of devices, and how fast they load. It uses no
+cookies. It counts page views and visits but not people, misses the visitors
+who block its script, and keeps only about a tenth of its data after 7 days, so
+`/admin` stays the place to see how many people come and play.
+
 ## 7. Data model (D1)
 
 The migrations in `migrations/` are the schema, with a comment on each table
@@ -1715,14 +1726,11 @@ the genres after Skyscrapers (section 2).
   them: of the 422 commits that changed a player, 6 changed its engine too. One
   document with rules for all players would have worded a need once, but left
   the work in three places.
-- **An analytics service for the owner's numbers** (2026-12-26; 6.8): the
+- **An analytics service for the numbers in `/admin`** (2026-12-26; 6.8): the
   database has every play already, while a script in the page misses the
-  visitors who block it. Either of these can still be added for what the site
-  doesn't store, such as countries and devices.
-  - Google Analytics: it keeps cookies, for which a site has to ask visitors
-    from the European Economic Area first.
-  - Cloudflare Web Analytics: free and without cookies, but it counts visits,
-    not people, and after 7 days it keeps only about a tenth of its data.
+  visitors who block it.
+- **Google Analytics for the rest** (2026-12-26; 6.8): it keeps cookies, for which
+  a site has to ask visitors from the European Economic Area first.
 - **Other names for the tiers** (2026-12-24; 3.5): Starter, Standard and
   Challenge (入門, 標準, 難問), which are about the puzzle and not about the
   person, or Small, Medium and Large (小, 中, 大). The owner kept the names,
@@ -1742,6 +1750,7 @@ the genres after Skyscrapers (section 2).
 - D1 Time Travel, how long backups are kept: https://developers.cloudflare.com/d1/reference/time-travel/
 - Workers Logs, how long they are kept: https://developers.cloudflare.com/workers/observability/logs/workers-logs/
 - Cloudflare Web Analytics, FAQ: https://developers.cloudflare.com/web-analytics/faq/
+- Cloudflare Web Analytics, its settings: https://developers.cloudflare.com/web-analytics/get-started/
 - Cloudflare Web Analytics, on by default for free domains: https://blog.cloudflare.com/the-rum-diaries-enabling-web-analytics-by-default
 - Custom domains for Workers: https://developers.cloudflare.com/workers/configuration/routing/custom-domains/
 - Workers Cache API, and where it works: https://developers.cloudflare.com/workers/runtime-apis/cache/
