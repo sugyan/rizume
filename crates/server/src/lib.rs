@@ -1,12 +1,14 @@
-//! The Cloudflare Worker: the API under `/api/*` and Bluesky login under
+//! The Cloudflare Worker: the API under `/api/*` and logging in under
 //! `/oauth/*`. wrangler.toml serves web/dist as static assets and runs the
 //! Worker first only for these two prefixes (docs/design.md, section 3), so
 //! no other path reaches it.
 
 mod admin;
 mod days;
+mod google;
 mod http;
 mod leaderboard;
+mod login;
 mod oauth;
 mod players;
 mod plays;
@@ -69,8 +71,16 @@ enum Route {
     Jwks,
     /// `/oauth/login`
     Login,
+    /// `/oauth/link`
+    Link,
     /// `/oauth/callback`
     Callback,
+    /// `/oauth/google/login`
+    GoogleLogin,
+    /// `/oauth/google/link`
+    GoogleLink,
+    /// `/oauth/google/callback`
+    GoogleCallback,
     /// `/oauth/logout`
     Logout,
 }
@@ -92,7 +102,11 @@ impl Route {
             "/oauth/client-metadata.json" => Some(Self::ClientMetadata),
             "/oauth/jwks.json" => Some(Self::Jwks),
             "/oauth/login" => Some(Self::Login),
+            "/oauth/link" => Some(Self::Link),
             "/oauth/callback" => Some(Self::Callback),
+            "/oauth/google/login" => Some(Self::GoogleLogin),
+            "/oauth/google/link" => Some(Self::GoogleLink),
+            "/oauth/google/callback" => Some(Self::GoogleCallback),
             "/oauth/logout" => Some(Self::Logout),
             _ => {
                 if let Some(date) = path.strip_prefix("/api/daily/") {
@@ -125,7 +139,13 @@ impl Route {
     /// response to HEAD.
     fn methods(&self) -> &'static [&'static str] {
         match self {
-            Self::Logout | Self::Plays | Self::Settings | Self::Visits | Self::Starts => &["POST"],
+            Self::Link
+            | Self::GoogleLink
+            | Self::Logout
+            | Self::Plays
+            | Self::Settings
+            | Self::Visits
+            | Self::Starts => &["POST"],
             _ => &["GET", "HEAD"],
         }
     }
@@ -138,7 +158,11 @@ impl Route {
             self,
             Self::Me
                 | Self::Login
+                | Self::Link
                 | Self::Callback
+                | Self::GoogleLogin
+                | Self::GoogleLink
+                | Self::GoogleCallback
                 | Self::Logout
                 | Self::Plays
                 | Self::Replay(_)
@@ -201,8 +225,12 @@ async fn with_visitor(req: &mut Request, env: &Env, route: Route) -> Result<Resp
     let mut response = match route {
         Route::Me => boxed(me(env, &visitor)).await?,
         Route::Login => boxed(oauth::login(req, env, &visitor, now_ms)).await?,
+        Route::Link => boxed(oauth::link(req, env, &visitor, now_ms)).await?,
         Route::Callback => boxed(oauth::callback(req, env, &mut visitor, now_ms)).await?,
-        Route::Logout => oauth::logout(&mut visitor, now_ms)?,
+        Route::GoogleLogin => boxed(google::login(req, env, &visitor, now_ms)).await?,
+        Route::GoogleLink => boxed(google::link(env, &visitor, now_ms)).await?,
+        Route::GoogleCallback => boxed(google::callback(req, env, &mut visitor, now_ms)).await?,
+        Route::Logout => login::logout(&mut visitor, now_ms)?,
         Route::Plays => boxed(plays::submit(req, env, &visitor, now_ms)).await?,
         Route::Replay(id) => boxed(replay::replay(env, &visitor, &id, now_ms)).await?,
         Route::MyPlays => boxed(plays::history(req, env, &visitor, now_ms)).await?,
@@ -269,8 +297,8 @@ enum Setting {
 }
 
 /// `POST /api/me/settings` (6.7): changes one thing that the visitor shows
-/// others. Only a visitor who logged in has a name to show; anyone has
-/// replays.
+/// others. Only a visitor who logged in with Bluesky has a name to show; anyone
+/// has replays.
 async fn settings(
     req: &mut Request,
     env: &Env,
@@ -289,7 +317,7 @@ async fn settings(
                 Some(public_id) => {
                     private_json(&json!({ "showName": show, "publicId": public_id }), 200)
                 }
-                None => error(403, "login_required", "Log in to show a name"),
+                None => error(403, "login_required", "Log in with Bluesky to show a name"),
             }
         }
         Setting::ShowReplays(show) => {
@@ -373,17 +401,33 @@ async fn daily(env: &Env, date: Option<Date>) -> Result<Response> {
     }))
 }
 
-/// The longest body that [`small_json`] reads.
+/// The longest body that [`small_json`] and [`small_text`] read.
 const MAX_SMALL_BODY_BYTES: usize = 1024;
+
+/// Whether the body of a request is short. Browsers send the length of a
+/// string or a form, so a longer one is refused before it is read into memory.
+fn is_small(req: &Request) -> Result<bool> {
+    let length = req.headers().get("Content-Length")?;
+    Ok(length
+        .and_then(|length| length.parse().ok())
+        .is_some_and(|length: usize| length <= MAX_SMALL_BODY_BYTES))
+}
 
 /// The short JSON body of a request, or `None` if it has another one.
 async fn small_json<T: DeserializeOwned>(req: &mut Request) -> Result<Option<T>> {
-    // Browsers send the length of a string body, so a longer one is refused
-    // before it is read into memory.
-    let length = req.headers().get("Content-Length")?;
-    Ok(match length.and_then(|length| length.parse().ok()) {
-        Some(..=MAX_SMALL_BODY_BYTES) => req.json().await.ok(),
-        _ => None,
+    Ok(if is_small(req)? {
+        req.json().await.ok()
+    } else {
+        None
+    })
+}
+
+/// The short body of a request as text, or `None` if it has a longer one.
+async fn small_text(req: &mut Request) -> Result<Option<String>> {
+    Ok(if is_small(req)? {
+        Some(req.text().await?)
+    } else {
+        None
     })
 }
 
