@@ -355,6 +355,19 @@ describe("the reader of the three-hand game", () => {
     );
   });
 
+  test("accepts a hint of last resort, whose assumption is out in its cell already", () => {
+    const { threeWhatIfLastResort: sample } = threeHandSampleSteps;
+    const { cell, chain } = reasonOf(sample, "what-if");
+    const [first] = chain;
+    if (first?.reason.kind !== "sign") throw new Error("not a sign");
+    expect(first.reason.from).toEqual(cell);
+    // The assumed hand needs a hand next to it that the note there rules out.
+    const { row, col } = first.action.cell;
+    expect(first.action.hand).toBe(1);
+    expect(sample.notes?.[row]?.[col]).toEqual([0, 2]);
+    expect(check(sample, sample.step)).not.toThrow();
+  });
+
   test("accepts an assumption that breaks a rule by itself, which no hint has", () => {
     const puzzle = parsePuzzle(`
       hands=3
