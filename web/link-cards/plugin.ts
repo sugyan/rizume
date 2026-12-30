@@ -1,6 +1,12 @@
 import { existsSync } from "node:fs";
 import type { Plugin } from "vite";
-import { HEIGHT, LINK_CARDS, WIDTH, type LinkCard } from "./cards.ts";
+import {
+  HEIGHT,
+  LINK_CARDS,
+  SITE_CARD,
+  WIDTH,
+  type LinkCard,
+} from "./cards.ts";
 
 /** The line of index.html that a card's title and tags replace. */
 const TITLE = "<title>Rizume</title>";
@@ -25,24 +31,29 @@ export function linkCardPages(origin: string): Plugin {
         this.error(`The build has no index.html with ${TITLE}.`);
       }
       const pictures = `${this.environment.config.publicDir}/cards`;
-      let redirects = "";
+      const rules: string[] = [];
       for (const card of LINK_CARDS) {
         if (!existsSync(`${pictures}/${card.name}.png`)) {
           this.error(`No picture for ${card.name}: run npm run link-cards.`);
         }
         const source = withCard(html, card, origin);
-        if (card.path === null) {
+        if (card === SITE_CARD) {
           page.source = source;
           continue;
         }
         const fileName = `cards/${card.name}.html`;
         this.emitFile({ type: "asset", fileName, source });
-        redirects += `${card.path} /cards/${card.name} 200\n`;
+        for (const path of card.paths) {
+          const rule = `${path} /cards/${card.name} 200\n`;
+          // Rules without a placeholder have to come first.
+          if (path.includes(":")) rules.push(rule);
+          else rules.unshift(rule);
+        }
       }
       this.emitFile({
         type: "asset",
         fileName: "_redirects",
-        source: redirects,
+        source: rules.join(""),
       });
     },
   };

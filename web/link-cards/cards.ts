@@ -17,10 +17,11 @@ export interface LinkCard {
   /** The puzzle on it. Null on the site's card, which has one of each kind. */
   puzzle: { genre: Genre; tier: Tier | null; sizes: number[] } | null;
   /**
-   * The paths of its pages, as `_redirects` takes them. A page has the first
-   * card that fits, and the site's card if none does.
+   * The paths of its pages, as `_redirects` takes them. Every other page has
+   * the site's card. No path may fit two of them, of whatever cards: where one
+   * did, `wrangler dev` took the first of the two, and Cloudflare the last.
    */
-  path: string | null;
+  paths: string[];
 }
 
 /** The size of a picture, in pixels. */
@@ -61,12 +62,12 @@ export const DAILY: Record<
 };
 
 /** The card of every page that has none of those below. */
-const SITE_CARD: LinkCard = {
+export const SITE_CARD: LinkCard = {
   name: "site",
   title: pageTitle(null),
   alt: "Three solved puzzles, with a stamp that says so",
   puzzle: null,
-  path: null,
+  paths: [],
 };
 
 /** The cards of a genre: one for each tier, and one for its other pages. */
@@ -80,8 +81,10 @@ function genreCards(genre: Genre): LinkCard[] {
       title: pageTitle(`${name} (${TIERS[tier]})`),
       alt,
       puzzle: { genre, tier, sizes: sizes[tier] },
-      // The puzzle of any date, and its replays.
-      path: `/${genre}/:date/${tier}*`,
+      paths: [
+        `/${genre}/:date/${tier}`,
+        `/${genre}/:date/${tier}/replays/:play`,
+      ],
     })),
     {
       name: genre,
@@ -92,7 +95,8 @@ function genreCards(genre: Genre): LinkCard[] {
         tier: null,
         sizes: [...new Set(tiers.flatMap((tier) => sizes[tier]))],
       },
-      path: `/${genre}*`,
+      // Today's puzzles, and those of a date, the archive and free play.
+      paths: [`/${genre}`, `/${genre}/:page`],
     },
   ];
 }

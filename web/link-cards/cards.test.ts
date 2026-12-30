@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import tiersToml from "../../crates/gen/tiers.toml?raw";
 import { en } from "../src/i18n/en";
-import { GENRES } from "../src/routes";
+import { dailyPath, GENRES, replayPath } from "../src/routes";
 import { DAILY, LINK_CARDS, TIERS } from "./cards";
 
 /** The sizes of the daily boards, by the genre and the tier. */
@@ -31,12 +31,32 @@ describe("the link cards", () => {
     ).toEqual(dailySizes());
   });
 
-  it("put a daily puzzle's own card before its genre's, which fits too", () => {
-    const paths = LINK_CARDS.map(({ path }) => path);
+  it("go to their own pages, by rules of which one fits a path at most", () => {
+    const rules = LINK_CARDS.flatMap(({ name, paths }) =>
+      paths.map((path) => ({
+        name,
+        // A placeholder, such as ":date", stands for one part of a path.
+        fits: new RegExp(`^${path.replace(/:\w+/g, "[^/]+")}$`),
+      })),
+    );
+    const cards = (path: string) =>
+      rules.filter(({ fits }) => fits.test(path)).map(({ name }) => name);
+
+    const date = "2026-12-30";
     for (const genre of GENRES) {
-      const own = paths.indexOf(`/${genre}/:date/advanced*`);
-      expect(own).toBeGreaterThanOrEqual(0);
-      expect(own).toBeLessThan(paths.indexOf(`/${genre}*`));
+      for (const page of ["", `/${date}`, "/archive", "/free"]) {
+        expect(cards(`/${genre}${page}`)).toEqual([genre]);
+      }
+      for (const tier of Object.keys(TIERS)) {
+        const own = [`${genre}-${tier}`];
+        expect(cards(dailyPath(genre, date, tier))).toEqual(own);
+        expect(cards(replayPath({ genre, date, tier, id: "a-1" }))).toEqual(
+          own,
+        );
+      }
+    }
+    for (const path of ["/", "/me", "/players/a-1"]) {
+      expect(cards(path)).toEqual([]);
     }
   });
 });
