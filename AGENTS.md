@@ -40,7 +40,7 @@ for the Worker, "Origin and OAuth client id" below says why.
   [sugyan/guchopa](https://github.com/sugyan/guchopa) and
   [sugyan/zebra-loop](https://github.com/sugyan/zebra-loop). Its React player
   belongs here, in `web/players/` (docs/design.md, 3.2).
-- Players log in with Bluesky through
+- Players log in with Google, or with Bluesky through
   [atrium-oauth](https://github.com/atrium-rs/atrium). Using atrium here is
   intentional dogfooding.
 
@@ -196,7 +196,9 @@ OAUTH_CLIENT_MODE=loopback
 SESSION_SECRET=any-random-string-for-local-use
 ```
 
-`ADMIN_DIDS=` with your DID opens `/admin` there.
+`ADMIN_DIDS=` with your DID opens `/admin` there. `GOOGLE_CLIENT_ID=` and
+`GOOGLE_CLIENT_SECRET=` let you log in with Google, as the client that previews
+have (docs/design.md, section 9).
 
 Log in on `http://127.0.0.1:8787`, from the build in `web/dist`, not on the
 Vite dev server. The callback comes back to `PUBLIC_URL`, and only a browser
@@ -207,7 +209,9 @@ changes more than documentation to
 `https://pr-<number>-rizume.sugyan.workers.dev`, about 5 minutes after each
 push, and links it in a comment. A preview has its own database, filled by
 daily-gen and `scripts/sample-data.sql`, and its own login secrets, so Bluesky
-login works there and nothing in it reaches the real site. It inherits no
+login works there and nothing in it reaches the real site. Google login works
+only for the owner, and once the preview's address is on the list of the
+previews' client at Google (docs/design.md, 9.1). A preview inherits no
 vars, bindings or secrets from production: a change that adds one has to give
 it to previews too, in `wrangler.toml`'s `[previews]` or in the workflow. A
 migration that changes a table the sample data fills may have to change
@@ -219,8 +223,9 @@ It builds the frontend, creates the D1 database if it is missing, applies the
 migrations with `wrangler d1 migrations apply DB --remote`, then runs
 `wrangler deploy`. It needs the GitHub secrets `CLOUDFLARE_API_TOKEN` and
 `CLOUDFLARE_ACCOUNT_ID`. Login also needs the Wrangler secrets
-`OAUTH_PRIVATE_JWK` and `SESSION_SECRET`, which are set once by hand; the
-design doc's Configuration section shows how. CI's `worker` job runs
+`SESSION_SECRET`, `OAUTH_PRIVATE_JWK`, `GOOGLE_CLIENT_ID` and
+`GOOGLE_CLIENT_SECRET`, which are set once by hand; the design doc's
+Configuration section shows how. CI's `worker` job runs
 `wrangler deploy --dry-run` on every pull request, and inserts daily-gen's SQL
 into a local D1 with the migrations applied.
 
@@ -238,8 +243,8 @@ site doesn't use these builds.
 
 - **CPU:** Workers Free allows 10 ms of CPU time per request. Time spent waiting
   on fetch or D1 does not count. Never generate or solve puzzles in the Worker.
-  Per-request work should be parsing, a few SQL queries and, for OAuth,
-  P-256 operations in wasm, about 10 ms for a login request
+  Per-request work should be parsing, a few SQL queries and, for Bluesky's
+  OAuth, P-256 operations in wasm, about 10 ms for a login request
   (docs/design.md, 4.3). The first request on a new isolate also pays for
   compiling the WebAssembly it runs, so keep each endpoint's future behind
   `boxed` in `crates/server/src/lib.rs`.
@@ -269,15 +274,16 @@ site doesn't use these builds.
   which services the Worker and a visitor's browser contact. A PR that changes
   any of these changes the policy too, in every language, and its date in
   `web/src/pages/Policy.tsx` (docs/design.md, 3.6).
-- **Secrets:** the OAuth private JWK, the session key and the Cloudflare API
-  token live only in Wrangler secrets, GitHub secrets and `.dev.vars`. Never
-  commit or print them.
+- **Secrets:** the OAuth private JWK, the secrets of the clients at Google, the
+  session key and the Cloudflare API token live only in Wrangler secrets, GitHub
+  secrets and `.dev.vars`. Never commit or print them.
 - **Origin and OAuth client id:** the site's origin is `https://rizume.app`, a
   domain that is connected to the Worker in Cloudflare's dashboard, not in
   `wrangler.toml` (docs/design.md, section 9). The `client_id` is the URL of
   `/oauth/client-metadata.json` on that origin, built from the `PUBLIC_URL` var,
   and the session cookie is host-only. Changing the domain therefore means
-  updating `PUBLIC_URL`, changes the client id and drops every player's session.
+  updating `PUBLIC_URL` and the redirect URI at Google, changes the client id and
+  drops every player's session.
   The Worker also answers at `https://rizume.sugyan.workers.dev`, the site's
   first address, where every page leads to the same one at the origin
   (`movedTo` in `web/src/routes.ts`). A renamed Worker is a new Worker: the

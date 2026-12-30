@@ -25,10 +25,10 @@ watches replays. The genres are Skyscrapers, Zebra Loop, Guchopa 2 and Guchopa 3
 each with three puzzles a day, one per tier.
 
 Everything runs on Cloudflare's free plan. One Rust Worker handles the API and
-Bluesky login (through atrium-oauth), D1 stores all data, and the React
-frontend is served as the Worker's static assets. A native Rust CLI in GitHub
-Actions generates puzzles a few days ahead; the Worker never generates or
-solves puzzles. In the browser, each genre's own player and engine
+logging in, with Bluesky (through atrium-oauth) or Google, D1 stores all data,
+and the React frontend is served as the Worker's static assets. A native Rust
+CLI in GitHub Actions generates puzzles a few days ahead; the Worker never
+generates or solves puzzles. In the browser, each genre's own player and engine
 (WebAssembly) handle play, hints and free play.
 
 ## 2. Goals and scope
@@ -94,8 +94,9 @@ languages other than English and Japanese.
    │  /api/*, /oauth/*
    ▼
  Worker (Rust, workers-rs) ──► D1: users, identities, oauth_states, daily_puzzles, plays
-   │                       ──► Secrets: OAuth private JWK, session key
-   └──────────────────────────► Bluesky: authorization server, PLC directory, DoH
+   │                       ──► Secrets: OAuth private JWK, Google's client, session key
+   ├──────────────────────────► Bluesky: authorization server, PLC directory, DoH
+   └──────────────────────────► Google: token endpoint
 
  GitHub Actions (daily) ── daily-gen (native Rust) ──► D1: daily_puzzles, 7 days ahead
 ```
@@ -103,7 +104,7 @@ languages other than English and Japanese.
 | Part                       | Runs on                          | Responsibility                                                                                 |
 | -------------------------- | -------------------------------- | ---------------------------------------------------------------------------------------------- |
 | Frontend (`web/`)          | Browser                          | Play UI (each genre's player), hints and checks (its engine's wasm), timer, move recording, replays, free play |
-| daily-server (`crates/server`) | Cloudflare Workers           | Sessions, Bluesky login, serving puzzles on or after their date, storing plays, leaderboard and replay API |
+| daily-server (`crates/server`) | Cloudflare Workers           | Sessions, logging in, serving puzzles on or after their date, storing plays, leaderboard and replay API |
 | daily-core (`crates/core`) | Inside the Worker; native tests  | Pure logic: cookie signing, login rules, day boundary, play validation, ranks, streaks         |
 | daily-gen (`crates/gen`)   | GitHub Actions                   | Generating and selecting daily puzzles, emitting SQL                                           |
 | D1                         | Cloudflare                       | All persistent data                                                                            |
@@ -210,7 +211,7 @@ Rules for page URLs (Proposed):
 | `/skyscrapers/free`                           | Free play, with the puzzle in the query string: `?n=7&seed=123&difficulty=hard` | 0     |
 | `/zebra-loop/free`                            | The same: `?n=8&seed=123&difficulty=hard`                                       | –     |
 | `/guchopa-2/free`, `/guchopa-3/free`          | The same: `?size=6&difficulty=hard&style=mixed&seed=123`                        | –     |
-| `/login`                                      | Log in with Bluesky. A login that doesn't finish comes back here (4.3)          | 1     |
+| `/login`                                      | Log in with Google or Bluesky. A login that doesn't finish comes back here (4.3) | 1    |
 | `/me`                                         | The visitor's records (below), from `GET /api/me/records`                       | 3     |
 | `/players/{id}`                               | A player's records, as others see them, if the player shows their name (6.7)    | 4     |
 | `/settings`                                   | The visitor's settings, kept in the browser or with the account (below)         | 4     |
@@ -283,7 +284,8 @@ Settings (Proposed): one page, `/settings`, holds every setting a player has,
 so there is one place to look. Every page's header links to it, beside
 Records, with a gear on a phone, and Log out is there, which leaves the header
 room. The page is built, with Language, Appearance, How others see you, Who can
-watch your replays and Log out; each other setting comes with what it changes.
+watch your replays and the account's logins (4.4) with Log out; each other
+setting comes with what it changes.
 
 | Setting                                            | Kept                       | Also changed on                                   |
 | -------------------------------------------------- | -------------------------- | ------------------------------------------------- |
@@ -304,9 +306,9 @@ watch your replays and Log out; each other setting comes with what it changes.
   player's part included, and starts as the system's. It isn't called a
   theme, since that is a set of colors: the owner may offer a few to pick from
   later (2026-12-21), and each would come in light and dark.
-- Later, the page takes the account's other actions: linking a second login
-  (4.4), keeping records in the PDS (4.2), and deleting the account with its
-  records, which the owner does by hand until then (3.6).
+- Later, the page takes the account's other actions: keeping records in the PDS
+  (4.2), and deleting the account with its records, which the owner does by hand
+  until then (3.6).
 
 ### 3.4 Free play links (Open)
 
@@ -407,9 +409,9 @@ text that it lacks shows in English.
 
 `/privacy` and `/terms` say in plain words what the site keeps about people and
 what the rules are. Every page links to them at its end. So do the login page,
-where logging in means agreeing to the terms, and the page on which Bluesky asks
-to allow the login (4.3). What they say is Proposed, and no lawyer has read
-them.
+where logging in means agreeing to the terms, and the pages on which Bluesky and
+Google ask about the login (4.3, 4.6). What they say is Proposed, and no lawyer
+has read them.
 
 - The texts are in `web/src/i18n/policies.tsx` and in each language's folder, as
   plain HTML that `web/src/pages/Policy.tsx` styles and dates. A test holds
@@ -422,7 +424,8 @@ them.
   backups (Time Travel) keep a deleted row for 7 days on the free plan and 30 on
   the paid one, so the policy says 30.
 - What comes from others is under licenses that ask for a notice, such as the
-  hands of guchopa's player. The site's build drops the comments that give it in
+  hands of guchopa's player and the font of Google's button (4.6). The site's
+  build drops the comments that give it in
   the code, so the notices are in `web/public/third-party-notices.txt`, which the
   site serves and the terms link to. The players' package has the same file.
 - **Decided (owner, 2026-12-30):** the site uses Cloudflare's Web Analytics (6.8).
@@ -435,14 +438,18 @@ them.
   @sugyan.com on Bluesky and GitHub's Issues as the contacts
   (`web/src/contact.ts`). They give no real name and no email address.
 - Whoever wants to see or delete their data has to ask, and the owner does it by
-  hand until `/settings` can (3.3). A player who logged in writes from their
-  Bluesky account, which shows that the records are theirs. Those of a browser
-  without a login can't be told apart.
+  hand until `/settings` can (3.3). A player who logged in with Bluesky writes
+  from that account, which shows that the records are theirs. For one who only
+  has a Google account, the site knows no address. The owner agrees on a time at
+  which they log in once more, and finds that login by `identities.updated_at`.
+  The records of a browser without a login can't be told apart.
 - The terms follow two rules of Japanese law. A limit on liability holds only if
   it says that it covers no more than ordinary negligence (Consumer Contract
   Act, Article 8). Players are bound by new terms without being asked only if
   the site announces them, and their first day, beforehand (Civil Code, Article
-  548-4). Where the languages differ, the Japanese terms apply.
+  548-4). The page has such an announcement in its section on changes. Whoever
+  logs in agrees to the terms as they stand, new ones included. Where the
+  languages differ, the Japanese terms apply.
 
 ## 4. Identity and sessions
 
@@ -460,8 +467,8 @@ genre. `daily_core::session` signs and verifies it:
   (400 days, the maximum browsers allow). The Worker reissues the cookie when it
   is more than 30 days old, or when `SESSION_SECRET_PREVIOUS` signed it.
 
-`SameSite=Lax` is required: the cookie must be sent when the authorization
-server redirects back to `/oauth/callback`.
+`SameSite=Lax` is required: the cookie must be sent when Bluesky's or Google's
+server redirects back to the site.
 
 Endpoints that need an identity (marked in section 8) verify the HMAC without
 a database read, and mint a fresh `uid` when the cookie is missing or invalid.
@@ -485,12 +492,12 @@ that started it (4.3).
 - Logging in is never required. A player without an account can play every
   puzzle. Logging in keeps more, such as records on the server that follow
   the player to another device.
-- Bluesky is the first login, and the only one in v1. Other providers can be
-  linked to the same player later. Google is the next candidate, then GitHub.
-  Apple, X, Facebook, Microsoft and LINE are set aside for now.
+- Players log in with Bluesky, which came first, or with Google (2026-12-31).
+  GitHub is the next candidate. Apple, X, Facebook, Microsoft and LINE are set
+  aside for now.
 - A user can have several logins, at most one per provider (`identities`,
-  section 7). A second provider therefore changes neither `users` nor
-  anything keyed by user id.
+  section 7). Another provider therefore changes neither `users` nor anything
+  keyed by user id.
 - Players who log in with Bluesky may later also get the option to keep
   their records in their own PDS, under a Rizume lexicon. It is an extra,
   never a requirement, and D1 stays the site's own store. It is not in v1;
@@ -603,10 +610,23 @@ other one stores it first (`plays::merge` in the Worker).
 
 `identities.handle` is refreshed from the DID document at every login.
 
-Linking a second provider to a user (4.2) will be an action of its own, taken
-while logged in: under the rules above, logging in with an unknown login while
-logged in starts a new user. How it works is Open until a second provider is
-added.
+**Adding a login** to an account is an action of its own in `/settings`
+(Proposed, built), since under the rules above a new login starts a new user
+while the player is logged in. `POST /oauth/link`, for Bluesky, and `POST
+/oauth/google/link` start a login that comes back to `/settings`. It never
+changes who the browser is (`daily_core::login::link`): a new login joins the
+player's user, and one that belongs to another user stays there, which the page
+says (`?error=taken`).
+
+- These two are POSTs, which the Worker takes only from the site's own pages
+  (4.1). A link on another site could otherwise add its maker's account to a
+  player, who would then share their records with them.
+- Two users who both have a login are never merged. Each may have a play of the
+  same puzzle on its leaderboard, with a name and replays that the player chose
+  to show or not. So a player who logs in with Google on one device and with
+  Bluesky on another has two accounts, and the login page asks to use the same
+  one as before.
+- Nothing takes a login away again. The owner does that by hand, too (3.6).
 
 ### 4.5 Bluesky tokens (Proposed, built in Phase 1)
 
@@ -618,6 +638,39 @@ request, so the tokens are gone when the response is sent, and the site holds
 no Bluesky credentials. There is no `oauth_sessions` table. Keep tokens only
 when a feature needs the Bluesky API, such as the PDS option (4.2) or posting
 a result, and request the extra scopes then.
+
+### 4.6 Google login (Proposed, built)
+
+OpenID Connect's code flow is one redirect and one request to Google, so the
+Worker does it without a library (`crates/server/src/google.rs`), and
+`daily_core::google` checks the ID token at its end.
+
+- **Scope `openid` only.** The site learns the account's id and nothing else: it
+  has no use for a name, a picture or an email address (6.7). The id is the same
+  on every site, so nobody but the player gets to see it, from `/api/me`.
+- `GET /oauth/google/login?returnTo=…` keeps what a Bluesky login keeps (4.3),
+  under a random `state` and with a random `nonce`, in `oauth_states`. Google
+  always asks which account to use (`prompt=select_account`), since the site
+  can't name the one it got.
+- `GET /oauth/google/callback` takes the state, which works once and only in the
+  browser that started the login, and exchanges the code for the ID token, with
+  the client's secret. The token has to be from Google, for this client, still
+  valid, and have the `nonce`, which ties the code to this login as PKCE would
+  (RFC 9700 allows either). Its signature isn't checked: Google's documentation
+  says that a token straight from its server needs no check, and one would cost
+  CPU time and another request. The other tokens are dropped unread (4.5).
+- Errors come back as they do from Bluesky (4.3), and a Worker without the two
+  secrets (section 9) answers `failed`.
+- **The button** follows Google's rules, or the site could lose the login: one of
+  their texts, their logo as it is, their colors and font, and no other login
+  that stands out more (`web/src/LoginForms.tsx`). The font and the logo come
+  from the site, so no browser contacts Google before its owner presses the
+  button.
+- **The site's name on Google's page:** Google shows an address there until it
+  has checked the brand. It asks for the domain in Search Console, and for a top
+  page that says what the site is and links the privacy policy. It may look at
+  the page without running its scripts, so `index.html` has both in a
+  `<noscript>`.
 
 ## 5. Daily puzzles
 
@@ -1063,9 +1116,10 @@ puzzle (Replays, below). The first:
 - **The icon goes with the name.** The owner suggested icons (2026-12-22). An
   icon tells who a player is as much as a name does, so one setting covers
   both.
-- **Logging in is what gives a player a name.** A visitor who hasn't logged
-  in appears as Anonymous, as a player who hides their name does. The result
-  of their ranked play says that logging in lets them show their name.
+- **Logging in with Bluesky is what gives a player a name.** A visitor who
+  hasn't logged in appears as Anonymous, as a player who hides their name does.
+  The result of their ranked play says that logging in with Bluesky lets them
+  show their name.
 - **Hiding the name hides who played, not the play.** An anonymous entry
   tells how fast a play was and nothing about its player, so every ranked
   play stays on the leaderboard and in the ranks, whatever its player chose.
@@ -1160,9 +1214,8 @@ play's id, which is random and different for every play, so their entries can't
 be linked from one puzzle to the next, and their page answers as one never
 issued does (section 8).
 
-Other logins: when Google or GitHub logins arrive (4.2), a name and an icon
-still come only from a login whose provider shows them in public and vouches
-that they are the player's:
+Other logins (4.2): a name and an icon come only from a login whose provider
+shows them in public and vouches that they are the player's:
 
 | Login   | The name others see                                         | The icon                                    |
 | ------- | ----------------------------------------------------------- | ------------------------------------------- |
@@ -1173,9 +1226,8 @@ that they are the player's:
 - A player with several logins that have names picks the one others see, in
   `/settings`. Until they pick, it is the first they linked.
 - A player who logs in only with Google stays Anonymous, and isn't asked
-  whether to show a name. `/settings` says that linking Bluesky or GitHub
-  gives them one. Whether they get a name some other way, such as a nickname
-  or one Rizume makes up, is Open (section 13).
+  whether to show a name (built). `/settings` says that adding a Bluesky account
+  gives them one.
 - `identities.handle` holds each provider's public name, refreshed at each
   login: a GitHub login, or NULL for Google. How to catch a GitHub login that
   has passed to another account is settled when GitHub is added.
@@ -1258,8 +1310,8 @@ new one. Built so far:
 | --------------- | ---------------------------------------------- | ------------------------------------------------------------------ | --------- |
 | `daily_puzzles` | `date, genre, tier`                            | Daily puzzle, with its solution, seed and `generator_rev` (5.2)    | 0002      |
 | `users`         | `id`, the session's `uid`; `public_id` too     | Player who logged in or submitted a play (4.1), and whether they show their name and their replays (6.7) | 0003, 0006, 0007 |
-| `identities`    | `provider, subject`; `user_id, provider` too   | Login: for Bluesky, a DID, and the handle verified at its last login | 0003      |
-| `oauth_states`  | `key`                                          | Login in progress, for at most 10 minutes (atrium's `StateStore`)  | 0003      |
+| `identities`    | `provider, subject`; `user_id, provider` too   | Login: for Bluesky, a DID, and the handle verified at its last login; for Google, the account's id | 0003 |
+| `oauth_states`  | `key`                                          | Login in progress, for at most 10 minutes: atrium's `StateStore`, and Google's `state` (4.6) | 0003 |
 | `plays`         | `id`; `user_id, date, genre, tier` too         | A player's first completion of a daily puzzle (6.1)                | 0004, 0005, 0008, 0010 |
 | `play_logs`     | `play_id`                                      | Replay log of a play (6.2), apart so ranking queries never read it | 0004      |
 | `visits`        | `user_id, date`                                | Visitor and day on which they opened the site, with where they came from (6.8) | 0011      |
@@ -1311,8 +1363,10 @@ All of these endpoints are built.
 | `GET /api/health`                            | –       | Liveness check                                                                  | 0     |
 | `GET /oauth/client-metadata.json`            | –       | OAuth client metadata                                                           | 1     |
 | `GET /oauth/jwks.json`                       | –       | Public keys for `private_key_jwt`                                               | 1     |
-| `GET /oauth/login`                           | yes     | Start login, bound to the browser's user (4.3)                                  | 1     |
-| `GET /oauth/callback`                        | yes     | Finish login and link the account (4.4)                                         | 1     |
+| `GET /oauth/login`                           | yes     | Start a login with Bluesky, bound to the browser's user (4.3)                   | 1     |
+| `GET /oauth/callback`                        | yes     | Finish it and link the account (4.4)                                            | 1     |
+| `GET /oauth/google/login`, `GET /oauth/google/callback` | yes | The same with Google (4.6)                                               | –     |
+| `POST /oauth/link`, `POST /oauth/google/link` | yes    | Start a login that adds the account to the visitor's own (4.4)                  | –     |
 | `POST /oauth/logout`                         | yes     | Switch to a new anonymous user                                                  | 1     |
 | `GET /api/me`                                | yes     | `{ uid, identities: [{ provider, subject, handle }], showName, publicId, showReplays }` | 1     |
 | `GET /api/daily`                             | –       | Today's date and all of its puzzles, each with genre and tier (5.4)             | 2     |
@@ -1334,12 +1388,13 @@ All of these endpoints are built.
 `GET /api/me` lists the user's logins, oldest first. A visitor without a
 login gets an empty list, and one whose cookie was just minted gets it
 without a D1 read. The page shows the Bluesky handle, or the DID when the
-handle didn't verify. `showName` and `showReplays` (6.7) are `true`, `false`,
+handle didn't verify, and for a player without a Bluesky login only that they
+are logged in. `showName` and `showReplays` (6.7) are `true`, `false`,
 or `null` while the player hasn't chosen, and `publicId`, the id of the
 player's page, is `null` until they choose about their name.
 `POST /api/me/settings` takes one setting at a time and answers with it as it
-is from then on, `showName` with the `publicId`. A visitor without a login has
-no name to show, and gets 403 (`login_required`) for that one.
+is from then on, `showName` with the `publicId`. A visitor without a Bluesky
+login has no name to show, and gets 403 (`login_required`) for that one.
 
 A play in these responses is
 `{ id, date, genre, tier, n, timeMs, hintsUsed, checksUsed, official, createdAt }`,
@@ -1400,12 +1455,14 @@ The owner's numbers cover the days `from` to `to`, which is today.
 | `OAUTH_PRIVATE_JWK`                             | secret            | ES256 private key as a JWK with `kid`                                 |
 | `SESSION_SECRET`                                | secret            | HMAC key for the `session` cookie                                     |
 | `SESSION_SECRET_PREVIOUS`                       | secret (optional) | Previous key, accepted during rotation                                |
+| `GOOGLE_CLIENT_ID`, `GOOGLE_CLIENT_SECRET`      | secrets           | The site as a client of Google's (4.6)                                |
 | `DB`                                            | D1 binding        | The database, `daily-puzzles`; code and commands use the binding name |
 | `ASSETS`                                        | assets binding    | `web/dist`                                                            |
 | `CLOUDFLARE_API_TOKEN`, `CLOUDFLARE_ACCOUNT_ID` | GitHub secrets    | Deploys, previews, migrations and daily-gen                           |
+| `PREVIEW_GOOGLE_CLIENT_ID`, `PREVIEW_GOOGLE_CLIENT_SECRET` | GitHub secrets (optional) | What previews get as their Google client (9.1)     |
 
-The two login secrets are made once and go straight into Wrangler, so they
-are never printed or stored in a file:
+The private key and the session key are made once and go straight into Wrangler,
+so they are never printed or stored in a file:
 
 ```bash
 node -e 'const { generateKeyPairSync } = require("node:crypto");
@@ -1415,9 +1472,15 @@ node -e 'const { generateKeyPairSync } = require("node:crypto");
 openssl rand -base64 32 | npx wrangler secret put SESSION_SECRET
 ```
 
+Google's client is made by hand in Google Cloud, as a web application with the
+redirect URI `{PUBLIC_URL}/oauth/google/callback`, and Google shows its secret
+only once. Google asks for a project of its own for each of production and
+testing, so the site's client is in one, whose app is External and published, and
+the client of previews and of local development in another (9.1).
+
 Without `SESSION_SECRET`, `/api/me` and the login endpoints answer 500, and
-without `OAUTH_PRIVATE_JWK`, the login endpoints do. The pages still work, and
-show the "Log in" link.
+without `OAUTH_PRIVATE_JWK`, those of Bluesky do. Without Google's client, only
+logging in with Google fails. The pages still work, and show the "Log in" link.
 
 The domain, `rizume.app`, is in the owner's Cloudflare account and was
 connected to the Worker once, in the dashboard (Workers & Pages, `rizume`,
@@ -1453,6 +1516,13 @@ in open beta (since September 2026).
   the client id and redirect are built from the preview's own `PUBLIC_URL`.
   Bluesky has to be able to read the client metadata, so Cloudflare Access
   can't stand in front.
+- **Google login works for the owner,** in a pull request whose address is at
+  Google. A client there lists each of its redirect URIs, without wildcards, so
+  all previews share one client, whose id and secret are GitHub secrets (section
+  9). To try a change to logging in, add
+  `https://pr-<number>-rizume.sugyan.workers.dev/oauth/google/callback` to it.
+  Its project is in personal mode, where only the owner can log in, and needs no
+  check by Google.
 - **Open to everyone,** like the pull requests themselves. Cloudflare asks
   search engines not to list previews.
 - **Limits:** the free plan allows 10 databases, the real site's among them,
@@ -1495,7 +1565,7 @@ reach the limit.
 | Resource        | Free limit                             | Estimate                                                                                                        |
 | --------------- | -------------------------------------- | --------------------------------------------------------------------------------------------------------------- |
 | Worker requests | 100,000 per day                        | About 31,000 (around 31 API calls per player, with a visit and three starts; static assets are free)            |
-| Worker CPU      | 10 ms per request                      | Typical calls: 1–2 ms locally on a warm isolate, more on a new one. Login: 53 ms on the live site (4.3)         |
+| Worker CPU      | 10 ms per request                      | Typical calls: 1–2 ms locally on a warm isolate, more on a new one. Login with Bluesky: 53 ms on the live site (4.3) |
 | D1 rows written | 100,000 per day                        | About 30,000 (each play writes about seven rows: the play, its index entries and its log; a visit and a start write two each) |
 | D1 rows read    | 5,000,000 per day                      | About 3,200,000 at most once each player has a month of plays: the leaderboards read up to 1,800,000 of them, if every player shows their name. Opening a player's page reads about 270 more, and a replay about 20. It grows with their history, since a streak reads up to 400 days of plays (6.4), and a page of records reads them all. The owner's page (6.8) reads about 830,000 each time it is opened, if three times as many people come as play, and 8,500 at 10 players a day |
 | D1 storage      | 500 MB per database (5 GB per account) | About 7 KB a player: a log of 1–3 KB for each of three plays (6.2), and the plays' rows, with 0.6 KB for a visit and three starts. About 7 MB a day, which fills the database in about 10 weeks; see below |
@@ -1556,8 +1626,6 @@ the genres after Skyscrapers (section 2).
 | Whether a puzzle that is over gets a walkthrough of its solution. On hold (owner, 2026-12-28): there is more than one way to solve a puzzle, so one of them may not help much | Not needed for the launch |
 | Whether some pages get Japanese URLs for search engines (3.5)                  | When searches in Japanese matter    |
 | When to offer keeping records in the player's PDS, and its lexicon (4.2)       | After Phase 3                       |
-| How a second login provider is linked to a user (4.4)                          | When a second provider is added     |
-| A name for players who log in only with Google (6.7). Proposed: none; linking Bluesky or GitHub gives one | When Google is added |
 | Whether a genre needs a generator and a logic solver to join the daily puzzles | When a genre without them is chosen |
 | Which `daily_puzzles` columns a later genre fills or adds (section 7)          | When such a genre is chosen         |
 
@@ -1575,6 +1643,19 @@ the genres after Skyscrapers (section 2).
 - **Keeping records only in each player's PDS** (2026-12-14): keeping
   anything would need a Bluesky account, which few players have yet, and
   other logins would have nowhere to keep records.
+- **Other ways to log in with Google** (2026-12-31; 4.6):
+  - Google's own script, which draws the button and can log people in without a
+    click: every visitor of the login page would contact Google, even those who
+    log in with Bluesky.
+  - One client for the site and its previews: Google asks for separate ones, and
+    a preview runs code that nobody has reviewed yet, which would get the real
+    site's secret.
+  - An address of its own that sends each login on to the preview it came from,
+    so that no address has to be added at Google: one more Worker to keep, and to
+    keep others from misusing.
+- **Merging two users who both logged in** (2026-12-31; 4.4), when a player adds
+  the login of one to the other: nothing could undo it, and it would take plays
+  off leaderboards.
 - **Generating daily puzzles in the Worker, or in the browser from a
   server-derived seed:** see 5.2.
 - **Other boards for the tiers** (2026-12-26; section 2):
@@ -1783,6 +1864,11 @@ the genres after Skyscrapers (section 2).
 - Custom domains for Workers: https://developers.cloudflare.com/workers/configuration/routing/custom-domains/
 - Workers Cache API, and where it works: https://developers.cloudflare.com/workers/runtime-apis/cache/
 - Google Analytics, consent in the European Economic Area: https://support.google.com/analytics/answer/14009343
+- Google, OpenID Connect: https://developers.google.com/identity/openid-connect/openid-connect
+- Google, rules for the login button: https://developers.google.com/identity/branding-guidelines
+- Google, one project for testing and one for production: https://developers.google.com/identity/protocols/oauth2/production-readiness/policy-compliance
+- Google, checking a site's brand: https://developers.google.com/identity/verification/authentication-verification
+- OAuth 2.0 security, PKCE and the nonce (RFC 9700, 2.1.1): https://www.rfc-editor.org/rfc/rfc9700.html#section-2.1.1
 - KV pricing: https://developers.cloudflare.com/kv/platform/pricing/
 - atrium: https://github.com/atrium-rs/atrium
 - skyscrapers: https://github.com/sugyan/skyscrapers
