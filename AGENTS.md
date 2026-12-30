@@ -289,8 +289,8 @@ site doesn't use these builds.
   (`movedTo` in `web/src/routes.ts`). A renamed Worker is a new Worker: the
   domain and the secrets have to be set on it again, it doesn't answer at the
   first address, and `preview.yml` needs the new name in its `PUBLIC_URL`.
-- **Bundle size:** with atrium, the Worker is about 2.6 MB uncompressed
-  (880 KiB gzipped). Run `npx wrangler deploy --dry-run --outdir /tmp/ds-dry`
+- **Bundle size:** with atrium, the Worker is about 2.8 MB uncompressed
+  (960 KiB gzipped). Run `npx wrangler deploy --dry-run --outdir /tmp/ds-dry`
   when you add Rust dependencies, and mention notable growth in the PR.
 
 ## Upstream projects

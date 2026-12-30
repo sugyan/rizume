@@ -425,9 +425,9 @@ has read them.
   the paid one, so the policy says 30.
 - What comes from others is under licenses that ask for a notice, such as the
   hands of guchopa's player and the font of Google's button (4.6). The site's
-  build drops the comments that give it in
-  the code, so the notices are in `web/public/third-party-notices.txt`, which the
-  site serves and the terms link to. The players' package has the same file.
+  build drops the comments that give it in the code, so the notices are in
+  `web/public/third-party-notices.txt`, which the site serves and the terms link
+  to. The players' package has the same file.
 - **Decided (owner, 2026-12-30):** the site uses Cloudflare's Web Analytics (6.8).
   Nothing in this repository shows it: Cloudflare adds the script to the pages of
   `rizume.app` on their way to the browser. Its setting in the dashboard (Web
@@ -559,9 +559,9 @@ Endpoints:
 - `POST /oauth/logout`: issues a new anonymous `uid` and answers 204. The old
   `uid` stays linked to the login, so logging in again returns to it.
 
-With login, the Worker is about 2.6 MB uncompressed, 880 KiB gzipped (342 KiB
-without it), far below the 64 MiB limit. CPU time is the tight limit: on the
-live site, a login request took 53 ms of CPU, with 2.8 s of wall time, where
+The Worker is about 2.8 MB uncompressed, 960 KiB gzipped, more than half of it
+for this login, and far below the 64 MiB limit. CPU time is the tight limit: on
+the live site, a login request took 53 ms of CPU, with 2.8 s of wall time, where
 the free plan allows 10 ms (2026-12-17). A CPU profile of the same bundle in
 local workerd shows where the time goes:
 
@@ -661,11 +661,10 @@ Worker does it without a library (`crates/server/src/google.rs`), and
   CPU time and another request. The other tokens are dropped unread (4.5).
 - Errors come back as they do from Bluesky (4.3), and a Worker without the two
   secrets (section 9) answers `failed`.
-- **The button** follows Google's rules, or the site could lose the login: one of
-  their texts, their logo as it is, their colors and font, and no other login
-  that stands out more (`web/src/LoginForms.tsx`). The font and the logo come
-  from the site, so no browser contacts Google before its owner presses the
-  button.
+- **The button** follows Google's rules for it: one of their texts, their logo as
+  it is, their colors and font, and no other login that stands out more
+  (`web/src/LoginForms.tsx`). The font and the logo come from the site, so no
+  browser contacts Google before the player presses the button.
 - **The site's name on Google's page:** Google shows an address there until it
   has checked the brand. It asks for the domain in Search Console, and for a top
   page that says what the site is and links the privacy policy. It may look at
