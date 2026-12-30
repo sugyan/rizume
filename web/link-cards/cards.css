@@ -54,14 +54,9 @@ body {
 .link-card-puzzle {
   margin-top: 32px;
   color: var(--color-brand-600);
-  font-size: 37px;
+  font-size: 44px;
   font-weight: 600;
   word-spacing: 0.2em;
-
-  b {
-    font-size: 46px;
-    font-weight: 700;
-  }
 }
 
 /* The paper that the board is on. */
@@ -93,6 +88,21 @@ body {
   }
 }
 
+.link-card-stamp {
+  position: absolute;
+  right: 48px;
+  bottom: 26px;
+  padding: 12px 18px 12px 22px;
+  border: 8px solid;
+  border-radius: 16px;
+  color: var(--color-seal-500);
+  background: white;
+  font-size: 52px;
+  font-weight: 800;
+  letter-spacing: 0.06em;
+  rotate: -8deg;
+}
+
 .link-card-site {
   display: flex;
   flex-direction: column;
@@ -111,16 +121,18 @@ body {
 }
 
 .link-card-tagline {
-  margin-top: 56px;
-  font-size: 37px;
+  margin-top: 44px;
+  font-size: 44px;
   font-weight: 700;
+  letter-spacing: -0.02em;
+  line-height: 1.25;
 }
 
-.link-card-tagline-en {
-  margin-top: 24px;
+.link-card-tagline-ja {
+  margin-top: 28px;
   color: var(--color-brand-600);
-  font-size: 27px;
-  font-weight: 500;
+  font-size: 28px;
+  font-weight: 600;
 }
 
 .link-card-boards {

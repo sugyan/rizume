@@ -265,9 +265,12 @@ Link cards (built; `web/link-cards/`): a link posted on Bluesky or elsewhere
 shows a card with a picture of what it leads to.
 
 - **Decided (owner, 2026-12-30):** the card of a daily puzzle has the genre, the
-  tier and a half-solved board of that kind, which is no day's puzzle. It names
-  no date, since the share text does (6.3). A genre's other pages have a card
-  with the genre alone, and every other page has the site's.
+  tier and a half-solved board of that kind. It names no date, since the share
+  text does (6.3). A genre's other pages have a card with the genre alone, and
+  every other page has the site's.
+- The board is no day's puzzle, so a stamp on it says SAMPLE: nobody should look
+  for it behind the link. The words are in English (3.5). The site's card has a
+  line in Japanese as well, since the site is in both languages.
 - A card takes no Worker request. The build makes a copy of `index.html` for
   each one, with its title and picture, and the static assets' `_redirects`
   serve the copy at the paths of its pages.
@@ -376,9 +379,8 @@ text that it lacks shows in English.
   what went wrong in its own text, chosen by the error's `code`, and shows
   the API's message only as a detail, in parentheses.
 - Share texts (6.3) are in the sharer's language. The link in them names no
-  language, and its card (3.3) can't follow the reader's: the picture has a tier
-  in both languages, and the card's title and description are in English, as in
-  the HTML of every page.
+  language, and its card (3.3) can't follow the reader's. So the card is in
+  English, with its title and description, as the HTML of every page is.
 - A page hands its player the texts to show, hints included, as its
   `messages` (`usePlayerText()`). **Decided (owner, 2026-12-24 and 26):** the
   translations of a player's texts are here with the site's own, and the player

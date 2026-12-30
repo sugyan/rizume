@@ -73,7 +73,7 @@ export const SITE_CARD: LinkCard = {
 /** The cards of a genre: one for each tier, and one for its other pages. */
 function genreCards(genre: Genre): LinkCard[] {
   const { name, sizes } = DAILY[genre];
-  const alt = `A half-solved ${name} puzzle`;
+  const alt = `A half-solved ${name} puzzle, stamped as a sample`;
   const tiers = Object.keys(TIERS) as Tier[];
   return [
     ...tiers.map((tier) => ({
