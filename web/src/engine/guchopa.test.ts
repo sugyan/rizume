@@ -150,7 +150,7 @@ describe("what the player's tests take for the engine's", () => {
     sampleSteps.rectangleLists,
     sampleSteps.rectangleOneChange,
     sampleSteps.whatIfNoRoom,
-    sampleSteps.whatIfBeyond,
+    sampleSteps.whatIfLong,
     ...Object.values(threeHandSampleSteps),
   ])("$name is a hint of the engine", ({ fixture, cells, notes, step }) => {
     const board = notes ? { cells, notes } : { cells };

@@ -21,7 +21,7 @@ import { parseGrid } from "./text";
  *
  * Some samples are no work of a hand but answers of the engine on the board
  * of the sample: those of a `rectangle`, `groupCountCapBetween`,
- * `whatIfNoRoom` and `whatIfBeyond`. Each is the `step` of
+ * `whatIfNoRoom` and `whatIfLong`. Each is the `step` of
  *
  *     hint({ puzzle: sample.fixture.puzzle, board: { cells: sample.cells } })
  *
@@ -1178,14 +1178,13 @@ const whatIfNoRoom: SampleStep = {
 };
 
 /**
- * A chain of thirteen deductions over seven rounds, which is longer than
- * the twelve that a rating follows; two of the deductions fill two cells
- * each. An answer of the engine: the puzzle is rated without this chain,
- * and one right entry of a player, the paper in the fourth row, leaves no
- * shorter way on.
+ * A long chain, of thirteen deductions over seven rounds; two of the
+ * deductions fill two cells each. An answer of the engine: the puzzle is
+ * rated without this chain, and one right entry of a player, the paper in
+ * the fourth row, leaves no shorter way on.
  */
-const whatIfBeyond: SampleStep = {
-  name: "what-if, longer than rated",
+const whatIfLong: SampleStep = {
+  name: "what-if, long chain",
   fixture: fixtures.master6,
   cells: parseGrid("...... / ...... / ...... / ..P... / .P.... / ......"),
   step: {
@@ -1415,7 +1414,7 @@ export const sampleSteps = {
   whatIfLastPair,
   whatIfLastOne,
   whatIfNoRoom,
-  whatIfBeyond,
+  whatIfLong,
 };
 
 /** The sample steps as a list, cheapest technique first. */

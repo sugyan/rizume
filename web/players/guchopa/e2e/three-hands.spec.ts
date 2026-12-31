@@ -814,10 +814,8 @@ test.describe("a long hint", { tag: LAYOUT }, () => {
   /** Opens the long hint of each game. */
   const games = {
     "two hands": async (page: Page) => {
-      const { request, entry } = foundPuzzles().beyond;
-      await page.goto(linkTo(request));
-      await cellAt(page, entry.cell).click();
-      await page.keyboard.press(String(entry.hand + 1));
+      await page.goto(linkTo(foundPuzzles().longChain.request));
+      await expect(page.getByRole("grid")).toBeVisible();
       await askForHint(page);
     },
     "three hands": async (page: Page) => {

@@ -331,9 +331,9 @@ const groupCount8: Fixture = {
 };
 
 /**
- * An 8x8 puzzle of the engine contract. The hints come to a `group-count` in
- * which two empty cells have the filled one between them, a sample step, and
- * what-ifs later on make the puzzle a master one.
+ * An 8x8 puzzle whose hints come to a `group-count` in which two empty cells
+ * have the filled one between them, a sample step. What-ifs later on make the
+ * puzzle a master one.
  */
 const capBetween8: Fixture = {
   name: "8x8 cap between",

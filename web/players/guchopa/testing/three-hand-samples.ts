@@ -7,10 +7,11 @@ import { parseGrid, parsePuzzle, parseSolution } from "./text";
 /*
  * Hint steps of the three-hand game, each on the board and with the notes
  * that it was found on. They cover every technique, every kind of exclusion
- * and every way in which a what-if can end. All of them are answers of the
- * engine: most are steps of the games that the fixtures are played by, and
- * the others come from further puzzles, for what no fixture shows. Each is the
- * `step` of `engine.hint(fixture.puzzle, { cells, notes })`, which
+ * and every way in which a what-if can end, and one is a hint of last resort.
+ * All of them are answers of the engine: most are steps of the games that the
+ * fixtures are played by, and the others come from further puzzles, for what no
+ * fixture shows. Each is the `step` of
+ * `engine.hint(fixture.puzzle, { cells, notes })`, which
  * src/engine/guchopa.test.ts checks. After a change to the solver, take such a
  * step anew and see whether it still shows what its sample is there for; a step
  * of a fixture can have moved to another place in its game.
@@ -282,8 +283,8 @@ const threeWhatIfTriple: SampleStep = {
 };
 
 /**
- * Twelve deductions, as many as a rating follows, with several in one round and
- * two hands for one cell at the end.
+ * Twelve deductions, with several in one round and two hands for one cell at the
+ * end.
  */
 const threeWhatIfLong: SampleStep = {
   name: "3 hands: what-if, long",
@@ -323,6 +324,58 @@ const threeWhatIfLong: SampleStep = {
   }),
   step: parseStep(`
 {"technique":"what-if-long","actions":[{"kind":"eliminate","cell":{"row":4,"col":0},"hand":1}],"reason":{"kind":"what-if","cell":{"row":4,"col":0},"assumed":1,"chain":[{"round":1,"action":{"kind":"place","cell":{"row":4,"col":2},"hand":0},"reason":{"kind":"last-hand","cell":{"row":4,"col":2},"hand":0,"excluded":[{"cell":{"row":4,"col":2},"hand":1,"why":{"kind":"pair-quota","edge":{"row":4,"col":2,"dir":"right"},"line":{"row":4},"cells":[{"row":4,"col":0}]}},{"cell":{"row":4,"col":2},"hand":2,"why":{"kind":"linked","edge":{"row":3,"col":2,"dir":"down"},"via":{"row":3,"col":2},"hand":0,"why":{"kind":"noted"}}}]}},{"round":2,"action":{"kind":"place","cell":{"row":4,"col":3},"hand":0},"reason":{"kind":"sign","edge":{"row":4,"col":2,"dir":"right"},"sign":"same","from":{"row":4,"col":2},"hand":0}},{"round":2,"action":{"kind":"place","cell":{"row":3,"col":2},"hand":1},"reason":{"kind":"sign","edge":{"row":3,"col":2,"dir":"down"},"sign":"first-wins","from":{"row":4,"col":2},"hand":0}},{"round":2,"action":{"kind":"place","cell":{"row":5,"col":2},"hand":0},"reason":{"kind":"sign","edge":{"row":4,"col":2,"dir":"down"},"sign":"same","from":{"row":4,"col":2},"hand":0}},{"round":3,"action":{"kind":"place","cell":{"row":3,"col":1},"hand":2},"reason":{"kind":"sign","edge":{"row":3,"col":1,"dir":"right"},"sign":"first-wins","from":{"row":3,"col":2},"hand":1}},{"round":3,"action":{"kind":"place","cell":{"row":4,"col":1},"hand":2},"reason":{"kind":"last-hand","cell":{"row":4,"col":1},"hand":2,"excluded":[{"cell":{"row":4,"col":1},"hand":0,"why":{"kind":"quota","line":{"row":4},"cells":[{"row":4,"col":2},{"row":4,"col":3}]}},{"cell":{"row":4,"col":1},"hand":1,"why":{"kind":"noted"}}]}},{"round":3,"action":{"kind":"place","cell":{"row":1,"col":2},"hand":1},"reason":{"kind":"last-place","line":{"col":2},"hand":1,"cells":[{"row":3,"col":2}],"blocked":[{"cell":{"row":0,"col":2},"hand":1,"why":{"kind":"noted"}},{"cell":{"row":2,"col":2},"hand":1,"why":{"kind":"noted"}}]}},{"round":4,"action":{"kind":"place","cell":{"row":3,"col":0},"hand":1},"reason":{"kind":"sign","edge":{"row":3,"col":0,"dir":"right"},"sign":"second-wins","from":{"row":3,"col":1},"hand":2}},{"round":4,"action":{"kind":"place","cell":{"row":1,"col":1},"hand":1},"reason":{"kind":"last-hand","cell":{"row":1,"col":1},"hand":1,"excluded":[{"cell":{"row":1,"col":1},"hand":0,"why":{"kind":"noted"}},{"cell":{"row":1,"col":1},"hand":2,"why":{"kind":"quota","line":{"col":1},"cells":[{"row":3,"col":1},{"row":4,"col":1}]}}]}},{"round":4,"action":{"kind":"place","cell":{"row":0,"col":1},"hand":0},"reason":{"kind":"last-place","line":{"col":1},"hand":0,"cells":[],"blocked":[{"cell":{"row":1,"col":1},"hand":0,"why":{"kind":"noted"}},{"cell":{"row":2,"col":1},"hand":0,"why":{"kind":"linked","edge":{"row":1,"col":1,"dir":"down"},"via":{"row":1,"col":1},"hand":0,"why":{"kind":"noted"}}}]}},{"round":5,"action":{"kind":"place","cell":{"row":0,"col":0},"hand":1},"reason":{"kind":"sign","edge":{"row":0,"col":0,"dir":"right"},"sign":"first-wins","from":{"row":0,"col":1},"hand":0}},{"round":5,"action":{"kind":"place","cell":{"row":0,"col":0},"hand":0},"reason":{"kind":"last-hand","cell":{"row":0,"col":0},"hand":0,"excluded":[{"cell":{"row":0,"col":0},"hand":1,"why":{"kind":"quota","line":{"col":0},"cells":[{"row":3,"col":0},{"row":4,"col":0}]}},{"cell":{"row":0,"col":0},"hand":2,"why":{"kind":"linked","edge":{"row":0,"col":0,"dir":"down"},"via":{"row":1,"col":0},"hand":1,"why":{"kind":"quota","line":{"row":1},"cells":[{"row":1,"col":1},{"row":1,"col":2}]}}}]}}],"contradiction":{"kind":"conflict","cell":{"row":0,"col":0}}}}
+`),
+};
+
+/**
+ * A hint of last resort. The board holds right entries that the hints would
+ * have made later, and the engine has no other step there. The scissors that it
+ * assumes are out in their cell already: they would ask for paper in the cell to
+ * the left, whose note rules it out.
+ */
+const threeWhatIfLastResort: SampleStep = {
+  name: "3 hands: what-if, last resort",
+  fixture: {
+    name: "3 hands: what-if, last resort",
+    puzzle: parsePuzzle(`
+      hands=3
+      +-------------------+
+      | . .<. . .=.<. . . |
+      |                 = |
+      | . . . . . .>. . . |
+      |       =     ^ v   |
+      | . . . .>. . . .=. |
+      | =                 |
+      | . .<. .<. .<. . . |
+      |         ^ ^       |
+      | . .=. . . . .<. . |
+      |       = =     ^   |
+      | . .>. .<. . .<.<. |
+      |     v           ^ |
+      | . . . P<.<.<. . . |
+      |             ^     |
+      | . . . . . . . . . |
+      |         = =     v |
+      | . . . .>. .<. . . |
+      +-------------------+
+    `),
+    solution: parseSolution(
+      "SSRPRRPSP / SPSRPRSRP / PRPRSPRSS / PSRPSPSRR / RPPSRSRPS / SPRSRPPSR / RSSPSRPRP / PRSRPSSPR / RRPSPSRPS",
+    ),
+  },
+  cells: parseGrid(
+    "...PRRP.. / ...RP.... / ...RS.... / .SRPS.... / .PPSR.... / ...SR.... / ...PSRP.. / ...RP.S.. / ...SP....",
+  ),
+  notes: written(9, {
+    "3,0": "RP",
+    "3,5": "PS",
+    "3,7": "RP",
+    "3,8": "RP",
+    "4,6": "RS",
+    "4,8": "PS",
+  }),
+  step: parseStep(`
+{"technique":"what-if-short","actions":[{"kind":"eliminate","cell":{"row":4,"col":7},"hand":2}],"reason":{"kind":"what-if","cell":{"row":4,"col":7},"assumed":2,"chain":[{"round":1,"action":{"kind":"place","cell":{"row":4,"col":6},"hand":1},"reason":{"kind":"sign","edge":{"row":4,"col":6,"dir":"right"},"sign":"second-wins","from":{"row":4,"col":7},"hand":2}},{"round":1,"action":{"kind":"place","cell":{"row":4,"col":8},"hand":1},"reason":{"kind":"last-place","line":{"row":4},"hand":1,"cells":[{"row":4,"col":1},{"row":4,"col":2}],"blocked":[{"cell":{"row":4,"col":0},"hand":1,"why":{"kind":"triple","cells":[{"row":4,"col":1},{"row":4,"col":2}]}},{"cell":{"row":4,"col":5},"hand":1,"why":{"kind":"linked","edge":{"row":3,"col":5,"dir":"down"},"via":{"row":3,"col":5},"hand":0,"why":{"kind":"noted"}}},{"cell":{"row":4,"col":6},"hand":1,"why":{"kind":"noted"}}]}}],"contradiction":{"kind":"rule","violation":{"kind":"quota","line":{"row":4},"hand":1,"count":4}}}}
 `),
 };
 
@@ -477,4 +530,5 @@ export const threeHandSampleSteps = {
     20,
   ),
   threeWhatIfLong,
+  threeWhatIfLastResort,
 };

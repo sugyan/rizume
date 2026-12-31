@@ -83,8 +83,6 @@ test.describe("the hints of the engine", () => {
       .map(kindsOf)
       .filter((kinds) => kinds.includes("assumption"));
     expect(whatIfs.length).toBeGreaterThan(0);
-    // The engine makes no puzzle with more of them.
-    expect(whatIfs.length).toBeLessThanOrEqual(3);
     for (const kinds of whatIfs) {
       expect(kinds.slice(0, 2)).toEqual(["nudge", "assumption"]);
       expect(kinds.slice(-2)).toEqual(["contradiction", "conclusion"]);
@@ -246,21 +244,15 @@ test.describe("the hints of the engine", () => {
     expect(problems).toEqual([]);
   });
 
-  test("tell a chain that no puzzle asks for deduction by deduction, and lead on to the end", async ({
+  test("tell a long chain deduction by deduction, and lead on to the end", async ({
     page,
   }) => {
-    // One right entry of a player can leave a board on which every what-if
-    // is longer than the chains of the puzzles that the engine makes. The
-    // hint is then the shortest of them, however long.
-    const { request, entry, deductions, placed } = foundPuzzles().beyond;
+    // The hint of a board that asks for a what-if is the shortest one there,
+    // however long, and a master puzzle can ask for a long one right away.
+    const { request, deductions, placed } = foundPuzzles().longChain;
     const problems = consoleProblems(page);
     await page.goto(linkTo(request));
     await expect(page.getByRole("grid")).toBeVisible();
-    await cellAt(page, entry.cell).click();
-    await page.keyboard.press(String(entry.hand + 1));
-    await expect(cellAt(page, entry.cell)).toHaveAccessibleName(
-      new RegExp(`, ${HAND_NAMES[entry.hand]}`),
-    );
 
     await page.getByRole("button", { name: "Hint" }).click();
     const panel = hintPanel(page);
@@ -298,7 +290,7 @@ test.describe("the hints of the engine", () => {
       new RegExp(`, ${HAND_NAMES[placed.hand]}`),
     );
 
-    // The entry was a right one: the hints lead on to the solved board.
+    // The hints lead on to the solved board.
     const hints = await followHints(page);
     expect(hints.length).toBeGreaterThan(0);
     await expect(page.getByText("Solved!")).toBeVisible();

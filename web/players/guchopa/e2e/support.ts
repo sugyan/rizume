@@ -188,34 +188,32 @@ export function allGenerated(): Generated[] {
 
 /**
  * More puzzles. Each shows something that only some seeds show, so they were
- * searched for; all were found with one
- * version of the generator, and `foundPuzzles` says so plainly when the
- * engine has another one, instead of letting a test fail on a board that is
- * no longer there.
+ * searched for. What is said of them here was found, or found to hold still,
+ * with one version of the generator, and `foundPuzzles` says so plainly when
+ * the engine has another one, instead of letting a test fail on a board that
+ * is no longer there.
  */
 const FOUND = {
-  generatorVersion: 4,
+  generatorVersion: 5,
   /**
-   * A puzzle and a right entry after which every what-if of the board is
-   * longer than the 4 deductions that a puzzle of the engine asks for: the
-   * hint is a chain of `deductions` all the same, and it places `placed`.
-   * Found by asking for the hint after every single right entry of the 6x6
-   * master puzzles of the seeds from 0 to 4,999: 13 of the mixed puzzles have
-   * such an entry, and 41 of the sign-heavy ones. No chain among them is
-   * longer than this one. The tests of the player in Node have a hint of 13
-   * deductions, the sample `whatIfBeyond`.
+   * A puzzle whose first hint is a long chain: on the givens alone no other
+   * technique has a step, and every what-if is longer than the four
+   * deductions of a short one. The shortest has `deductions`, and it places
+   * `placed`. Found by asking for the first hint of the sign-heavy master
+   * puzzles of 6x6: 33 of those of the seeds from 0 to 99 start with a long
+   * chain, and this one is the first of them. The tests of the player in Node
+   * have a hint of 13 deductions, the sample `whatIfLong`.
    */
-  beyond: {
+  longChain: {
     request: {
       rules: { hands: 2 },
       size: 6,
       difficulty: "master",
       style: "sign-heavy",
-      seed: "138",
+      seed: "3",
     },
-    entry: { cell: { row: 5, col: 2 }, hand: 0 },
     deductions: 7,
-    placed: { cell: { row: 2, col: 1 }, hand: 1 },
+    placed: { cell: { row: 1, col: 0 }, hand: 1 },
   },
   /**
    * Puzzles whose hints from the givens come to a technique that is
@@ -253,10 +251,10 @@ const FOUND = {
   /**
    * Games of the three-hand game that the tests win by hints alone, one of
    * every size: a master puzzle, which needs a what-if, and an expert one,
-   * which needs a `long-line-fit`. Among the puzzles of their kind with mixed
-   * clues of the seeds from 0 to 60 these take the fewest frames, 84 for 27
-   * hints and 175 for 61. Both come to steps that rule hands out and to a
-   * `line-count`.
+   * which needs a `long-line-fit`. Both come to steps that rule hands out and
+   * to a `line-count`. Among the puzzles of their kind with mixed clues of the
+   * seeds from 0 to 60 that do so, these take the fewest frames, 90 for 30
+   * hints and 175 for 61.
    */
   hinted: [
     {
@@ -264,7 +262,7 @@ const FOUND = {
       size: 6,
       difficulty: "master",
       style: "mixed",
-      seed: "1",
+      seed: "31",
     },
     {
       rules: { hands: 3 },
@@ -277,11 +275,10 @@ const FOUND = {
   /**
    * A three-hand game whose hint after `followed` others has a frame that is
    * much longer than the room under the board of a phone, and frames of a few
-   * lines around it. Found among the same small puzzles, of which none has a
-   * longer frame: the seed 59 comes to a what-if whose last deduction needs 463
-   * pixels in the font of the system, where a window of 360 by 740 has 364
-   * under the board. The puzzles of 9x9 have frames of up to 526 pixels, all of
-   * them deeper in a game.
+   * lines around it. Found among the same small puzzles: the seed 39 comes to a
+   * what-if with a deduction that needs 486 pixels in the font of the system,
+   * where a window of 360 by 740 has 364 under the board. Two of these games
+   * have a longer frame, of 543 pixels, but only after 10 and after 21 hints.
    */
   long: {
     request: {
@@ -289,15 +286,14 @@ const FOUND = {
       size: 6,
       difficulty: "master",
       style: "mixed",
-      seed: "59",
+      seed: "39",
     },
-    followed: 3,
+    followed: 5,
   },
 } as const satisfies {
   generatorVersion: number;
-  beyond: {
+  longChain: {
     request: GenerateRequest;
-    entry: { cell: Cell; hand: Hand };
     deductions: number;
     placed: { cell: Cell; hand: Hand };
   };
