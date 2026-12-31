@@ -99,3 +99,8 @@ The hand icons of Guchopa 2 and Guchopa 3
 [Noto Emoji](https://github.com/googlefonts/noto-emoji) as it was drawn in 2017,
 Copyright 2013 Google, Inc., and are under the
 [Apache License 2.0](LICENSES/Apache-2.0.txt).
+
+The logo on the button for logging in with Google
+([google-g.png](web/src/google-g.png)) is from
+[Google's assets for it](https://developers.google.com/identity/branding-guidelines).
+It is Google's trademark, which no license here covers.

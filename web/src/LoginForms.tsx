@@ -1,7 +1,7 @@
 import type { ReactNode } from "react";
 import "@fontsource/google-sans/latin-500.css";
 import type { LoginError } from "./account";
-import googleG from "./google-g.svg";
+import googleG from "./google-g.png";
 import { useText } from "./i18n/language";
 
 const NOTE = "text-sm text-gray-600 dark:text-slate-400";
@@ -45,7 +45,11 @@ function LoginForm({
   );
 }
 
-/** Goes to Google, where the visitor picks an account (4.6). */
+/**
+ * Goes to Google, where the visitor picks an account (4.6). The logo is cut out
+ * of Google's pictures of the button, at four times the size. Google's SVG has
+ * HTML inside, which browsers may draw differently.
+ */
 export function GoogleForm({ returnTo }: Target) {
   const t = useText();
   return (

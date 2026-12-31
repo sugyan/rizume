@@ -174,7 +174,7 @@ assuming a value is 仮定, as in Zebra Loop's hints.
 | How should others see you?  | ほかの人にどう見せますか？         | 名前とアイコンを公開しますか？ | The same choice, as a ranked result asks it once. |
 | Others see you as …         | ほかの人には「…」と表示されます    |                  | Below a leaderboard, from then on. |
 | icon                        | アイコン                           | プロフィール画像 | A player's picture on Bluesky, by the word people use there. |
-| Anonymous                   | 匿名                               | 名無し, ゲスト   | What others see in place of a hidden name, and for players who haven't logged in. ゲスト would say the player hasn't logged in, which isn't always so. |
+| Anonymous                   | 匿名                               | 名無し, ゲスト   | What others see in place of a hidden name, and for players who haven't logged in with Bluesky. ゲスト would say the player hasn't logged in, which isn't always so. |
 | a player's page             | 〜の記録                           | 成績ページ, プレイヤーページ | `/players/{id}` is `/me` as others see it, so it keeps 記録: 「@alice.bsky.socialの記録」. |
 | your page, as others see it | ほかの人に見えるあなたの記録       | あなたのページ   | From `/me`, and on the page itself. |
 | Bluesky profile             | Blueskyのプロフィール              |                  | |

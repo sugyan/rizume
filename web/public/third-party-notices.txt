@@ -223,6 +223,18 @@ to one pair; a shape that cannot be seen removed.
    limitations under the License.
 
 
+Logo on the button for logging in with Google
+---------------------------------------------
+
+The "G" (google-g.png), from the buttons in signin-assets.zip, which Google offers
+for logging in with Google. The button around it is cut away, and the logo itself
+is unchanged. Only the site has it, not the package.
+Source: https://developers.google.com/identity/branding-guidelines
+
+It is a trademark of Google LLC, and none of the licenses here covers it. Google's
+guidelines at that address say how it may be used.
+
+
 Font of the button for logging in with Google
 ---------------------------------------------
 
