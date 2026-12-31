@@ -1,0 +1,114 @@
+import type { Difficulty } from "../../shared/difficulty";
+import type { GenerateOptions } from "../../shared/engine";
+import type { Preset } from "../../shared/preset";
+import type { BoardCell, Puzzle } from "../state/types";
+export { DIFFICULTIES, normalizeDifficultyParam, type Difficulty, } from "../../shared/difficulty";
+export type { GenerateOptions };
+/** The board sizes that `<PuzzleApp>` offers. */
+export declare const PUZZLE_SIZES: readonly [4, 5, 6, 7, 8];
+/** The puzzles that its form recommends. It starts with the first one. */
+export declare const PRESETS: readonly Preset[];
+export interface GenerateResult {
+    puzzle: Puzzle;
+    solution: number[][];
+    /**
+     * The difficulty the solver rated the generated puzzle at. `null` when the
+     * puzzle is harder than the logic solver can rate (only possible when no
+     * target difficulty was requested).
+     */
+    difficulty: Difficulty | null;
+}
+export type Technique = "naked-singles" | "hidden-singles" | "clue-pruning" | "visibility-analysis" | "naked-sets" | "x-wing" | "xy-chain" | "als-xz" | "prefix-permutation" | "simple-permutation" | "permutation-enumeration" | "dual-clue-permutation" | "simple-forcing-chain" | "full-forcing-chain";
+export type Line = {
+    row: number;
+} | {
+    col: number;
+};
+export type CluePosition = {
+    top: number;
+} | {
+    bottom: number;
+} | {
+    left: number;
+} | {
+    right: number;
+};
+export type HintAction = {
+    kind: "place";
+    row: number;
+    col: number;
+    value: number;
+} | {
+    kind: "eliminate";
+    row: number;
+    col: number;
+    value: number;
+};
+export type HintReason = {
+    kind: "single-candidate";
+    row: number;
+    col: number;
+} | {
+    kind: "unique-in-line";
+    line: Line;
+    value: number;
+} | {
+    kind: "set-in-line";
+    line: Line;
+    cells: [number, number][];
+    values: number[];
+} | {
+    kind: "fish-pattern";
+    value: number;
+    base_lines: Line[];
+    cover_lines: Line[];
+} | {
+    kind: "permutation-elimination";
+    line: Line;
+    clue: CluePosition;
+} | {
+    kind: "dual-clue-permutation-elimination";
+    line: Line;
+    clue_a: CluePosition;
+    clue_b: CluePosition;
+} | {
+    kind: "xy-chain-elimination";
+    chain: [number, number][];
+    eliminated_value: number;
+} | {
+    kind: "als-xz-elimination";
+    als_a: [number, number][];
+    als_b: [number, number][];
+    rcc_value: number;
+    eliminated_value: number;
+} | {
+    kind: "forcing-chain-elimination";
+    assumed_cell: [number, number];
+    assumed_value: number;
+} | {
+    kind: "initial-clue-constraint";
+    clue: CluePosition;
+} | {
+    kind: "visibility-forcing";
+    line: Line;
+    clue: CluePosition;
+};
+export interface HintStep {
+    technique: Technique;
+    actions: HintAction[];
+    reason: HintReason;
+}
+export interface HintResult {
+    step: HintStep;
+    /** n × n grid of solver-derived candidate values for each cell. */
+    candidates: number[][][];
+}
+/**
+ * Engine backing the Skyscrapers player, which the host passes in:
+ * `wasmEngine` (engine/wasm.ts), or one of its own.
+ */
+export interface SkyscrapersEngine {
+    generatePuzzle(n: number, seed: bigint, difficulty?: Difficulty, options?: GenerateOptions): Promise<GenerateResult>;
+    requestHint(puzzle: Puzzle, board: BoardCell[][]): Promise<HintResult | null>;
+    randomSeed(): bigint;
+}
