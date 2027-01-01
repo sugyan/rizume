@@ -1,4 +1,3 @@
-import type { ReactNode } from "react";
 import type { Hand } from "../engine/types";
 import type { Messages } from "../messages";
 import { handAt } from "../state/geometry";
@@ -8,22 +7,19 @@ import type { GameState } from "../state/types";
 import { handsInOrder } from "../symbols/order";
 import type { SymbolSet } from "../symbols/types";
 import { Button } from "./Button";
-import { NoteView } from "./NoteView";
 
 /** The properties of `Palette`. */
 export interface PaletteProps {
   /** The game, whose selected cell the buttons are about. */
   state: GameState;
-  /** Whether the buttons of the hands write notes. */
-  noting: boolean;
   symbols: SymbolSet;
   messages: Messages;
-  /** A hand was pressed that `entryRefusal` has nothing against. */
+  /** A hand was pressed that `entryRefusal` has nothing against, for the cell or for its note. */
   onHand: (hand: Hand) => void;
+  onNote: (hand: Hand) => void;
   onErase: () => void;
   /** A button was pressed that does nothing at the moment: that of a hand, or for `null` to erase. */
   onRefused: (reason: EntryRefusal, hand: Hand | null) => void;
-  onNotingChange: (noting: boolean) => void;
   onAutoCandidatesChange: (on: boolean) => void;
 }
 
@@ -42,21 +38,12 @@ function Eraser() {
   );
 }
 
-/** What a switch looks like: a track with a knob, which lies at its end while the switch is on. */
-function Switch({ children }: { children: ReactNode }) {
-  return (
-    <span className="guchopa-switch">
-      <span className="guchopa-switch-track" aria-hidden="true" />
-      {children}
-    </span>
-  );
-}
-
 /**
- * The buttons with which the three-hand game is entered: one for every hand
- * and one to erase, for the selected cell, and under them two switches. One
- * turns the hands into parts of the note of an empty cell, the other one
- * turns automatic candidates on.
+ * The buttons with which the three-hand game is entered, for the selected
+ * cell, in two rows. The first one has a button for every hand and one to
+ * erase. The second one has the hands again, drawn small, for the note of an
+ * empty cell, and the switch that turns automatic candidates on. So a button
+ * always does the same, and there is nothing to switch before a press.
  *
  * A button of a hand is pressed in while the cell holds the hand or, for
  * notes, while the cell shows it. A button that would do nothing is disabled
@@ -65,13 +52,12 @@ function Switch({ children }: { children: ReactNode }) {
  */
 export function Palette({
   state,
-  noting,
   symbols,
   messages,
   onHand,
+  onNote,
   onErase,
   onRefused,
-  onNotingChange,
   onAutoCandidatesChange,
 }: PaletteProps) {
   const { palette } = messages;
@@ -79,8 +65,8 @@ export function Palette({
   const content = selected === null ? null : handAt(state.cells, selected);
   const shown = selected === null ? 0 : shownNote(state, selected);
 
-  /** What is common to the buttons of the first row: whether they work, and what they say if not. */
-  const access = (hand: Hand | null) => {
+  /** What is common to the buttons for the cell: whether they work, and what they say if not. */
+  const access = (hand: Hand | null, noting = false) => {
     const reason = entryRefusal(state, hand, noting);
     if (reason === null) return {};
     return {
@@ -95,53 +81,60 @@ export function Palette({
     };
   };
 
+  const hands = handsInOrder(state.puzzle.rules, symbols);
+  const drawn = (hand: Hand) => (
+    <span className="guchopa-palette-cell">
+      <span className="guchopa-hand" data-hand={hand}>
+        {symbols.hands[hand].render()}
+      </span>
+    </span>
+  );
+
   return (
     <div className="guchopa-palette" role="group" aria-label={palette.label}>
-      <div className="guchopa-palette-hands">
-        {handsInOrder(state.puzzle.rules, symbols).map((hand) => {
-          const { label, render } = symbols.hands[hand];
-          return (
-            <Button
-              key={hand}
-              label={noting ? palette.noteHand(label) : palette.hand(label)}
-              pressed={noting ? (shown & maskOf(hand)) !== 0 : content === hand}
-              {...access(hand)}
-              onPress={() => {
-                onHand(hand);
-              }}
-            >
-              <span className="guchopa-palette-cell">
-                {noting ? (
-                  <NoteView note={maskOf(hand)} symbols={symbols} />
-                ) : (
-                  <span className="guchopa-hand" data-hand={hand}>
-                    {render()}
-                  </span>
-                )}
-              </span>
-            </Button>
-          );
-        })}
+      <div className="guchopa-palette-row">
+        {hands.map((hand) => (
+          <Button
+            key={hand}
+            label={palette.hand(symbols.hands[hand].label)}
+            pressed={content === hand}
+            {...access(hand)}
+            onPress={() => {
+              onHand(hand);
+            }}
+          >
+            {drawn(hand)}
+          </Button>
+        ))}
         <Button label={palette.erase} {...access(null)} onPress={onErase}>
           <Eraser />
         </Button>
       </div>
-      <div className="guchopa-palette-switches">
+      <div className="guchopa-palette-row" data-notes="">
+        {hands.map((hand) => (
+          <Button
+            key={hand}
+            label={palette.noteHand(symbols.hands[hand].label)}
+            pressed={content === null && (shown & maskOf(hand)) !== 0}
+            {...access(hand, true)}
+            onPress={() => {
+              onNote(hand);
+            }}
+          >
+            {drawn(hand)}
+          </Button>
+        ))}
         <Button
-          checked={noting}
-          onPress={() => {
-            onNotingChange(!noting);
-          }}
-        >
-          <Switch>{palette.notes}</Switch>
-        </Button>
-        <Button
+          label={palette.autoCandidates}
           checked={state.autoCandidates}
           onPress={() => {
             onAutoCandidatesChange(!state.autoCandidates);
           }}
         >
-          <Switch>{palette.autoCandidates}</Switch>
+          <span className="guchopa-switch">
+            <span className="guchopa-switch-track" aria-hidden="true" />
+            {palette.auto}
+          </span>
         </Button>
       </div>
     </div>

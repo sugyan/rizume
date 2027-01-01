@@ -297,9 +297,14 @@ function select(row: number, col: number) {
   });
 }
 
-function type(key: string) {
-  fireEvent.keyDown(document.activeElement ?? document.body, { key });
+function type(key: string, { shiftKey = false } = {}) {
+  fireEvent.keyDown(document.activeElement ?? document.body, { key, shiftKey });
 }
+
+/** Writes a note by key, or takes it out. */
+const note = (key: string) => {
+  type(key, { shiftKey: true });
+};
 
 /** Lets the time pass that an answer takes or that a wait has to last. */
 async function wait(milliseconds: number) {
@@ -448,7 +453,8 @@ describe("the player says nothing but the words of its host", () => {
     ask("with an entry");
     if (fixture.puzzle.rules.hands === 2) return;
     select(cell.row, cell.col);
-    for (const key of ["0", "n", "1"]) type(key);
+    type("0");
+    note("1");
     ask("with a note");
   });
 
@@ -522,7 +528,6 @@ describe("the palette says nothing but the words of its host", () => {
         prepare: () => {
           select(empty.row, empty.col);
           type("1");
-          type("n");
         },
         name: /^Note rock$/,
       },
@@ -535,7 +540,6 @@ describe("the palette says nothing but the words of its host", () => {
       "ruled-out": {
         prepare: () => {
           press("Auto candidates");
-          press("Notes");
           ruleOut();
         },
         name: /^Note /,
@@ -543,9 +547,8 @@ describe("the palette says nothing but the words of its host", () => {
       "last-candidate": {
         prepare: () => {
           press("Auto candidates");
-          press("Notes");
           select(empty.row, empty.col);
-          for (const key of ["1", "2", "3"]) type(key);
+          for (const key of ["1", "2", "3"]) note(key);
         },
         name: /^Note /,
       },
@@ -600,18 +603,12 @@ describe("the palette says nothing but the words of its host", () => {
   it("with the notes and the automatic candidates", () => {
     const { look } = mountPlayer(threeClassicEasy6);
     select(empty.row, empty.col);
-    type("n");
-    look("notes on, by the key");
-    type("1");
+    note("1");
     look("a note of one hand");
-    type("2");
+    note("2");
     look("a note of two hands");
-    type("n");
-    look("notes off, by the key");
     press("Auto candidates");
     look("automatic candidates");
-    press("Notes");
-    look("both");
   });
 });
 

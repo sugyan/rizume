@@ -771,7 +771,7 @@ describe("a solved board", () => {
     expect(scrolled()).toEqual([]);
   });
 
-  it("keeps the page where it is for a key that still does something", async () => {
+  it("keeps the page where it is for a hand that is refused", async () => {
     const { user, container } = setup(lastCellOf(threeHands6));
     await user.click(cellAt(5, 5));
     await user.keyboard(KEYS[threeHands6.solution[5]?.[5] ?? 0][0] ?? "");
@@ -779,9 +779,8 @@ describe("a solved board", () => {
       "data-solved",
     );
     const scrolled = scrolls();
-    // The notes can be switched on a solved board, and the line that says so is not on show.
-    await user.keyboard("n");
-    expect(screen.getByRole("switch", { name: "Notes" })).toBeChecked();
+    // The line that says why is not on show.
+    await user.keyboard("1");
     expect(screen.getByRole("status")).toHaveTextContent(/^Solved!$/);
     expect(scrolled()).toEqual([]);
   });

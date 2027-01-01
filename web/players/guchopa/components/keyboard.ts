@@ -1,9 +1,12 @@
+import { digitOf } from "../../shared/keys";
 import type { Hand } from "../engine/types";
 import type { GameAction } from "../state/types";
 
 /** The parts of a keyboard event that decide what a key does. */
 export interface KeyStroke {
   key: string;
+  /** The place of the key on the keyboard. */
+  code: string;
   ctrlKey: boolean;
   metaKey: boolean;
   shiftKey: boolean;
@@ -12,11 +15,8 @@ export interface KeyStroke {
 
 /** What a key does to a game. */
 export interface KeyCommand {
-  /**
-   * `hint` asks for a hint and `notes` turns the notes of the palette on or
-   * off; neither is a change of the game state.
-   */
-  action: GameAction | { type: "hint" } | { type: "notes" };
+  /** `hint` asks for a hint, which is no change of the game state. */
+  action: GameAction | { type: "hint" };
   /**
    * Whether the key works on the selected cell or moves the selection. After
    * such a key the keyboard focus belongs on the selected cell.
@@ -47,8 +47,7 @@ function handOf(key: string, hands: readonly Hand[]): Hand | undefined {
  * - `1` places the first hand, `2` the second one and `3` the third one, and
  *   `R` places rock, `P` paper and `S` scissors. With three hands these keys
  *   do what the buttons of the palette do: a hand that the cell holds already
- *   is taken out again, and with `noting` they write the note of the cell;
- * - `N` turns the notes on or off, with three hands only;
+ *   is taken out again, and with Shift they write the note of the cell;
  * - `0`, Backspace and Delete empty the cell, or clear the note of an empty
  *   one;
  * - Space and Enter cycle the cell: empty, every hand in its order, and empty
@@ -64,11 +63,12 @@ export function keyCommand(
   stroke: KeyStroke,
   hands: readonly Hand[],
   at: number,
-  noting = false,
 ): KeyCommand | null {
   if (stroke.altKey) return null;
-  const threeHands = hands.length === 3;
-  const key = stroke.key.length === 1 ? stroke.key.toLowerCase() : stroke.key;
+  const key =
+    stroke.key.length === 1
+      ? (digitOf(stroke) ?? stroke.key.toLowerCase())
+      : stroke.key;
 
   if (stroke.ctrlKey || stroke.metaKey) {
     if (key === "z") {
@@ -101,14 +101,15 @@ export function keyCommand(
       return onBoard({ type: "clear" });
     case "h":
       return { action: { type: "hint" }, onBoard: false };
-    case "n":
-      return threeHands ? { action: { type: "notes" }, onBoard: false } : null;
     case "Escape":
       return { action: { type: "select", cell: null }, onBoard: false };
   }
 
   const hand = handOf(key, hands);
   if (hand === undefined) return null;
-  if (!threeHands) return onBoard({ type: "place", hand });
-  return onBoard({ type: noting ? "toggleNote" : "toggleHand", hand });
+  if (hands.length < 3) return onBoard({ type: "place", hand });
+  return onBoard({
+    type: stroke.shiftKey ? "toggleNote" : "toggleHand",
+    hand,
+  });
 }

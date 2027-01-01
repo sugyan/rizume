@@ -20,6 +20,7 @@ import { ConfirmDialog } from "../../shared/Dialog";
 import { focusedNear, show } from "../../shared/dom";
 import { Header } from "../../shared/Frame";
 import { HintPanel } from "../../shared/HintPanel";
+import { digitOf } from "../../shared/keys";
 import { NextPuzzleButton, Solved } from "../../shared/Solved";
 import { MessagesContext, useMessages } from "../messages/context";
 import { defaultMessages, type Messages } from "../messages/default-messages";
@@ -41,14 +42,6 @@ const ARROWS: Partial<Record<string, readonly [number, number]>> = {
   ArrowLeft: [0, -1],
   ArrowRight: [0, 1],
 };
-
-/**
- * The digit on a key, whatever Shift or the layout of the keyboard makes of it. `NaN` for
- * any other key.
- */
-function digitOf({ key, code }: KeyboardEvent): number {
-  return Number(/^\d$/.test(key) ? key : /^Digit(\d)$/.exec(code)?.[1]);
-}
 
 /** The hint on screen. */
 interface OpenHint {
@@ -584,7 +577,7 @@ function PuzzleSession({
       return;
     }
 
-    const digit = digitOf(event);
+    const digit = Number(digitOf(event));
     const erases = digit === 0 || key === "Backspace" || key === "Delete";
     if (!erases && !(digit <= puzzle.n)) return;
     event.preventDefault();
