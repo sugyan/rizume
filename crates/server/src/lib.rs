@@ -62,6 +62,8 @@ enum Route {
     PuzzleLeaderboard(String),
     /// `/api/me/plays`
     MyPlays,
+    /// `/api/me/puzzles`
+    MyPuzzles,
     /// `/api/me/records`
     MyRecords,
     /// `/api/me/daily/{date}`
@@ -97,6 +99,7 @@ impl Route {
             "/api/puzzles" => Some(Self::NewPuzzle),
             "/api/puzzles/next" => Some(Self::NextPuzzle),
             "/api/me/plays" => Some(Self::MyPlays),
+            "/api/me/puzzles" => Some(Self::MyPuzzles),
             "/api/me/records" => Some(Self::MyRecords),
             "/api/me/settings" => Some(Self::Settings),
             "/api/visits" => Some(Self::Visits),
@@ -173,6 +176,7 @@ impl Route {
                 | Self::Puzzle(_)
                 | Self::PuzzlePlays(_)
                 | Self::MyPlays
+                | Self::MyPuzzles
                 | Self::MyRecords
                 | Self::MyDay(_)
                 | Self::Settings
@@ -241,6 +245,7 @@ async fn with_visitor(req: &mut Request, env: &Env, route: Route) -> Result<Resp
         Route::Puzzle(id) => boxed(free::puzzle(env, &visitor, &id)).await?,
         Route::PuzzlePlays(id) => boxed(free::add_play(req, env, &visitor, &id, now_ms)).await?,
         Route::MyPlays => boxed(plays::history(req, env, &visitor, now_ms)).await?,
+        Route::MyPuzzles => boxed(free::solved(req, env, &visitor)).await?,
         Route::MyRecords => boxed(plays::my_records(env, &visitor, now_ms)).await?,
         Route::MyDay(date) => boxed(plays::day(env, &visitor, date, now_ms)).await?,
         Route::Settings => boxed(settings(req, env, &visitor, now_ms)).await?,

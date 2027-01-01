@@ -409,6 +409,10 @@ export const en = {
     checks: (n: number) => count(n, "check"),
     late: "after its day",
     latest: (days: number) => `These are the latest ${days} days.`,
+    /** Above the list of the puzzles solved in free play. */
+    onlyYou: "Only you can see this list.",
+    /** Gets those further back. */
+    more: "Show more",
   },
 
   /** A player's records, as others see them, at /players/{id} (6.7). */

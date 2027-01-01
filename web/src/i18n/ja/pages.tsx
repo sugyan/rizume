@@ -322,6 +322,8 @@ export const pages: Translation<Dictionary> = {
     checks: (n) => `チェック${n}回`,
     late: "後日",
     latest: (days) => `最近の${days}日分を表示しています。`,
+    onlyYou: "この一覧は、あなたにだけ見えます。",
+    more: "もっと見る",
   },
 
   player: {

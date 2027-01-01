@@ -17,16 +17,25 @@ export interface FreePlay {
   createdAt: number;
 }
 
+/** What the API says about a stored puzzle. */
+interface AboutPuzzle extends Kind {
+  id: string;
+  genre: string;
+}
+
 /**
  * `GET /api/puzzles/{id}`. `puzzle` is in the genre engine's own shape, without
  * its solution, as that of a daily puzzle is.
  */
-export interface FreePuzzle extends Kind {
-  id: string;
-  genre: string;
+export interface FreePuzzle extends AboutPuzzle {
   puzzle: unknown;
   /** The visitor's play of it, if they solved it. */
   play: FreePlay | null;
+}
+
+/** A stored puzzle that the visitor solved, in the list of them. */
+export interface SolvedPuzzle extends AboutPuzzle {
+  play: FreePlay;
 }
 
 /**
@@ -61,6 +70,22 @@ export async function fetchNext(
   const response = await fetch(`/api/puzzles/next?${query}`, { signal });
   if (!response.ok) throw new Error((await apiError(response)).message);
   return ((await response.json()) as { id: string | null }).id;
+}
+
+/**
+ * Fetches a page of the puzzles that the visitor solved, the latest first: those
+ * that they solved before `before`, the `createdAt` of the last play on the page
+ * in front of it. `more` says that there are others, further back. Rejects on an
+ * HTTP or network error.
+ */
+export async function fetchSolved(
+  before: number | null,
+  signal?: AbortSignal,
+): Promise<{ puzzles: SolvedPuzzle[]; more: boolean }> {
+  const query = before === null ? "" : `?before=${before}`;
+  const response = await fetch(`/api/me/puzzles${query}`, { signal });
+  if (!response.ok) throw new Error((await apiError(response)).message);
+  return (await response.json()) as { puzzles: SolvedPuzzle[]; more: boolean };
 }
 
 /** A completed play, as the API takes it. */

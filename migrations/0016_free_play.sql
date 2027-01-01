@@ -38,6 +38,8 @@ CREATE TABLE free_plays (
 ) WITHOUT ROWID;
 -- A puzzle's plays in the order its leaderboard lists them.
 CREATE INDEX free_plays_ranking ON free_plays (puzzle_id, help, time_ms);
+-- A player's plays in the order they were stored.
+CREATE INDEX free_plays_latest ON free_plays (user_id, created_at);
 
 -- How many puzzles of free play a player has solved in a genre. Counted with each
 -- play, since a player can have thousands of them.

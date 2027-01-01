@@ -1,8 +1,8 @@
 //! Free play's puzzles (docs/design.md, section 3.4): `POST /api/puzzles`,
-//! `GET /api/puzzles/next`, `GET /api/puzzles/{id}` and
-//! `POST /api/puzzles/{id}/plays`. Their leaderboard is in `leaderboard`.
-//! daily-core checks the plays; this module reads and writes the `free_`
-//! tables.
+//! `GET /api/puzzles/next`, `GET /api/puzzles/{id}`,
+//! `POST /api/puzzles/{id}/plays` and `GET /api/me/puzzles`. Their leaderboard
+//! is in `leaderboard`. daily-core checks the plays; this module reads and
+//! writes the `free_` tables.
 
 use daily_core::Date;
 use daily_core::free::{DIFFICULTIES, Kind, MAX_BODY_BYTES, NewPuzzle, Play, Stored};
@@ -19,6 +19,9 @@ use crate::{error, json_up_to, nullable, private_json, rows};
 /// again from the first one on, to find one that the visitor hasn't solved. It
 /// bounds the rows that a player who has solved nearly all of them reads.
 const CANDIDATES: u32 = 200;
+
+/// How many puzzles `GET /api/me/puzzles` lists at a time.
+const SOLVED_LIMIT: usize = 30;
 
 /// The columns of `free_plays` that the API serves, in `PlayRow`'s order.
 const PLAY_COLUMNS: &str = "id, time_ms, hints_used, checks_used, created_at";
@@ -45,15 +48,47 @@ impl PlayRow {
     }
 }
 
-/// A row of `free_puzzles`, without the solution, as in `daily_puzzles`: the
-/// browser solves the puzzle itself.
+/// What a row of `free_puzzles` says about its puzzle.
 #[derive(Deserialize)]
-struct PuzzleRow {
+struct AboutRow {
     genre: String,
     n: u32,
     style: String,
     difficulty: Option<String>,
+}
+
+impl AboutRow {
+    /// The puzzle `id` in the API's shape, without its board, and the visitor's
+    /// play of it, or null.
+    fn to_json(&self, id: &str, play: Option<&PlayRow>) -> Value {
+        json!({
+            "id": id,
+            "genre": self.genre,
+            "n": self.n,
+            "style": Some(&self.style).filter(|style| !style.is_empty()),
+            "difficulty": self.difficulty,
+            "play": play.map(PlayRow::to_json),
+        })
+    }
+}
+
+/// A row of `free_puzzles`, without the solution, as in `daily_puzzles`: the
+/// browser solves the puzzle itself.
+#[derive(Deserialize)]
+struct PuzzleRow {
+    #[serde(flatten)]
+    about: AboutRow,
     puzzle: String,
+}
+
+/// A row of `free_plays` with what its puzzle's row says about it.
+#[derive(Deserialize)]
+struct SolvedRow {
+    puzzle_id: String,
+    #[serde(flatten)]
+    about: AboutRow,
+    #[serde(flatten)]
+    play: PlayRow,
 }
 
 /// The columns of `free_puzzles` that a play is checked against.
@@ -87,18 +122,55 @@ pub async fn puzzle(env: &Env, visitor: &Visitor, id: &str) -> Result<Response> 
         return refused(Refusal::NoSuchPuzzle);
     };
     let play = rows::<PlayRow>(&results, 1)?.pop();
-    private_json(
-        &json!({
-            "id": id,
-            "genre": row.genre,
-            "n": row.n,
-            "style": Some(row.style).filter(|style| !style.is_empty()),
-            "difficulty": row.difficulty,
-            "puzzle": serde_json::from_str::<Value>(&row.puzzle)?,
-            "play": play.as_ref().map(PlayRow::to_json),
-        }),
-        200,
-    )
+    let mut answer = row.about.to_json(id, play.as_ref());
+    answer["puzzle"] = serde_json::from_str(&row.puzzle)?;
+    private_json(&answer, 200)
+}
+
+/// What `GET /api/me/puzzles` takes as its query string.
+#[derive(Deserialize)]
+struct Page {
+    /// The `createdAt` of the last play on the page before this one.
+    before: Option<i64>,
+}
+
+/// `GET /api/me/puzzles`: the puzzles of free play that the visitor solved, the
+/// latest first, a page at a time. `more` says that there are others, which
+/// they solved before these.
+pub async fn solved(req: &Request, env: &Env, visitor: &Visitor) -> Result<Response> {
+    let url = req.url()?;
+    let Ok(page) = serde_html_form::from_str::<Page>(url.query().unwrap_or_default()) else {
+        return error(400, "bad_request", "`before` must be a time in epoch ms");
+    };
+    if visitor.is_new() {
+        return private_json(&json!({ "puzzles": [], "more": false }), 200);
+    }
+    // Without one, a time far ahead.
+    let before = page.before.unwrap_or(1 << 53);
+    // Reads the index free_plays_latest backwards, and a row of each table for
+    // every play on the page. One more than the page holds tells if it is the
+    // last.
+    let mut solved: Vec<SolvedRow> = env
+        .d1("DB")?
+        .prepare(format!(
+            "SELECT puzzle_id, genre, n, style, difficulty, free_plays.id AS id, time_ms, \
+             hints_used, checks_used, free_plays.created_at AS created_at \
+             FROM free_plays JOIN free_puzzles ON free_puzzles.id = puzzle_id \
+             WHERE user_id = ?1 AND free_plays.created_at < ?2 \
+             ORDER BY free_plays.created_at DESC LIMIT {}",
+            SOLVED_LIMIT + 1
+        ))
+        .bind(&[visitor.uid().into(), (before as f64).into()])?
+        .all()
+        .await?
+        .results()?;
+    let more = solved.len() > SOLVED_LIMIT;
+    solved.truncate(SOLVED_LIMIT);
+    let puzzles: Vec<_> = solved
+        .iter()
+        .map(|row| row.about.to_json(&row.puzzle_id, Some(&row.play)))
+        .collect();
+    private_json(&json!({ "puzzles": puzzles, "more": more }), 200)
 }
 
 /// What `GET /api/puzzles/next` takes as its query string.

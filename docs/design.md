@@ -213,7 +213,7 @@ Rules for page URLs (Proposed):
 | `/guchopa-2/free`, `/guchopa-3/free`          | The same: `?size=6&difficulty=hard&style=mixed&seed=123`                        | –     |
 | `/{genre}/puzzles/{id}`                       | One puzzle of free play: play it, then see everyone's times (3.4)               | –     |
 | `/login`                                      | Log in with Bluesky. A login that doesn't finish comes back here (4.3)          | 1     |
-| `/me`                                         | The visitor's records (below), from `GET /api/me/records`                       | 3     |
+| `/me`                                         | The visitor's records (below), from `GET /api/me/records` and `GET /api/me/puzzles` | 3     |
 | `/players/{id}`                               | A player's records, as others see them, if the player shows their name (6.7)    | 4     |
 | `/settings`                                   | The visitor's settings, kept in the browser or with the account (below)         | 4     |
 | `/admin`                                      | How many people come and play, for the owner only (6.8)                         | –     |
@@ -245,6 +245,12 @@ things (`web/src/records/`), side by side on a wide screen.
   30 days with any. It is laid out like the top page's stamp card, with a row for
   each genre the player solved that day, so a day stays together however many
   genres there are. Each time leads to its puzzle.
+
+`/me` also lists the puzzles that the visitor solved in free play, as the owner
+suggested (2027-01-02). A switch puts the list in the place of the days. It goes
+back to the first one, 30 at a time and the latest first, with a card for each of
+the site's days on which the visitor solved some. Each puzzle leads to its page.
+The list is for the visitor alone: a player's page doesn't have it (Proposed).
 
 Past days (Proposed, built in Phase 4): any past day's puzzles are a few taps
 away, whether or not the player played them.
@@ -1075,7 +1081,7 @@ puzzle (Replays, below). The first:
 | -------------------------------------- | -------------------------------------------------- | ----------------------------- |
 | An entry on a leaderboard (6.3)        | The player's icon and handle on Bluesky, linking to their page | "Anonymous" and a mark, linking nowhere |
 | A replay, if the player shows them (6.3) | The icon and handle, linking to their page       | "Anonymous" and the same mark |
-| The player's page, `/players/{id}`     | Their records, as `/me` shows them                 | No page                       |
+| The player's page, `/players/{id}`     | Their records, without the list of free play (3.3) | No page                       |
 | Ranks (6.3)                            | Counted                                            | Counted                       |
 
 - **A name is a Bluesky handle** in v1, never text typed on Rizume. A player
@@ -1329,6 +1335,8 @@ Why it looks this way:
 - `free_totals` and `free_days` are counts that each play moves along. So the
   records (3.3) and the limits of a day (3.4) don't read a player's plays, of
   which there can be thousands.
+- The index `free_plays_latest` has a player's plays in the order they were
+  stored, so a page of their list (3.3) reads only what is on it.
 - The index `free_puzzles_offered` has the checked puzzles of each kind by their
   ids. Those are spread evenly, so the first ones from a random id on are as good
   as drawn at random, and finding one doesn't read them all.
@@ -1357,6 +1365,7 @@ All of these endpoints are built.
 | `GET /api/me/plays`                          | yes     | My latest 100 plays, newest first, and my streak: `{ plays, streak }`           | 3     |
 | `GET /api/me/plays?from={date}&to={date}`    | yes     | My plays of the dates from `from` to `to`, for the archive, and my streak       | 4     |
 | `GET /api/me/records`                        | yes     | My records, for `/me`: `{ streak, longestStreak, totals, free, plays }`         | 4     |
+| `GET /api/me/puzzles?before={time}`          | yes     | The puzzles of free play that I solved, for `/me`, 30 at a time: `{ puzzles, more }` | –     |
 | `GET /api/me/daily/{date}`                   | yes     | My plays of that date's puzzles, and my streak: `{ date, plays, streak }`       | 3     |
 | `GET /api/leaderboard/{genre}/{date}/{tier}` | –       | Everyone who solved a puzzle, up to 100 plays (6.3): `{ entries, more }`        | 4     |
 | `GET /api/plays/{id}/replay`                 | yes     | A play and its move log, for those who can watch it (6.3): `{ play, player, mine, solved, log }` | 4     |
@@ -1425,6 +1434,10 @@ and for a player who hides their name.
 `GET /api/puzzles/next` takes the kind of puzzle that the player picks: `genre`,
 `n`, `style` in guchopa's genres, and `difficulty`, which is left out for any.
 `not` is the id of the puzzle that they are leaving.
+
+`GET /api/me/puzzles` lists puzzles as `GET /api/puzzles/{id}` has them, but
+without their boards. `before` is the `createdAt` of the last play on the page
+before, and `more` says that there is another page.
 
 A play of free play is `{ id, timeMs, hintsUsed, checksUsed, createdAt }`. To
 submit one takes `{ timeMs, hintsUsed, checksUsed, finalBoard }`, and for a new
@@ -1569,10 +1582,11 @@ one every tenth time (a simulation). With 500 new ones every day, which is the
 limit, free play would add 260 MB a year, and the warning below would come after
 14 months.
 
-A new puzzle of free play writes 8 rows, those of its first play and its check
-included, and every other play 4. So the limits of a day keep free play to 22,000
+A new puzzle of free play writes 9 rows, those of its first play and its check
+included, and every other play 5. So the limits of a day keep free play to 27,000
 rows, and 2 more for each new player. Each run of the check reads every stored
-puzzle, and writes up to 2,000 rows after a change to an engine.
+puzzle, and writes up to 2,000 rows after a change to an engine. A page of the
+list on `/me` reads 62 rows.
 
 **Decided (owner, 2026-12-18):** logs stay in D1, and the database's size is
 watched. Even 100 players a day would add only about 0.7 MB a day: two years

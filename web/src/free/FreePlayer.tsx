@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useState, type ReactNode } from "react";
 import { randomSeed } from "../../players/shared/seed";
 import { siteDate } from "../daily";
-import { usePlayerText, useText } from "../i18n/language";
+import { useText } from "../i18n/language";
 import { freeLeaderboard } from "../leaderboard";
 import LeaderboardPanel, { SolvedBy } from "../LeaderboardPanel";
 import type { PlayerAction } from "../replay/recorder";
@@ -18,6 +18,7 @@ import {
 } from "./api";
 import { searchFor, type Kind } from "./kind";
 import { showStored } from "./use-entry";
+import { useWords } from "./use-words";
 
 const LINK =
   "text-blue-600 underline hover:text-blue-800 dark:text-blue-400 dark:hover:text-blue-300";
@@ -129,20 +130,6 @@ export default function FreePlayer<
       {...newPuzzle}
     />
   );
-}
-
-/**
- * What a page calls a kind of puzzle, such as 8×8 and Expert. Most puzzles of
- * guchopa have mixed clues, which go without saying.
- */
-function useWords({ n, style, difficulty }: Kind): string[] {
-  const t = useText();
-  const { styleName } = usePlayerText("guchopa").messages.app;
-  return [
-    `${n}×${n}`,
-    ...(style && style !== "mixed" ? [styleName[style]] : []),
-    ...(difficulty ? [t.difficulties[difficulty]] : []),
-  ];
 }
 
 /**
