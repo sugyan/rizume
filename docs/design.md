@@ -193,7 +193,7 @@ Rules for page URLs (Proposed):
   own language (3.5).
 - A link to a puzzle shows the same puzzle for as long as the site exists.
   Daily puzzles meet this, because the stored puzzle is canonical (5.2). Free
-  play links don't yet (3.4).
+  play's links will, once it stores its puzzles (3.4).
 - Share texts link to a dated page, such as `/skyscrapers/{date}/{tier}`,
   never to today's page, whose puzzles change every day.
 - A path that may have been shared keeps working. A page that moves leaves a
@@ -210,6 +210,7 @@ Rules for page URLs (Proposed):
 | `/skyscrapers/free`                           | Free play, with the puzzle in the query string: `?n=7&seed=123&difficulty=hard` | 0     |
 | `/zebra-loop/free`                            | The same: `?n=8&seed=123&difficulty=hard`                                       | –     |
 | `/guchopa-2/free`, `/guchopa-3/free`          | The same: `?size=6&difficulty=hard&style=mixed&seed=123`                        | –     |
+| `/{genre}/puzzles/{id}`                       | One puzzle of free play: play it, then see everyone's times (3.4; not built yet) | –     |
 | `/login`                                      | Log in with Bluesky. A login that doesn't finish comes back here (4.3)          | 1     |
 | `/me`                                         | The visitor's records (below), from `GET /api/me/records`                       | 3     |
 | `/players/{id}`                               | A player's records, as others see them, if the player shows their name (6.7)    | 4     |
@@ -308,37 +309,52 @@ watch your replays and Log out; each other setting comes with what it changes.
   (4.4), keeping records in the PDS (4.2), and deleting the account with its
   records, which the owner does by hand until then (3.6).
 
-### 3.4 Free play links (Open)
+### 3.4 Puzzles of free play (Decided, owner, 2027-01-01)
 
-A seed reproduces a puzzle only with the engine version that generated it
-(5.2). When an engine's pinned commit changes, an old `?seed=` link may show a
-different puzzle, and nothing tells the player. Decide before free play gets a
-share button (Phase 5):
+Free play will store the puzzles that players solve, and give each a page of its
+own with everyone's times. Until that is built, it stores nothing, and a `?seed=`
+link may show another puzzle once an engine changes (5.2).
 
-- Keep seed links, and accept that they can change.
-- Put the puzzle itself in the link, in the player's compact encoding (78
-  digits for 7×7, 97 for 8×8), which no engine change can alter. The page can
-  compute the solution with the generator WebAssembly's `solve_puzzle`, as
-  daily puzzles do (5.4). `decodePuzzle` accepts only 5×5 to 9×9 so far, while
-  free play offers 4×4 too. Seed links can stay in the address bar, with the
-  encoded form used for sharing.
-- Numbered puzzles, the owner's idea (2026-12-09), after the Endless mode of
-  tryhardpuzzles, whose puzzles have paths like `/river-loop/puzzles/672`.
-  Free play becomes an endless series of stored puzzles, each with a short id
-  the site issues, at `/skyscrapers/puzzles/{id}`. The stored puzzle is
-  canonical, as a daily puzzle is, so a link never changes, and each puzzle
-  could have times and replays, with plays keyed by puzzle id instead of date
-  and tier (6.1, section 7). The Worker can't generate puzzles, so either
-  GitHub Actions keeps a stock of unused puzzles for each size and
-  difficulty, as daily-gen keeps the coming days filled (5.2), or the browser
-  generates a puzzle and registers it, which the Worker can store but can't
-  check for a unique solution.
+- **Players get each other's puzzles first.** For the size and the difficulty
+  that a player picks, the site gives a puzzle that somebody has solved and the
+  player hasn't. The browser makes a new one, as it does now, if none is left,
+  and if the player asks for a new one or types a seed.
+- **A new puzzle is stored the moment it is solved,** together with the play. Its
+  page is at `/{genre}/puzzles/{id}` from then on. The stored puzzle is
+  canonical, as a daily one is, so this link never changes. A puzzle that nobody
+  has solved has only its `?seed=` link.
+- **Nobody can guess an id,** or tell from it how many puzzles there are. It is
+  the first half of the SHA-256 hash of the genre and the puzzle, in the form of
+  the site's other ids (Proposed). So a puzzle has one page, also when two
+  players solve it from the same `?seed=` link.
+- **Plays are timed,** with the start, the timer and the pauses of a daily puzzle
+  (6.1), so that the times compare. The first completion stands, and nobody has
+  to log in. Since there is no date, every play without help is ranked, whenever
+  it was (6.3).
+- **The puzzles count in the player's records** (3.3), in a column of their own
+  and in the total, but not in the streak (6.4).
+- **There are no replays.** The log of a play takes more room than a puzzle and
+  its play together (section 11).
 
-Whether numbered puzzles will come is worth settling early in Phase 4
-(Proposed). Phase 4 builds the leaderboard and replays for daily puzzles,
-keyed by date, genre and tier; knowing first, it can leave room for puzzles
-keyed by id, instead of a second set of tables and endpoints later. The other
-choices can wait for the share button.
+A new puzzle comes from a browser, and the Worker can't solve it in its 10 ms to
+see whether it is a good one. The Daily puzzles workflow (5.2) does that within a
+day: the puzzle has to have one solution, the stored one, and the engine rates
+it. Only then does the site give it to other players. One that fails keeps its
+page, but the site gives it to nobody. After an engine changes, the workflow
+rates the stored puzzles again (Proposed).
+
+Each day of the site (5.3) has a limit on what free play stores. Past it, every
+puzzle can still be played, and the page says that the result isn't recorded.
+
+| What                         | In a day          |
+| ---------------------------- | ----------------- |
+| New puzzles, of all players  | 500               |
+| Plays of one player          | 100               |
+| Plays of all players         | 5,000 (Proposed)  |
+
+Without a login, a player can get around a limit of their own by deleting the
+cookie, but not around those for all. If somebody abuses this, new puzzles can be
+kept to players who have logged in.
 
 ### 3.5 Languages (built)
 
@@ -1506,6 +1522,14 @@ free plan stops being enough.
 A full database refuses every write, not only logs: logins, plays and the
 daily puzzles would all stop. Replay logs are most of what it holds.
 
+Free play (3.4) will add about 1.4 KB for each new puzzle with its first play,
+and 0.3 KB for each play after that. A year of 100 players a day, who solve four
+or five puzzles each, makes about 160,000 puzzles if every one is new. It makes
+about 5,000 if players get each other's first, and 16,000 if they ask for a new
+one every tenth time (a simulation). With 500 new ones every day, which is the
+limit, free play would add 260 MB a year, and the warning below would come after
+14 months.
+
 **Decided (owner, 2026-12-18):** logs stay in D1, and the database's size is
 watched. Even 100 players a day would add only about 0.7 MB a day: two years
 to fill the database. The Daily puzzles workflow shows the sizes of the
@@ -1526,7 +1550,8 @@ upgrading, or another platform. Logs could also move out of the main database:
 Each phase ends with a deploy and a check on the live site.
 Phases 0–3 are built and deployed. Phase 4 is under way: the leaderboard, with
 the names and icons of players who show them, those players' pages (6.7),
-replays (6.3) and the archive of past days (3.3) are built.
+replays (6.3) and the archive of past days (3.3) are built. The puzzles of free
+play (3.4) are next.
 
 | Phase                      | Done when                                                                                                     | Decide first                           |
 | -------------------------- | ------------------------------------------------------------------------------------------------------------- | -------------------------------------- |
@@ -1534,7 +1559,7 @@ replays (6.3) and the archive of past days (3.3) are built.
 | 1. Login (built)           | The owner logs in with Bluesky on the deployed site. Login takes more CPU than 10 ms, which the owner accepted (4.3) | —                                |
 | 2. Daily puzzles (built)   | Every device gets the same three Skyscrapers puzzles on the same day, and tomorrow's can't be fetched         | —                                      |
 | 3. Records (built)         | Plays and move logs are saved; history and streak show correctly over several days                            | —                                      |
-| 4. Leaderboard and replays | Another account's play appears in the leaderboard, under the name its player chose (6.7), and its replay plays back | Numbered puzzles (3.4) |
+| 4. Leaderboard and replays | Another account's play appears in the leaderboard, under the name its player chose (6.7), and its replay plays back | — |
 | 5. Launch prep             | Share texts (6.3; built), link cards (3.3; built), privacy and terms pages (3.6; built) and the custom domain (3.2; built) are in place, so the site can be shared | — |
 
 Work that runs alongside the phases: the upstream changes in section 10, and
@@ -1544,11 +1569,9 @@ the genres after Skyscrapers (section 2).
 
 | Question                                                                       | Decide in                           |
 | ------------------------------------------------------------------------------ | ----------------------------------- |
-| Whether free play gets numbered puzzles, with times and replays (3.4)          | Early in Phase 4                    |
 | Anti-cheat beyond keeping the solution out of the API, such as confirming on the server that a puzzle was solved step by step by replaying its move log (5.4, 6.1) | Separate work |
 | Whether the advanced tier may include Master (5.1). Until then, Expert only    | Before the launch (Phase 5)         |
 | Tier filters for extreme puzzles (5.1). Until then, only Zebra Loop's          | Before the launch (Phase 5)         |
-| Free play links: seed links or the puzzle in the link (3.4)                    | Phase 5, before free play sharing   |
 | Whether a puzzle that is over gets a walkthrough of its solution. On hold (owner, 2026-12-28): there is more than one way to solve a puzzle, so one of them may not help much | Not needed for the launch |
 | Whether some pages get Japanese URLs for search engines (3.5)                  | When searches in Japanese matter    |
 | When to offer keeping records in the player's PDS, and its lexicon (4.2)       | After Phase 3                       |
@@ -1602,6 +1625,17 @@ the genres after Skyscrapers (section 2).
   mark on the recommended sizes doesn't say which difficulty suits them. The
   three puzzles above a form with everything in sight do, but such a form no
   longer fits on a phone's screen.
+- **Other ways to keep free play's puzzles** (2027-01-01; 3.4):
+  - Only `?seed=` links, as free play had at first: an engine change gives them
+    another puzzle. The whole puzzle in the link would prevent that, but leaves
+    no place for everyone's times.
+  - Numbers, such as `/skyscrapers/puzzles/672`, after the Endless mode of
+    tryhardpuzzles: the owner wants ids that nobody can guess.
+  - A stock of puzzles that GitHub Actions makes ahead of time, as it does for
+    the daily ones: it would need some for every size, difficulty and kind of
+    clues, and most would never be played.
+  - Only for players who logged in: the daily puzzles don't ask for that either,
+    and the limits protect the database without it.
 - **A switch between entries and notes** (2027-01-01), as The New York Times'
   sudoku has it and Guchopa 3 had: the owner keeps losing track of which of the
   two is on. The switch takes up a row of its own, as the notes' buttons do, and
