@@ -97,6 +97,37 @@ describe("playBackSkyscrapers", () => {
     expect(viewAt(playback!, 7000).solved).toBe(true);
   });
 
+  it("shows the candidates that the player saw", () => {
+    const playback = play([
+      { type: "SET_AUTO_CANDIDATES", on: true },
+      select(1, 1),
+      { type: "TOGGLE_CANDIDATE", value: 1 },
+      { type: "SET_AUTO_CANDIDATES", on: false },
+      { type: "SET_AUTO_CANDIDATES", on: false },
+      { type: "CLEAR_CANDIDATES" },
+      value(1),
+      select(0, 1),
+      value(2),
+      select(1, 0),
+      value(2),
+    ]);
+    /** What the two cells of the last row show. */
+    const candidates = (second: number) =>
+      viewAt(playback!, second * 1000).board[1].map(({ candidates }) => [
+        ...candidates,
+      ]);
+    // The first cell has 1 over it.
+    expect(candidates(0)).toEqual([[2], [1, 2]]);
+    expect(candidates(2)).toEqual([[2], [2]]);
+    expect(candidates(3)).toEqual([[], [2]]);
+    expect(candidates(5)).toEqual([[], []]);
+    // Each of them is a change on the board, and a stop of the replay. A selection
+    // is none, and neither is a switch that was off already.
+    expect(playback!.moments.map(({ at }) => at)).toEqual(
+      [0, 2, 3, 5, 6, 8, 10].map((second) => second * 1000),
+    );
+  });
+
   it("refuses digits and cells that the board doesn't have", () => {
     const rest = [select(0, 1), value(2), select(1, 0), value(2)];
     const end = [select(1, 1), value(1)];

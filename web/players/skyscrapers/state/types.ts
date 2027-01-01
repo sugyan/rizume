@@ -14,9 +14,11 @@ export interface Puzzle {
 export interface BoardCell {
   value: number | null;
   given: boolean;
+  /** The memo marks. What an empty cell shows can be other numbers (`shownBoard`). */
   candidates: Set<number>;
 }
 
+/** What the number keys once wrote, which stored plays still tell. Nothing goes by it. */
 export type InputMode = "answer" | "candidate";
 
 export interface HistorySnapshot {
@@ -33,6 +35,8 @@ export interface GameState {
   errors: Set<string>;
   completed: boolean;
   inputMode: InputMode;
+  /** Whether empty cells show what their row and column leave them (`shownBoard`). */
+  autoCandidates: boolean;
   /** The board before each step that Undo takes back, the latest last. */
   history: HistorySnapshot[];
   /** The board after each step that was undone, the next to redo last. */
@@ -46,11 +50,14 @@ export type GameAction =
   | { type: "CLEAR_CELL" }
   | { type: "TOGGLE_CANDIDATE"; value: number }
   | { type: "CLEAR_CANDIDATES" }
+  /** Of stored plays: the player no longer does it. */
   | { type: "SET_INPUT_MODE"; mode: InputMode }
+  | { type: "SET_AUTO_CANDIDATES"; on: boolean }
   | { type: "RESET" }
   | { type: "CHECK" }
   | { type: "UNDO" }
   | { type: "REDO" }
+  /** Of stored plays: the player no longer does it. */
   | { type: "FILL_ALL_CANDIDATES" }
   | {
       type: "APPLY_HINT";

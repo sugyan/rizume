@@ -25,6 +25,7 @@ const ACTIONS: GameAction[] = [
   { type: "CLEAR_CANDIDATES" },
   { type: "SET_INPUT_MODE", mode: "candidate" },
   { type: "SET_INPUT_MODE", mode: "answer" },
+  { type: "SET_AUTO_CANDIDATES", on: true },
   { type: "UNDO" },
   { type: "REDO" },
   { type: "RESET" },
