@@ -931,8 +931,8 @@ A replay plays the moves of one play back on the genre's own board, at
   takes a minute at most.
 - To a visitor who hasn't solved the puzzle, the page says that the replay
   shows the answer, and it waits until they press Play.
-- What is no action of the game isn't in the log. So Skyscrapers' Highlight
-  and a number that Zebra Loop splits by color don't show, and Zebra Loop's
+- What is no action of the game isn't in the log. So a number that Skyscrapers
+  highlights or Zebra Loop splits by color doesn't show, and Zebra Loop's
   automatic crosses always do, though a player can switch them off.
 
 ### 6.4 Streaks (Proposed, built in Phase 3)
@@ -982,10 +982,10 @@ the board and the rules alone tell is not help:
 | In the player                       | Shows                                                              | Counts as                   |
 | ----------------------------------- | ------------------------------------------------------------------ | --------------------------- |
 | Check                               | Which entries are wrong                                            | A check                     |
-| Hint                                | Where to look, then the next step, why, and its wrong memo marks   | A hint, whatever comes back |
+| Hint                                | Where to look, then the next step, why, and the wrong notes there  | A hint, whatever comes back |
 | Hint, when an entry is wrong        | Which entries are wrong, and no step before they are right         | A hint and a check          |
 | Broken rules marked as one plays    | The cells, or the clue, where a rule is broken                     | Nothing                     |
-| Fill memo                           | In each empty, unmarked cell, the values its row and column lack   | Nothing                     |
+| Automatic candidates                | In each empty cell, what the filled cells leave to it              | Nothing                     |
 | A tap on a number in Zebra Loop     | How many of its crossings are at dark cells and how many at light  | Nothing                     |
 
 The counts follow the buttons the player pressed, and `<Player>` shows each
@@ -1606,6 +1606,17 @@ the genres after Skyscrapers (section 2).
   mark on the recommended sizes doesn't say which difficulty suits them. The
   three puzzles above a form with everything in sight do, but such a form no
   longer fits on a phone's screen.
+- **A switch between entries and notes** (2027-01-01), as The New York Times'
+  sudoku has it and Guchopa 3 had: the owner keeps losing track of which of the
+  two is on. The switch takes up a row of its own, as the notes' buttons do, and
+  an advanced Skyscrapers puzzle takes about 12 more taps with it.
+- **Other ways to highlight a number in Skyscrapers** (2027-01-01):
+  - Only a tap on a number of the board: more than half of the numbers that the
+    solver's steps are about aren't on the board yet at that point.
+  - The number buttons, while no cell is selected: that invited wrong entries,
+    so the player dropped it in June 2026.
+  - A button that opens a list of the numbers, as the player had after that: two
+    taps instead of one, and a third row with the same numbers.
 - **Checking answers and giving hints on the server, so the browser never
   gets the solution** (as tryhardpuzzles.com does): hints would have to fit in
   the Worker's 10 ms of CPU, and the open-source solver lets a determined
