@@ -43,11 +43,15 @@ function CandidatesGrid({
 
   return (
     <div
-      className="grid items-center justify-items-center leading-none"
-      style={{
-        gridTemplateColumns: `repeat(${cols}, 1fr)`,
-        gridTemplateRows: n > 6 ? "repeat(2, 1fr)" : "1fr",
-      }}
+      className="grid w-full items-center justify-items-center px-0.5 leading-none md:px-1"
+      style={
+        {
+          "--columns": cols,
+          // Each number keeps its place, whichever of them are there.
+          gridTemplateColumns: `repeat(${cols}, minmax(0, 1fr))`,
+          gridTemplateRows: n > 6 ? "repeat(2, 1fr)" : "1fr",
+        } as React.CSSProperties
+      }
     >
       {Array.from({ length: (n > 6 ? 2 : 1) * cols }, (_, i) => {
         const num = i + 1;
@@ -136,9 +140,9 @@ export function BoardCell({
         ? "text-gray-800 dark:text-slate-100"
         : "text-blue-600 dark:text-blue-400";
 
-  // Memo digits are notes, fainter than the placed ones. On a colored fill
-  // they need a little more to look as faint as on a plain cell, not fainter.
-  const memoInk =
+  // Candidates are fainter than the placed digits. On a colored fill they need a
+  // little more to look as faint as on a plain cell, not fainter.
+  const candidateInk =
     fill === PLAIN_FILL
       ? "text-gray-500 dark:text-slate-400"
       : "text-gray-600 dark:text-slate-300/80";
@@ -167,7 +171,7 @@ export function BoardCell({
           candidates={candidates}
           blocked={blocked}
           n={n}
-          ink={memoInk}
+          ink={candidateInk}
         />
       )}
     </div>

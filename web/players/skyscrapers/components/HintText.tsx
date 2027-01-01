@@ -18,24 +18,12 @@ function tell(
 }
 
 /** The first part of a hint: what its technique goes by, and where to look. */
-export function HintPlace({
-  hint: { step },
-  filledMemo,
-}: {
-  hint: HintResult;
-  /** Whether Hint has filled in memo marks for it. */
-  filledMemo: boolean;
-}) {
+export function HintPlace({ hint: { step } }: { hint: HintResult }) {
   const t = useMessages();
   return (
     <>
       <p>{t.hint.descriptions[step.technique]}</p>
       <p>{tell(t.hint.places, step.reason)}</p>
-      {filledMemo && (
-        <p className="text-xs text-gray-600 dark:text-slate-400">
-          {t.hint.autoFilled}
-        </p>
-      )}
     </>
   );
 }
@@ -46,6 +34,7 @@ export function HintStep({
   board,
 }: {
   hint: HintResult;
+  /** With the candidates that the hint went by. */
   board: BoardCell[][];
 }) {
   const t = useMessages();
@@ -68,10 +57,7 @@ export function HintStep({
               {value !== null ? (
                 t.hint.confirmed(value)
               ) : (
-                <>
-                  <CandidateChips diff={diff} n={board.length} />
-                  {diff.userEmpty && t.hint.noMarks}
-                </>
+                <CandidateChips diff={diff} n={board.length} />
               )}
             </div>
           );

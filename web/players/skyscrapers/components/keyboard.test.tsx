@@ -1,77 +1,18 @@
 // @vitest-environment happy-dom
-import { render, screen, within } from "@testing-library/react";
-import userEvent, { type UserEvent } from "@testing-library/user-event";
+import { fireEvent, screen } from "@testing-library/react";
+import type { UserEvent } from "@testing-library/user-event";
 import { afterEach, describe, expect, it, vi } from "vitest";
-import type { SkyscrapersEngine } from "../engine/types";
-import type { GameAction, Puzzle } from "../state/types";
-import { Player, type PlayerProps } from "./Player";
+import {
+  auto,
+  button,
+  cellAt,
+  content,
+  isSelected,
+  player,
+  setup,
+  status,
+} from "../testing/play";
 import "../../shared/test-setup";
-
-const SOLUTION = [
-  [1, 2, 3],
-  [2, 3, 1],
-  [3, 1, 2],
-];
-
-/** A puzzle whose top left cell is given. */
-const puzzle: Puzzle = {
-  n: 3,
-  board: SOLUTION.map((row, r) =>
-    row.map((value, c) => ({
-      value: r + c === 0 ? value : null,
-      given: r + c === 0,
-      candidates: new Set<number>(),
-    })),
-  ),
-  clues: {
-    top: [3, null, 1],
-    bottom: [null, 2, null],
-    left: [3, null, null],
-    right: [null, 2, null],
-  },
-};
-
-const engine: SkyscrapersEngine = {
-  generatePuzzle: () => Promise.reject(new Error("not used")),
-  requestHint: () => Promise.resolve(null),
-  randomSeed: () => 0n,
-};
-
-function setup(props: Partial<PlayerProps> = {}) {
-  const reported: GameAction[] = [];
-  const view = render(
-    <>
-      <Player
-        puzzle={puzzle}
-        solution={SOLUTION}
-        engine={engine}
-        onAction={(action) => reported.push(action)}
-        {...props}
-      />
-      <button>outside</button>
-    </>,
-  );
-  return { user: userEvent.setup(), reported, ...view };
-}
-
-const player = () => screen.getByRole("group", { name: "Skyscrapers" });
-const button = (name: string) => screen.getByRole("button", { name });
-const status = () => screen.getByRole("status");
-
-function cellAt(row: number, col: number): HTMLElement {
-  const name = new RegExp(`^R${row + 1}C${col + 1},`);
-  return screen.getByRole("gridcell", { name });
-}
-
-/** What is in a cell, as its name says it. */
-function content(row: number, col: number): string {
-  const name = cellAt(row, col).getAttribute("aria-label")!;
-  return name.split(";")[0].split(", ").slice(1).join(", ");
-}
-
-function isSelected(row: number, col: number): boolean {
-  return cellAt(row, col).classList.contains("inset-ring-selected-ring");
-}
 
 /** Goes from the page into the player, and on to the board. */
 async function tabToBoard(user: UserEvent) {
@@ -111,9 +52,9 @@ describe("playing by keyboard", () => {
     await tabToBoard(user);
     await user.keyboard("{ArrowRight}{ArrowDown}");
     expect(cellAt(1, 1)).toHaveFocus();
-    // Past the number pad, whose keys work everywhere in the player.
+    // Past the buttons of the numbers, whose keys work everywhere in the player.
     await user.tab();
-    expect(button("Fill memo")).toHaveFocus();
+    expect(auto()).toHaveFocus();
     expect(isSelected(1, 1)).toBe(true);
     await user.tab({ shift: true });
     expect(cellAt(1, 1)).toHaveFocus();
@@ -143,7 +84,7 @@ describe("playing by keyboard", () => {
     expect(isSelected(1, 1)).toBe(true);
 
     await user.keyboard("{Escape}");
-    button("Fill memo").focus();
+    auto().focus();
     await user.keyboard("{ArrowLeft}");
     expect(isSelected(1, 1)).toBe(true);
     expect(cellAt(1, 1)).toHaveFocus();
@@ -176,76 +117,82 @@ describe("playing by keyboard", () => {
     expect(isSelected(1, 1)).toBe(true);
   });
 
-  it("goes on in the cell after a press of the number pad", async () => {
+  it("goes on in the cell after a press of a button for it", async () => {
     const { user } = setup();
     await user.click(cellAt(1, 1));
-    button("outside").focus();
-    await user.click(screen.getAllByRole("button", { name: "3" })[0]);
+    for (const [name, after] of [
+      ["Note 2", "empty, candidates 2"],
+      ["Highlight 1", "empty, candidates 2"],
+      ["3", "3"],
+      ["Erase", "empty"],
+      // It does nothing here.
+      ["Erase", "empty"],
+    ]) {
+      button("outside").focus();
+      await user.click(button(name));
+      expect(content(1, 1)).toBe(after);
+      expect(cellAt(1, 1)).toHaveFocus();
+    }
+    await user.keyboard("3");
     expect(content(1, 1)).toBe("3");
-    expect(cellAt(1, 1)).toHaveFocus();
-    await user.keyboard("{Backspace}");
-    expect(content(1, 1)).toBe("empty");
   });
 
-  it("shows on the number pad and in words that the number keys write memo marks", async () => {
+  it("writes notes with Shift, whatever that makes of the key", async () => {
     const { user } = setup();
-    const numbers = () =>
-      screen.getAllByRole("button", { name: "1" })[0].closest(".flex-wrap")!;
     await user.click(cellAt(1, 1));
-    expect(status()).toBeEmptyDOMElement();
-    await user.keyboard(" ");
-    expect(status()).toHaveTextContent(/^The number keys write memo marks\./);
-    expect(status().firstElementChild).not.toHaveClass("sr-only");
-    expect(numbers()).toHaveClass("opacity-40");
-    await user.keyboard("23");
-    expect(content(1, 1)).toBe("empty, memo 2 3");
-    await user.keyboard("2");
-    expect(content(1, 1)).toBe("empty, memo 3");
-    await user.keyboard("0");
-    expect(content(1, 1)).toBe("empty");
-    // Back as usual, which only a screen reader has to be told.
-    await user.keyboard(" ");
-    expect(status()).toHaveTextContent("The number keys enter numbers.");
-    expect(status().firstElementChild).toHaveClass("sr-only");
-    expect(numbers()).not.toHaveClass("opacity-40");
-    await user.keyboard("2");
+    await user.keyboard("{Shift>}23{/Shift}");
+    expect(content(1, 1)).toBe("empty, candidates 2 3");
+    // As on an English keyboard.
+    fireEvent.keyDown(cellAt(1, 1), {
+      key: "@",
+      code: "Digit2",
+      shiftKey: true,
+    });
+    expect(content(1, 1)).toBe("empty, candidates 3");
+    // On a French one the digits need Shift, and the key alone enters the number.
+    fireEvent.keyDown(cellAt(1, 1), { key: "é", code: "Digit2" });
     expect(content(1, 1)).toBe("2");
+    fireEvent.keyDown(cellAt(1, 1), { key: "à", code: "Digit0" });
+    expect(content(1, 1)).toBe("empty");
+    await user.keyboard("{Shift>}1{/Shift}{Backspace}");
+    expect(content(1, 1)).toBe("empty");
   });
 
-  it("leaves Space and Enter to a button that Tab led to", async () => {
+  it("takes a number back that the cell has already", async () => {
+    const { user, reported } = setup();
+    await user.click(cellAt(1, 1));
+    await user.keyboard("232");
+    expect(content(1, 1)).toBe("2");
+    // No note goes with a number.
+    await user.keyboard("{Shift>}2{/Shift}");
+    expect(content(1, 1)).toBe("2");
+    await user.keyboard("2");
+    expect(content(1, 1)).toBe("empty");
+    expect(reported.map(({ type }) => type)).toEqual([
+      "SELECT_CELL",
+      "SET_VALUE",
+      "SET_VALUE",
+      "SET_VALUE",
+      "CLEAR_CELL",
+    ]);
+  });
+
+  it("leaves Space and Enter to what Tab led to", async () => {
     const { user, reported } = setup();
     await user.click(cellAt(1, 1));
     await user.tab();
-    expect(button("Fill memo")).toHaveFocus();
+    expect(auto()).toHaveFocus();
     await user.keyboard(" ");
     await user.keyboard("{Enter}");
-    expect(reported.map(({ type }) => type)).toEqual([
-      "SELECT_CELL",
-      "FILL_ALL_CANDIDATES",
-      "FILL_ALL_CANDIDATES",
+    expect(reported).toEqual([
+      { type: "SELECT_CELL", row: 1, col: 1 },
+      { type: "SET_AUTO_CANDIDATES", on: true },
+      { type: "SET_AUTO_CANDIDATES", on: false },
     ]);
-    expect(button("Fill memo")).toHaveFocus();
-  });
-
-  it("has Space for the board after a press with the mouse", async () => {
-    const { user, reported } = setup();
-    await user.click(cellAt(1, 1));
-    // Browsers don't mark a focus that comes with the mouse.
-    const { matches } = Element.prototype;
-    vi.spyOn(Element.prototype, "matches").mockImplementation(function (
-      this: Element,
-      selectors: string,
-    ) {
-      return selectors !== ":focus-visible" && matches.call(this, selectors);
-    });
-    await user.click(button("Fill memo"));
-    expect(button("Fill memo")).toHaveFocus();
-    await user.keyboard(" ");
-    expect(reported.map(({ type }) => type)).toEqual([
-      "SELECT_CELL",
-      "FILL_ALL_CANDIDATES",
-      "SET_INPUT_MODE",
-    ]);
+    expect(auto()).toHaveFocus();
+    // The other keys are for the board from there, too.
+    await user.keyboard("3");
+    expect(content(1, 1)).toBe("3");
     expect(cellAt(1, 1)).toHaveFocus();
   });
 
@@ -260,22 +207,23 @@ describe("playing by keyboard", () => {
     await user.keyboard("{Escape}");
     expect(cellAt(1, 1)).toHaveFocus();
     expect(isQuiet()).toBe(false);
-    await user.click(button("Fill memo"));
+    await user.click(button("Highlight 1"));
     expect(isQuiet()).toBe(true);
   });
 
   it("takes a key that is held down as one press, but for the arrows", async () => {
     const { user, reported } = setup();
     await user.click(cellAt(0, 1));
-    await user.keyboard("{ArrowDown>2/} {2>3/}{ >2/}{Backspace>2/}");
+    await user.keyboard("{ArrowDown>2/}{Shift>}{2>3/}{/Shift}{3>2/}");
+    expect(content(2, 1)).toBe("3");
+    await user.keyboard("{Backspace>2/}");
     expect(content(2, 1)).toBe("empty");
     expect(reported.map(({ type }) => type)).toEqual([
       "SELECT_CELL",
       "SELECT_CELL",
       "SELECT_CELL",
-      "SET_INPUT_MODE",
       "TOGGLE_CANDIDATE",
-      "SET_INPUT_MODE",
+      "SET_VALUE",
       "CLEAR_CELL",
     ]);
   });
@@ -289,7 +237,7 @@ describe("playing by keyboard", () => {
     window.addEventListener("keydown", listen);
     const { user } = setup();
     await user.click(cellAt(1, 1));
-    await user.keyboard("{Control>}1{/Control}{Meta>}2{/Meta}{Alt>}3{/Alt}4");
+    await user.keyboard("{Control>}1{/Control}{Meta>}2{/Meta}{Alt>}3{/Alt}4 ");
     expect(content(1, 1)).toBe("empty");
     await user.keyboard("{Escape}{Escape}");
     await user.tab();
@@ -299,6 +247,7 @@ describe("playing by keyboard", () => {
       ["2", false],
       ["3", false],
       ["4", false],
+      [" ", false],
       // The first one deselects the cell. Another one is for the page.
       ["Escape", true],
       ["Escape", false],
@@ -317,36 +266,27 @@ describe("playing by keyboard", () => {
   });
 
   it("highlights a number while no cell is selected", async () => {
-    const { user } = setup();
+    const { user, reported } = setup();
     player().focus();
     await user.keyboard("2");
-    expect(button("Highlighting 2. Change highlight")).toBeInTheDocument();
-    await user.keyboard("{Escape}");
-    expect(button("Highlight a number")).toBeInTheDocument();
-  });
-
-  it("keeps the keys in the highlight picker while it is open", async () => {
-    const { user } = setup();
-    await user.click(cellAt(1, 1));
-    const pill = button("Highlight a number");
-    pill.focus();
-    await user.keyboard("{Enter}");
-    const picker = screen.getByRole("group", { name: "Highlight a number" });
-    await user.keyboard("3{ArrowDown}");
-    await user.tab();
-    expect(within(picker).getByRole("button", { name: "1" })).toHaveFocus();
+    expect(button("Highlight 2")).toHaveAttribute("aria-pressed", "true");
     await user.keyboard("3");
-    expect(content(1, 1)).toBe("empty");
-    // Escape closes only the picker, and then it is for the board again.
-    await user.keyboard("{Escape}");
-    expect(picker).not.toBeInTheDocument();
-    expect(pill).toHaveFocus();
-    expect(isSelected(1, 1)).toBe(true);
+    expect(button("Highlight 2")).toHaveAttribute("aria-pressed", "false");
+    expect(button("Highlight 3")).toHaveAttribute("aria-pressed", "true");
+    await user.keyboard("3");
+    expect(button("Highlight 3")).toHaveAttribute("aria-pressed", "false");
 
-    await user.keyboard("{Enter}{Tab}{Tab}{Enter}");
-    expect(button("Highlighting 2. Change highlight")).toHaveFocus();
+    // Escape leaves the cell first, and the next one ends the highlight.
+    await user.keyboard("2{ArrowDown}{Escape}");
+    expect(isSelected(0, 0)).toBe(false);
+    expect(button("Highlight 2")).toHaveAttribute("aria-pressed", "true");
     await user.keyboard("{Escape}");
-    expect(isSelected(1, 1)).toBe(false);
+    expect(button("Highlight 2")).toHaveAttribute("aria-pressed", "false");
+    // No replay shows any of it.
+    expect(reported.map(({ type }) => type)).toEqual([
+      "SELECT_CELL",
+      "DESELECT",
+    ]);
   });
 
   it("tells how to play in the description of the board", () => {

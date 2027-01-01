@@ -15,7 +15,7 @@ const none = Array<null>(n).fill(null);
 
 // The placed 3 rules out the 3 noted next to it, but not the one below that.
 const values: Record<string, number> = { "0,0": 3, "2,2": 1 };
-const memos: Record<string, number[]> = {
+const notes: Record<string, number[]> = {
   "0,1": [2, 3],
   "1,1": [2, 3],
   "1,2": [2, 4],
@@ -24,7 +24,7 @@ const board: BoardCell[][] = Array.from({ length: n }, (_, r) =>
   Array.from({ length: n }, (_, c) => ({
     value: values[`${r},${c}`] ?? null,
     given: false,
-    candidates: new Set(memos[`${r},${c}`]),
+    candidates: new Set(notes[`${r},${c}`]),
   })),
 );
 const puzzle: Puzzle = {
@@ -75,7 +75,7 @@ describe("PuzzleGrid", () => {
     const cells = render();
     expect(cells[0][0]).toContain("bg-highlight");
     expect(cells[1][1]).toContain("bg-highlight-bg");
-    // Ruled out by the placed 3, no 3 in the memo, and another digit.
+    // Ruled out by the placed 3, no 3 in the notes, and another digit.
     expect(cells[0][1]).toContain("bg-board-bg");
     expect(cells[1][2]).toContain("bg-board-bg");
     expect(cells[2][2]).toContain("bg-board-bg");
@@ -141,7 +141,7 @@ describe("PuzzleGrid", () => {
       [2, 3],
       [3, 0],
     ]);
-    const shown = [...container.querySelectorAll("span.text-xl")];
+    const shown = [...container.querySelectorAll("span.rounded-md")];
     expect(
       shown.map((clue) => clue.classList.contains("bg-amber-200")),
     ).toEqual([false, true]);
@@ -183,13 +183,19 @@ describe("PuzzleGrid", () => {
     expect(names.map((row) => row.length)).toEqual([n, n, n, n]);
     expect([names[0][0], names[0][1], names[1][1], names[2][3]]).toEqual([
       "R1C1, 3, given; clues: top 2, left 3",
-      // Its other memo mark is crossed out.
-      "R1C2, empty, memo 2; clues: left 3",
-      "R2C2, empty, memo 2 3",
+      // Its other note is crossed out.
+      "R1C2, empty, candidates 2; clues: left 3",
+      "R2C2, empty, candidates 2 3",
       "R3C4, 3, incorrect; clues: top 1, left 1 (not met)",
     ]);
     // The clues are not read a second time.
-    for (const clue of container.querySelectorAll("span.text-xl")) {
+    const shown = [...container.querySelectorAll("span.rounded-md")];
+    expect(shown.map((clue) => clue.textContent)).toEqual([
+      ..."21",
+      ..."31",
+      "4",
+    ]);
+    for (const clue of shown) {
       expect(clue.closest("[aria-hidden=true]")).not.toBeNull();
     }
   });

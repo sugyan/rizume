@@ -111,7 +111,6 @@ export interface CellCandidateDiff {
   extra: number[];
   /** Candidates the solver has but the user does not — should be added. */
   missing: number[];
-  userEmpty: boolean;
   /** True iff the cell is already confirmed in the user's board. */
   confirmed: boolean;
 }
@@ -134,7 +133,6 @@ export function candidateDiffs(
       expected,
       extra,
       missing,
-      userEmpty: userSet.size === 0 && cell.value === null,
       confirmed: cell.value !== null,
     };
   });

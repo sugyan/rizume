@@ -13,6 +13,7 @@ import {
   formMessages,
   frameMessages,
 } from "../../shared/messages";
+import type { EntryRefusal } from "../state/refusal";
 
 /** A cell, by its row and column, counted from 1. */
 function cell(row: number, col: number): string {
@@ -59,8 +60,8 @@ export interface CellDescription {
   row: number;
   col: number;
   value: number | null;
-  /** The memo marks that are not crossed out. */
-  memo: readonly number[];
+  /** What an empty cell shows as what it can still take, without what is crossed out. */
+  candidates: readonly number[];
   given: boolean;
   wrong: boolean;
   /** Those of its row and column, with whether a full line breaks them. */
@@ -91,17 +92,25 @@ export const defaultMessages = {
   difficulties: difficultyNames,
   ...frameMessages,
   ...dialogMessages,
-  resetMessage:
-    "All entries and memo marks will be cleared. This cannot be undone.",
-  leaveMessage: "The entries and memo marks on this board will be lost.",
+  resetMessage: "All entries and notes will be cleared. This cannot be undone.",
+  leaveMessage: "The entries and notes on this board will be lost.",
 
   /** The board, for a screen reader. */
   board: {
     label: (n: number) => `Board, ${n} by ${n} cells`,
     /** A cell: what is in it, and the clues of its row and column. */
-    cell: ({ row, col, value, memo, given, wrong, clues }: CellDescription) => {
+    cell: ({
+      row,
+      col,
+      value,
+      candidates,
+      given,
+      wrong,
+      clues,
+    }: CellDescription) => {
       const parts = [cell(row, col), value ?? "empty"];
-      if (memo.length > 0) parts.push(`memo ${memo.join(" ")}`);
+      if (candidates.length > 0)
+        parts.push(`candidates ${candidates.join(" ")}`);
       if (given) parts.push("given");
       if (wrong) parts.push("incorrect");
       const around = clues.map(
@@ -114,21 +123,50 @@ export const defaultMessages = {
     },
   },
 
-  /** The controls under the board. */
-  controls: {
-    /** After Space, which chooses what the number keys do. */
-    numberKeys: (memo: boolean): string =>
-      memo
-        ? "The number keys write memo marks. Space ends that."
-        : "The number keys enter numbers.",
-    clearMemo: "Clear candidates",
-    fillMemo: "Fill memo",
-    highlight: "Highlight",
-    highlightNumber: "Highlight a number",
-    highlighting: (value: number) => `Highlighting ${value}. Change highlight`,
-    clearHighlight: "Clear highlight",
-    ...controlsMessages,
+  /** The buttons under the board. */
+  palette: {
+    /** What a screen reader calls each row of them. */
+    highlights: "Highlight",
+    numbers: "Numbers",
+    notes: "Notes",
+    highlight: (value: number) => `Highlight ${value}`,
+    /** How many of the number are still to be placed, which its button shows as bars. */
+    left: (count: number) =>
+      count === 0 ? "All on the board" : `${count} left`,
+    note: (value: number) => `Note ${value}`,
+    erase: "Erase",
+    /** The switch. Its button has room for one short word of it. */
+    autoCandidates: "Auto candidates",
+    auto: "Auto",
+    /** Why a press does nothing. `value` is `null` for the button that erases. */
+    refused: ({
+      reason,
+      value,
+    }: {
+      reason: EntryRefusal;
+      value: number | null;
+    }): string => {
+      switch (reason) {
+        case "solved":
+          return "The puzzle is solved.";
+        case "nothing-selected":
+          return "Select a cell first.";
+        case "given":
+          return "This number is given and cannot be changed.";
+        case "filled":
+          return "Only an empty cell can have notes.";
+        case "nothing-to-erase":
+          return "There is nothing to erase in this cell.";
+        case "ruled-out":
+          return `The row or the column has a ${value} already.`;
+        case "last-candidate":
+          return `${value} is the only candidate left here.`;
+      }
+    },
   },
+
+  /** The controls that every player has. */
+  controls: controlsMessages,
 
   hint: {
     techniques: {
@@ -231,17 +269,12 @@ export const defaultMessages = {
     /** Above the candidates that the solver sees in each cell of the step. */
     candidates: "Expected candidates",
     confirmed: (value: number) => `confirmed = ${value}`,
-    noMarks: "(no marks yet)",
-    autoFilled:
-      "Memo marks were filled in automatically so the hint could be computed.",
 
     // Why there is no hint. The first one follows what Check says.
     fixFirst: (mistakes: number) =>
       `Correct ${mistakes === 1 ? "it" : "them"} to get a hint.`,
     none: "No hint available.",
     failed: (message: string) => `Hint failed: ${message}`,
-    autoFilledWithout:
-      "Memo marks were filled in automatically while requesting the hint.",
   },
 
   form: formMessages,
@@ -288,9 +321,18 @@ export const defaultMessages = {
       </>,
     ] as ReactNode[],
     exampleResult: "2 buildings are visible, matching the clue.",
+    play: "Playing",
+    /** One paragraph for each. */
+    playTexts: [
+      "Tap or click a cell to select it, then press a number under the board to put it there. Press the same number again to take it back.",
+      "The small numbers below write down which numbers an empty cell can still take.",
+      "Turn Auto on to see in every empty cell the numbers that are not in its row or column yet. What follows from the clues is for you to find: with the small numbers, you can strike out more.",
+      "When one number is left in a cell, double-tap or double-click the cell to put it there.",
+      "The buttons above the numbers highlight one on the board, and so does a tap on a number there. Their bars show how many of each are still missing.",
+    ] as ReactNode[],
     keyboard: "Keyboard",
     keyboardText:
-      "Click the board, or go to it with Tab, and move between the cells with the arrow keys. The number keys enter a number, and Backspace clears the cell. After Space they write memo marks, until you press it again. While no cell is selected, as after Esc, they highlight a number on the board. Ctrl+Z takes a step back.",
+      "Click the board, or go to it with Tab, and move between the cells with the arrow keys. The number keys enter a number, and with Shift they write a note. Backspace clears the cell. While no cell is selected, as after Esc, the number keys highlight a number on the board. Ctrl+Z takes a step back.",
   },
 };
 
