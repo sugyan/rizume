@@ -7,6 +7,8 @@ import {
   DIFFICULTIES,
   gameReducer,
   LADDER,
+  type Puzzle,
+  type Solution,
 } from "../../players/zebra-loop";
 import { WIRE_HINTS } from "../../players/zebra-loop/engine/wire";
 import { isHint } from "../../players/zebra-loop/hints/check";
@@ -36,6 +38,25 @@ describe("the golden file of the player's tests", () => {
   );
 });
 
+/** Plays by hints alone to the end, and finds the hardest technique of them. */
+async function hardestOf(puzzle: Puzzle, solution: Solution) {
+  const used = new Set<string>();
+  let game = createInitialState(puzzle, solution);
+  while (!game.completed) {
+    const board = boardOf(game.marks);
+    const hint = await zebraLoopEngine.requestHint(puzzle, solution, board);
+    if (!isHint(hint, puzzle, solution, board) || hint.kind !== "step") {
+      throw new Error(`the player can't show ${JSON.stringify(hint)}`);
+    }
+    used.add(hint.technique);
+    game = gameReducer(game, {
+      type: "APPLY_HINT",
+      marks: hint.marks.map(([side, mark]) => ({ side, mark })),
+    });
+  }
+  return LADDER.findLast(({ technique }) => used.has(technique));
+}
+
 describe.each(DIFFICULTIES)("with a puzzle of the engine, %s", (difficulty) => {
   const generate = () => zebraLoopEngine.generatePuzzle(8, 1n, difficulty);
 
@@ -46,22 +67,23 @@ describe.each(DIFFICULTIES)("with a puzzle of the engine, %s", (difficulty) => {
 
   it("gives hints that lead the player to the end, none harder than the puzzle", async () => {
     const { puzzle, solution } = await generate();
-    const used = new Set<string>();
-    let game = createInitialState(puzzle, solution);
-    while (!game.completed) {
-      const board = boardOf(game.marks);
-      const hint = await zebraLoopEngine.requestHint(puzzle, solution, board);
-      if (!isHint(hint, puzzle, solution, board) || hint.kind !== "step") {
-        throw new Error(`the player can't show ${JSON.stringify(hint)}`);
-      }
-      used.add(hint.technique);
-      game = gameReducer(game, {
-        type: "APPLY_HINT",
-        marks: hint.marks.map(([side, mark]) => ({ side, mark })),
-      });
-    }
-    const hardest = LADDER.findLast(({ technique }) => used.has(technique));
+    const hardest = await hardestOf(puzzle, solution);
     expect(hardest?.difficulty).toBe(difficulty);
+  });
+});
+
+// One short supposition is enough for Master (docs/engine-spec.md, 4). The puzzle
+// above has long ones too, which say nothing about the short ones.
+it("knows a puzzle as Master whose suppositions are all short", async () => {
+  const { puzzle, solution, difficulty } = await zebraLoopEngine.generatePuzzle(
+    6,
+    9n,
+    "master",
+  );
+  expect(difficulty).toBe("master");
+  expect(await hardestOf(puzzle, solution)).toEqual({
+    technique: "what-if",
+    difficulty: "master",
   });
 });
 

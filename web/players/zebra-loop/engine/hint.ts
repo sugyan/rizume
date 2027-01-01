@@ -25,7 +25,7 @@ export const LADDER = [
   { technique: "two-ways-in", difficulty: "medium" },
   { technique: "line-colours", difficulty: "hard" },
   { technique: "area-colours", difficulty: "expert" },
-  { technique: "what-if", difficulty: "expert" },
+  { technique: "what-if", difficulty: "master" },
   { technique: "deep-what-if", difficulty: "master" },
 ] as const satisfies readonly { technique: string; difficulty: Difficulty }[];
 

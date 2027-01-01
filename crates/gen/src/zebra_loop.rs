@@ -8,7 +8,7 @@ use crate::Generated;
 use crate::tiers::Tier;
 
 /// How many seeds to try before giving up. On the boards that the tiers have,
-/// about every second one fits, so running out means that the tier asks for a
+/// about two in five fit or more, so running out means that the tier asks for a
 /// size and difficulty that hardly ever occur together.
 const MAX_SEEDS: usize = 100;
 
