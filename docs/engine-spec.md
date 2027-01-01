@@ -73,8 +73,17 @@ which says whether that is the difficulty asked for, or else a `GenerateError`.
   puzzles themselves, so only links to free play lead to other puzzles then
   (design.md, 3.4).
 - A puzzle has exactly one solution, and the logic solver finds it without
-  guessing. The hardest step on its way is the puzzle's difficulty. (Whether a
-  genre without such a solver can join is open: design.md, 13.)
+  guessing. (Whether a genre without such a solver can join is open: design.md,
+  13.)
+- The hardest kind of step on the solver's way is the puzzle's difficulty. How
+  many steps there are has no part in it.
+- A supposition is an entry that is tried, and followed until a rule breaks. A
+  puzzle that needs one is `master`, and no other is. Neither how many it needs
+  nor how long they are makes a difference, and listing the ways to fill a single
+  row or column doesn't count as one. So a tier without Master never asks for a
+  supposition, in any genre.
+- What tells the other difficulties apart is up to the engine, since its
+  techniques are its own.
 - A puzzle that missed the difficulty asked for is never passed off as one that
   has it: `generate` fails, or `exact` is false.
 - It *should* take well under a second for every size that free play offers.
@@ -128,7 +137,7 @@ and nothing else is needed for that. It has these functions:
 
 ## 8. Where the engines stand
 
-As of 2026-12-31. A pull request that moves an engine's pin brings its part up
+As of 2027-01-01. A pull request that moves an engine's pin brings its part up
 to date.
 
 **Skyscrapers** lacks:
