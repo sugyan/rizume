@@ -5,7 +5,7 @@
   --color-board-bg: #f8f9fb;
   --color-board-border: #9ca3af;
   --color-given-bg: #e5e7eb;
-  --color-selected-ring: #155dfc;
+  --color-selected-ring: #1d2330;
   --color-highlight: #7a4fd0;
   --color-highlight-bg: #e4dafb;
   --color-hint-line-bg: #fef3c6;
@@ -14,7 +14,7 @@
   --color-board-bg-dark: #1e293b;
   --color-board-border-dark: #475569;
   --color-given-bg-dark: #334155;
-  --color-selected-ring-dark: #8ec5ff;
+  --color-selected-ring-dark: #f1f3f7;
   --color-highlight-dark: #b79af5;
   --color-highlight-bg-dark: #3d3070;
   --color-hint-line-bg-dark: #46331f;
@@ -23,13 +23,23 @@
 }
 
 @layer components {
-  .cell-size {
-    width: min(60px, calc((100vw - 48px) / var(--grid-cols, 9)));
-    height: min(60px, calc((100vw - 48px) / var(--grid-cols, 9)));
+  /*
+   * A board of `--n` cells across. The clues around it take no more room than they
+   * need, so that in a narrow window the cells get the rest.
+   */
+  .board-sizes {
+    --clue: min(32px, calc((100vw - 48px) / (var(--n) + 2)));
+    --cell: min(60px, calc((100vw - 48px - 2 * var(--clue)) / var(--n)));
   }
 
+  .cell-size {
+    width: var(--cell);
+    height: var(--cell);
+  }
+
+  /* As large as the digits of a full cell have room for within the ring of a selected one. */
   .text-candidate {
-    font-size: min(11px, calc((100vw - 48px) / var(--grid-cols, 9) / 4.5));
+    font-size: min(12px, calc((var(--cell) - 6px) / var(--columns) * 1.6));
     font-weight: 300;
     line-height: 1;
   }
@@ -82,13 +92,9 @@
   }
 
   @media (min-width: 768px) {
-    .cell-size {
-      width: 60px;
-      height: 60px;
-    }
-
-    .text-candidate {
-      font-size: 11px;
+    .board-sizes {
+      --clue: 40px;
+      --cell: 60px;
     }
   }
 }

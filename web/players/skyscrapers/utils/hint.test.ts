@@ -284,7 +284,6 @@ describe("candidateDiffs and hasCandidateMismatch", () => {
       expected: [1, 2, 4],
       missing: [1, 2],
       extra: [3],
-      userEmpty: false,
       confirmed: false,
     });
     expect(hasCandidateMismatch(diffs)).toBe(true);
@@ -305,7 +304,7 @@ describe("candidateDiffs and hasCandidateMismatch", () => {
     expect(hasCandidateMismatch(diffs)).toBe(false);
   });
 
-  it("marks a cell with no pencil marks as userEmpty without diff signal", () => {
+  it("misses every candidate in a cell that shows none", () => {
     const board = emptyBoard(4);
     const candidates: number[][][] = [
       [[1, 2, 3], [], [], []],
@@ -315,11 +314,8 @@ describe("candidateDiffs and hasCandidateMismatch", () => {
     ];
     const hint = placeHint(0, 0, 1, candidates);
     const diffs = candidateDiffs(hint, board);
-    expect(diffs[0].userEmpty).toBe(true);
     expect(diffs[0].missing).toEqual([1, 2, 3]);
     expect(diffs[0].extra).toEqual([]);
-    // Missing-only against an empty cell still counts as a mismatch — the
-    // user has nothing yet, so Sync candidates is the right next move.
     expect(hasCandidateMismatch(diffs)).toBe(true);
   });
 

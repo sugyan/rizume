@@ -88,7 +88,7 @@ export function PuzzleGrid({
         (gridRow === 0 || gridRow === n + 1) &&
         (gridCol === 0 || gridCol === n + 1)
       ) {
-        cells.push(<div key={key} className="cell-size" />);
+        cells.push(<div key={key} className="size-(--clue)" />);
         continue;
       }
 
@@ -206,8 +206,8 @@ export function PuzzleGrid({
                   row: r,
                   col: c,
                   value: cell.value,
-                  // Without the marks that are crossed out.
-                  memo: [...cell.candidates]
+                  // Without those that are crossed out.
+                  candidates: [...cell.candidates]
                     .filter((v) => !blocked?.has(v))
                     .sort((a, b) => a - b),
                   given: cell.given,
@@ -235,11 +235,11 @@ export function PuzzleGrid({
       role={playable ? "grid" : undefined}
       aria-label={playable ? t.board.label(n) : undefined}
       aria-describedby={playable ? describedBy : undefined}
-      className="grid gap-0 w-fit mx-auto select-none"
+      className="board-sizes grid gap-0 w-fit mx-auto select-none"
       style={
         {
           gridTemplateColumns: `auto repeat(${n}, 1fr) auto`,
-          "--grid-cols": n + 2,
+          "--n": n,
         } as React.CSSProperties
       }
     >

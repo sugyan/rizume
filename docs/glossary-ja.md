@@ -49,7 +49,7 @@ read in a sentence is there, too.
 | row 2, column 3 (in a sentence)       | 2行目, 3列目                               |                    | |
 | R2C3 (a cell)                         | 2行3列                                     | R2C3               | The hint panel lists cells by these labels. R2C3 is shorter, and it is what sudoku solvers print, but 2行3列 needs no explaining. |
 | candidate                             | 候補                                       |                    | What a cell can still hold. Hints use it. |
-| memo mark                             | メモ                                       |                    | The marks a player writes. Buttons use it, as the English player says memo. |
+| note                                  | メモ                                       |                    | What a player writes into an empty cell. |
 | visible, hidden                       | 見える, 隠れる                             |                    | 「2は4に隠れて見えません」 |
 
 ## Guchopa
@@ -62,8 +62,7 @@ read in a sentence is there, too.
 | = sign, × sign         | =の記号, ×の記号 |                  | Two cells with the same hand (同じ手) or different ones (違う手). |
 | rectangle, corner, side | 長方形, 角, 辺    |                  | Only in Guchopa 2's hints: four empty cells are the corners, and a side is two of them. Zebra Loop's 辺 is the side of a cell. |
 | sign that tells who wins | 勝つ手のほうに開いた記号 | 不等号, >の記号 | Only in Guchopa 3, as are the terms below. A text says which cell it opens toward, since on the board it points in four directions. |
-| note                   | メモ             |                  | As in Skyscrapers, the marks a player writes. What a cell can still hold is 候補 there, too. |
-| Auto candidates        | 候補を自動で表示 | 自動メモ         | The switch under the board. |
+| note                   | メモ             |                  | As in Skyscrapers. What a cell can still hold is 候補 there, too. |
 | group                  | 組               | グループ         | Empty cells of a line that signs join, so that one hand decides the others. |
 
 ## Zebra Loop
@@ -125,9 +124,9 @@ assuming a value is 仮定, as in Zebra Loop's hints.
 | Undo, Redo          | 元に戻す, やり直す       | 戻す             | |
 | Check               | チェック                 | 答え合わせ       | It compares the board with the answer, which is why it counts as help (docs/design.md, 6.5). |
 | Hint                | ヒント                   |                  | |
-| Fill memo           | メモを埋める             | 全部メモ         | |
 | Reset               | リセット                 | 最初から         | Its dialog: 「リセットしますか？」 「入力した数字とメモがすべて消えます。元に戻せません。」 |
-| Highlight           | ハイライト               |                  | |
+| Auto                | 自動                     |                  | The switch beside the notes' buttons. Screen readers say 候補を自動で表示 (Auto candidates). |
+| Highlight           | ハイライト               |                  | In How to play and for screen readers: the buttons show only bars. |
 | Next (in a hint)    | 次へ                     |                  | From where to look on to why. |
 | Apply (a hint)      | 反映                     | 適用             | Zebra Loop says 消す where a hint takes wrong lines and crosses off. |
 | How to play         | 遊び方                   | ルール           | |

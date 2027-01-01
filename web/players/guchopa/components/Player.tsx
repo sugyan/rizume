@@ -237,8 +237,8 @@ function start({
  * With two hands, a tap or click on a cell selects it and advances it to its
  * next hand: empty, rock, paper and empty again. With three hands it only
  * selects the cell. A palette under the board then has a button for every
- * hand and one to erase, and two switches: one makes the buttons write the
- * note of an empty cell, the other one shows automatic candidates. A double
+ * hand and one to erase, a second one for every hand, which writes the note
+ * of an empty cell, and a switch that shows automatic candidates. A double
  * tap or double click on a cell that shows a single candidate enters it.
  *
  * The keyboard works while the focus is anywhere inside the player, so
@@ -248,8 +248,8 @@ function start({
  * empty the cell; Space and Enter cycle it; Ctrl+Z or Cmd+Z undoes and, with
  * Shift or as Ctrl+Y, redoes; `H` asks for a hint; Escape closes an open hint
  * and otherwise removes the selection.
- * With three hands, `N` turns the notes on and off, and the keys of the hands
- * and of erasing do what the buttons of the palette do.
+ * With three hands, the keys of the hands and of erasing do what the buttons
+ * of the palette do, and with Shift the keys of the hands write notes.
  *
  * The button with the question mark opens the rules of the game.
  *
@@ -310,8 +310,6 @@ function Game({
     { puzzle, solution, autoCandidates },
     start,
   );
-  /** Whether the palette and the keys of the hands write notes; always `false` with two hands. */
-  const [noting, setNoting] = useState(false);
   const [notice, setNotice] = useState<Notice | null>(null);
   const [hint, setHint] = useState<OpenHint | null>(null);
   const [searching, setSearching] = useState(false);
@@ -625,7 +623,7 @@ function Game({
     const dialog = target.closest("dialog");
     if (dialog !== null && root.current?.contains(dialog) === true) return;
     const order = handsInOrder(state.puzzle.rules, symbols);
-    const command = keyCommand(event, order, performance.now(), noting);
+    const command = keyCommand(event, order, performance.now());
     if (command === null) return;
     // Space and Enter belong to a focused button.
     const activates = event.key === " " || event.key === "Enter";
@@ -635,13 +633,6 @@ function Game({
       if (!offersHint) return;
       event.preventDefault();
       requestHint();
-      return;
-    }
-    if (command.action.type === "notes") {
-      event.preventDefault();
-      if (event.repeat) return;
-      setNoting(!noting);
-      announce(({ palette }) => palette.notesSwitched(!noting));
       return;
     }
     if (event.key === "Escape" && hint !== null) {
@@ -675,6 +666,7 @@ function Game({
     }
     // As with the buttons of the palette, a hand that cannot be entered is told why.
     if (toggles && sameBoard(next, state)) {
+      const noting = action.type === "toggleNote";
       const reason = entryRefusal(next, action.hand, noting);
       if (reason !== null) refuse(reason, action.hand);
     }
@@ -794,20 +786,18 @@ function Game({
       {threeHands && (
         <Palette
           state={state}
-          noting={noting}
           symbols={symbols}
           messages={messages}
           onHand={(hand) => {
-            run({ type: noting ? "toggleNote" : "toggleHand", hand });
+            run({ type: "toggleHand", hand });
+          }}
+          onNote={(hand) => {
+            run({ type: "toggleNote", hand });
           }}
           onErase={() => {
             run({ type: "clear" });
           }}
           onRefused={refuse}
-          onNotingChange={(on) => {
-            setNoting(on);
-            withdrawRefusal();
-          }}
           onAutoCandidatesChange={(on) => {
             run({ type: "setAutoCandidates", on });
             onAutoCandidatesChange?.(on);

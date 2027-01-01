@@ -4,6 +4,7 @@ import {
   convertPuzzleResult,
   createInitialState,
   gameReducer,
+  shownBoard,
   type GameAction,
   type GameState,
 } from "../index";
@@ -24,8 +25,8 @@ interface Play {
 
 interface Seen {
   /**
-   * The rows of the board. A cell is its value, its memo marks in brackets, or
-   * a dot.
+   * The rows of the board. A cell is its value, the candidates that it shows in
+   * brackets, or a dot.
    */
   board: string[];
   selected: number[] | null;
@@ -38,7 +39,7 @@ const { puzzle, solution } = convertPuzzleResult(golden);
 const plays = golden.plays as Play[];
 
 const seen = (state: GameState): Seen => ({
-  board: state.board.map((row) =>
+  board: shownBoard(state).map((row) =>
     row
       .map(({ value, candidates }) => {
         if (value !== null) return value;
@@ -72,6 +73,7 @@ describe("a stored play", () => {
       TOGGLE_CANDIDATE: true,
       CLEAR_CANDIDATES: true,
       SET_INPUT_MODE: true,
+      SET_AUTO_CANDIDATES: true,
       RESET: true,
       CHECK: true,
       UNDO: true,

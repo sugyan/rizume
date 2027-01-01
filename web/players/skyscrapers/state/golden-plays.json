@@ -97,7 +97,7 @@
           }
         },
         {
-          "what": "turns to memo marks",
+          "what": "turns to notes",
           "action": { "type": "SET_INPUT_MODE", "mode": "candidate" },
           "after": {
             "board": [". . . .", ". . . 2", ". . . .", ". . . ."],
@@ -107,7 +107,7 @@
           }
         },
         {
-          "what": "sets a mark",
+          "what": "sets a note",
           "action": { "type": "TOGGLE_CANDIDATE", "value": 1 },
           "after": {
             "board": [". . . .", "(1) . . 2", ". . . .", ". . . ."],
@@ -137,7 +137,7 @@
           }
         },
         {
-          "what": "takes all marks of the cell away",
+          "what": "takes all notes of the cell away",
           "action": { "type": "CLEAR_CANDIDATES" },
           "after": {
             "board": [". . . .", ". . . 2", ". . . .", ". . . ."],
@@ -147,7 +147,7 @@
           }
         },
         {
-          "what": "no marks to take away, which is no step",
+          "what": "no notes to take away, which is no step",
           "action": { "type": "CLEAR_CANDIDATES" },
           "after": {
             "board": [". . . .", ". . . 2", ". . . .", ". . . ."],
@@ -177,7 +177,7 @@
           }
         },
         {
-          "what": "a value that the row has already, in place of the mark",
+          "what": "a value that the row has already, in place of the note",
           "action": { "type": "SET_VALUE", "value": 2 },
           "after": {
             "board": [". . . .", "2 . . 2", ". . . .", ". . . ."],
@@ -187,7 +187,7 @@
           }
         },
         {
-          "what": "a filled cell takes no mark",
+          "what": "a filled cell takes no note",
           "action": { "type": "TOGGLE_CANDIDATE", "value": 1 },
           "after": {
             "board": [". . . .", "2 . . 2", ". . . .", ". . . ."],
@@ -237,7 +237,7 @@
           }
         },
         {
-          "what": "undoes the first value, and the mark is back",
+          "what": "undoes the first value, and the note is back",
           "action": { "type": "UNDO" },
           "after": {
             "board": [". . . .", "(3) . . 2", ". . . .", ". . . ."],
@@ -307,7 +307,7 @@
           }
         },
         {
-          "what": "fills in the marks of every empty cell",
+          "what": "fills in the notes of every empty cell",
           "action": { "type": "FILL_ALL_CANDIDATES" },
           "after": {
             "board": [
@@ -322,7 +322,7 @@
           }
         },
         {
-          "what": "no cell without a mark is left, so this is no step",
+          "what": "no cell without a note is left, so this is no step",
           "action": { "type": "FILL_ALL_CANDIDATES" },
           "after": {
             "board": [
@@ -337,7 +337,7 @@
           }
         },
         {
-          "what": "undoes the marks",
+          "what": "undoes the notes",
           "action": { "type": "UNDO" },
           "after": {
             "board": [". . . .", "3 . . 2", ". . . .", ". . . ."],
@@ -357,7 +357,7 @@
           }
         },
         {
-          "what": "marks it",
+          "what": "writes a note there",
           "action": { "type": "TOGGLE_CANDIDATE", "value": 2 },
           "after": {
             "board": ["(2) . . .", "3 . . 2", ". . . .", ". . . ."],
@@ -367,7 +367,7 @@
           }
         },
         {
-          "what": "fills in the marks of the other cells",
+          "what": "fills in the notes of the other cells",
           "action": { "type": "FILL_ALL_CANDIDATES" },
           "after": {
             "board": [
@@ -382,7 +382,7 @@
           }
         },
         {
-          "what": "selects a cell with marks",
+          "what": "selects a cell with notes",
           "action": { "type": "SELECT_CELL", "row": 0, "col": 2 },
           "after": {
             "board": [
@@ -457,7 +457,7 @@
           }
         },
         {
-          "what": "a hint puts in a value, and sets the marks of the cells that it is about",
+          "what": "a hint puts in a value, and sets the notes of the cells that it is about",
           "action": {
             "type": "APPLY_HINT",
             "actions": [{ "kind": "place", "row": 0, "col": 2, "value": 4 }],
@@ -498,7 +498,7 @@
           }
         },
         {
-          "what": "a hint takes a mark away",
+          "what": "a hint takes a note away",
           "action": {
             "type": "APPLY_HINT",
             "actions": [{ "kind": "eliminate", "row": 1, "col": 2, "value": 4 }]
@@ -706,7 +706,7 @@
           }
         },
         {
-          "what": "sets a mark",
+          "what": "sets a note",
           "action": { "type": "TOGGLE_CANDIDATE", "value": 3 },
           "after": {
             "board": [". . . .", "(3) . . 2", ". . . .", ". . . ."],
@@ -716,7 +716,7 @@
           }
         },
         {
-          "what": "a value that the row has already, in place of the mark",
+          "what": "a value that the row has already, in place of the note",
           "action": { "type": "SET_VALUE", "value": 2 },
           "after": {
             "board": [". . . .", "2 . . 2", ". . . .", ". . . ."],
@@ -736,7 +736,7 @@
           }
         },
         {
-          "what": "undoes the mark",
+          "what": "undoes the note",
           "action": { "type": "UNDO" },
           "after": {
             "board": [". . . .", ". . . 2", ". . . .", ". . . ."],
@@ -756,7 +756,7 @@
           }
         },
         {
-          "what": "redoes the mark",
+          "what": "redoes the note",
           "action": { "type": "REDO" },
           "after": {
             "board": [". . . .", "(3) . . 2", ". . . .", ". . . ."],
@@ -776,7 +776,7 @@
           }
         },
         {
-          "what": "turns to memo marks, which leaves it as well",
+          "what": "turns to notes, which leaves it as well",
           "action": { "type": "SET_INPUT_MODE", "mode": "candidate" },
           "after": {
             "board": [". . . .", "(3) . . 2", ". . . .", ". . . ."],
@@ -816,7 +816,7 @@
           }
         },
         {
-          "what": "marks another cell, so the value can't be redone",
+          "what": "notes another cell, so the value can't be redone",
           "action": { "type": "TOGGLE_CANDIDATE", "value": 4 },
           "after": {
             "board": [". . (4) .", "(3) . . 2", ". . . .", ". . . ."],
@@ -986,7 +986,7 @@
           }
         },
         {
-          "what": "fills in the marks of the other empty cells",
+          "what": "fills in the notes of the other empty cells",
           "action": { "type": "FILL_ALL_CANDIDATES" },
           "after": {
             "board": [
@@ -1034,7 +1034,7 @@
           }
         },
         {
-          "what": "undoes the marks",
+          "what": "undoes the notes",
           "action": { "type": "UNDO" },
           "after": {
             "board": [". . . .", "(3) . . 2", ". . . .", ". . . ."],
@@ -1044,7 +1044,7 @@
           }
         },
         {
-          "what": "redoes the marks",
+          "what": "redoes the notes",
           "action": { "type": "REDO" },
           "after": {
             "board": [
@@ -1174,6 +1174,516 @@
             "selected": [3, 3],
             "errors": [],
             "completed": true
+          }
+        }
+      ]
+    },
+    {
+      "name": "automatic candidates",
+      "start": {
+        "board": [". . . .", ". . . 2", ". . . .", ". . . ."],
+        "selected": null,
+        "errors": [],
+        "completed": false
+      },
+      "steps": [
+        {
+          "what": "shows the candidates",
+          "action": { "type": "SET_AUTO_CANDIDATES", "on": true },
+          "after": {
+            "board": [
+              "(1234) (1234) (1234) (134)",
+              "(134) (134) (134) 2",
+              "(1234) (1234) (1234) (134)",
+              "(1234) (1234) (1234) (134)"
+            ],
+            "selected": null,
+            "errors": [],
+            "completed": false
+          }
+        },
+        {
+          "what": "they are shown already",
+          "action": { "type": "SET_AUTO_CANDIDATES", "on": true },
+          "after": {
+            "board": [
+              "(1234) (1234) (1234) (134)",
+              "(134) (134) (134) 2",
+              "(1234) (1234) (1234) (134)",
+              "(1234) (1234) (1234) (134)"
+            ],
+            "selected": null,
+            "errors": [],
+            "completed": false
+          }
+        },
+        {
+          "what": "which is nothing to undo",
+          "action": { "type": "UNDO" },
+          "after": {
+            "board": [
+              "(1234) (1234) (1234) (134)",
+              "(134) (134) (134) 2",
+              "(1234) (1234) (1234) (134)",
+              "(1234) (1234) (1234) (134)"
+            ],
+            "selected": null,
+            "errors": [],
+            "completed": false
+          }
+        },
+        {
+          "what": "selects an empty cell",
+          "action": { "type": "SELECT_CELL", "row": 0, "col": 3 },
+          "after": {
+            "board": [
+              "(1234) (1234) (1234) (134)",
+              "(134) (134) (134) 2",
+              "(1234) (1234) (1234) (134)",
+              "(1234) (1234) (1234) (134)"
+            ],
+            "selected": [0, 3],
+            "errors": [],
+            "completed": false
+          }
+        },
+        {
+          "what": "a value that the column rules out",
+          "action": { "type": "TOGGLE_CANDIDATE", "value": 2 },
+          "after": {
+            "board": [
+              "(1234) (1234) (1234) (134)",
+              "(134) (134) (134) 2",
+              "(1234) (1234) (1234) (134)",
+              "(1234) (1234) (1234) (134)"
+            ],
+            "selected": [0, 3],
+            "errors": [],
+            "completed": false
+          }
+        },
+        {
+          "what": "strikes a candidate out",
+          "action": { "type": "TOGGLE_CANDIDATE", "value": 1 },
+          "after": {
+            "board": [
+              "(1234) (1234) (1234) (34)",
+              "(134) (134) (134) 2",
+              "(1234) (1234) (1234) (134)",
+              "(1234) (1234) (1234) (134)"
+            ],
+            "selected": [0, 3],
+            "errors": [],
+            "completed": false
+          }
+        },
+        {
+          "what": "strikes another out",
+          "action": { "type": "TOGGLE_CANDIDATE", "value": 3 },
+          "after": {
+            "board": [
+              "(1234) (1234) (1234) (4)",
+              "(134) (134) (134) 2",
+              "(1234) (1234) (1234) (134)",
+              "(1234) (1234) (1234) (134)"
+            ],
+            "selected": [0, 3],
+            "errors": [],
+            "completed": false
+          }
+        },
+        {
+          "what": "the last candidate stays",
+          "action": { "type": "TOGGLE_CANDIDATE", "value": 4 },
+          "after": {
+            "board": [
+              "(1234) (1234) (1234) (4)",
+              "(134) (134) (134) 2",
+              "(1234) (1234) (1234) (134)",
+              "(1234) (1234) (1234) (134)"
+            ],
+            "selected": [0, 3],
+            "errors": [],
+            "completed": false
+          }
+        },
+        {
+          "what": "takes one back",
+          "action": { "type": "TOGGLE_CANDIDATE", "value": 3 },
+          "after": {
+            "board": [
+              "(1234) (1234) (1234) (34)",
+              "(134) (134) (134) 2",
+              "(1234) (1234) (1234) (134)",
+              "(1234) (1234) (1234) (134)"
+            ],
+            "selected": [0, 3],
+            "errors": [],
+            "completed": false
+          }
+        },
+        {
+          "what": "undoes that",
+          "action": { "type": "UNDO" },
+          "after": {
+            "board": [
+              "(1234) (1234) (1234) (4)",
+              "(134) (134) (134) 2",
+              "(1234) (1234) (1234) (134)",
+              "(1234) (1234) (1234) (134)"
+            ],
+            "selected": [0, 3],
+            "errors": [],
+            "completed": false
+          }
+        },
+        {
+          "what": "redoes it",
+          "action": { "type": "REDO" },
+          "after": {
+            "board": [
+              "(1234) (1234) (1234) (34)",
+              "(134) (134) (134) 2",
+              "(1234) (1234) (1234) (134)",
+              "(1234) (1234) (1234) (134)"
+            ],
+            "selected": [0, 3],
+            "errors": [],
+            "completed": false
+          }
+        },
+        {
+          "what": "takes the other one back",
+          "action": { "type": "TOGGLE_CANDIDATE", "value": 1 },
+          "after": {
+            "board": [
+              "(1234) (1234) (1234) (134)",
+              "(134) (134) (134) 2",
+              "(1234) (1234) (1234) (134)",
+              "(1234) (1234) (1234) (134)"
+            ],
+            "selected": [0, 3],
+            "errors": [],
+            "completed": false
+          }
+        },
+        {
+          "what": "shows the notes only, and there are none",
+          "action": { "type": "SET_AUTO_CANDIDATES", "on": false },
+          "after": {
+            "board": [". . . .", ". . . 2", ". . . .", ". . . ."],
+            "selected": [0, 3],
+            "errors": [],
+            "completed": false
+          }
+        },
+        {
+          "what": "notes a value",
+          "action": { "type": "TOGGLE_CANDIDATE", "value": 3 },
+          "after": {
+            "board": [". . . (3)", ". . . 2", ". . . .", ". . . ."],
+            "selected": [0, 3],
+            "errors": [],
+            "completed": false
+          }
+        },
+        {
+          "what": "notes one that the column rules out",
+          "action": { "type": "TOGGLE_CANDIDATE", "value": 2 },
+          "after": {
+            "board": [". . . (23)", ". . . 2", ". . . .", ". . . ."],
+            "selected": [0, 3],
+            "errors": [],
+            "completed": false
+          }
+        },
+        {
+          "what": "shows the candidates of the notes",
+          "action": { "type": "SET_AUTO_CANDIDATES", "on": true },
+          "after": {
+            "board": [
+              "(1234) (1234) (1234) (3)",
+              "(134) (134) (134) 2",
+              "(1234) (1234) (1234) (134)",
+              "(1234) (1234) (1234) (134)"
+            ],
+            "selected": [0, 3],
+            "errors": [],
+            "completed": false
+          }
+        },
+        {
+          "what": "selects a cell of the same row",
+          "action": { "type": "SELECT_CELL", "row": 0, "col": 0 },
+          "after": {
+            "board": [
+              "(1234) (1234) (1234) (3)",
+              "(134) (134) (134) 2",
+              "(1234) (1234) (1234) (134)",
+              "(1234) (1234) (1234) (134)"
+            ],
+            "selected": [0, 0],
+            "errors": [],
+            "completed": false
+          }
+        },
+        {
+          "what": "a value in it, which leaves the marked cell none",
+          "action": { "type": "SET_VALUE", "value": 3 },
+          "after": {
+            "board": [
+              "3 (124) (124) .",
+              "(14) (134) (134) 2",
+              "(124) (1234) (1234) (134)",
+              "(124) (1234) (1234) (134)"
+            ],
+            "selected": [0, 0],
+            "errors": [],
+            "completed": false
+          }
+        },
+        {
+          "what": "selects the marked cell",
+          "action": { "type": "SELECT_CELL", "row": 0, "col": 3 },
+          "after": {
+            "board": [
+              "3 (124) (124) .",
+              "(14) (134) (134) 2",
+              "(124) (1234) (1234) (134)",
+              "(124) (1234) (1234) (134)"
+            ],
+            "selected": [0, 3],
+            "errors": [],
+            "completed": false
+          }
+        },
+        {
+          "what": "adds a candidate",
+          "action": { "type": "TOGGLE_CANDIDATE", "value": 4 },
+          "after": {
+            "board": [
+              "3 (124) (124) (4)",
+              "(14) (134) (134) 2",
+              "(124) (1234) (1234) (134)",
+              "(124) (1234) (1234) (134)"
+            ],
+            "selected": [0, 3],
+            "errors": [],
+            "completed": false
+          }
+        },
+        {
+          "what": "which is the last one and stays",
+          "action": { "type": "TOGGLE_CANDIDATE", "value": 4 },
+          "after": {
+            "board": [
+              "3 (124) (124) (4)",
+              "(14) (134) (134) 2",
+              "(124) (1234) (1234) (134)",
+              "(124) (1234) (1234) (134)"
+            ],
+            "selected": [0, 3],
+            "errors": [],
+            "completed": false
+          }
+        },
+        {
+          "what": "takes all notes away",
+          "action": { "type": "CLEAR_CANDIDATES" },
+          "after": {
+            "board": [
+              "3 (124) (124) (14)",
+              "(14) (134) (134) 2",
+              "(124) (1234) (1234) (134)",
+              "(124) (1234) (1234) (134)"
+            ],
+            "selected": [0, 3],
+            "errors": [],
+            "completed": false
+          }
+        },
+        {
+          "what": "selects the cell with the value",
+          "action": { "type": "SELECT_CELL", "row": 0, "col": 0 },
+          "after": {
+            "board": [
+              "3 (124) (124) (14)",
+              "(14) (134) (134) 2",
+              "(124) (1234) (1234) (134)",
+              "(124) (1234) (1234) (134)"
+            ],
+            "selected": [0, 0],
+            "errors": [],
+            "completed": false
+          }
+        },
+        {
+          "what": "empties it, which brings its value back",
+          "action": { "type": "CLEAR_CELL" },
+          "after": {
+            "board": [
+              "(1234) (1234) (1234) (134)",
+              "(134) (134) (134) 2",
+              "(1234) (1234) (1234) (134)",
+              "(1234) (1234) (1234) (134)"
+            ],
+            "selected": [0, 0],
+            "errors": [],
+            "completed": false
+          }
+        },
+        {
+          "what": "a hint strikes a candidate out",
+          "action": {
+            "type": "APPLY_HINT",
+            "actions": [
+              { "kind": "eliminate", "row": 0, "col": 3, "value": 4 }
+            ],
+            "sync": {
+              "cells": [[0, 3]],
+              "candidates": [
+                [
+                  [1, 2, 3, 4],
+                  [1, 2, 3, 4],
+                  [1, 2, 3, 4],
+                  [1, 3]
+                ],
+                [[1, 3, 4], [1, 3, 4], [1, 3, 4], [2]],
+                [
+                  [1, 2, 3, 4],
+                  [1, 2, 3, 4],
+                  [1, 2, 3, 4],
+                  [1, 3, 4]
+                ],
+                [
+                  [1, 2, 3, 4],
+                  [1, 2, 3, 4],
+                  [1, 2, 3, 4],
+                  [1, 3, 4]
+                ]
+              ]
+            }
+          },
+          "after": {
+            "board": [
+              "(1234) (1234) (1234) (13)",
+              "(134) (134) (134) 2",
+              "(1234) (1234) (1234) (134)",
+              "(1234) (1234) (1234) (134)"
+            ],
+            "selected": [0, 0],
+            "errors": [],
+            "completed": false
+          }
+        },
+        {
+          "what": "shows the notes, with the value that the column rules out",
+          "action": { "type": "SET_AUTO_CANDIDATES", "on": false },
+          "after": {
+            "board": [". . . (123)", ". . . 2", ". . . .", ". . . ."],
+            "selected": [0, 0],
+            "errors": [],
+            "completed": false
+          }
+        },
+        {
+          "what": "shows the candidates again",
+          "action": { "type": "SET_AUTO_CANDIDATES", "on": true },
+          "after": {
+            "board": [
+              "(1234) (1234) (1234) (13)",
+              "(134) (134) (134) 2",
+              "(1234) (1234) (1234) (134)",
+              "(1234) (1234) (1234) (134)"
+            ],
+            "selected": [0, 0],
+            "errors": [],
+            "completed": false
+          }
+        },
+        {
+          "what": "a hint puts a value in, and strikes nothing out in another cell",
+          "action": {
+            "type": "APPLY_HINT",
+            "actions": [{ "kind": "place", "row": 2, "col": 3, "value": 1 }],
+            "sync": {
+              "cells": [
+                [2, 3],
+                [3, 3]
+              ],
+              "candidates": [
+                [[1, 2, 3, 4], [1, 2, 3, 4], [1, 2, 3, 4], [3]],
+                [[1, 3, 4], [1, 3, 4], [1, 3, 4], [2]],
+                [[2, 3, 4], [2, 3, 4], [2, 3, 4], [1]],
+                [
+                  [1, 2, 3, 4],
+                  [1, 2, 3, 4],
+                  [1, 2, 3, 4],
+                  [1, 3, 4]
+                ]
+              ]
+            }
+          },
+          "after": {
+            "board": [
+              "(1234) (1234) (1234) (3)",
+              "(134) (134) (134) 2",
+              "(234) (234) (234) 1",
+              "(1234) (1234) (1234) (34)"
+            ],
+            "selected": [0, 0],
+            "errors": [],
+            "completed": false
+          }
+        },
+        {
+          "what": "shows the notes only, and that cell has none",
+          "action": { "type": "SET_AUTO_CANDIDATES", "on": false },
+          "after": {
+            "board": [". . . (123)", ". . . 2", ". . . 1", ". . . ."],
+            "selected": [0, 0],
+            "errors": [],
+            "completed": false
+          }
+        },
+        {
+          "what": "shows the candidates again",
+          "action": { "type": "SET_AUTO_CANDIDATES", "on": true },
+          "after": {
+            "board": [
+              "(1234) (1234) (1234) (3)",
+              "(134) (134) (134) 2",
+              "(234) (234) (234) 1",
+              "(1234) (1234) (1234) (34)"
+            ],
+            "selected": [0, 0],
+            "errors": [],
+            "completed": false
+          }
+        },
+        {
+          "what": "starts over, with the candidates on show",
+          "action": { "type": "RESET" },
+          "after": {
+            "board": [
+              "(1234) (1234) (1234) (134)",
+              "(134) (134) (134) 2",
+              "(1234) (1234) (1234) (134)",
+              "(1234) (1234) (1234) (134)"
+            ],
+            "selected": null,
+            "errors": [],
+            "completed": false
+          }
+        },
+        {
+          "what": "shows the notes only",
+          "action": { "type": "SET_AUTO_CANDIDATES", "on": false },
+          "after": {
+            "board": [". . . .", ". . . 2", ". . . .", ". . . ."],
+            "selected": null,
+            "errors": [],
+            "completed": false
           }
         }
       ]

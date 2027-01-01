@@ -60,8 +60,8 @@ function status(): HTMLElement {
   return screen.getByRole("status");
 }
 
-/** The palette as assistive technology finds it: each button with its state. */
-function palette(): string[] {
+/** The buttons of the palette as assistive technology finds them: each with its state. */
+function buttons(): string[] {
   const group = screen.getByRole("group", { name: "Fill the selected cell" });
   return within(group)
     .getAllByRole("button")
@@ -73,6 +73,10 @@ function palette(): string[] {
       return `${item.getAttribute("aria-label") ?? ""}${pressed}${disabled}`;
     });
 }
+
+/** Those that fill and empty the cell, and those that write its note. */
+const palette = () => buttons().filter((name) => !name.startsWith("Note "));
+const noteButtons = () => buttons().filter((name) => name.startsWith("Note "));
 
 describe("a tap on a cell", () => {
   it("selects the cell and changes nothing", async () => {
@@ -91,7 +95,6 @@ describe("a double tap on a cell", () => {
   it("enters the only candidate that the player has left there, as one move", async () => {
     const { user } = setup();
     await user.click(cellAt(0, 1));
-    await user.click(toggle("Notes"));
     await user.click(button("Note rock"));
     await user.click(button("Note paper"));
     await user.dblClick(cellAt(0, 1));
@@ -101,7 +104,6 @@ describe("a double tap on a cell", () => {
     await user.click(cellAt(0, 1));
     expect(content(0, 1)).toBe("empty, candidate rock");
     await user.click(cellAt(0, 2));
-    // Also while the buttons write notes.
     await user.dblClick(cellAt(0, 1));
     expect(content(0, 1)).toBe("rock");
     expect(cellAt(0, 1)).toHaveAttribute("data-selected");
@@ -203,12 +205,11 @@ describe("the palette", () => {
     await user.keyboard("{ArrowRight}");
     expect(status()).toBeEmptyDOMElement();
 
-    // A filled cell takes no note, but it takes a hand once the notes are off.
+    // A filled cell takes no note, but it takes another hand.
     await user.keyboard("1");
-    await user.click(toggle("Notes"));
     await user.click(button("Note paper"));
     expect(status()).not.toBeEmptyDOMElement();
-    await user.click(toggle("Notes"));
+    await user.click(button("Paper"));
     expect(status()).toBeEmptyDOMElement();
 
     // The result of a check is about the board and not about a cell.
@@ -227,7 +228,12 @@ describe("the palette", () => {
       "Erase disabled",
     ];
     expect(palette()).toEqual(all);
-    for (const name of ["Rock", "Erase"]) {
+    expect(noteButtons()).toEqual([
+      "Note rock disabled",
+      "Note paper disabled",
+      "Note scissors disabled",
+    ]);
+    for (const name of ["Rock", "Erase", "Note rock"]) {
       expect(button(name)).toHaveAccessibleDescription("Select a cell first.");
     }
     expect(status()).toBeEmptyDOMElement();
@@ -255,7 +261,7 @@ describe("the palette", () => {
     const { user } = setup();
     await user.click(cellAt(0, 1));
     const reached: (string | null)[] = [];
-    for (let presses = 0; presses < 7; presses++) {
+    for (let presses = 0; presses < 9; presses++) {
       await user.tab();
       const active = document.activeElement;
       reached.push(
@@ -267,7 +273,9 @@ describe("the palette", () => {
       "Paper",
       "Scissors",
       "Erase",
-      "Notes",
+      "Note rock",
+      "Note paper",
+      "Note scissors",
       "Auto candidates",
       "Undo",
     ]);
@@ -281,29 +289,22 @@ describe("the palette", () => {
 });
 
 describe("notes", () => {
-  it("are written by the hands while the switch is on", async () => {
+  it("are written by a row of hands of their own", async () => {
     const { user } = setup();
-    expect(toggle("Notes")).toHaveAttribute("aria-checked", "false");
-    await user.click(toggle("Notes"));
-    expect(toggle("Notes")).toHaveAttribute("aria-checked", "true");
     await user.click(cellAt(0, 1));
-    expect(palette()).toEqual([
-      "Note rock",
-      "Note paper",
-      "Note scissors",
-      "Erase disabled",
-    ]);
+    expect(noteButtons()).toEqual(["Note rock", "Note paper", "Note scissors"]);
 
     await user.click(button("Note scissors"));
     expect(content(0, 1)).toBe("empty, candidate scissors");
     await user.click(button("Note rock"));
     expect(content(0, 1)).toBe("empty, candidates rock and scissors");
-    expect(palette()).toEqual([
+    expect(noteButtons()).toEqual([
       "Note rock pressed",
       "Note paper",
       "Note scissors pressed",
-      "Erase",
     ]);
+    // None of them is the hand of the cell.
+    expect(palette()).toEqual(["Rock", "Paper", "Scissors", "Erase"]);
     await user.click(button("Note scissors"));
     expect(content(0, 1)).toBe("empty, candidate rock");
     await user.click(button("Erase"));
@@ -311,8 +312,7 @@ describe("notes", () => {
     await user.click(button("Undo"));
     expect(content(0, 1)).toBe("empty, candidate rock");
 
-    // Back to filling the cell, which clears the note; undo brings it back.
-    await user.click(toggle("Notes"));
+    // Filling the cell clears the note, and undo brings it back.
     await user.click(button("Paper"));
     expect(content(0, 1)).toBe("paper");
     await user.click(button("Undo"));
@@ -323,13 +323,10 @@ describe("notes", () => {
     const { user } = setup();
     await user.click(cellAt(0, 1));
     await user.click(button("Paper"));
-    await user.click(toggle("Notes"));
-    // The cell can still be emptied.
-    expect(palette()).toEqual([
+    expect(noteButtons()).toEqual([
       "Note rock disabled",
       "Note paper disabled",
       "Note scissors disabled",
-      "Erase",
     ]);
     await user.click(button("Note rock"));
     expect(status()).toHaveTextContent("Only an empty cell can have a note.");
@@ -338,7 +335,6 @@ describe("notes", () => {
 
   it("are drawn in the cell, each hand in the slot of its own", async () => {
     const { user } = setup();
-    await user.click(toggle("Notes"));
     await user.click(cellAt(0, 1));
     await user.click(button("Note scissors"));
     await user.click(button("Note rock"));
@@ -351,14 +347,12 @@ describe("notes", () => {
       "true",
     );
     // A hand takes their place.
-    await user.click(toggle("Notes"));
     await user.click(button("Paper"));
     expect(cellAt(0, 1).querySelector(".guchopa-note")).toBeNull();
   });
 
   it("are no entries to a check, and what a check has said goes with the next note", async () => {
     const { user } = setup();
-    await user.click(toggle("Notes"));
     await user.click(cellAt(0, 1));
     // The cell is paper, so this note is wrong.
     await user.click(button("Note rock"));
@@ -372,7 +366,6 @@ describe("notes", () => {
   it("are asked about before they are thrown away", async () => {
     const onNewPuzzle = vi.fn<() => void>();
     const { user } = setup({ onNewPuzzle });
-    await user.click(toggle("Notes"));
     await user.click(cellAt(0, 1));
     await user.click(button("Note rock"));
     await user.click(button("New puzzle"));
@@ -422,14 +415,13 @@ describe("automatic candidates", () => {
 
   it("can be struck out, down to the last one", async () => {
     const { user } = setup({ autoCandidates: true });
-    await user.click(toggle("Notes"));
     await user.click(cellAt(0, 1));
-    expect(palette()).toEqual([
+    expect(noteButtons()).toEqual([
       "Note rock pressed",
       "Note paper pressed",
       "Note scissors pressed",
-      "Erase disabled",
     ]);
+    expect(button("Erase")).toHaveAttribute("aria-disabled", "true");
     await user.click(button("Note rock"));
     await user.click(button("Note scissors"));
     expect(content(0, 1)).toBe("empty, candidate paper");
@@ -451,13 +443,11 @@ describe("automatic candidates", () => {
     const { user } = setup({ autoCandidates: true });
     await user.click(cellAt(4, 3));
     await user.click(button("Rock"));
-    await user.click(toggle("Notes"));
     await user.click(cellAt(4, 0));
-    expect(palette()).toEqual([
+    expect(noteButtons()).toEqual([
       "Note rock disabled",
       "Note paper pressed",
       "Note scissors pressed",
-      "Erase disabled",
     ]);
     expect(button("Note rock")).toHaveAccessibleDescription(
       "The filled cells rule out rock here.",
@@ -509,26 +499,18 @@ describe("the keyboard", () => {
     expect(content(0, 1)).toBe("paper");
     await user.keyboard("p");
     expect(content(0, 1)).toBe("empty");
-    await user.keyboard("n");
-    expect(toggle("Notes")).toHaveAttribute("aria-checked", "true");
-    expect(status()).toHaveTextContent(
-      "Notes are on: hands are written small.",
-    );
-    await user.keyboard("13");
+    // With Shift, the same keys write notes.
+    await user.keyboard("{Shift>}13{/Shift}");
     expect(content(0, 1)).toBe("empty, candidates rock and scissors");
-    await user.keyboard("{ArrowRight}s");
+    await user.keyboard("{ArrowRight}{Shift>}S{/Shift}");
     expect(content(0, 2)).toBe("empty, candidate scissors");
     expect(cellAt(0, 2)).toHaveFocus();
     await user.keyboard("{Backspace}");
     expect(content(0, 2)).toBe("empty");
-    // Space fills the cell whatever the switch says.
     await user.keyboard("{ArrowLeft} ");
     expect(content(0, 1)).toBe("rock");
     await user.keyboard("{Delete}");
     expect(content(0, 1)).toBe("empty");
-    await user.keyboard("N");
-    expect(toggle("Notes")).toHaveAttribute("aria-checked", "false");
-    expect(status()).toHaveTextContent("Notes are off: a hand fills the cell.");
   });
 
   it("says why a hand cannot be entered", async () => {
@@ -539,10 +521,10 @@ describe("the keyboard", () => {
       "This hand is given and cannot be changed.",
     );
     await user.click(cellAt(4, 3));
-    await user.keyboard("1n");
-    await user.keyboard("{ArrowRight}1");
+    await user.keyboard("1");
+    await user.keyboard("{ArrowRight}{Shift>}1{/Shift}");
     expect(status()).toHaveTextContent("The filled cells rule out rock here.");
-    await user.keyboard("{ArrowLeft}2");
+    await user.keyboard("{ArrowLeft}{Shift>}2{/Shift}");
     expect(status()).toHaveTextContent("Only an empty cell can have a note.");
   });
 
@@ -553,26 +535,17 @@ describe("the keyboard", () => {
     fireEvent.keyDown(cellAt(0, 1), { key: "1", repeat: true });
     expect(content(0, 1)).toBe("rock");
     fireEvent.keyDown(cellAt(0, 1), { key: "0" });
-    fireEvent.keyDown(cellAt(0, 1), { key: "n" });
-    fireEvent.keyDown(cellAt(0, 1), { key: "n", repeat: true });
-    expect(toggle("Notes")).toHaveAttribute("aria-checked", "true");
-    fireEvent.keyDown(cellAt(0, 1), { key: "2" });
-    fireEvent.keyDown(cellAt(0, 1), { key: "2", repeat: true });
+    const note = { key: "@", code: "Digit2", shiftKey: true };
+    fireEvent.keyDown(cellAt(0, 1), note);
+    fireEvent.keyDown(cellAt(0, 1), { ...note, repeat: true });
     expect(content(0, 1)).toBe("empty, candidate paper");
-  });
-
-  it("leaves N to the page in the two-hand game", () => {
-    setup({}, easy4);
-    expect(fireEvent.keyDown(cellAt(0, 0), { key: "n" })).toBe(true);
-    expect(status()).toBeEmptyDOMElement();
   });
 
   it("is described with the keys for notes, with three hands only", () => {
     const three = setup();
     expect(screen.getByRole("grid")).toHaveAccessibleDescription(
       "Use the arrow keys to move between cells. Press 1 for rock, 2 for paper, 3 for scissors, " +
-        "or 0 to empty the cell. Press N to turn notes on or off. While they are on, " +
-        "the same keys write notes.",
+        "or 0 to empty the cell. With Shift, the same keys write notes.",
     );
     three.unmount();
     setup({}, easy4);
@@ -621,10 +594,8 @@ describe("a whole game", () => {
     const onSolved = vi.fn();
     const { user } = setup({ autoCandidates: true, onSolved });
     const { puzzle, solution } = threeHands6;
-    await user.click(toggle("Notes"));
     await user.click(cellAt(0, 0));
     await user.click(button("Note scissors"));
-    await user.click(toggle("Notes"));
     const names = ["Rock", "Paper", "Scissors"];
     for (const [row, hands] of solution.entries()) {
       for (const [col, hand] of hands.entries()) {

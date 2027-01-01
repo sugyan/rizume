@@ -27,8 +27,10 @@ export function ClueCell({
   hint,
   hidden,
 }: ClueCellProps) {
+  const isVertical = direction === "top" || direction === "bottom";
+  const size = isVertical ? "h-(--clue) w-(--cell)" : "h-(--cell) w-(--clue)";
   if (value === null) {
-    return <div className="cell-size" />;
+    return <div className={size} />;
   }
 
   // The fills of the cells: of one that breaks a rule, and of one in a hint.
@@ -38,18 +40,19 @@ export function ClueCell({
       ? "bg-amber-200 dark:bg-amber-700/50 text-gray-900 dark:text-slate-100"
       : "";
 
-  const isVertical = direction === "top" || direction === "bottom";
   const arrowEl = (
-    <span className="text-xs opacity-50">{arrows[direction]}</span>
+    <span className="text-xs/none opacity-50">{arrows[direction]}</span>
   );
 
   return (
     <div
       aria-hidden={hidden || undefined}
-      className={`cell-size flex items-center justify-center gap-0.5 text-gray-500 dark:text-slate-400 font-medium ${isVertical ? "flex-col" : ""}`}
+      className={`${size} flex items-center justify-center gap-px text-gray-500 dark:text-slate-400 font-medium ${isVertical ? "flex-col" : ""}`}
     >
       {(direction === "bottom" || direction === "right") && arrowEl}
-      <span className={`text-xl -mx-1 px-1 rounded-md ${fill}`}>{value}</span>
+      <span className={`text-xl/none -mx-1 px-1 rounded-md ${fill}`}>
+        {value}
+      </span>
       {(direction === "top" || direction === "left") && arrowEl}
     </div>
   );

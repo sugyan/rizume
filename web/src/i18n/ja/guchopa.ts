@@ -798,14 +798,14 @@ const help: Translation<HelpMessages> = {
       (hand, index) => `${hand}は${places[index] ?? ""}`,
     );
     return (
-      `「メモ」をオンにすると、空きマスにまだ入る手を、候補として書きとめられます。` +
-      `手は小さく、それぞれ決まった場所に出ます：${placed.join("、")}です。`
+      `小さい手の段では、空きマスにまだ入る手を、メモとして書きとめられます。` +
+      `メモの手は、それぞれ決まった場所に出ます：${placed.join("、")}です。`
     );
   },
   autoCandidates:
-    "「候補を自動で表示」をオンにすると、どの空きマスにも、まだ入る手が候補として出ます。" +
+    "「自動」をオンにすると、どの空きマスにも、まだ入る手が候補として出ます。" +
     "その行や列にもう入らない手と、入れると3つ続いてしまう手は出ません。" +
-    "記号からわかることは、自分で見つけてください。「メモ」をオンにすれば、候補をさらに消せます。",
+    "記号からわかることは、自分で見つけてください。小さい手を押せば、候補をさらに消せます。",
   onlyCandidate:
     "候補が1つだけになったマスをダブルタップ（ダブルクリック）すると、その手が入ります。",
   givens: "はじめから入っている手は変えられません。",
@@ -818,8 +818,7 @@ const help: Translation<HelpMessages> = {
       `0かBackspaceで消えます。Ctrl+Zで元に戻します。`
     );
   },
-  notesKeyboard:
-    "Nでメモのオンとオフを切り替えます。オンのあいだは、同じキーでメモを書きます。",
+  notesKeyboard: "Shiftを押しながら同じキーを押すと、メモを書きます。",
   assistTitle: "行き詰まったら",
   liveFeedback: "ルールに合わない手には、その場で印がつきます。",
   check: "「チェック」は、解答と違う手に印をつけます。",
@@ -853,12 +852,8 @@ const palette: PaletteMessages = {
   hand: (hand) => hand,
   noteHand: (hand) => `${hand}のメモ`,
   erase: "消す",
-  notes: "メモ",
   autoCandidates: "候補を自動で表示",
-  notesSwitched: (on) =>
-    on
-      ? "メモをオンにしました。手は小さく書き込まれます。"
-      : "メモをオフにしました。手はマスに入ります。",
+  auto: "自動",
   refused: ({ reason, hand }) => {
     switch (reason) {
       case "solved":
@@ -877,8 +872,7 @@ const palette: PaletteMessages = {
         return `ここに残っている候補は${hand ?? "この手"}だけです。`;
     }
   },
-  keyboardHelp:
-    "Nでメモのオンとオフを切り替えます。オンのあいだは、同じキーでメモを書きます。",
+  keyboardHelp: "Shiftを押しながら同じキーを押すと、メモを書きます。",
 };
 
 const [rock, paper, scissors] = handSymbols.hands;

@@ -124,6 +124,8 @@ export function PuzzleApp({
       : PRESETS[0].difficulty,
   );
   const [game, setGame] = useState<Game | null>(null);
+  // Kept from one puzzle to the next.
+  const [autoCandidates, setAutoCandidates] = useState(false);
   const [showHowToPlay, setShowHowToPlay] = useState(false);
   const appRef = useRef<HTMLDivElement>(null);
   const takeFocusAlong = useViewFocus(appRef, game, showHowToPlay);
@@ -186,6 +188,8 @@ export function PuzzleApp({
             })
           }
           nextPuzzlePending={generator.request !== null}
+          autoCandidates={autoCandidates}
+          onAutoCandidatesChange={setAutoCandidates}
           onShowHowToPlay={() => setShowHowToPlay(true)}
           onComplete={onComplete}
         />

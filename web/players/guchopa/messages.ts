@@ -749,12 +749,10 @@ export interface PaletteMessages {
   /** The button that adds a hand to the note of the cell or takes it out. */
   noteHand(hand: string): string;
   erase: string;
-  /** The switch that makes the buttons and the keys of the hands write notes. */
-  notes: string;
   /** The switch that shows in every empty cell the hands that the filled cells leave to it. */
   autoCandidates: string;
-  /** Announced when a key has turned the notes on or off. */
-  notesSwitched(on: boolean): string;
+  /** One short word of it, for which the switch has room. */
+  auto: string;
   /** Why a hand does nothing to the selected cell; `hand` is `null` for the button that erases. */
   refused(parts: { reason: EntryRefusal; hand: string | null }): string;
   /** Follows `keyboardHelp`: the keys for notes. */
@@ -1704,15 +1702,14 @@ const help: HelpMessages = {
     const places = ["on the left", "in the middle", "on the right"];
     const placed = hands.map((hand, index) => `${hand} ${places[index] ?? ""}`);
     return (
-      `Turn Notes on to write down which hands an empty cell can still take. ` +
-      `They are drawn small, each in its own place: ${listed(placed)}.`
+      `The row of small hands writes down which hands an empty cell can still take. ` +
+      `In the cell, each has its own place: ${listed(placed)}.`
     );
   },
   autoCandidates:
-    "Turn Auto candidates on to see in every empty cell the hands that it can still take. A hand " +
-    "is left out when the row or the column cannot hold any more of it, or when it would be the " +
-    "third one in a row. What follows from a sign is for you to find: with Notes on, you can " +
-    "strike out more.",
+    "Turn Auto on to see in every empty cell the hands that it can still take. A hand is left out " +
+    "when the row or the column cannot hold any more of it, or when it would be the third one in a " +
+    "row. What follows from a sign is for you to find: with the small hands, you can strike out more.",
   onlyCandidate:
     "When one hand is left in a cell, double-tap or double-click the cell to put that hand there.",
   givens: "The hands that a puzzle starts with are fixed.",
@@ -1725,8 +1722,7 @@ const help: HelpMessages = {
       `${enter.join(", ")}, and 0 or Backspace to empty the cell. Ctrl+Z takes a move back.`
     );
   },
-  notesKeyboard:
-    "N turns Notes on and off, and while they are on the same keys write notes.",
+  notesKeyboard: "With Shift, the same keys write notes.",
   assistTitle: "When you are stuck",
   liveFeedback: "Hands that break a rule are marked while you play.",
   check: "Check marks every entry that differs from the solution.",
@@ -1770,12 +1766,8 @@ const palette: PaletteMessages = {
   hand: (hand) => capitalised(hand),
   noteHand: (hand) => `Note ${hand}`,
   erase: "Erase",
-  notes: "Notes",
   autoCandidates: "Auto candidates",
-  notesSwitched: (on) =>
-    on
-      ? "Notes are on: hands are written small."
-      : "Notes are off: a hand fills the cell.",
+  auto: "Auto",
   refused: ({ reason, hand }) => {
     switch (reason) {
       case "solved":
@@ -1794,8 +1786,7 @@ const palette: PaletteMessages = {
         return `${capitalised(hand ?? "this hand")} is the only candidate left here.`;
     }
   },
-  keyboardHelp:
-    "Press N to turn notes on or off. While they are on, the same keys write notes.",
+  keyboardHelp: "With Shift, the same keys write notes.",
 };
 
 /** The English user interface. */

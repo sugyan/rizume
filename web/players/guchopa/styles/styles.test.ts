@@ -379,7 +379,7 @@ describe("the style sheet", () => {
     ]);
   });
 
-  it("fades the small hands of a cell unless it carries a mark, as every cell does that a hint speaks about", () => {
+  it("fades the small hands of a cell unless it carries a mark, as every cell does that a hint speaks about, and those of the buttons that are not pressed in", () => {
     const coloured = sheet.styles.filter(
       ({ selectors, declarations }) =>
         selectors.some((selector) => selector.includes(".guchopa-note")) &&
@@ -387,6 +387,7 @@ describe("the style sheet", () => {
     );
     expect(coloured.map(({ selectors }) => selectors)).toEqual([
       [
+        '.guchopa-player [data-notes] .guchopa-button[aria-pressed="false"]:not([aria-disabled="true"]) .guchopa-hand',
         ".guchopa-player .guchopa-cell:not([data-highlight], [data-conflict]) .guchopa-note .guchopa-hand",
       ],
     ]);

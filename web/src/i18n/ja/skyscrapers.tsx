@@ -85,9 +85,9 @@ export const skyscrapers: Translation<Messages> = {
 
   board: {
     label: (n) => `${n}×${n}の盤面`,
-    cell: ({ row, col, value, memo, given, wrong, clues }) => {
+    cell: ({ row, col, value, candidates, given, wrong, clues }) => {
       const parts = [cell(row, col), value ?? "空き"];
-      if (memo.length > 0) parts.push(`メモは${memo.join("・")}`);
+      if (candidates.length > 0) parts.push(`候補は${candidates.join("・")}`);
       if (given) parts.push("はじめからある数字");
       if (wrong) parts.push("間違い");
       const around = clues.map(
@@ -100,19 +100,37 @@ export const skyscrapers: Translation<Messages> = {
     },
   },
 
-  controls: {
-    numberKeys: (memo) =>
-      memo
-        ? "数字キーでメモを書きます。スペースキーで元に戻ります。"
-        : "数字キーで数字を入れます。",
-    clearMemo: "メモを消す",
-    fillMemo: "メモを埋める",
-    highlight: "ハイライト",
-    highlightNumber: "ハイライトする数字を選ぶ",
-    highlighting: (value) => `${value}をハイライト中。ほかの数字に変える`,
-    clearHighlight: "ハイライトをやめる",
-    ...controls,
+  palette: {
+    highlights: "ハイライト",
+    numbers: "数字",
+    notes: "メモ",
+    highlight: (value) => `${value}をハイライト`,
+    left: (count) => (count === 0 ? "すべて入っています" : `残り${count}つ`),
+    note: (value) => `${value}のメモ`,
+    erase: "消す",
+    autoCandidates: "候補を自動で表示",
+    auto: "自動",
+    refused: ({ reason, value }) => {
+      switch (reason) {
+        case "solved":
+          return "この問題はもう解けています。";
+        case "nothing-selected":
+          return "先にマスを選んでください。";
+        case "given":
+          return "はじめから入っている数字は変えられません。";
+        case "filled":
+          return "メモを書けるのは空きマスだけです。";
+        case "nothing-to-erase":
+          return "このマスには消すものがありません。";
+        case "ruled-out":
+          return `同じ行か列に${value}があるので、ここには入りません。`;
+        case "last-candidate":
+          return `ここに残っている候補は${value}だけです。`;
+      }
+    },
   },
+
+  controls,
 
   hint: {
     techniques: {
@@ -211,13 +229,10 @@ export const skyscrapers: Translation<Messages> = {
     },
     candidates: "残っているはずの候補",
     confirmed: (value) => `確定：${value}`,
-    noMarks: "（メモなし）",
-    autoFilled: "ヒントを出すために、メモを自動で埋めました。",
 
     fixFirst: () => "直すとヒントが出ます。",
     none: "この盤面に出せるヒントはありません。",
     failed: (message) => `ヒントを出せませんでした（${message}）。`,
-    autoFilledWithout: "ヒントを求めたときに、メモを自動で埋めました。",
   },
 
   form,
@@ -261,8 +276,16 @@ export const skyscrapers: Translation<Messages> = {
       </>,
     ],
     exampleResult: "見えるビルは2つなので、外の数字と合っています。",
+    play: "操作",
+    playTexts: [
+      "マスをタップ（クリック）して選び、盤面の下にある数字を押すと、その数字が入ります。同じ数字をもう一度押すと消えます。",
+      "その下の小さい数字では、空きマスにまだ入る数字を、メモとして書きとめられます。",
+      "「自動」をオンにすると、どの空きマスにも、同じ行や列にまだない数字が候補として出ます。外の数字からわかることは、自分で見つけてください。小さい数字を押せば、候補をさらに消せます。",
+      "候補が1つだけになったマスをダブルタップ（ダブルクリック）すると、その数字が入ります。",
+      "数字の上にあるボタンを押すと、その数字が盤面でハイライトされます。盤面の数字を押しても同じです。ボタンの線は、その数字があといくつ残っているかを表します。",
+    ],
     keyboard: "キーボード",
     keyboardText:
-      "盤面をクリックするか、Tabキーで盤面に移り、矢印キーでマスを移動します。数字キーで数字が入り、Backspaceで消えます。スペースキーを押すと、もう一度押すまで、数字キーでメモを書きます。Escで選択を外すと、数字キーでその数字をハイライトします。Ctrl+Zで元に戻します。",
+      "盤面をクリックするか、Tabキーで盤面に移り、矢印キーでマスを移動します。数字キーで数字が入り、Shiftを押しながら数字キーを押すとメモを書きます。Backspaceで消えます。Escで選択を外すと、数字キーでその数字をハイライトします。Ctrl+Zで元に戻します。",
   },
 };

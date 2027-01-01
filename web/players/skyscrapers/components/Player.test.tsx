@@ -183,6 +183,11 @@ function enter(r: number, c: number, value: number) {
   press(String(value));
 }
 
+function note(r: number, c: number, value: number) {
+  act(() => cells()[r * 3 + c].click());
+  press(String(value), { shiftKey: true });
+}
+
 // Enters every non-given cell of `solution`, except the ones `skip` matches.
 function fill(
   solution: number[][],
@@ -454,22 +459,19 @@ describe("onAction and onHintRequest", () => {
     ]);
   });
 
-  it("reports actions that change nothing", () => {
+  it("reports no entry that the game refuses", () => {
     const reported = setup();
     // The top-left cell is given, so a digit there leaves it alone.
     enter(0, 0, 2);
     expect(values()[0]).toBe("1");
-    expect(reported).toEqual([
-      { type: "SELECT_CELL", row: 0, col: 0 },
-      { type: "SET_VALUE", value: 2 },
-    ]);
+    expect(reported).toEqual([{ type: "SELECT_CELL", row: 0, col: 0 }]);
   });
 
   it("reports what Hint does by itself, and each request", async () => {
     const hints = deferredEngine();
     const reported = setup(hints.engine);
     click("Hint");
-    expect(reported).toEqual(["hint", { type: "FILL_ALL_CANDIDATES" }]);
+    expect(reported).toEqual(["hint"]);
     await hints.resolve(placeHint(1, 1));
     // Answering lets go of nothing here: no cell was selected.
     applyHint();
@@ -496,6 +498,7 @@ describe("onAction and onHintRequest", () => {
     enter(0, 1, 2);
     enter(0, 2, 1);
     press("Backspace");
+    note(2, 1, 3);
     click("Hint");
     await hints.resolve(placeHint(1, 1));
     applyHint();
@@ -511,7 +514,7 @@ describe("onAction and onHintRequest", () => {
     const shown = values();
     replayed.board.forEach((row, r) =>
       row.forEach((cell, c) => {
-        // A cell shows its value, or else its memo marks.
+        // A cell shows its value, or else its notes.
         const text =
           cell.value !== null
             ? String(cell.value)
@@ -542,7 +545,6 @@ describe("onAction and onHintRequest", () => {
       "first SELECT_CELL",
       "second SET_VALUE",
       "second hint",
-      "second FILL_ALL_CANDIDATES",
     ]);
   });
 
@@ -637,10 +639,8 @@ describe("onAction and onHintRequest", () => {
     expect(values()[4]).toBe("3");
     click("Hint");
     expect(hints.requests).toHaveLength(1);
-    // The memo marks Hint filled in.
-    expect(values()[1]).toBe("2");
-    // SELECT_CELL, SET_VALUE, the hint request and FILL_ALL_CANDIDATES.
-    expect(errors).toHaveLength(4);
+    // SELECT_CELL, SET_VALUE and the hint request.
+    expect(errors).toHaveLength(3);
   });
 
   it("applies an action before those its report sets off", () => {
@@ -745,7 +745,7 @@ describe("Undo and Redo", () => {
     // The board is empty again, by a step of its own.
     press("Backspace");
     expect(ready()).toEqual([true, false]);
-    click("Fill memo");
+    press("2", { shiftKey: true });
     expect(ready()).toEqual([true, true]);
   });
 
@@ -761,8 +761,6 @@ describe("Undo and Redo", () => {
   it("close the hint on screen", async () => {
     const hints = deferredEngine();
     setup(hints.engine);
-    // Every cell has marks, so Hint fills in none and takes no step.
-    click("Fill memo");
     enter(1, 1, 3);
     for (const step of [() => click("Undo"), redo]) {
       click("Hint");
@@ -847,7 +845,7 @@ describe("keyboard shortcuts", () => {
       expect(pressOn(target, key, init).defaultPrevented, key).toBe(false);
     }
     expect(values()).toEqual(board);
-    // (1, 1) is still selected, in answer mode.
+    // (1, 1) is still selected.
     press("1");
     expect(values()[4]).toBe("1");
   });
@@ -975,8 +973,6 @@ describe("a hint that arrives late", () => {
     return findButton("Hint")?.getAttribute("aria-busy") === "true";
   }
 
-  const AUTO_FILLED = "Memo marks were filled in automatically";
-
   it("is shown, and its last button places it", async () => {
     const hints = setup();
     act(() => cells()[2].click());
@@ -986,7 +982,6 @@ describe("a hint that arrives late", () => {
     expect(findButton("Hint")?.disabled).toBe(false);
     await hints.resolve(placeHint(1, 1));
     expect(hinted()).toContain("Look at R2C2.");
-    expect(hinted()).toContain(AUTO_FILLED);
     // The cell selected before asking is let go, so input can't land in it.
     expect(selected()).toEqual([]);
     expect(busy()).toBe(false);
@@ -1034,24 +1029,27 @@ describe("a hint that arrives late", () => {
 
   it("is dropped if it fails after an undo", async () => {
     const hints = setup();
-    click("Hint"); // fills in memo marks before asking
-    pressOn(button("Hint"), "z", { ctrlKey: true }); // takes them back
+    enter(1, 1, 3);
+    click("Hint");
+    pressOn(button("Hint"), "z", { ctrlKey: true });
     expect(busy()).toBe(false);
     await hints.reject(new Error("engine went away"));
     expect(said()).toBe("");
     expect(busy()).toBe(false);
   });
 
-  it("is shown after actions that left the board as it was", async () => {
+  it("is shown after actions that led back to the board that it is about", async () => {
     const hints = setup();
-    click("Hint"); // fills in memo marks before asking
-    click("Fill memo"); // nothing left to fill
-    act(() => cells()[0].click());
-    press("2"); // the cell is a given
+    click("Hint");
+    enter(1, 1, 3);
+    expect(busy()).toBe(false);
+    press("3");
+    expect(busy()).toBe(true);
+    // Automatic candidates are another look at the same board.
+    act(() => button("Auto candidates").click());
     expect(busy()).toBe(true);
     await hints.resolve(placeHint(1, 1));
     expect(hinted()).toContain("Look at R2C2.");
-    expect(hinted()).toContain(AUTO_FILLED);
   });
 
   it("keeps a cell the user selected while waiting", async () => {
@@ -1109,9 +1107,7 @@ describe("a hint that arrives late", () => {
     click("Hint");
     await hints.resolve(null);
     expect(hinted()).toBeNull();
-    expect(said()).toBe(
-      `No hint available. ${AUTO_FILLED} while requesting the hint.`,
-    );
+    expect(said()).toBe("No hint available.");
     expect(busy()).toBe(false);
     // The next answer takes its place, and so does a change to the board.
     click("Hint");
@@ -1140,7 +1136,6 @@ describe("a hint that arrives late", () => {
 });
 
 describe("an open hint", () => {
-  // Opens a hint on a board that has all of its memo marks.
   async function setup(hint: HintResult) {
     const hints = deferredEngine();
     render(
@@ -1150,7 +1145,6 @@ describe("an open hint", () => {
         engine={hints.engine}
       />,
     );
-    click("Fill memo");
     click("Hint");
     await hints.resolve(hint);
   }
@@ -1175,7 +1169,6 @@ describe("an open hint", () => {
     expect(hinted()).toContain("A value fits in only one cell");
     expect(hinted()).toContain("Look at row 2.");
     expect(hinted()).not.toContain("R2C2");
-    expect(hinted()).not.toContain("Memo marks were filled in");
     expect([line(), target()]).toEqual([[3, 4, 5], []]);
 
     pressInHint("Next");
@@ -1202,14 +1195,6 @@ describe("an open hint", () => {
     expect(selected()).toEqual([4]);
     press("Escape");
     expect(selected()).toEqual([]);
-  });
-
-  it("has Space for its buttons, and the board has it elsewhere", async () => {
-    await setup(inRow);
-    expect(focused()).toBe(findButton("Next"));
-    expect(press(" ").defaultPrevented).toBe(false);
-    act(() => cells()[4].click());
-    expect(press(" ").defaultPrevented).toBe(true);
   });
 });
 
@@ -1459,10 +1444,10 @@ describe("the question before something is thrown away", () => {
     expect(calls.actions.filter((type) => type === "RESET")).toHaveLength(1);
   });
 
-  it("comes before a new puzzle while there are entries or marks to lose", () => {
+  it("comes before a new puzzle while there are entries or notes to lose", () => {
     const calls = setup();
-    for (const mark of [() => enter(1, 1, 3), () => click("Fill memo")]) {
-      mark();
+    for (const write of [() => enter(1, 1, 3), () => note(1, 1, 3)]) {
+      write();
       click("New puzzle");
       expect(asked()).toBe("Leave this puzzle?");
       answer("Cancel");
@@ -1470,7 +1455,7 @@ describe("the question before something is thrown away", () => {
       click("Reset");
       answer("Reset");
     }
-    click("Fill memo");
+    note(1, 1, 3);
     click("New puzzle");
     answer("New puzzle");
     expect([asked(), calls.newPuzzles]).toEqual([null, 1]);
@@ -1478,7 +1463,9 @@ describe("the question before something is thrown away", () => {
 
   it("does not come when there is nothing to lose", () => {
     const calls = setup();
-    // An untouched board, one whose only entry is undone, and a solved one.
+    // An untouched board, with automatic candidates as well, one whose only entry is
+    // undone, and a solved one.
+    act(() => button("Auto candidates").click());
     click("New puzzle");
     enter(1, 1, 3);
     click("Undo");
@@ -1486,41 +1473,6 @@ describe("the question before something is thrown away", () => {
     fill(SOLUTION_A);
     click("New puzzle");
     expect([asked(), calls.newPuzzles]).toEqual([null, 3]);
-  });
-});
-
-describe("the Highlight picker", () => {
-  // The digits Highlight opens, or null while they are closed.
-  function panel(): Element | null {
-    return container.querySelector(
-      '[role="group"][aria-label="Highlight a number"]',
-    );
-  }
-
-  it("closes on the click of a press outside it, not as the press starts", () => {
-    const reported: GameAction[] = [];
-    render(
-      <Player
-        puzzle={puzzleOf(SOLUTION_A, CLUES_A)}
-        solution={SOLUTION_A}
-        engine={engine}
-        onAction={(action) => reported.push(action)}
-      />,
-    );
-    act(() => button("Highlight a number").click());
-    expect(panel()).not.toBeNull();
-
-    // The open panel takes up room above Check: closing it as the press
-    // starts would move Check out from under the pointer before its click.
-    const check = button("Check");
-    act(() => {
-      check.dispatchEvent(new PointerEvent("pointerdown", { bubbles: true }));
-    });
-    expect(panel()).not.toBeNull();
-
-    act(() => check.click());
-    expect(reported).toEqual([{ type: "CHECK" }]);
-    expect(panel()).toBeNull();
   });
 });
 
@@ -1613,13 +1565,12 @@ describe("messages", () => {
     expect(
       Array.from(container.querySelectorAll("button"))
         .map((b) => b.getAttribute("aria-label") ?? b.textContent)
-        .filter((name) => !/^[\d×]$/.test(name)),
+        .filter((name) => !/\d/.test(name!)),
     ).toEqual([
       "How to play",
       "New puzzle",
-      "Clear candidates",
-      "Fill memo",
-      "Highlight a number",
+      "Erase",
+      "Auto candidates",
       "Undo",
       "Reset",
       "Check",
@@ -1642,14 +1593,10 @@ describe("messages", () => {
     render(view(markedMessages, hints.engine));
     expectNoOther("⟦Hard⟧");
 
-    click("⟦Highlight⟧");
-    click("3");
-    expect(
-      container.querySelector('[aria-label="⟦Clear highlight⟧"]'),
-    ).not.toBeNull();
-    expectNoOther("3");
-
-    click("⟦Fill memo⟧");
+    act(() => button("⟦Note 2⟧").click());
+    expectNoOther("⟦Select a cell first.⟧");
+    act(() => cells()[1].click());
+    act(() => button("⟦Note 2⟧").click());
     click("⟦Reset⟧");
     expectNoOther("⟦Reset the puzzle?⟧");
     click("⟦Cancel⟧");
@@ -1674,7 +1621,8 @@ describe("messages", () => {
     click("⟦Hint⟧");
     expectNoOther("⟦There is 1 mistake.⟧⟦ ⟧⟦Correct it to get a hint.⟧");
 
-    fill(SOLUTION_A);
+    // The hint has placed one of them.
+    fill(SOLUTION_A, (r, c) => r === 1 && c === 1);
     expectNoOther("⟦Solved!⟧");
     expectNoOther("⟦Next puzzle⟧");
     rerender(view(markedMessages, hints.engine, true));

@@ -62,10 +62,10 @@ function rustPuzzle({ n, board, clues }: Puzzle) {
 }
 
 /**
- * The memo marks of each cell, for the solver. Values that already stand in
- * the same row or column are left out: the player shows those marks grayed
+ * The candidates of each cell, for the solver. Values that already stand in
+ * the same row or column are left out: the player shows such notes grayed
  * out, so they count as eliminated, and without them the solver skips the
- * trivial steps that would only eliminate them. The marks on the board stay as
+ * trivial steps that would only eliminate them. The notes on the board stay as
  * they are.
  */
 function openCandidates(board: BoardCell[][]): number[][][] {

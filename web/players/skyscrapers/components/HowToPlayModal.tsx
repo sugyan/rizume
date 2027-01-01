@@ -51,6 +51,15 @@ export function HowToPlayModal({
       </section>
 
       <section>
+        <h3 className="mb-1 text-base font-semibold">{t.rules.play}</h3>
+        <div className="space-y-2">
+          {t.rules.playTexts.map((text, i) => (
+            <p key={i}>{text}</p>
+          ))}
+        </div>
+      </section>
+
+      <section>
         <h3 className="mb-1 text-base font-semibold">{t.rules.keyboard}</h3>
         <p>{t.rules.keyboardText}</p>
       </section>

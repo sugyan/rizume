@@ -60,7 +60,6 @@ describe("touch input", () => {
     tap(screen.getByRole("button", { name: "Paper" }));
     expect(content(0, 1)).toBe("paper");
     tap(cellAt(0, 0));
-    tap(screen.getByRole("switch", { name: "Notes" }));
     tap(screen.getByRole("button", { name: "Note rock" }));
     tap(screen.getByRole("button", { name: "Note paper" }));
     expect(content(0, 0)).toBe("empty, candidates rock and paper");
@@ -70,7 +69,6 @@ describe("touch input", () => {
     render(
       <Player puzzle={threeHands6.puzzle} solution={threeHands6.solution} />,
     );
-    tap(screen.getByRole("switch", { name: "Notes" }));
     for (const col of [0, 1]) {
       tap(cellAt(0, col));
       tap(screen.getByRole("button", { name: "Note paper" }));

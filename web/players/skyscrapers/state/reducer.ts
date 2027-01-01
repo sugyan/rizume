@@ -7,6 +7,7 @@ import type {
 } from "./types";
 import { validateBoard } from "../utils/validation";
 import { withAllCandidatesFilled } from "../utils/board";
+import { noteRefusal, notesLeft, toggledNotes } from "../utils/candidates";
 
 const MAX_HISTORY = 100;
 
@@ -28,9 +29,15 @@ function recorded(state: GameState): Pick<GameState, "history" | "undone"> {
   };
 }
 
+export interface GameOptions {
+  /** Whether empty cells show automatic candidates from the start. `false` by default. */
+  autoCandidates?: boolean | undefined;
+}
+
 export function createInitialState(
   puzzle: Puzzle,
   solution: number[][],
+  { autoCandidates = false }: GameOptions = {},
 ): GameState {
   const board = puzzle.board.map((row) =>
     row.map((cell) => ({ ...cell, candidates: new Set<number>() })),
@@ -43,6 +50,7 @@ export function createInitialState(
     errors: new Set<string>(),
     completed: false,
     inputMode: "answer",
+    autoCandidates,
     history: [],
     undone: [],
   };
@@ -112,13 +120,9 @@ export function gameReducer(state: GameState, action: GameAction): GameState {
       const [r, c] = state.selectedCell;
       const cell = state.board[r][c];
       if (cell.given || cell.value !== null) return state;
+      if (noteRefusal(state, r, c, action.value) !== null) return state;
       const newBoard = deepCopyBoard(state.board);
-      const candidates = newBoard[r][c].candidates;
-      if (candidates.has(action.value)) {
-        candidates.delete(action.value);
-      } else {
-        candidates.add(action.value);
-      }
+      newBoard[r][c].candidates = toggledNotes(state, r, c, action.value);
       return { ...state, board: newBoard, ...recorded(state) };
     }
 
@@ -136,8 +140,13 @@ export function gameReducer(state: GameState, action: GameAction): GameState {
       return { ...state, inputMode: action.mode };
     }
 
+    case "SET_AUTO_CANDIDATES": {
+      return { ...state, autoCandidates: action.on };
+    }
+
     case "RESET": {
-      return createInitialState(puzzle, state.solution);
+      const { solution, autoCandidates } = state;
+      return createInitialState(puzzle, solution, { autoCandidates });
     }
 
     case "CHECK": {
@@ -185,7 +194,12 @@ export function gameReducer(state: GameState, action: GameAction): GameState {
         for (const [r, c] of action.sync.cells) {
           const cell = newBoard[r][c];
           if (cell.given || cell.value !== null) continue;
-          cell.candidates = new Set(action.sync.candidates[r][c]);
+          cell.candidates = notesLeft(
+            state,
+            r,
+            c,
+            action.sync.candidates[r][c],
+          );
         }
       }
       for (const a of action.actions) {

@@ -180,15 +180,13 @@ describe("the three-hand game", () => {
     expect(text).toContain(
       "rock on the left, paper in the middle and scissors on the right",
     );
-    // The names of the switches as the palette has them.
-    const { palette } = defaultMessages;
-    expect(text).toContain(`Turn ${palette.notes} on`);
-    expect(text).toContain(`Turn ${palette.autoCandidates} on`);
+    // What stands on the switch of the palette.
+    expect(text).toContain(`Turn ${defaultMessages.palette.auto} on`);
     expect(text).toContain("double-tap or double-click the cell");
     expect(text).toContain(
       "1 or R for rock, 2 or P for paper, 3 or S for scissors",
     );
-    expect(text).toContain("N turns Notes on and off");
+    expect(text).toContain("With Shift, the same keys write notes.");
   });
 
   it("names the hands in the order of the symbols", () => {
@@ -221,13 +219,13 @@ describe("the three-hand game", () => {
     expect(dialog()).not.toHaveTextContent(
       /Check marks|Hint explains|as a note/,
     );
-    expect(dialog()).toHaveTextContent("Turn Notes on");
+    expect(dialog()).toHaveTextContent("Turn Auto on");
   });
 
   it("leaves the palette out of the description of the two-hand game", () => {
     setup();
     expect(dialog()).not.toHaveTextContent(
-      /Notes|as a note|candidates|under the board|double/,
+      /notes|as a note|small hands|Auto|under the board|double/,
     );
   });
 });

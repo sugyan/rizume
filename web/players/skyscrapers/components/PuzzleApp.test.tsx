@@ -372,6 +372,17 @@ describe("the next puzzle", () => {
     expect(cleared()).toBe(0);
   });
 
+  it("starts with automatic candidates if the one before ended with them", async () => {
+    const { answer } = await solved();
+    const auto = () => container.querySelector<HTMLElement>("[role=switch]")!;
+    expect(auto().getAttribute("aria-checked")).toBe("false");
+    act(() => auto().click());
+    await click("Next puzzle");
+    await answer(GENERATED);
+    expect(container.textContent).not.toContain("Solved!");
+    expect(auto().getAttribute("aria-checked")).toBe("true");
+  });
+
   it("leaves the screen to the form when it takes long, with Cancel", async () => {
     const { told, cleared, aborted } = await solved();
     vi.useFakeTimers();

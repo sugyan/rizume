@@ -352,15 +352,14 @@ describe("onAction", () => {
 
     // Notes by the palette and by the keys, and hands in their place.
     await tap(0, 0);
-    await switchOver("Notes");
     await press("Note rock", "Note scissors", "Note rock", "Erase", "Undo");
     await switchOver("Auto candidates");
     await type(
       "{ArrowRight}",
       "2",
-      "n",
-      "3",
+      "{Shift>}3{/Shift}",
       "{Backspace}",
+      "{Shift>}3{/Shift}",
       " ",
       "{Escape}",
       "{ArrowDown}",
@@ -514,7 +513,6 @@ describe("assist", () => {
       expect(handsOnShow(6)[0]?.[1]).toBe(1);
       await user.click(button("Erase"));
       await user.click(toggle("Auto candidates"));
-      await user.click(toggle("Notes"));
       await user.click(button("Note rock"));
       expect(candidatesOnShow(6)[0]?.[1]).toEqual([1, 2]);
     },
@@ -646,8 +644,8 @@ describe("messages and symbols", () => {
       engine: createFixtureEngine(),
     });
     const joined = [
-      /empty the cell\.Press N/,
-      /move back\.N turns/,
+      /empty the cell\.With Shift/,
+      /move back\.With Shift/,
       /yourself\.A step/,
     ];
     await user.click(button("How to play"));
@@ -685,16 +683,11 @@ describe("messages and symbols", () => {
     };
     await user.click(button("Rock"));
     both();
-    await user.click(toggle("Notes"));
-    await user.keyboard("n");
-    both();
     await user.click(button("Check"));
     both();
     expect(said).toEqual([
       "Select a cell first.",
       "⟦Select a cell first.⟧",
-      "Notes are off: a hand fills the cell.",
-      "⟦Notes are off: a hand fills the cell.⟧",
       "No mistakes so far.",
       "⟦No mistakes so far.⟧",
     ]);

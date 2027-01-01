@@ -198,22 +198,22 @@
   }
 
   .guchopa-player .guchopa-note .guchopa-glyph {
-    width: 100%;
-    height: 100%;
-  }
-
-  /*
-   * On the board they step back behind the hands that are entered, so that a
-   * look tells the filled cells from the empty ones: they are a little smaller
-   * than on a button, and their colour is faded towards that of the lines and
-   * of the cell, on which they still stand out by 3 to 1. A hint speaks about
-   * the hands of the cells that it marks, so they keep their full colour there.
-   */
-  .guchopa-player .guchopa-cell .guchopa-note .guchopa-glyph {
     width: 86%;
     height: 86%;
   }
 
+  /*
+   * They step back behind the hands that are entered, so that a look tells the
+   * filled cells from the empty ones: their colour is faded towards that of the
+   * lines and of the cell, on which they still stand out by 3 to 1. A hint
+   * speaks about the hands of the cells that it marks, so they keep their full
+   * colour there. The buttons for notes look the same while the note of the
+   * cell does not have their hand. One that is disabled is faded as it is.
+   */
+  .guchopa-player
+    [data-notes]
+    .guchopa-button[aria-pressed="false"]:not([aria-disabled="true"])
+    .guchopa-hand,
   .guchopa-player
     .guchopa-cell:not([data-highlight], [data-conflict])
     .guchopa-note

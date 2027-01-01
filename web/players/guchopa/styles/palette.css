@@ -6,7 +6,7 @@
   }
 
   /* The hands stand from the left as they do in a cell, also on a page that is written from right to left. */
-  .guchopa-player .guchopa-palette-hands {
+  .guchopa-player .guchopa-palette-row {
     display: grid;
     direction: ltr;
     grid-template-columns: repeat(4, minmax(2.75rem, 4.5rem));
@@ -32,18 +32,22 @@
     box-shadow: inset 0 0 0 1px var(--guchopa-color-select);
   }
 
-  .guchopa-player .guchopa-palette-switches {
-    display: flex;
-    flex-wrap: wrap;
-    justify-content: center;
-    gap: 0.5rem;
+  /* The notes stand back behind the entries: their hands are small, and paler until they are noted (board.css). */
+  .guchopa-player [data-notes] .guchopa-palette-cell {
+    width: 1.625rem;
+    height: 1.625rem;
+  }
+
+  .guchopa-player [data-notes] .guchopa-button[aria-pressed="true"] {
+    border-color: var(--guchopa-color-line);
+    box-shadow: none;
   }
 
   .guchopa-player .guchopa-switch {
-    display: inline-flex;
-    align-items: center;
-    gap: 0.4rem;
-    font-size: 0.875rem;
+    display: grid;
+    justify-items: center;
+    gap: 0.25rem;
+    font-size: 0.6875rem;
   }
 
   /*
@@ -53,9 +57,8 @@
    */
   .guchopa-player .guchopa-switch-track {
     position: relative;
-    flex: none;
-    width: 1.75rem;
-    height: 1.0625rem;
+    width: 1.5rem;
+    height: 0.875rem;
     border: 2px solid currentColor;
     border-radius: 999px;
   }
@@ -63,10 +66,10 @@
   .guchopa-player .guchopa-switch-track::before {
     content: "";
     position: absolute;
-    inset-block: 0.125rem;
-    inset-inline-start: 0.125rem;
+    inset-block: 1px;
+    inset-inline-start: 1px;
     aspect-ratio: 1;
-    border: 0.28125rem solid currentColor;
+    border: 0.25rem solid currentColor;
     border-radius: 50%;
     background: currentColor;
   }
@@ -76,7 +79,7 @@
   }
 
   .guchopa-player [aria-checked="true"] .guchopa-switch-track::before {
-    inset-inline: auto 0.125rem;
+    inset-inline: auto 1px;
     border-color: var(--guchopa-color-surface);
     background: var(--guchopa-color-surface);
   }

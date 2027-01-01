@@ -129,6 +129,11 @@ as the site does.
   Skyscrapers, a cell's fill says what it is, such as a given, a hint or an
   error, and a ring that it is selected. A clue that a full row or column breaks
   has the fill of an error, too. Look at a new color in light and dark.
+- **A button always does the same.** There is no mode to keep in mind: where a
+  cell takes an entry or notes, as in Skyscrapers and in guchopa with three hands,
+  the entries have a row of buttons and the notes a smaller one below it. With
+  Shift, the keys of the entries write notes. The switch for automatic candidates
+  stands at the end of the notes' row.
 - **Candidates stand back.** Where an empty cell shows what it can still take, as
   in Skyscrapers and in guchopa with three hands, that is smaller and paler than
   an entry, so that a look tells which cells are filled. A double tap on a cell

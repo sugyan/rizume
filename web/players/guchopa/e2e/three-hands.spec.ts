@@ -1,7 +1,7 @@
 /*
  * The three-hand game on the real engine: its puzzles come out of the form,
- * whole games are played by touch with the
- * palette and with notes, by hints alone and by the keyboard alone, nothing
+ * whole games are played by touch with the palette and with notes, by hints
+ * alone and by the keyboard alone, nothing
  * of one game is left on the page of the other, and the palette, the notes
  * and long hints find their room on a phone.
  */
@@ -76,7 +76,7 @@ function others(hand: Hand): [Hand, Hand] {
   return [((hand + 1) % 3) as Hand, ((hand + 2) % 3) as Hand];
 }
 
-/** The buttons of the palette and the switches under them. */
+/** The buttons of the palette and its switch. */
 function paletteOf(page: Page) {
   const group = page.getByRole("group", { name: "Fill the selected cell" });
   const button = (name: string) =>
@@ -86,7 +86,6 @@ function paletteOf(page: Page) {
     hand: (hand: Hand) => button(["Rock", "Paper", "Scissors"][hand] ?? ""),
     note: (hand: Hand) => button(`Note ${HAND_NAMES[hand]}`),
     erase: button("Erase"),
-    notes: group.getByRole("switch", { name: "Notes" }),
     auto: group.getByRole("switch", { name: "Auto candidates" }),
   };
 }
@@ -199,7 +198,6 @@ test.describe("the form", () => {
     // A game with everything that only this one has.
     const palette = paletteOf(page);
     await palette.auto.click();
-    await palette.notes.click();
     await expect(page.locator(".guchopa-note").first()).toBeVisible();
     await page.getByRole("button", { name: "New puzzle" }).click();
 
@@ -250,7 +248,7 @@ test.describe("by touch on a phone", () => {
     const problems = consoleProblems(page);
     await page.goto(link);
     await expect(page.getByRole("grid")).toBeVisible();
-    const { hand, note, erase, notes } = paletteOf(page);
+    const { hand, note, erase } = paletteOf(page);
     const status = page.getByRole("status");
     const cells = emptyCells(puzzle);
 
@@ -260,7 +258,6 @@ test.describe("by touch on a phone", () => {
 
     // Two hands are noted in some cells, and one of them is struck out again.
     const noted = cells.slice(0, 4);
-    await notes.tap();
     for (const cell of noted) {
       const right = handAt(solution, cell);
       const [wrong] = others(right);
@@ -276,7 +273,6 @@ test.describe("by touch on a phone", () => {
         holding(cell, `empty, candidate ${HAND_NAMES[right]}`),
       );
     }
-    await notes.tap();
 
     // A tap selects a cell and changes nothing. A wrong hand is erased, or replaced by the right one.
     const [one, two] = cells;
@@ -443,16 +439,12 @@ test.describe("by the keyboard alone", () => {
     expect(emptyCells(puzzle)).toContainEqual(corner);
     await expect(cellAt(page, corner)).toBeFocused();
 
-    // N turns the notes on: the keys of the hands write and take back then.
-    const status = page.getByRole("status");
-    await press("n");
-    await expect(status).toHaveText("Notes are on: hands are written small.");
-    await press("1", "3");
+    // With Shift, the keys of the hands write notes and take them back.
+    await press("Shift+Digit1", "Shift+Digit3");
     await expect(cellAt(page, corner)).toHaveAccessibleName(
       /^Row 1, column 1, empty, candidates rock and scissors/,
     );
-    await press("1", "n");
-    await expect(status).toHaveText("Notes are off: a hand fills the cell.");
+    await press("Shift+Digit1");
     await expect(cellAt(page, corner)).toHaveAccessibleName(
       /^Row 1, column 1, empty, candidate scissors/,
     );
@@ -494,7 +486,7 @@ test.describe("the buttons under the board", () => {
     const { puzzle, solution, link } = medium;
     await page.goto(link);
     await expect(page.getByRole("grid")).toBeVisible();
-    const { hand, note, notes, auto } = paletteOf(page);
+    const { hand, note, auto } = paletteOf(page);
     const undo = page.getByRole("button", { name: "Undo" });
     const [one, two] = emptyCells(puzzle);
     if (one === undefined || two === undefined)
@@ -505,7 +497,6 @@ test.describe("the buttons under the board", () => {
     await cellAt(page, one).click();
     await hand(right).click();
     boards.push(await shownNames(page));
-    await notes.click();
     await cellAt(page, two).click();
     for (const item of others(handAt(solution, two))) {
       await note(item).click();
@@ -550,7 +541,7 @@ test.describe("the buttons under the board", () => {
     const { puzzle, solution, link } = medium;
     await page.goto(link);
     await expect(page.getByRole("grid")).toBeVisible();
-    const { hand, note, notes } = paletteOf(page);
+    const { hand, note } = paletteOf(page);
     const status = page.getByRole("status");
     const check = page.getByRole("button", { name: "Check" });
     const [one, two, three] = emptyCells(puzzle);
@@ -561,10 +552,8 @@ test.describe("the buttons under the board", () => {
     // A right entry, and a note that misses the right hand.
     await cellAt(page, one).click();
     await hand(handAt(solution, one)).click();
-    await notes.click();
     await cellAt(page, two).click();
     await note(others(handAt(solution, two))[0]).click();
-    await notes.click();
     await check.click();
     await expect(status).toHaveText("No mistakes so far.");
 
@@ -593,14 +582,15 @@ for (const width of [320, 360, 390]) {
     () => {
       test.use({ hasTouch: true, viewport: { width, height: 740 } });
 
-      test("the palette, the switches and the controls have a row each", async ({
+      test("the hands, the notes and the controls have a row each", async ({
         page,
       }) => {
         for (const { link } of [medium, largest]) {
           await page.goto(link);
           await expect(page.getByRole("grid")).toBeVisible();
-          await expectRow(page, ".guchopa-palette-hands .guchopa-button", 4);
-          await expectRow(page, ".guchopa-palette-switches .guchopa-button", 2);
+          const row = ".guchopa-palette-row";
+          await expectRow(page, `${row}:not([data-notes]) .guchopa-button`, 4);
+          await expectRow(page, `${row}[data-notes] .guchopa-button`, 4);
           await expectOneRow(page);
           expect(await overflow(page)).toBe(0);
         }
@@ -715,9 +705,11 @@ test.describe("the page of a game", { tag: LAYOUT }, () => {
         const corner = cellAt(page, { row: 0, col: 0 });
         await corner.focus();
         await atRest(page);
-        await page.keyboard.press("n");
+        // The cell takes no note once it has a hand.
+        await page.keyboard.press("1");
+        await page.keyboard.press("Shift+Digit1");
         await expect(page.getByRole("status")).toHaveText(
-          "Notes are on: hands are written small.",
+          "Only an empty cell can have a note.",
         );
         await expect(corner).toBeFocused();
         await atRest(page);

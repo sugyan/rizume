@@ -18,8 +18,10 @@ import {
   convertPuzzleResult,
   createInitialState,
   gameReducer,
+  shownBoard,
   type BoardCell,
   type GameAction,
+  type GameState,
   type PuzzleResult,
 } from "../../players/skyscrapers";
 import { isCount, type ActionCodes } from "./log";
@@ -86,6 +88,7 @@ export const skyscrapersCodes: ActionCodes<GameAction> = {
 
 /** What the board shows in a replay. */
 export interface SkyscrapersView extends BoardState {
+  /** Its empty cells hold the candidates that they show. */
   board: BoardCell[][];
   selectedCell: [number, number] | null;
   errors: Set<string>;
@@ -100,19 +103,29 @@ export function playBackSkyscrapers(
   const game = convertPuzzleResult({ puzzle, solution });
   const isDigit = (value: number) =>
     isCount(value) && 1 <= value && value <= game.puzzle.n;
+  /** The game that was shown last, and its board. */
+  let last: { game: GameState; board: BoardCell[][] } | null = null;
   return playBack(log, timeMs, skyscrapersCodes, {
     start: createInitialState(game.puzzle, game.solution),
     reduce: gameReducer,
-    view: ({ board, selectedCell, errors, completed }) =>
+    view: (game) => {
+      const { board, autoCandidates, selectedCell, errors, completed } = game;
       // The reducer puts any value into a cell.
-      board
+      const isValid = board
         .flat()
         .every(
           ({ value, candidates }) =>
             (value === null || isDigit(value)) &&
             [...candidates].every(isDigit),
-        )
-        ? { board, selectedCell, errors, solved: completed }
-        : null,
+        );
+      if (!isValid) return null;
+      if (
+        last?.game.board !== board ||
+        last.game.autoCandidates !== autoCandidates
+      ) {
+        last = { game, board: shownBoard(game) };
+      }
+      return { board: last.board, selectedCell, errors, solved: completed };
+    },
   });
 }

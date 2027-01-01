@@ -8,6 +8,7 @@ const THREE: readonly Hand[] = [0, 1, 2];
 function stroke(key: string, modifiers: Partial<KeyStroke> = {}): KeyStroke {
   return {
     key,
+    code: "",
     ctrlKey: false,
     metaKey: false,
     shiftKey: false,
@@ -20,9 +21,9 @@ function action(key: string, modifiers: Partial<KeyStroke> = {}, hands = TWO) {
   return keyCommand(stroke(key, modifiers), hands, 123)?.action ?? null;
 }
 
-/** What a key does with three hands while the notes are on. */
-function noted(key: string) {
-  return keyCommand(stroke(key), THREE, 123, true)?.action ?? null;
+/** What a key does with Shift in the game with three hands. */
+function noted(key: string, code = "") {
+  return action(key, { code, shiftKey: true }, THREE);
 }
 
 describe("keyCommand", () => {
@@ -58,9 +59,24 @@ describe("keyCommand", () => {
         expect(noted(key)).toEqual({ type: "toggleNote", hand });
       }
     }
-    // Whatever the notes say, these keys fill and empty the cell.
+    // With Shift or without, these keys fill and empty the cell.
     expect(noted(" ")).toEqual({ type: "cycle", at: 123, hands: THREE });
     expect(noted("0")).toEqual({ type: "clear" });
+  });
+
+  it("finds the digits by their keys, whatever Shift or the layout makes of them", () => {
+    expect(noted("@", "Digit2")).toEqual({ type: "toggleNote", hand: 1 });
+    expect(noted('"', "Digit2")).toEqual({ type: "toggleNote", hand: 1 });
+    expect(noted(")", "Digit0")).toEqual({ type: "clear" });
+    expect(action("é", { code: "Digit2" }, THREE)).toEqual({
+      type: "toggleHand",
+      hand: 1,
+    });
+    expect(action("é", { code: "Digit2" })).toEqual({ type: "place", hand: 1 });
+  });
+
+  it("writes no notes with two hands", () => {
+    expect(action("P", { shiftKey: true })).toEqual({ type: "place", hand: 1 });
   });
 
   it("numbers the hands in their order and leaves them their letters", () => {
@@ -79,16 +95,6 @@ describe("keyCommand", () => {
       at: 123,
       hands: order,
     });
-  });
-
-  it("turns the notes on and off with N, with three hands only", () => {
-    for (const key of ["n", "N"]) {
-      expect(action(key, {}, THREE)).toEqual({ type: "notes" });
-      expect(noted(key)).toEqual({ type: "notes" });
-      expect(action(key)).toBeNull();
-    }
-    expect(action("n", { ctrlKey: true }, THREE)).toBeNull();
-    expect(keyCommand(stroke("n"), THREE, 0)?.onBoard).toBe(false);
   });
 
   it("empties the cell", () => {
@@ -140,8 +146,9 @@ describe("keyCommand", () => {
   });
 
   it("leaves every other key alone", () => {
-    for (const key of ["a", "4", "9", "Tab", "Home", "F5", "Shift", "!"]) {
+    for (const key of ["a", "n", "4", "9", "Tab", "Home", "F5", "Shift", "!"]) {
       expect(action(key)).toBeNull();
+      expect(action(key, {}, THREE)).toBeNull();
     }
     expect(action("r", { ctrlKey: true })).toBeNull();
     expect(action("p", { metaKey: true })).toBeNull();
