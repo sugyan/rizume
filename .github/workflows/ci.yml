@@ -116,3 +116,14 @@ jobs:
           npx wrangler d1 execute DB --local --json \
             --command "SELECT date, COUNT(*) AS puzzles FROM daily_puzzles GROUP BY date ORDER BY date" \
             | jq -r '.[0].results | if length > 0 then .[] | "\(.date): \(.puzzles) puzzles" else error("no puzzles were inserted") end'
+      # The sample puzzles of free play are daily ones, so the check has to find
+      # the difficulties that those have.
+      - name: Check puzzles of free play in the local D1
+        run: |
+          npx wrangler d1 execute DB --local --json --file scripts/sample-data.sql > /dev/null
+          npx wrangler d1 execute DB --local --json \
+            --command "UPDATE free_puzzles SET difficulty = NULL, checked_rev = NULL" > /dev/null
+          scripts/check-free-puzzles.sh --local
+          npx wrangler d1 execute DB --local --json \
+            --command "SELECT COUNT(*) AS puzzles, COUNT(checked_rev) AS checked, SUM(difficulty = (SELECT difficulty FROM daily_puzzles WHERE puzzle = free_puzzles.puzzle)) AS right FROM free_puzzles" \
+            | jq -r '.[0].results[0] | if .puzzles > 0 and .checked == .puzzles and .right == .puzzles then "All \(.puzzles) puzzles came out right" else error("\(.)") end'

@@ -164,6 +164,32 @@ FROM (
   FROM replays JOIN totals USING (date, genre, tier)
 ) AS play;
 
+-- Puzzles of free play (docs/design.md, section 3.4): the daily ones of the
+-- first three days again, as if players' browsers had made them, with the same
+-- plays. Ids are spread evenly, as hashes are.
+INSERT OR IGNORE INTO free_puzzles
+  (id, genre, n, style, difficulty, puzzle, solution, checked_rev, created_at)
+SELECT
+  format('%08x%024x', rowid * 2654435761 % 4294967296, rowid), genre, n,
+  iif(genre LIKE 'guchopa-%', 'mixed', ''), difficulty, puzzle, solution, generator_rev,
+  unixepoch(date) * 1000
+FROM daily_puzzles
+WHERE date < date((SELECT min(date) FROM daily_puzzles), '+3 days');
+INSERT OR IGNORE INTO free_plays
+  (user_id, puzzle_id, id, time_ms, hints_used, checks_used, created_at)
+SELECT
+  user_id, format('%08x%024x', puzzle.rowid * 2654435761 % 4294967296, puzzle.rowid),
+  lower(hex(randomblob(16))), time_ms, hints_used, checks_used, plays.created_at
+FROM daily_puzzles AS puzzle JOIN plays USING (date, genre, tier)
+WHERE
+  date < date((SELECT min(date) FROM daily_puzzles), '+3 days')
+  AND user_id LIKE 'sample-%';
+INSERT OR IGNORE INTO free_totals (user_id, genre, solved, last_date, solved_on_last)
+SELECT user_id, genre, count(*), date(max(free_plays.created_at) / 1000, 'unixepoch'), 0
+FROM free_plays JOIN free_puzzles ON free_puzzles.id = puzzle_id
+WHERE user_id LIKE 'sample-%'
+GROUP BY user_id, genre;
+
 -- Who opened the site and who started a puzzle, for the owner's page
 -- (docs/design.md, section 6.8). The players came on the days they played, some
 -- from Bluesky. Others only had a look: one from each site on every day whose
