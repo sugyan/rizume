@@ -1,4 +1,8 @@
-import init, { generate_puzzle, next_hint } from "zebra-loop-wasm";
+import init, {
+  generate_puzzle,
+  next_hint,
+  solve_puzzle,
+} from "zebra-loop-wasm";
 import wasm from "zebra-loop-wasm/zebra_loop_wasm_bg.wasm?url&inline";
 import { beforeAll, describe, expect, it } from "vitest";
 import {
@@ -12,6 +16,7 @@ import { WIRE_HINTS } from "../../players/zebra-loop/engine/wire";
 import { isHint } from "../../players/zebra-loop/hints/check";
 import { stubWorkers } from "./testing";
 import {
+  solveFreeZebraLoop,
   solveZebraLoop,
   zebraLoopEngine,
   zebraLoopFreePlayEngine,
@@ -66,7 +71,7 @@ describe.each(DIFFICULTIES)("with a puzzle of the engine, %s", (difficulty) => {
 });
 
 it("makes the same puzzles and hints in a worker, for free play", async () => {
-  stubWorkers(init, { generate_puzzle, next_hint });
+  stubWorkers(init, { generate_puzzle, next_hint, solve_puzzle });
   const [game, inWorker] = await Promise.all(
     [zebraLoopEngine, zebraLoopFreePlayEngine].map(async (engine) => {
       const made = await engine.generatePuzzle(8, 1n, "hard");
@@ -76,4 +81,7 @@ it("makes the same puzzles and hints in a worker, for free play", async () => {
     }),
   );
   expect(inWorker).toEqual(game);
+
+  const { puzzle, solution } = game.made;
+  expect(await solveFreeZebraLoop(puzzle)).toEqual(solution);
 });

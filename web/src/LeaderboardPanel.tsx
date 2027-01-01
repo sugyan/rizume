@@ -4,17 +4,16 @@ import { useText } from "./i18n/language";
 import { PlayIcon } from "./icons";
 import {
   leaderboardRows,
-  usualTime,
   type Entry,
+  type Mine,
   type Row,
 } from "./leaderboard";
 import { PlayerIcon, UsualMark } from "./PlayerMark";
-import { formatTime, playNotes, usedHelp, type Play } from "./plays";
-import { playerPath, replayPath } from "./routes";
+import { formatTime, playNotes, usedHelp } from "./plays";
+import { playerPath } from "./routes";
 import { SeenAs } from "./SeenAs";
 import { useMe } from "./use-account";
 import type { LeaderboardState } from "./use-leaderboard";
-import { useMyPlays } from "./use-plays";
 import { useLooks, useMyLook } from "./use-profiles";
 
 const LINK =
@@ -22,6 +21,14 @@ const LINK =
 const NOTE = "text-sm text-gray-600 dark:text-slate-400";
 /** The panel's own frame, when it stands on the page. */
 const FRAME = "mt-4 w-full max-w-md rounded-lg border";
+
+/** What the leaderboard of a daily puzzle has beside everyone's times. */
+export interface DailyPlays {
+  /** The player's usual time, if they have one. */
+  usualMs: number | null;
+  /** The path of the replay of the play with this id. */
+  replayOf: (id: string) => string;
+}
 
 /**
  * Everyone who solved a puzzle, for a player who solved it too: `mine` is
@@ -33,15 +40,17 @@ const FRAME = "mt-4 w-full max-w-md rounded-lg border";
 export default function LeaderboardPanel({
   state,
   mine,
+  daily = null,
   framed = true,
 }: {
   state: LeaderboardState;
-  mine: Play;
+  mine: Mine;
+  /** What only the plays of a daily puzzle have. */
+  daily?: DailyPlays | null;
   /** False in a dialog, which has a frame already. */
   framed?: boolean;
 }) {
   const t = useText();
-  const myPlays = useMyPlays();
   const me = useMe();
   // From `me` and not from the list, since the visitor may choose while they
   // look at it.
@@ -51,11 +60,7 @@ export default function LeaderboardPanel({
   const [all, setAll] = useState(false);
 
   // All at once, so that nothing moves when the last one arrives.
-  if (
-    state.status === "loading" ||
-    myPlays.status === "loading" ||
-    me.status === "loading"
-  ) {
+  if (state.status === "loading" || me.status === "loading") {
     return (
       <div
         aria-hidden="true"
@@ -74,14 +79,13 @@ export default function LeaderboardPanel({
   const otherPlayers = leaderboard.entries.filter(
     (entry) => entry.id !== mine.id,
   ).length;
-  const usual =
-    myPlays.status === "ok" ? usualTime(myPlays.myPlays.plays, mine) : null;
   const { ranked, others, folded } = leaderboardRows(
     leaderboard,
     mine,
-    usual,
+    daily && daily.usualMs,
     all,
   );
+  const shared = { myLook, replayOf: daily && daily.replayOf };
   return (
     <section
       aria-labelledby="leaderboard"
@@ -95,15 +99,15 @@ export default function LeaderboardPanel({
           ? t.leaderboard.first
           : t.leaderboard.youAndOthers(otherPlayers, leaderboard.more)}
       </p>
-      {ranked.length > 0 && <Rows rows={ranked} mine={mine} myLook={myLook} />}
+      {ranked.length > 0 && <Rows rows={ranked} {...shared} />}
       {others.length > 0 && (
         <>
           {ranked.length > 0 && (
             <h3 className="mt-3 px-3 text-xs text-gray-500 dark:text-slate-400">
-              {t.leaderboard.others}
+              {daily ? t.leaderboard.others : t.leaderboard.helped}
             </h3>
           )}
-          <Rows rows={others} mine={mine} myLook={myLook} />
+          <Rows rows={others} {...shared} />
         </>
       )}
       {folded && (
@@ -122,24 +126,23 @@ export default function LeaderboardPanel({
           me={me.me}
           ranked={mine.official && !usedHelp(mine)}
           markId={mine.id}
+          replays={daily !== null}
         />
       )}
     </section>
   );
 }
 
-/**
- * Rows of the list. `mine` is the visitor's play of the puzzle, and `myLook`
- * what others see of the visitor.
- */
+/** Rows of the list. `myLook` is what others see of the visitor. */
 function Rows({
   rows,
-  mine,
   myLook,
+  replayOf,
 }: {
   rows: readonly Row[];
-  mine: Play;
   myLook: Look;
+  /** Null where there are no replays. */
+  replayOf: DailyPlays["replayOf"] | null;
 }) {
   const lookOf = useLooks(
     rows.flatMap((row) => (row.kind === "play" && !row.mine ? row.entry : [])),
@@ -155,8 +158,8 @@ function Rows({
             look={row.mine ? myLook : lookOf(row.entry)}
             // Visitors can always watch their own.
             replay={
-              row.mine || row.entry.replay
-                ? replayPath({ ...mine, id: row.entry.id })
+              replayOf && (row.mine || row.entry.replay)
+                ? replayOf(row.entry.id)
                 : null
             }
           />

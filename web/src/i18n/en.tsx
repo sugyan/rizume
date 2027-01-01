@@ -73,6 +73,8 @@ export const en = {
       `${genre} (${date}, ${tier})`,
     archive: (genre: string) => `Past ${genre} puzzles`,
     freePlay: (genre: string) => `${genre} free play`,
+    /** A stored puzzle of free play. */
+    freePuzzle: (genre: string) => `${genre} puzzle`,
     player: (name: string) => `${name}'s records`,
     /** `puzzle` is the title of its page. */
     replay: (puzzle: string) => `Replay of ${puzzle}`,
@@ -228,6 +230,33 @@ export const en = {
     allThisDay: "That's all of this day's puzzles.",
   },
 
+  /**
+   * Free play, at /{genre}/free, and its puzzles (3.4). What they have in common
+   * with daily puzzles is in `daily`.
+   */
+  free: {
+    form: "Choose a puzzle",
+    play: "Play",
+    make: "Make a new one",
+    /** Under those two buttons. */
+    buttons:
+      "Play gives you a puzzle that someone else has solved and you haven't. When there is none, it makes a new one.",
+
+    // Before Start, on a new puzzle.
+    fresh:
+      "This puzzle is freshly made. Once you solve it, it gets a page of its own, where others can play it too.",
+    /** Both are difficulties: the one asked for, and that of the puzzle. */
+    otherDifficulty: (asked: string, got: string) =>
+      `No ${asked.toLowerCase()} puzzle came up. This one is ${got.toLowerCase()}.`,
+
+    // The result.
+    saved: "Your time is saved.",
+    savedNew: "Your time is saved, and the puzzle has a page of its own now.",
+    limit:
+      "Free play has saved all it can for today, so this result isn't kept. You can go on playing.",
+    next: "Next puzzle",
+  },
+
   /** Sharing results, and what the shared text says about them (6.3). */
   share: {
     /** One puzzle's result. */
@@ -251,8 +280,8 @@ export const en = {
   },
 
   /**
-   * Everyone who solved a daily puzzle, on its page (6.3). `more` says that
-   * there are more of them than `n`.
+   * Everyone who solved a puzzle, on its page (6.3). `more` says that there are
+   * more of them than `n`.
    */
   leaderboard: {
     // Before the visitor solves it.
@@ -272,6 +301,8 @@ export const en = {
     you: "You",
     usual: "Your usual time",
     others: "Also solved it, with help or after its day",
+    /** The same in free play, whose puzzles have no day. */
+    helped: "Also solved it, with help",
     showMore: "Show more",
     error: (message: string) => `Couldn't load everyone's times (${message}).`,
   },
@@ -355,7 +386,7 @@ export const en = {
     loading: "Loading your records…",
     error: (message: string) =>
       `Couldn't load your records (${message}). Try reloading the page.`,
-    none: "You haven't solved a daily puzzle yet.",
+    none: "You haven't solved a puzzle yet.",
     solved: "Solved",
     streak: "Streak",
     /** The longest streak, beside the current one. */
@@ -367,13 +398,21 @@ export const en = {
         {large} {days === 1 ? "day" : "days"}
       </>
     ),
+    /** Heads the column of the puzzles solved in free play. */
+    free: "Free",
     byDay: "Day by day",
+    /** For a player who has only solved puzzles in free play. */
+    noneDaily: "No daily puzzles solved yet.",
     /** Before a link for each genre. */
     missed: "Missed a day? Past puzzles are still there to solve:",
     hints: (n: number) => count(n, "hint"),
     checks: (n: number) => count(n, "check"),
     late: "after its day",
     latest: (days: number) => `These are the latest ${days} days.`,
+    /** Above the list of the puzzles solved in free play. */
+    onlyYou: "Only you can see this list.",
+    /** Gets those further back. */
+    more: "Show more",
   },
 
   /** A player's records, as others see them, at /players/{id} (6.7). */
@@ -384,7 +423,7 @@ export const en = {
       `Couldn't load this player's records (${message}). Try reloading the page.`,
     profile: "Bluesky profile",
     yours: "This is your page, as others see it.",
-    none: "No daily puzzles solved yet.",
+    none: "No puzzles solved yet.",
     notFound: "There is no player's page here.",
     notFoundNote:
       "The player may have hidden their name, or the address may be wrong.",

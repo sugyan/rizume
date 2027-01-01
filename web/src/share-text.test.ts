@@ -3,7 +3,7 @@ import { en } from "./i18n/en";
 import { pages } from "./i18n/ja/pages";
 import { translated } from "./i18n/translation";
 import type { PublicPlay } from "./plays";
-import { dayText, playText } from "./share-text";
+import { dayText, freePlayText, playText } from "./share-text";
 
 const ja = translated(en, pages);
 const ORIGIN = "https://rizume.app";
@@ -97,6 +97,27 @@ describe("dayText", () => {
         "🟡 上級 3:49（チェック1回）",
         "🔥 12日連続",
         "https://rizume.app/skyscrapers/2026-12-30",
+      ].join("\n"),
+    );
+  });
+});
+
+describe("freePlayText", () => {
+  it("tells the result in the player's language, with a link to the puzzle", () => {
+    const url = `${ORIGIN}/skyscrapers/puzzles/0123456789abcdef0123456789abcdef`;
+    const play = { timeMs: 229_000, hintsUsed: 0, checksUsed: 1 };
+    expect(freePlayText("Skyscrapers 6×6 Expert", play, url, en)).toBe(
+      [
+        "💮 Rizume Free play",
+        "🟡 Skyscrapers 6×6 Expert 3:49 (1 check)",
+        url,
+      ].join("\n"),
+    );
+    expect(freePlayText("Skyscrapers 6×6 エキスパート", play, url, ja)).toBe(
+      [
+        "💮 Rizume フリープレイ",
+        "🟡 Skyscrapers 6×6 エキスパート 3:49（チェック1回）",
+        url,
       ].join("\n"),
     );
   });

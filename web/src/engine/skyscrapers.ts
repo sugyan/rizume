@@ -7,7 +7,11 @@ import init, {
   next_hint,
   solve_puzzle,
 } from "skyscrapers-generator";
-import { wasmEngine, type PuzzleResult } from "../../players/skyscrapers";
+import {
+  wasmEngine,
+  type Difficulty,
+  type PuzzleResult,
+} from "../../players/skyscrapers";
 import { loadOnce } from "./load";
 import type { Served } from "./skyscrapers.worker";
 import { callWorker } from "./worker";
@@ -45,3 +49,22 @@ export const skyscrapersFreePlayEngine = wasmEngine(async () => ({
     call("generate_puzzle", [n, seed, difficulty], signal),
   next_hint: (...args) => call("next_hint", args),
 }));
+
+/** Makes a puzzle in that worker, in the shape in which free play stores it. */
+export async function makeSkyscrapers(
+  n: number,
+  seed: bigint,
+  difficulty?: Difficulty,
+  signal?: AbortSignal,
+): Promise<PuzzleResult> {
+  const made = await call("generate_puzzle", [n, seed, difficulty], signal);
+  return made as PuzzleResult;
+}
+
+/** `solveSkyscrapers` in that worker, for the stored puzzles of free play. */
+export async function solveFreeSkyscrapers(
+  puzzle: PuzzleResult["puzzle"],
+): Promise<PuzzleResult["solution"] | null> {
+  const solution = await call("solve_puzzle", [puzzle]);
+  return (solution as PuzzleResult["solution"] | null) ?? null;
+}

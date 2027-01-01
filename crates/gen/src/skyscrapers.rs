@@ -1,11 +1,14 @@
-//! Generating one daily Skyscrapers puzzle.
+//! Generating one daily Skyscrapers puzzle, and rating one of free play.
 
 use rand::{Rng, SeedableRng};
 use rand_chacha::ChaCha20Rng;
+use serde_json::Value;
+use skyscrapers_core::Puzzle;
 use skyscrapers_generator::{GenerateError, GeneratorParams, generate};
-use skyscrapers_solver::Difficulty;
+use skyscrapers_solver::{Difficulty, LogicSolver};
 
 use crate::Generated;
+use crate::free::{is_json_of, read};
 use crate::tiers::Tier;
 
 /// How many seeds to try before giving up. Each seed already makes the
@@ -47,13 +50,30 @@ pub fn generate_puzzle(tier: &Tier<Difficulty>, rng: &mut impl Rng) -> Result<Ge
     ))
 }
 
+/// The difficulty of an `n`×`n` puzzle whose only solution is `solution`, both in
+/// the engine's JSON. `None` for anything else, and for a puzzle that the logic
+/// solver can't solve.
+pub fn rate(n: u8, puzzle: &Value, solution: &Value) -> Option<String> {
+    let puzzle: Puzzle = read(puzzle)?;
+    // The solver relies on these checks, which reading leaves out.
+    if puzzle.validate().is_err() || puzzle.board.n() != usize::from(n) {
+        return None;
+    }
+    // It never guesses, so what it finds is the only solution.
+    let solved = LogicSolver.solve_with_difficulty(&puzzle, 1);
+    if !is_json_of(solution, solved.solutions.first()?) {
+        return None;
+    }
+    solved.difficulty.map(|difficulty| difficulty.to_string())
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
     use crate::tiers::Tiers;
-    use serde_json::{Value, json};
-    use skyscrapers_core::{Puzzle, Solution};
-    use skyscrapers_solver::{BacktrackingSolver, LogicSolver, Solver};
+    use serde_json::json;
+    use skyscrapers_core::Solution;
+    use skyscrapers_solver::{BacktrackingSolver, Solver};
 
     fn rng() -> ChaCha20Rng {
         ChaCha20Rng::seed_from_u64(20261209)

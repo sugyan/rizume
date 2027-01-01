@@ -195,11 +195,4 @@
       transform: none;
     }
   }
-
-  /* Where no result covers it (src/SolvedStamp.tsx). */
-  @keyframes stamp-fades {
-    to {
-      opacity: 0;
-    }
-  }
 }

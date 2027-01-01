@@ -1,4 +1,8 @@
-import init, { generate_puzzle, next_hint } from "skyscrapers-generator";
+import init, {
+  generate_puzzle,
+  next_hint,
+  solve_puzzle,
+} from "skyscrapers-generator";
 import wasm from "skyscrapers-generator/skyscrapers_generator_bg.wasm?url&inline";
 import { beforeAll, describe, expect, it } from "vitest";
 import {
@@ -9,8 +13,10 @@ import {
   type PuzzleResult,
 } from "../../players/skyscrapers";
 import {
+  makeSkyscrapers,
   skyscrapersEngine,
   skyscrapersFreePlayEngine,
+  solveFreeSkyscrapers,
   solveSkyscrapers,
 } from "./skyscrapers";
 import { stubWorkers } from "./testing";
@@ -48,7 +54,7 @@ describe.each(["easy", "medium", "hard", "expert"] as const)(
 );
 
 it("makes the same puzzles and hints in a worker, for free play", async () => {
-  stubWorkers(init, { generate_puzzle, next_hint });
+  stubWorkers(init, { generate_puzzle, next_hint, solve_puzzle });
   const [game, inWorker] = await Promise.all(
     [skyscrapersEngine, skyscrapersFreePlayEngine].map(async (engine) => {
       const made = await engine.generatePuzzle(5, 1n, "hard");
@@ -57,4 +63,10 @@ it("makes the same puzzles and hints in a worker, for free play", async () => {
     }),
   );
   expect(inWorker).toEqual(game);
+
+  const { puzzle, solution, difficulty } = await makeSkyscrapers(5, 1n, "hard");
+  expect(convertPuzzleResult({ puzzle, solution, difficulty })).toEqual(
+    game.made,
+  );
+  expect(await solveFreeSkyscrapers(puzzle)).toEqual(solution);
 });

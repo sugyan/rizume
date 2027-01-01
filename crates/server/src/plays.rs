@@ -8,7 +8,7 @@ use std::collections::BTreeMap;
 
 use daily_core::Date;
 use daily_core::play::{self, MAX_BODY_BYTES, Refusal, STREAK_DAYS, Submission};
-use serde::Deserialize;
+use serde::{Deserialize, Serialize};
 use serde_json::{Value, json};
 use worker::{D1Database, D1PreparedStatement, Env, Request, Response, Result};
 
@@ -94,6 +94,13 @@ struct SolvedRow {
     puzzles: String,
 }
 
+/// How many puzzles of free play the user solved in a genre.
+#[derive(Deserialize, Serialize)]
+struct FreeRow {
+    genre: String,
+    solved: u32,
+}
+
 /// A player's records, as `/me` shows them to the player and `/players/{id}`
 /// to everyone (6.4 and 6.7).
 #[derive(Default)]
@@ -102,13 +109,15 @@ pub struct Records {
     plays: Vec<PlayRow>,
     /// Every date with a play.
     solved: Vec<SolvedRow>,
+    /// Every genre with a play in free play.
+    free: Vec<FreeRow>,
 }
 
 impl Records {
     /// Reads the records of `user` from the `UNIQUE` index on (user_id, date,
     /// genre, tier). The second statement goes over all of the user's plays,
     /// for the streaks and the totals at once, so that each is read only once
-    /// (section 11).
+    /// (section 11). Free play has its totals in a table of their own.
     pub async fn read(db: &D1Database, user: &str) -> Result<Self> {
         let results = db
             .batch(vec![
@@ -126,11 +135,14 @@ impl Records {
                      FROM plays WHERE user_id = ?1 GROUP BY date",
                 )
                 .bind(&[user.into()])?,
+                db.prepare("SELECT genre, solved FROM free_totals WHERE user_id = ?1")
+                    .bind(&[user.into()])?,
             ])
             .await?;
         Ok(Self {
             plays: rows(&results, 0)?,
             solved: rows(&results, 1)?,
+            free: rows(&results, 2)?,
         })
     }
 
@@ -155,6 +167,7 @@ impl Records {
             "streak": play::streak(&dates, today),
             "longestStreak": play::longest_streak(&dates),
             "totals": totals.collect::<Vec<_>>(),
+            "free": self.free,
             "plays": self.plays.iter().map(PlayRow::to_public_json).collect::<Vec<_>>(),
         })
     }
@@ -363,11 +376,11 @@ pub async fn day(env: &Env, visitor: &Visitor, date: Date, now_ms: i64) -> Resul
 }
 
 /// Moves the plays of `from`, a user who never logged in, to `to`, when the
-/// browser logs in to `to` (4.4). A play of a puzzle that `to` has played too
-/// is dropped with its log. What `from` chose about replays goes along if `to`
-/// hasn't chosen (6.7), and so do their visits and starts, or the owner's page
-/// would count them as another person (6.8). Then `from`'s row goes, which
-/// nothing refers to any more.
+/// browser logs in to `to` (4.4), free play's included. A play of a puzzle that
+/// `to` has played too is dropped with its log. What `from` chose about replays
+/// goes along if `to` hasn't chosen (6.7), and so do their visits and starts, or
+/// the owner's page would count them as another person (6.8). Then `from`'s row
+/// goes, which nothing refers to any more.
 pub async fn merge(db: &D1Database, from: &str, to: &str) -> Result<()> {
     let users = [from.into(), to.into()];
     db.batch(vec![
@@ -388,6 +401,26 @@ pub async fn merge(db: &D1Database, from: &str, to: &str) -> Result<()> {
         .bind(&users)?,
         db.prepare("UPDATE plays SET user_id = ?2 WHERE user_id = ?1")
             .bind(&users)?,
+        db.prepare(
+            "DELETE FROM free_plays WHERE user_id = ?1 AND puzzle_id IN \
+             (SELECT puzzle_id FROM free_plays WHERE user_id = ?2)",
+        )
+        .bind(&users)?,
+        db.prepare("UPDATE free_plays SET user_id = ?2 WHERE user_id = ?1")
+            .bind(&users)?,
+        // The totals are counted anew, for the genres that `from` played.
+        db.prepare(
+            "INSERT INTO free_totals (user_id, genre, solved, last_date, solved_on_last) \
+             SELECT ?2, genre, \
+             (SELECT count(*) FROM free_plays JOIN free_puzzles ON free_puzzles.id = puzzle_id \
+             WHERE user_id = ?2 AND free_puzzles.genre = mine.genre), \
+             last_date, solved_on_last \
+             FROM free_totals AS mine WHERE user_id = ?1 \
+             ON CONFLICT (user_id, genre) DO UPDATE SET solved = excluded.solved",
+        )
+        .bind(&users)?,
+        db.prepare("DELETE FROM free_totals WHERE user_id = ?1")
+            .bind(&[from.into()])?,
         db.prepare(
             "UPDATE users SET show_replays = \
              (SELECT show_replays FROM users WHERE id = ?1) \
@@ -430,12 +463,13 @@ fn plays_json(plays: &[PlayRow]) -> Vec<Value> {
 }
 
 /// A response that refuses a play, by why.
-fn refused(refusal: Refusal) -> Result<Response> {
+pub fn refused(refusal: Refusal) -> Result<Response> {
     match refusal {
         Refusal::NoSuchPuzzle => error(404, "not_found", "No such puzzle"),
         Refusal::NotPublished => error(404, "not_published", "This date's puzzles are not out yet"),
         Refusal::WrongSolution => error(422, "wrong_solution", "The board is not the solution"),
         Refusal::TooFast => error(422, "too_fast", "Faster than the puzzle can be solved"),
         Refusal::LogTooLarge => error(413, "too_large", "The play is too large"),
+        Refusal::LimitReached => error(429, "limit_reached", "No more is stored today"),
     }
 }

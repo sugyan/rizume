@@ -7,8 +7,8 @@ import {
   formatTime,
   playNotes,
   playOf,
+  solvedIn,
   submitPlay,
-  sumOf,
   usedHelp,
   type Play,
   type Records,
@@ -162,6 +162,7 @@ describe("fetchMyRecords", () => {
       streak: 1,
       longestStreak: 3,
       totals: [{ genre: "skyscrapers", tier: "beginner", solved: 1 }],
+      free: [{ genre: "zebra-loop", solved: 2 }],
       plays: [play("beginner")],
     };
     const fetch = respond(200, records);
@@ -208,15 +209,24 @@ describe("byDay", () => {
   });
 });
 
-describe("sumOf", () => {
-  it("adds up what a player has solved", () => {
-    expect(sumOf([])).toBe(0);
-    expect(
-      sumOf([
-        { genre: "skyscrapers", tier: "beginner", solved: 12 },
-        { genre: "guchopa-2", tier: "beginner", solved: 3 },
-      ]),
-    ).toBe(15);
+describe("solvedIn", () => {
+  const records: Records = {
+    streak: 0,
+    longestStreak: 0,
+    totals: [],
+    free: [],
+    plays: [],
+  };
+
+  it("adds up what a player has solved, in free play too", () => {
+    expect(solvedIn(records)).toBe(0);
+    const totals = [
+      { genre: "skyscrapers", tier: "beginner", solved: 12 },
+      { genre: "guchopa-2", tier: "beginner", solved: 3 },
+    ];
+    const free = [{ genre: "skyscrapers", solved: 5 }];
+    expect(solvedIn({ ...records, totals })).toBe(15);
+    expect(solvedIn({ ...records, totals, free })).toBe(20);
   });
 });
 

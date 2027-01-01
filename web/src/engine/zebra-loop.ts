@@ -25,10 +25,12 @@ const ensureInit = loadOnce(() => init());
  */
 export async function solveZebraLoop(puzzle: Puzzle): Promise<Solution | null> {
   await ensureInit();
-  const { solution } = JSON.parse(solve_puzzle(JSON.stringify(puzzle))) as {
-    solution?: Solution;
-  };
-  return solution ?? null;
+  return solutionIn(solve_puzzle(JSON.stringify(puzzle)));
+}
+
+/** The solution in an answer of the solver, or null. */
+function solutionIn(answer: string): Solution | null {
+  return (JSON.parse(answer) as { solution?: Solution }).solution ?? null;
 }
 
 /** The engine in the page, for the hints of daily puzzles. */
@@ -50,3 +52,10 @@ export const zebraLoopFreePlayEngine = wasmEngine(async () => ({
     call("generate_puzzle", [n, seed, difficulty], signal),
   next_hint: (...args) => call("next_hint", args),
 }));
+
+/** `solveZebraLoop` in that worker, for the stored puzzles of free play. */
+export async function solveFreeZebraLoop(
+  puzzle: Puzzle,
+): Promise<Solution | null> {
+  return solutionIn(await call("solve_puzzle", [JSON.stringify(puzzle)]));
+}

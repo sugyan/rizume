@@ -1,5 +1,6 @@
 //! Generates the daily puzzles ahead of time and emits SQL for D1
-//! (docs/design.md, section 5.2).
+//! (docs/design.md, section 5.2). It also checks the puzzles of free play
+//! (3.4).
 //!
 //! Usage: `daily-gen <OUTPUT>`
 //!
@@ -9,9 +10,17 @@
 //! OUTPUT. A date and tier that already have a puzzle keep it, so running the
 //! SQL again only fills the days that are missing.
 //!
+//! Usage: `daily-gen --free-query` and `daily-gen --free-check <INPUT> <OUTPUT>`
+//!
+//! The first prints the query for the puzzles of free play that are due for a
+//! check. The second reads wrangler's answer to it from INPUT, and writes the
+//! `UPDATE free_puzzles` statements with the outcome to OUTPUT.
+//! scripts/check-free-puzzles.sh runs both.
+//!
 //! This runs in GitHub Actions on a public repository: never print puzzles,
 //! seeds or solutions. They go only to OUTPUT, which nothing may print.
 
+mod free;
 mod guchopa;
 mod skyscrapers;
 mod tiers;
@@ -37,22 +46,33 @@ const WORKSPACE_MANIFEST: &str = include_str!("../../../Cargo.toml");
 
 const USAGE: &str = "\
 usage: daily-gen <OUTPUT>
+       daily-gen --free-query
+       daily-gen --free-check <INPUT> <OUTPUT>
 
 Generates a puzzle for every daily tier, for today and the next 7 days, and
 writes SQL that inserts the missing ones into daily_puzzles to OUTPUT.
-OUTPUT holds unreleased puzzles: never print it, commit it or upload it.";
+OUTPUT holds unreleased puzzles: never print it, commit it or upload it.
+
+With --free-query, prints the query for the puzzles of free play that are due for
+a check. With --free-check, checks those in INPUT, wrangler's JSON answer to that
+query, and writes SQL that stores the outcome to OUTPUT.";
 
 fn main() -> ExitCode {
     let args: Vec<String> = std::env::args().skip(1).collect();
-    let [output] = args.as_slice() else {
-        eprintln!("{USAGE}");
-        return ExitCode::from(2);
+    let args: Vec<&str> = args.iter().map(String::as_str).collect();
+    let result = match args.as_slice() {
+        ["--free-query"] => Engines::pinned().map(|engines| {
+            println!("{}", free::query(&engines));
+            "printed the query for the puzzles to check".into()
+        }),
+        ["--free-check", input, output] if !output.starts_with('-') => check_free(input, output),
+        [output] if !output.starts_with('-') => run(output),
+        _ => {
+            eprintln!("{USAGE}");
+            return ExitCode::from(2);
+        }
     };
-    if output.starts_with('-') {
-        eprintln!("{USAGE}");
-        return ExitCode::from(2);
-    }
-    match run(output) {
+    match result {
         Ok(summary) => {
             eprintln!("daily-gen: {summary}");
             ExitCode::SUCCESS
@@ -68,9 +88,7 @@ fn main() -> ExitCode {
 /// that names no puzzle, seed or solution.
 fn run(output: &str) -> Result<String, String> {
     let tiers = Tiers::load()?;
-    let skyscrapers_rev = engine_rev(WORKSPACE_MANIFEST, "skyscrapers-generator")?;
-    let guchopa_rev = engine_rev(WORKSPACE_MANIFEST, "guchopa-generator")?;
-    let zebra_loop_rev = engine_rev(WORKSPACE_MANIFEST, "zebra-loop-generator")?;
+    let engines = Engines::pinned()?;
     let now = SystemTime::now()
         .duration_since(UNIX_EPOCH)
         .map_err(|e| format!("the clock is before 1970: {e}"))?;
@@ -92,7 +110,7 @@ fn run(output: &str) -> Result<String, String> {
                 n: settings.n,
                 generated: skyscrapers::generate_puzzle(&settings, &mut rng)
                     .map_err(|e| format!("{date} skyscrapers.{tier}: {e}"))?,
-                generator_rev: &skyscrapers_rev,
+                generator_rev: &engines.skyscrapers,
                 created_at: now,
             });
         }
@@ -109,7 +127,7 @@ fn run(output: &str) -> Result<String, String> {
                     n: settings.n,
                     generated: guchopa::generate_puzzle(hands, &settings, &mut rng)
                         .map_err(|e| format!("{date} {genre}.{tier}: {e}"))?,
-                    generator_rev: &guchopa_rev,
+                    generator_rev: &engines.guchopa,
                     created_at: now,
                 });
             }
@@ -123,7 +141,7 @@ fn run(output: &str) -> Result<String, String> {
                 n: settings.n,
                 generated: zebra_loop::generate_puzzle(&settings, &mut rng)
                     .map_err(|e| format!("{date} zebra-loop.{tier}: {e}"))?,
-                generator_rev: &zebra_loop_rev,
+                generator_rev: &engines.zebra_loop,
                 created_at: now,
             });
         }
@@ -136,6 +154,45 @@ fn run(output: &str) -> Result<String, String> {
         rows.len(),
         tiers.len()
     ))
+}
+
+/// Checks the puzzles of free play in `input` and writes the SQL to `output`.
+/// Returns a summary that names no puzzle.
+fn check_free(input: &str, output: &str) -> Result<String, String> {
+    let answers = std::fs::read_to_string(input).map_err(|e| format!("{input}: {e}"))?;
+    let (sql, summary) =
+        free::check(&answers, &Engines::pinned()?).map_err(|e| format!("{input}: {e}"))?;
+    write_private(output, &sql).map_err(|e| format!("{output}: {e}"))?;
+    Ok(summary)
+}
+
+/// The commits of the genres' engines.
+struct Engines {
+    skyscrapers: String,
+    guchopa: String,
+    zebra_loop: String,
+}
+
+impl Engines {
+    /// The ones that the workspace manifest pins.
+    fn pinned() -> Result<Self, String> {
+        let rev = |generator| engine_rev(WORKSPACE_MANIFEST, generator);
+        Ok(Self {
+            skyscrapers: rev("skyscrapers-generator")?,
+            guchopa: rev("guchopa-generator")?,
+            zebra_loop: rev("zebra-loop-generator")?,
+        })
+    }
+
+    /// Each genre with the commit of its engine.
+    fn by_genre(&self) -> [(&'static str, &str); 4] {
+        [
+            ("skyscrapers", &self.skyscrapers),
+            ("guchopa-2", &self.guchopa),
+            ("guchopa-3", &self.guchopa),
+            ("zebra-loop", &self.zebra_loop),
+        ]
+    }
 }
 
 /// A generated puzzle, in the form `daily_puzzles` stores it.

@@ -55,6 +55,8 @@ function pageName(route: TitledRoute, t: Dictionary): string | null {
       return t.titles.archive(t.genres[route.genre]);
     case "free-play":
       return t.titles.freePlay(t.genres[route.genre]);
+    case "free-puzzle":
+      return t.titles.freePuzzle(t.genres[route.genre]);
     case "login":
       return t.common.logIn;
     case "me":
@@ -171,12 +173,16 @@ function Page({ route }: { route: Route }) {
     case "archive":
       return <Archive genre={route.genre} />;
     case "free-play":
-      if (route.genre === "zebra-loop") return <ZebraLoopFreePlay />;
-      return route.genre === "skyscrapers" ? (
-        <SkyscrapersFreePlay />
+    case "free-puzzle": {
+      const { genre } = route;
+      const puzzle = route.page === "free-puzzle" ? route.id : null;
+      if (genre === "zebra-loop") return <ZebraLoopFreePlay puzzle={puzzle} />;
+      return genre === "skyscrapers" ? (
+        <SkyscrapersFreePlay puzzle={puzzle} />
       ) : (
-        <GuchopaFreePlay genre={route.genre} />
+        <GuchopaFreePlay genre={genre} puzzle={puzzle} />
       );
+    }
     case "login":
       return <Login />;
     case "me":

@@ -1,15 +1,9 @@
-import {
-  Player,
-  type GameAction,
-  type Hand,
-  type Puzzle,
-} from "../../players/guchopa";
-import { useGuchopaTheme } from "../appearance";
-import DailyPlay, { type DailyBoardProps } from "../DailyPlay";
+import type { ComponentProps } from "react";
+import DailyPlay from "../DailyPlay";
 import { guchopaEngine, solveGuchopa } from "../engine/guchopa";
 import type { GuchopaGenre } from "../guchopa";
 import GuchopaHowToPlay from "../GuchopaHowToPlay";
-import { usePlayerText, useText } from "../i18n/language";
+import GuchopaPlayer from "../GuchopaPlayer";
 import { guchopaCodes } from "../replay/guchopa";
 
 /**
@@ -32,30 +26,6 @@ export default function GuchopaDaily(props: {
   );
 }
 
-/** The player, which has a button of its own for the rules. */
-function Board({
-  puzzle,
-  solution,
-  difficulty,
-  onComplete,
-  onAction,
-  onHintRequest,
-}: DailyBoardProps<Puzzle, Hand[][], GameAction>) {
-  return (
-    <div className="mx-auto max-w-2xl px-5 pt-5 pb-10">
-      <Player
-        puzzle={puzzle}
-        solution={solution}
-        title={useText().genres[`guchopa-${puzzle.rules.hands}` as const]}
-        difficulty={difficulty}
-        engine={guchopaEngine}
-        {...usePlayerText("guchopa")}
-        theme={useGuchopaTheme()}
-        celebrate={false}
-        onSolved={onComplete}
-        onAction={onAction}
-        onHintRequest={onHintRequest}
-      />
-    </div>
-  );
+function Board(props: Omit<ComponentProps<typeof GuchopaPlayer>, "engine">) {
+  return <GuchopaPlayer engine={guchopaEngine} {...props} />;
 }

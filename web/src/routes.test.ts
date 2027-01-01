@@ -4,10 +4,12 @@ import {
   archivePath,
   dailyPath,
   dayPath,
+  freePlayPath,
   GENRES,
   isDate,
   movedTo,
   playerPath,
+  puzzlePath,
   redirectFor,
   replayPath,
   routeFor,
@@ -17,6 +19,8 @@ import {
 const PLAYER = "0123456789abcdef0123456789abcdef";
 /** A play's id. */
 const PLAY = "fedcba9876543210fedcba9876543210";
+/** The id of a stored puzzle of free play. */
+const PUZZLE = "00112233445566778899aabbccddeeff";
 
 describe("routeFor", () => {
   it.each([
@@ -58,6 +62,8 @@ describe("routeFor", () => {
       ],
       ["/free", { page: "free-play" }],
       ["/free/", { page: "free-play" }],
+      [`/puzzles/${PUZZLE}`, { page: "free-puzzle", id: PUZZLE }],
+      [`/puzzles/${PUZZLE}/`, { page: "free-puzzle", id: PUZZLE }],
       ["/archive", { page: "archive" }],
       ["/archive/", { page: "archive" }],
     ])("shows %j as %j", (path, route) => {
@@ -68,6 +74,9 @@ describe("routeFor", () => {
   it.each([
     "/nope",
     "/skyscrapers/free/extra",
+    "/skyscrapers/puzzles",
+    "/skyscrapers/puzzles/",
+    `/skyscrapers/puzzles/${PUZZLE}/extra`,
     "/skyscrapers/archive/2026-12-09",
     "/archive",
     "/skyscrapers/2026-12-9",
@@ -199,6 +208,15 @@ describe("paths", () => {
     expect(routeFor(archivePath("guchopa-2"))).toEqual({
       page: "archive",
       genre: "guchopa-2",
+    });
+    expect(routeFor(freePlayPath("guchopa-2"))).toEqual({
+      page: "free-play",
+      genre: "guchopa-2",
+    });
+    expect(routeFor(puzzlePath("guchopa-2", PUZZLE))).toEqual({
+      page: "free-puzzle",
+      genre: "guchopa-2",
+      id: PUZZLE,
     });
     expect(routeFor(playerPath(PLAYER))).toEqual({
       page: "player",

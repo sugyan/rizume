@@ -26,6 +26,4 @@ toml.workspace = true
 zebra-loop-core.workspace = true
 # Its serde feature covers Zebra Loop's other two crates.
 zebra-loop-generator = { workspace = true, features = ["serde"] }
-
-[dev-dependencies]
 zebra-loop-solver.workspace = true

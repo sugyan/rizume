@@ -1,38 +1,61 @@
-import { useState } from "react";
-import { PuzzleApp } from "../../players/skyscrapers";
-import { skyscrapersFreePlayEngine } from "../engine/skyscrapers";
-import { parseSkyscrapersSearch, skyscrapersSearch } from "../free-play-url";
-import { usePlayerText } from "../i18n/language";
-import SolvedStamp from "../SolvedStamp";
-import { pushSearch, useFreePlayEntry } from "../use-free-play";
+import type { ComponentProps } from "react";
+import { PUZZLE_SIZES } from "../../players/skyscrapers";
+import { PRESETS } from "../../players/skyscrapers/engine/types";
+import {
+  makeSkyscrapers,
+  skyscrapersFreePlayEngine,
+  solveFreeSkyscrapers,
+} from "../engine/skyscrapers";
+import FreePlay from "../free/FreePlay";
+import FreePuzzle from "../free/FreePuzzle";
+import { settleAmong } from "../free/kind";
+import { useKeptSwitch } from "../kept";
+import SkyscrapersHowToPlay from "../SkyscrapersHowToPlay";
+import SkyscrapersPlayer from "../SkyscrapersPlayer";
+
+const settle = settleAmong(PUZZLE_SIZES, PRESETS);
 
 /**
- * Skyscrapers free play, at /skyscrapers/free: the player's `<PuzzleApp>` with
- * the WebAssembly engine. The current puzzle's parameters live in the URL's
- * query string.
+ * Skyscrapers free play: its form and new puzzles, at /skyscrapers/free, or the
+ * stored puzzle with the id `puzzle`, at /skyscrapers/puzzles/{id}.
  */
-export default function SkyscrapersFreePlay() {
-  const entry = useFreePlayEntry(parseSkyscrapersSearch);
-  const [solved, setSolved] = useState(0);
+export default function SkyscrapersFreePlay({
+  puzzle,
+}: {
+  puzzle: string | null;
+}) {
+  const genre = {
+    genre: "skyscrapers",
+    Board,
+    HowToPlay: SkyscrapersHowToPlay,
+  } as const;
+  return puzzle === null ? (
+    <FreePlay
+      {...genre}
+      settle={settle}
+      make={({ n, difficulty }, seed, signal) =>
+        makeSkyscrapers(n, seed, difficulty ?? undefined, signal)
+      }
+      isNotFound={(error) =>
+        String(error).includes("failed to generate puzzle at target")
+      }
+    />
+  ) : (
+    <FreePuzzle {...genre} id={puzzle} solve={solveFreeSkyscrapers} />
+  );
+}
+
+/** The player, whose automatic candidates stay on or off from puzzle to puzzle. */
+function Board(
+  props: Omit<ComponentProps<typeof SkyscrapersPlayer>, "engine">,
+) {
+  const [auto, turn] = useKeptSwitch("skyscrapers-auto-candidates", false);
   return (
-    <>
-      <PuzzleApp
-        key={entry.key}
-        engine={skyscrapersFreePlayEngine}
-        {...usePlayerText("skyscrapers")}
-        initialRequest={entry.request}
-        onGenerated={(n, seed, difficulty) => {
-          setSolved(0);
-          pushSearch(skyscrapersSearch(n, seed, difficulty));
-        }}
-        onCleared={() => {
-          setSolved(0);
-          pushSearch("");
-        }}
-        celebrate={false}
-        onComplete={() => setSolved(solved + 1)}
-      />
-      {solved > 0 && <SolvedStamp key={solved} />}
-    </>
+    <SkyscrapersPlayer
+      engine={skyscrapersFreePlayEngine}
+      autoCandidates={auto}
+      onAutoCandidatesChange={turn}
+      {...props}
+    />
   );
 }

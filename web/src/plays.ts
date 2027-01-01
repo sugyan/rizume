@@ -43,10 +43,16 @@ export interface MyPlays {
   streak: number;
 }
 
-/** How many puzzles of a genre and tier a player has solved, on any day. */
+/** How many daily puzzles of a genre and tier a player has solved, on any day. */
 export interface Total {
   genre: string;
   tier: string;
+  solved: number;
+}
+
+/** How many puzzles of a genre a player has solved in free play. */
+export interface FreeTotal {
+  genre: string;
   solved: number;
 }
 
@@ -59,6 +65,7 @@ export interface Records {
   /** The longest streak there ever was, which may be the current one. */
   longestStreak: number;
   totals: Total[];
+  free: FreeTotal[];
   /** All plays of the latest days with any, `RECORDS_DAYS` days at most. */
   plays: PublicPlay[];
 }
@@ -79,16 +86,25 @@ export interface Submission {
   log: StoredLog;
 }
 
-export type SubmitResult =
-  /** The play was stored. */
-  | { status: "stored"; play: Play; streak: number }
-  /** The visitor had played this puzzle already, and that play stands. */
-  | { status: "earlier"; play: Play; streak: number }
+/**
+ * The Worker refused a play (`code` says why), or failed, in which case trying
+ * again may work.
+ */
+export interface SubmitError {
+  status: "error";
+  code: string | null;
+  message: string;
+  retry: boolean;
+}
+
+/** What the Worker says of a play that it has, with its `Answer`. */
+export type Stored<Answer> = Answer & {
   /**
-   * The Worker refused the play (`code` says why), or failed, in which case
-   * trying again may work.
+   * Whether the play was stored now, or the visitor had played this puzzle
+   * already, and that play stands.
    */
-  | { status: "error"; code: string | null; message: string; retry: boolean };
+  status: "stored" | "earlier";
+};
 
 /** The error the API sent, if the body is one. */
 export async function apiError(
@@ -147,26 +163,23 @@ export async function fetchMyRecords(signal?: AbortSignal): Promise<Records> {
 }
 
 /**
- * Sends a completed play. Never throws for an HTTP error; a network error
- * rejects as `fetch` does.
+ * Sends a completed play to one of the API's paths for them, and resolves to its
+ * answer. Never throws for an HTTP error; a network error rejects as `fetch`
+ * does.
  */
-export async function submitPlay(
-  submission: Submission,
-): Promise<SubmitResult> {
-  const response = await fetch("/api/plays", {
+export async function postPlay<Answer extends object>(
+  path: string,
+  play: object,
+): Promise<Stored<Answer> | SubmitError> {
+  const response = await fetch(path, {
     method: "POST",
     headers: { "Content-Type": "application/json" },
-    body: JSON.stringify(submission),
+    body: JSON.stringify(play),
   });
   if (response.status === 201 || response.status === 200) {
-    const { play, streak } = (await response.json()) as {
-      play: Play;
-      streak: number;
-    };
     return {
+      ...((await response.json()) as Answer),
       status: response.status === 201 ? "stored" : "earlier",
-      play,
-      streak,
     };
   }
   return {
@@ -174,6 +187,11 @@ export async function submitPlay(
     ...(await apiError(response)),
     retry: response.status >= 500,
   };
+}
+
+/** Sends a completed play of a daily puzzle. */
+export function submitPlay(submission: Submission) {
+  return postPlay<{ play: Play; streak: number }>("/api/plays", submission);
 }
 
 /** The play of a genre and tier among `plays`, if there is one. */
@@ -206,8 +224,13 @@ export function byDay(plays: readonly PublicPlay[]): PlayDay[] {
 }
 
 /** How many puzzles `totals` add up to. */
-export function sumOf(totals: readonly Total[]): number {
+export function sumOf(totals: readonly { solved: number }[]): number {
   return totals.reduce((sum, { solved }) => sum + solved, 0);
+}
+
+/** How many puzzles a player has solved, daily ones and those of free play. */
+export function solvedIn({ totals, free }: Records): number {
+  return sumOf([...totals, ...free]);
 }
 
 /** Whether a play used a hint or a check, and so can't be ranked (6.3). */

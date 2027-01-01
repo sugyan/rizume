@@ -14,9 +14,9 @@ export function isCheck(action: PlayerAction): boolean {
 }
 
 /**
- * Times a daily play and logs what happens in it (docs/design.md, 6.1). The
- * timer starts when the recorder is made, at Start, and stops at `finish`,
- * when the board is complete. It doesn't run while the play is paused.
+ * Times a play and logs what happens in it (docs/design.md, 6.1). The timer
+ * starts when the recorder is made, at Start, and stops at `finish`, when the
+ * board is complete. It doesn't run while the play is paused.
  */
 export class PlayRecorder<Action extends PlayerAction> {
   readonly #now: () => number;

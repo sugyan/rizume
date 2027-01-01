@@ -1,7 +1,13 @@
 import { describe, expect, it } from "vitest";
 import tiersToml from "../../crates/gen/tiers.toml?raw";
 import { en } from "../src/i18n/en";
-import { dailyPath, GENRES, replayPath } from "../src/routes";
+import {
+  dailyPath,
+  freePlayPath,
+  GENRES,
+  puzzlePath,
+  replayPath,
+} from "../src/routes";
 import { DAILY, LINK_CARDS, TIERS } from "./cards";
 
 /** The sizes of the daily boards, by the genre and the tier. */
@@ -31,7 +37,7 @@ describe("the link cards", () => {
     ).toEqual(dailySizes());
   });
 
-  it("go to their own pages, by rules of which one fits a path at most", () => {
+  it("go to their own pages, by rules of which one fits a page at most", () => {
     const rules = LINK_CARDS.flatMap(({ name, paths }) =>
       paths.map((path) => ({
         name,
@@ -44,8 +50,11 @@ describe("the link cards", () => {
 
     const date = "2026-12-30";
     for (const genre of GENRES) {
-      for (const page of ["", `/${date}`, "/archive", "/free"]) {
+      for (const page of ["", `/${date}`, "/archive"]) {
         expect(cards(`/${genre}${page}`)).toEqual([genre]);
+      }
+      for (const page of [freePlayPath(genre), puzzlePath(genre, "a-1")]) {
+        expect(cards(page)).toEqual([genre]);
       }
       for (const tier of Object.keys(TIERS)) {
         const own = [`${genre}-${tier}`];

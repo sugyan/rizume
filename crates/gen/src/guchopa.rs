@@ -1,11 +1,14 @@
-//! Generating one daily puzzle of either of guchopa's games.
+//! Generating one daily puzzle of either of guchopa's games, and rating one of
+//! free play.
 
-use guchopa_core::{Hands, Rules};
+use guchopa_core::{Hands, Puzzle, Rules};
 use guchopa_generator::{GeneratorParams, generate_seeded};
-use guchopa_solver::logic::Difficulty;
+use guchopa_solver::logic::{Difficulty, LogicSolver};
 use rand::Rng;
+use serde_json::Value;
 
 use crate::Generated;
+use crate::free::{is_json_of, read};
 use crate::tiers::Tier;
 
 /// Generates a puzzle for `tier`, of the game with `hands` hands, and with
@@ -29,6 +32,22 @@ pub fn generate_puzzle(
         puzzle: serde_json::to_string(&generated.puzzle).expect("a puzzle serializes"),
         solution: serde_json::to_string(&generated.solution).expect("a solution serializes"),
     })
+}
+
+/// The difficulty of an `n`×`n` puzzle of the game with `hands` hands whose only
+/// solution is `solution`, both in the engine's JSON. `None` for anything else,
+/// and for a puzzle that the logic solver can't solve.
+pub fn rate(hands: Hands, n: u8, puzzle: &Value, solution: &Value) -> Option<String> {
+    let puzzle: Puzzle = read(puzzle)?;
+    if puzzle.rules() != (Rules { hands }) || puzzle.size() != n {
+        return None;
+    }
+    // It never guesses, so what it finds is the only solution.
+    let solved = LogicSolver::default().solve_with_difficulty(&puzzle).ok()?;
+    if !is_json_of(solution, &solved.solution?) {
+        return None;
+    }
+    solved.difficulty.map(|difficulty| difficulty.to_string())
 }
 
 /// What to ask the generator for.

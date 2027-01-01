@@ -7,23 +7,23 @@ export type LeaderboardState =
   | { status: "error"; message: string };
 
 /**
- * Loads a puzzle's leaderboard, and again when `version` changes, such as
- * when the visitor's play was saved.
+ * Loads the leaderboard at a path of the API, and again when `version` changes,
+ * such as when the visitor's play was saved. A puzzle that isn't stored yet has
+ * no path, and its leaderboard shows as loading.
  */
 export function useLeaderboard(
-  genre: string,
-  date: string,
-  tier: string,
+  path: string | null,
   version: string | null,
 ): LeaderboardState {
-  const key = JSON.stringify([genre, date, tier, version]);
+  const key = JSON.stringify([path, version]);
   const [state, setState] = useState<{
     key: string;
     state: LeaderboardState;
   } | null>(null);
   useEffect(() => {
+    if (path === null) return;
     const controller = new AbortController();
-    fetchLeaderboard(genre, date, tier, controller.signal).then(
+    fetchLeaderboard(path, controller.signal).then(
       (leaderboard) => setState({ key, state: { status: "ok", leaderboard } }),
       (error: unknown) => {
         if (controller.signal.aborted) return;
@@ -37,7 +37,7 @@ export function useLeaderboard(
       },
     );
     return () => controller.abort();
-  }, [key, genre, date, tier]);
+  }, [key, path]);
   // Another puzzle or version shows as loading until its own answer arrives.
   return state?.key === key ? state.state : { status: "loading" };
 }

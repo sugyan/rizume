@@ -2,6 +2,7 @@ import { useEffect } from "react";
 import { useText } from "../i18n/language";
 import type { PlayerRecords as RecordsOfPlayer } from "../player";
 import { PlayerIcon } from "../PlayerMark";
+import { solvedIn } from "../plays";
 import RecordsView from "../records/RecordsView";
 import { pageTitle } from "../title";
 import { useMe } from "../use-account";
@@ -74,7 +75,7 @@ function Records({ records }: { records: RecordsOfPlayer }) {
           </a>
         </p>
       )}
-      {records.plays.length === 0 ? (
+      {solvedIn(records) === 0 ? (
         <p className="mt-6">{t.player.none}</p>
       ) : (
         <RecordsView records={records} replays={records.showReplays} />

@@ -62,6 +62,8 @@ pub enum Refusal {
     TooFast,
     /// The log is over [`MAX_LOG_BYTES`].
     LogTooLarge,
+    /// The site stores no more of free play today (3.4).
+    LimitReached,
 }
 
 impl Submission {
@@ -76,20 +78,31 @@ impl Submission {
     }
 
     /// Checks the play against its puzzle: an `n`×`n` board whose stored
-    /// solution is `solution`. The final board must be that solution, as a
-    /// JSON value, so the check needs no code per genre.
+    /// solution is `solution`.
     pub fn check(&self, n: u32, solution: &Value) -> Result<(), Refusal> {
         if self.log.get().len() > MAX_LOG_BYTES {
             return Err(Refusal::LogTooLarge);
         }
-        if self.final_board != *solution {
-            return Err(Refusal::WrongSolution);
-        }
-        if self.time_ms < min_time_ms(n) {
-            return Err(Refusal::TooFast);
-        }
-        Ok(())
+        check_board(n, solution, &self.final_board, self.time_ms)
     }
+}
+
+/// Checks a completed `n`×`n` board and the time it took. The board must be the
+/// puzzle's stored `solution`, as a JSON value, so the check needs no code per
+/// genre.
+pub fn check_board(
+    n: u32,
+    solution: &Value,
+    final_board: &Value,
+    time_ms: u32,
+) -> Result<(), Refusal> {
+    if final_board != solution {
+        return Err(Refusal::WrongSolution);
+    }
+    if time_ms < min_time_ms(n) {
+        return Err(Refusal::TooFast);
+    }
+    Ok(())
 }
 
 /// The shortest time a play of an `n`×`n` board may take: 100 ms a cell.

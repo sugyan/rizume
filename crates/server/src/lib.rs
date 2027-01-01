@@ -5,6 +5,7 @@
 
 mod admin;
 mod days;
+mod free;
 mod http;
 mod leaderboard;
 mod oauth;
@@ -49,8 +50,20 @@ enum Route {
     Plays,
     /// `/api/plays/{id}/replay`
     Replay(String),
+    /// `/api/puzzles`
+    NewPuzzle,
+    /// `/api/puzzles/next`
+    NextPuzzle,
+    /// `/api/puzzles/{id}`
+    Puzzle(String),
+    /// `/api/puzzles/{id}/plays`
+    PuzzlePlays(String),
+    /// `/api/puzzles/{id}/leaderboard`
+    PuzzleLeaderboard(String),
     /// `/api/me/plays`
     MyPlays,
+    /// `/api/me/puzzles`
+    MyPuzzles,
     /// `/api/me/records`
     MyRecords,
     /// `/api/me/daily/{date}`
@@ -83,7 +96,10 @@ impl Route {
             "/api/days" => Some(Self::Days),
             "/api/me" => Some(Self::Me),
             "/api/plays" => Some(Self::Plays),
+            "/api/puzzles" => Some(Self::NewPuzzle),
+            "/api/puzzles/next" => Some(Self::NextPuzzle),
             "/api/me/plays" => Some(Self::MyPlays),
+            "/api/me/puzzles" => Some(Self::MyPuzzles),
             "/api/me/records" => Some(Self::MyRecords),
             "/api/me/settings" => Some(Self::Settings),
             "/api/visits" => Some(Self::Visits),
@@ -104,6 +120,13 @@ impl Route {
                 } else if let Some(play) = path.strip_prefix("/api/plays/") {
                     play.strip_suffix("/replay")
                         .map(|id| Self::Replay(id.into()))
+                } else if let Some(puzzle) = path.strip_prefix("/api/puzzles/") {
+                    match puzzle.split_once('/') {
+                        None => Some(Self::Puzzle(puzzle.into())),
+                        Some((id, "plays")) => Some(Self::PuzzlePlays(id.into())),
+                        Some((id, "leaderboard")) => Some(Self::PuzzleLeaderboard(id.into())),
+                        Some(_) => None,
+                    }
                 } else if let Some(puzzle) = path.strip_prefix("/api/leaderboard/") {
                     let mut parts = puzzle.split('/');
                     match (parts.next(), parts.next(), parts.next(), parts.next()) {
@@ -125,7 +148,13 @@ impl Route {
     /// response to HEAD.
     fn methods(&self) -> &'static [&'static str] {
         match self {
-            Self::Logout | Self::Plays | Self::Settings | Self::Visits | Self::Starts => &["POST"],
+            Self::Logout
+            | Self::Plays
+            | Self::NewPuzzle
+            | Self::PuzzlePlays(_)
+            | Self::Settings
+            | Self::Visits
+            | Self::Starts => &["POST"],
             _ => &["GET", "HEAD"],
         }
     }
@@ -142,7 +171,12 @@ impl Route {
                 | Self::Logout
                 | Self::Plays
                 | Self::Replay(_)
+                | Self::NewPuzzle
+                | Self::NextPuzzle
+                | Self::Puzzle(_)
+                | Self::PuzzlePlays(_)
                 | Self::MyPlays
+                | Self::MyPuzzles
                 | Self::MyRecords
                 | Self::MyDay(_)
                 | Self::Settings
@@ -179,6 +213,7 @@ async fn fetch(mut req: Request, env: Env, _ctx: Context) -> Result<Response> {
             Route::Leaderboard { genre, date, tier } => {
                 boxed(leaderboard::leaderboard(&env, &genre, date, &tier, now_ms)).await
             }
+            Route::PuzzleLeaderboard(id) => boxed(leaderboard::free(&env, &id)).await,
             Route::Player(id) => boxed(players::player(&env, &id, now_ms)).await,
             Route::ClientMetadata => oauth::client_metadata(&env, now_ms),
             Route::Jwks => oauth::jwks(&env, now_ms),
@@ -205,7 +240,12 @@ async fn with_visitor(req: &mut Request, env: &Env, route: Route) -> Result<Resp
         Route::Logout => oauth::logout(&mut visitor, now_ms)?,
         Route::Plays => boxed(plays::submit(req, env, &visitor, now_ms)).await?,
         Route::Replay(id) => boxed(replay::replay(env, &visitor, &id, now_ms)).await?,
+        Route::NewPuzzle => boxed(free::add_puzzle(req, env, &visitor, now_ms)).await?,
+        Route::NextPuzzle => boxed(free::next(req, env, &visitor)).await?,
+        Route::Puzzle(id) => boxed(free::puzzle(env, &visitor, &id)).await?,
+        Route::PuzzlePlays(id) => boxed(free::add_play(req, env, &visitor, &id, now_ms)).await?,
         Route::MyPlays => boxed(plays::history(req, env, &visitor, now_ms)).await?,
+        Route::MyPuzzles => boxed(free::solved(req, env, &visitor)).await?,
         Route::MyRecords => boxed(plays::my_records(env, &visitor, now_ms)).await?,
         Route::MyDay(date) => boxed(plays::day(env, &visitor, date, now_ms)).await?,
         Route::Settings => boxed(settings(req, env, &visitor, now_ms)).await?,
@@ -378,13 +418,21 @@ const MAX_SMALL_BODY_BYTES: usize = 1024;
 
 /// The short JSON body of a request, or `None` if it has another one.
 async fn small_json<T: DeserializeOwned>(req: &mut Request) -> Result<Option<T>> {
+    json_up_to(req, MAX_SMALL_BODY_BYTES).await
+}
+
+/// The JSON body of a request, or `None` if it has another one or one of more
+/// than `max` bytes.
+async fn json_up_to<T: DeserializeOwned>(req: &mut Request, max: usize) -> Result<Option<T>> {
     // Browsers send the length of a string body, so a longer one is refused
     // before it is read into memory.
     let length = req.headers().get("Content-Length")?;
-    Ok(match length.and_then(|length| length.parse().ok()) {
-        Some(..=MAX_SMALL_BODY_BYTES) => req.json().await.ok(),
-        _ => None,
-    })
+    Ok(
+        match length.and_then(|length| length.parse::<usize>().ok()) {
+            Some(length) if length <= max => req.json().await.ok(),
+            _ => None,
+        },
+    )
 }
 
 /// A JSON response about one player, which no cache may store.

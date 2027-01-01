@@ -11,6 +11,9 @@ name: Daily puzzles
 # runner's temporary directory and prints only a count, wrangler's JSON
 # output carries only counts and sizes, and the file is never uploaded.
 #
+# It also checks the puzzles that players made in free play since the last run,
+# before other players get them (section 3.4).
+#
 # Needs the CLOUDFLARE_API_TOKEN and CLOUDFLARE_ACCOUNT_ID secrets, as the
 # deploy does.
 on:
@@ -82,6 +85,11 @@ jobs:
           npx wrangler d1 execute DB --remote --json \
             --command "SELECT date, COUNT(*) AS puzzles FROM daily_puzzles GROUP BY date ORDER BY date DESC LIMIT 10" \
             | jq -r '.[0].results[] | "\(.date): \(.puzzles) puzzles"'
+      - name: Check the new puzzles of free play
+        timeout-minutes: 15
+        env:
+          DAILY_GEN: target/release/daily-gen
+        run: scripts/check-free-puzzles.sh --remote
       # On the Workers Free plan, D1 refuses every write once a database
       # holds 500 MB, and replay logs are most of what this one holds
       # (docs/design.md, section 11). Show the sizes of the database and of

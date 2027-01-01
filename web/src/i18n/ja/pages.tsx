@@ -40,6 +40,7 @@ export const pages: Translation<Dictionary> = {
     daily: (genre, date, tier) => `${genre}（${date} ${tier}）`,
     archive: (genre) => `${genre}の過去の問題`,
     freePlay: (genre) => `${genre}のフリープレイ`,
+    freePuzzle: (genre) => `${genre}の問題`,
     player: (name) => `${name}の記録`,
     replay: (puzzle) => `${puzzle}のリプレイ`,
   },
@@ -130,7 +131,7 @@ export const pages: Translation<Dictionary> = {
     more: (freePlay) => (
       <>
         もっと解きたくなったら、{freePlay}
-        へ。好きなサイズの問題をいつでも作れます。
+        へ。好きなサイズの問題をいつでも遊べます。
       </>
     ),
   },
@@ -183,6 +184,25 @@ export const pages: Translation<Dictionary> = {
     allThisDay: "この日の問題はこれで全部です。",
   },
 
+  free: {
+    form: "問題を選ぶ",
+    play: "遊ぶ",
+    make: "新しく作る",
+    buttons:
+      "「遊ぶ」では、ほかの人が解いた問題のうち、あなたがまだ解いていないものが出ます。なければ新しく作ります。",
+
+    fresh:
+      "新しく作った問題です。解くとこの問題のページができて、ほかの人も遊べるようになります。",
+    otherDifficulty: (asked, got) =>
+      `「${asked}」の問題が見つからなかったため、「${got}」の問題です。`,
+
+    saved: "タイムを保存しました。",
+    savedNew: "タイムを保存し、この問題のページを作りました。",
+    limit:
+      "フリープレイで1日に保存できる数の上限に達したため、この結果は残りません。問題はこのまま遊べます。",
+    next: "次の問題",
+  },
+
   share: {
     result: "結果をシェア",
     results: "結果をシェア",
@@ -209,6 +229,7 @@ export const pages: Translation<Dictionary> = {
     you: "あなた",
     usual: "いつものタイム",
     others: "ヒントやチェックを使った人と、後日に解いた人",
+    helped: "ヒントやチェックを使った人",
     showMore: "もっと見る",
     error: (message) => `みんなのタイムを読み込めませんでした（${message}）。`,
   },
@@ -287,18 +308,22 @@ export const pages: Translation<Dictionary> = {
     loading: "記録を読み込んでいます…",
     error: (message) =>
       `記録を読み込めませんでした（${message}）。ページを読み込み直してください。`,
-    none: "毎日の問題は、まだ1つも解いていません。",
+    none: "まだ1問も解いていません。",
     solved: "解いた問題",
     streak: "連続日数",
     longest: "最長",
     puzzles: (large) => <>{large}問</>,
     days: (_days, large) => <>{large}日</>,
+    free: "フリー",
     byDay: "日ごとの記録",
+    noneDaily: "毎日の問題は、まだ1つも解いていません。",
     missed: "解きそびれた日の問題も、まだ解けます：",
     hints: (n) => `ヒント${n}回`,
     checks: (n) => `チェック${n}回`,
     late: "後日",
     latest: (days) => `最近の${days}日分を表示しています。`,
+    onlyYou: "この一覧は、あなたにだけ見えます。",
+    more: "もっと見る",
   },
 
   player: {
@@ -308,7 +333,7 @@ export const pages: Translation<Dictionary> = {
       `プレイヤーの記録を読み込めませんでした（${message}）。ページを読み込み直してください。`,
     profile: "Blueskyのプロフィール",
     yours: "ほかの人に見えるあなたの記録です。",
-    none: "毎日の問題は、まだ1つも解いていません。",
+    none: "まだ1問も解いていません。",
     notFound: "プレイヤーが見つかりません",
     notFoundNote:
       "プレイヤーが名前を出すのをやめたか、アドレスが間違っているのかもしれません。",

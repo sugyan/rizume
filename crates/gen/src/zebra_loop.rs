@@ -1,10 +1,14 @@
-//! Generating one daily Zebra Loop puzzle.
+//! Generating one daily Zebra Loop puzzle, and rating one of free play.
 
 use rand::Rng;
-use zebra_loop_core::Difficulty;
+use serde_json::Value;
+use zebra_loop_core::{Difficulty, Puzzle};
 use zebra_loop_generator::{Params, bottlenecks, generate, proposed_band};
+use zebra_loop_solver::exact::unique_solution;
+use zebra_loop_solver::logic::rating;
 
 use crate::Generated;
+use crate::free::{is_json_of, read};
 use crate::tiers::Tier;
 
 /// How many seeds to try before giving up. On the boards that the tiers have,
@@ -47,6 +51,21 @@ pub fn generate_puzzle(tier: &Tier<Difficulty>, rng: &mut impl Rng) -> Result<Ge
     ))
 }
 
+/// The difficulty of an `n`×`n` puzzle whose only solution is `solution`, both in
+/// the engine's JSON. `None` for anything else, and for a puzzle that the logic
+/// solver can't solve.
+pub fn rate(n: u8, puzzle: &Value, solution: &Value) -> Option<String> {
+    let puzzle: Puzzle = read(puzzle)?;
+    if puzzle.grid().n() != usize::from(n) {
+        return None;
+    }
+    // The logic solver comes first, since it is quick with any puzzle. The exact
+    // one is quick with those that logic solves.
+    let difficulty = rating(&puzzle)?;
+    let only = unique_solution(&puzzle).ok()?;
+    is_json_of(solution, &only).then(|| difficulty.to_string())
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -54,9 +73,6 @@ mod tests {
     use daily_core::Date;
     use rand::SeedableRng;
     use rand_chacha::ChaCha20Rng;
-    use zebra_loop_core::Puzzle;
-    use zebra_loop_solver::exact::unique_solution;
-    use zebra_loop_solver::logic::rating;
 
     fn rng() -> ChaCha20Rng {
         ChaCha20Rng::seed_from_u64(20261223)
