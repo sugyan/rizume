@@ -11,15 +11,19 @@ use crate::{nullable, rows};
 /// on the AT Protocol. The subject is the account's DID.
 pub const ATPROTO: &str = "atproto";
 
+/// The provider of Google accounts. The subject is the account's id, which
+/// Google gives every site alike, so only the player may see it.
+pub const GOOGLE: &str = "google";
+
 /// One identity a user logs in with, as `/api/me` lists it.
 #[derive(Debug, Deserialize, Serialize)]
 pub struct Identity {
-    /// The provider's id, such as `atproto`.
+    /// The provider's id: [`ATPROTO`] or [`GOOGLE`].
     pub provider: String,
     /// The account's permanent id at the provider: for `atproto`, its DID.
     pub subject: String,
     /// The account's name at the provider, as it was at the last login. For
-    /// `atproto`, the handle, if it was verified.
+    /// `atproto`, the handle, if it was verified. A Google account has none.
     pub handle: Option<String>,
 }
 
@@ -82,8 +86,8 @@ pub async fn account(db: &D1Database, user: &str) -> Result<(Vec<Identity>, Show
 
 /// Shows `user`'s name and icon to others, or hides them, and returns the id
 /// others know them by: `new_id` after the first choice, and the same one ever
-/// after. Returns `None`, and stores nothing, for a user without a login, who
-/// has no name to show.
+/// after. Returns `None`, and stores nothing, for a user without a login that
+/// has a name.
 pub async fn show_name(
     db: &D1Database,
     user: &str,
@@ -94,7 +98,8 @@ pub async fn show_name(
     db.prepare(
         "UPDATE users SET show_name = ?2, public_id = COALESCE(public_id, ?3), \
          updated_at = ?4 \
-         WHERE id = ?1 AND EXISTS (SELECT 1 FROM identities WHERE user_id = ?1) \
+         WHERE id = ?1 \
+         AND EXISTS (SELECT 1 FROM identities WHERE user_id = ?1 AND provider = ?5) \
          RETURNING public_id",
     )
     .bind(&[
@@ -102,6 +107,7 @@ pub async fn show_name(
         f64::from(u8::from(show)).into(),
         new_id.into(),
         (now_ms as f64).into(),
+        ATPROTO.into(),
     ])?
     .first(Some("public_id"))
     .await

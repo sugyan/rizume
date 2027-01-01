@@ -162,6 +162,9 @@ assuming a value is 仮定, as in Zebra Loop's hints.
 | Solved (how many puzzles)   | 解いた問題                         | クリアした問題   | In the records, counted in 問: 「94問」. |
 | Day by day                  | 日ごとの記録                       | 最近の記録       | The plays in the records. |
 | Log in, Log out             | ログイン, ログアウト               |                  | |
+| Continue with Google        | Googleでログイン                   | Googleで続ける   | Google lets a button say few things, and in English none of them is "Log in". In Japanese, its own button says ログイン. |
+| Logged in (in the header)   | ログイン中                         |                  | Where a player with a name has it. |
+| Add an account (to one's own) | アカウントを追加                 | 連携, ひも付け   | A second way to log in, in the settings. |
 | Settings                    | 設定                               |                  | `/settings` (docs/design.md, section 3) |
 | Language                    | 言語                               |                  | Each language is listed by its own name: English, 日本語. |
 | Appearance                  | 外観モード                         | 表示モード, テーマ | Light or dark pages, by the name the iPhone's settings use. テーマ is kept for sets of colors, which may come later (docs/design.md, 3.3). |
@@ -171,7 +174,7 @@ assuming a value is 仮定, as in Zebra Loop's hints.
 | How should others see you?  | ほかの人にどう見せますか？         | 名前とアイコンを公開しますか？ | The same choice, as a ranked result asks it once. |
 | Others see you as …         | ほかの人には「…」と表示されます    |                  | Below a leaderboard, from then on. |
 | icon                        | アイコン                           | プロフィール画像 | A player's picture on Bluesky, by the word people use there. |
-| Anonymous                   | 匿名                               | 名無し, ゲスト   | What others see in place of a hidden name, and for players who haven't logged in. ゲスト would say the player hasn't logged in, which isn't always so. |
+| Anonymous                   | 匿名                               | 名無し, ゲスト   | What others see in place of a hidden name, and for players who haven't logged in with Bluesky. ゲスト would say the player hasn't logged in, which isn't always so. |
 | a player's page             | 〜の記録                           | 成績ページ, プレイヤーページ | `/players/{id}` is `/me` as others see it, so it keeps 記録: 「@alice.bsky.socialの記録」. |
 | your page, as others see it | ほかの人に見えるあなたの記録       | あなたのページ   | From `/me`, and on the page itself. |
 | Bluesky profile             | Blueskyのプロフィール              |                  | |

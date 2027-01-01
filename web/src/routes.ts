@@ -24,7 +24,7 @@ export type Route =
   /** Past days' puzzles of a genre. The query string says from which day. */
   | { page: "archive"; genre: Genre }
   | { page: "free-play"; genre: Genre }
-  /** Logging in with Bluesky. The Worker's paths are under /oauth. */
+  /** Logging in. The Worker's paths for it are under /oauth. */
   | { page: "login" }
   /** The visitor's records: their streak and latest plays. */
   | { page: "me" }

@@ -6,11 +6,14 @@
 
 /** A login linked to the visitor's user. */
 export interface Identity {
-  /** Where the login comes from: "atproto" for Bluesky. */
+  /** Where the login comes from: "atproto" for Bluesky, or "google". */
   provider: string;
   /** The account's id there: the DID for Bluesky. */
   subject: string;
-  /** The Bluesky handle, or null if it didn't verify at the last login. */
+  /**
+   * The Bluesky handle, or null if it didn't verify at the last login. A
+   * Google account has none.
+   */
   handle: string | null;
 }
 
@@ -46,9 +49,19 @@ export async function fetchMe(signal?: AbortSignal): Promise<Me> {
   return (await response.json()) as Me;
 }
 
+/** Whether the visitor has logged in, whatever the login. */
+export function isLoggedIn(me: Me): boolean {
+  return me.identities.length > 0;
+}
+
 /** The visitor's Bluesky account, or null if they didn't log in with one. */
 export function blueskyAccount(me: Me): Identity | null {
   return me.identities.find((i) => i.provider === "atproto") ?? null;
+}
+
+/** Whether the visitor can log in with a Google account. */
+export function hasGoogleAccount(me: Me): boolean {
+  return me.identities.some((i) => i.provider === "google");
 }
 
 /**
@@ -131,16 +144,24 @@ export function loginPath(returnTo: string): string {
     : `/login?${new URLSearchParams({ returnTo })}`;
 }
 
-/** Why a login didn't finish, as the Worker reports it in `/login?error=…`. */
-export type LoginError =
+const LOGIN_ERRORS = [
   /** No account was found for the handle the player typed. */
-  | "handle"
-  /** The player said no on Bluesky's page. */
-  | "cancelled"
+  "handle",
+  /** The player said no on the page of Google or Bluesky. */
+  "cancelled",
+  /** The account to add belongs to another user. */
+  "taken",
   /** Anything else. */
-  | "failed";
+  "failed",
+] as const;
 
-/** What the login page's query string says. */
+/**
+ * Why a login didn't finish, as the Worker reports it in `/login?error=…`, or
+ * in `/settings?error=…` for an account to add to the visitor's logins.
+ */
+export type LoginError = (typeof LOGIN_ERRORS)[number];
+
+/** What the query string says on the page where a login starts. */
 export interface LoginSearch {
   error: LoginError | null;
   /** What the player typed last time, to fill in the field again. */
@@ -150,8 +171,9 @@ export interface LoginSearch {
 }
 
 /**
- * Reads the login page's query string. The Worker sends the browser back to
- * the page with `error`, `handle` and `returnTo` when a login doesn't finish.
+ * Reads the query string of the page where a login started. The Worker sends
+ * the browser back to it with `error`, `handle` and `returnTo` when the login
+ * doesn't finish.
  */
 export function parseLoginSearch(search: string): LoginSearch {
   const params = new URLSearchParams(search);
@@ -160,9 +182,7 @@ export function parseLoginSearch(search: string): LoginSearch {
     error:
       error === null
         ? null
-        : error === "handle" || error === "cancelled"
-          ? error
-          : "failed",
+        : (LOGIN_ERRORS.find((known) => known === error) ?? "failed"),
     handle: params.get("handle") ?? "",
     returnTo: safeReturnTo(params.get("returnTo")),
   };

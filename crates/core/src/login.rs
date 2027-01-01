@@ -1,5 +1,6 @@
 //! What logging in does (docs/design.md, sections 4.3 and 4.4): where the
-//! browser goes afterwards, and which user it is from then on.
+//! browser goes afterwards, which user it is from then on, and what adding
+//! another login to that user does.
 
 /// The longest `returnTo` path that [`return_to`] keeps.
 const MAX_RETURN_TO_LEN: usize = 1024;
@@ -94,6 +95,33 @@ pub fn login(browser_user: &str, logged_in: bool, owner: Option<&str>) -> Login 
         },
         None if logged_in => Login::Fresh,
         None => Login::Attach,
+    }
+}
+
+/// What adding an identity to the browser's user does, which a player asks for
+/// in the settings (section 4.4). Unlike logging in, it never changes which
+/// user the browser is.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum Link {
+    /// The identity is the user's already. Nothing moves.
+    Same,
+    /// The identity is new: it joins the user.
+    Attach,
+    /// The identity belongs to another user, who keeps it.
+    Taken,
+    /// The user has another identity at the same provider, and can't have two.
+    Full,
+}
+
+/// What adding an identity to `browser_user` does. `has_one` is whether that
+/// user has an identity at the same provider yet. `owner` is the user the
+/// identity belongs to, if it belongs to one.
+pub fn link(browser_user: &str, has_one: bool, owner: Option<&str>) -> Link {
+    match owner {
+        Some(owner) if owner == browser_user => Link::Same,
+        Some(_) => Link::Taken,
+        None if has_one => Link::Full,
+        None => Link::Attach,
     }
 }
 
@@ -199,5 +227,19 @@ mod tests {
                 merge: false,
             }
         );
+    }
+
+    #[test]
+    fn a_new_identity_can_be_added() {
+        assert_eq!(link("alice", false, None), Link::Attach);
+        assert_eq!(link("alice", true, None), Link::Full);
+    }
+
+    #[test]
+    fn a_known_identity_stays_where_it_is() {
+        for has_one in [false, true] {
+            assert_eq!(link("alice", has_one, Some("bob")), Link::Taken);
+        }
+        assert_eq!(link("alice", true, Some("alice")), Link::Same);
     }
 }

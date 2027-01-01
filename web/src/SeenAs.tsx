@@ -1,5 +1,5 @@
 import type { ReactNode } from "react";
-import { loginPath, type Me } from "./account";
+import { isLoggedIn, loginPath, type Me } from "./account";
 import { useText } from "./i18n/language";
 import { PlayerIcon, PlayerMark } from "./PlayerMark";
 import { AskReplays } from "./ReplayChoice";
@@ -30,7 +30,7 @@ export function SeenAs({
 }) {
   const t = useText();
   const { handle } = useMyLook(me.showName === false ? null : me);
-  const loggedIn = me.identities.length > 0;
+  const loggedIn = isLoggedIn(me);
   // Without a handle there is nothing to ask, and /settings says why.
   const nameOpen = loggedIn && me.showName === null && handle !== null;
 

@@ -57,8 +57,8 @@ that wins.
 - **Free play** on 7×7 and 8×8 Skyscrapers boards, on Zebra Loop boards from
   6×6 to 10×10, on Guchopa 2 boards from 4×4 to 12×12, and on 6×6 and 9×9
   Guchopa 3 boards.
-- **Bluesky login** to keep your records across devices. Playing doesn't
-  require an account.
+- **Login with Google or Bluesky** to keep your records across devices. Playing
+  doesn't require an account.
 
 Anti-cheat is kept deliberately light: getting more people to play every day
 matters more than a perfectly fair leaderboard.
@@ -74,10 +74,10 @@ techniques it needs. Fresh seeds mean the puzzles never run out, and the solver
 means every daily puzzle has a solution path that can be explained step by step.
 
 The site runs on Cloudflare's free plan: one Rust Worker
-([workers-rs](https://github.com/cloudflare/workers-rs)) for the API and
-Bluesky login through [atrium](https://github.com/atrium-rs/atrium), D1 for
-storage, and a Vite + React frontend served as static assets. Daily puzzles are
-generated ahead of time in GitHub Actions.
+([workers-rs](https://github.com/cloudflare/workers-rs)) for the API and for
+logging in, with Bluesky through [atrium](https://github.com/atrium-rs/atrium),
+D1 for storage, and a Vite + React frontend served as static assets. Daily
+puzzles are generated ahead of time in GitHub Actions.
 
 ## Documentation
 
@@ -99,3 +99,8 @@ The hand icons of Guchopa 2 and Guchopa 3
 [Noto Emoji](https://github.com/googlefonts/noto-emoji) as it was drawn in 2017,
 Copyright 2013 Google, Inc., and are under the
 [Apache License 2.0](LICENSES/Apache-2.0.txt).
+
+The logo on the button for logging in with Google
+([google-g.png](web/src/google-g.png)) is from
+[Google's assets for it](https://developers.google.com/identity/branding-guidelines).
+It is Google's trademark, which no license here covers.

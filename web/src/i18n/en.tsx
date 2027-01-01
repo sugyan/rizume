@@ -33,6 +33,8 @@ export const en = {
     settings: "Settings",
     language: "Language",
     logIn: "Log in",
+    // In the place of a name, for a player who has none to show.
+    loggedIn: "Logged in",
     howToPlay: "How to play",
     notReady: "Today's puzzles aren't ready yet. Check back soon.",
     loadingPuzzles: "Loading the puzzles…",
@@ -148,7 +150,7 @@ export const en = {
       "Every puzzle has exactly one answer, and reasoning alone gets you there. Stuck? A hint explains the next step.",
     records: "Keep your streak",
     recordsText:
-      "Play without an account. Log in with Bluesky to keep your records on every device.",
+      "Play without an account. Log in with Google or Bluesky to keep your records on every device.",
     compare: "Everyone's times",
     compareText:
       "Once you solve a puzzle, see how long the others took, and watch the replays they share.",
@@ -285,7 +287,10 @@ export const en = {
     seenAs: (name: ReactNode) => <>Others see you as {name}.</>,
     change: "Change",
     logIn: (logIn: ReactNode) => (
-      <>Others see you as Anonymous. {logIn} to show your name and icon.</>
+      <>
+        Others see you as Anonymous. {logIn} with Bluesky to show your name and
+        icon.
+      </>
     ),
     saveFailed: "Couldn't save your choice. Please try again.",
   },
@@ -349,7 +354,7 @@ export const en = {
   /** The visitor's records, at /me, and what a player's page has of them. */
   records: {
     heading: "Your records",
-    kept: "Kept for this browser, or for your Bluesky account once you log in.",
+    kept: "Kept for this browser, or for your account once you log in.",
     shown: (yourPage: ReactNode) => <>Others can see them on {yourPage}.</>,
     yourPage: "your page",
     loading: "Loading your records…",
@@ -411,27 +416,49 @@ export const en = {
       "Your Bluesky settings hide your profile from people who aren't logged in, so your icon doesn't show here.",
     noHandle:
       "Bluesky can't confirm your handle right now, so there is no name to show.",
+    noName: (addBluesky: ReactNode) => (
+      <>To show a name and an icon, {addBluesky}.</>
+    ),
+    addBluesky: "add a Bluesky account",
     account: "Account",
-    loggedIn: (name: string) => `Logged in with Bluesky as ${name}.`,
+    /** `bluesky` is the name of the Bluesky account, if there is one. */
+    loggedIn: (bluesky: string | null, google: boolean) => {
+      if (bluesky === null) return "Logged in with Google.";
+      return google
+        ? `You can log in with Google, or with Bluesky as ${bluesky}.`
+        : `Logged in with Bluesky as ${bluesky}.`;
+    },
     loggedOut:
-      "Log in with Bluesky to keep your records on every device, and to show your name on leaderboards.",
+      "Log in to keep your records on every device. With Bluesky, you can also show your name on leaderboards.",
+    addGoogleNote:
+      "Add your Google account, and you can log in with either one.",
+    addBlueskyNote:
+      "Add your Bluesky account to show your name and icon to others. You can then log in with either one.",
     logOut: "Log out",
     logOutFailed: "Couldn't log out. Please try again.",
   },
 
-  /** The login page, at /login. */
+  /** The login page, at /login. The settings have its forms, too. */
   login: {
     intro:
-      "Log in with your Bluesky account. Every puzzle can be played without logging in.",
+      "Log in to keep your records on every device. If you have logged in before, use the same account.",
     errors: {
       handle:
         "No Bluesky account was found for that handle. Check the spelling, or leave the field empty to log in on bsky.social.",
       cancelled: "The login was cancelled.",
+      taken:
+        "That account can't be added, because it has records of its own. To see them, log out and log in with it.",
       failed: "The login didn't go through. Please try again.",
     } satisfies Record<LoginError, string>,
+    // Google allows few texts on its button, and none that says "Log in".
+    google: "Continue with Google",
+    googleNote:
+      "Rizume gets neither your name nor your email address from Google, so others see you as Anonymous.",
+    or: "or",
     handle: "Bluesky handle",
     handleHint: "Leave it empty to log in on bsky.social.",
-    submit: "Log in with Bluesky",
+    bluesky: "Log in with Bluesky",
+    blueskyNote: "You can then show your Bluesky name and icon to others.",
     agree: (terms: ReactNode, privacy: ReactNode) => (
       <>
         By logging in, you agree to the {terms}. The {privacy} says what Rizume
@@ -440,7 +467,8 @@ export const en = {
     ),
     terms: "terms of use",
     privacy: "privacy policy",
-    back: "Go back without logging in",
+    optional: "Every puzzle can be played without logging in.",
+    back: "Go back",
   },
 
   /** The privacy policy and the terms of use, at /privacy and /terms (3.6). */

@@ -1,6 +1,6 @@
-//! atrium's `StateStore` in D1: what login needs to remember between
-//! sending the player to the authorization server and their coming back
-//! (docs/design.md, section 7, `oauth_states`).
+//! What login needs to remember between sending the player to the provider and
+//! their coming back (docs/design.md, section 7, `oauth_states`): a few words
+//! under a random key, for Google, and atrium's `StateStore`, for Bluesky.
 
 use atrium_common::store::Store;
 use atrium_oauth::store::state::{InternalStateData, StateStore};
@@ -11,7 +11,31 @@ use worker::D1Database;
 /// How long a login may take, from `/oauth/login` to `/oauth/callback`.
 pub const STATE_TTL_MS: i64 = 10 * 60 * 1000;
 
-/// Login states in the `oauth_states` table.
+/// Stores `data` under `key`, for as long as a login may take.
+pub async fn remember(db: &D1Database, key: &str, data: &str, now_ms: i64) -> worker::Result<()> {
+    let expires_at = ((now_ms + STATE_TTL_MS) as f64).into();
+    // Logins that were never finished leave their state behind. Each new
+    // login clears the expired ones, reading them from the expiry index.
+    db.batch(vec![
+        db.prepare("DELETE FROM oauth_states WHERE expires_at <= ?1")
+            .bind(&[(now_ms as f64).into()])?,
+        db.prepare("INSERT INTO oauth_states (key, data, expires_at) VALUES (?1, ?2, ?3)")
+            .bind(&[key.into(), data.into(), expires_at])?,
+    ])
+    .await?;
+    Ok(())
+}
+
+/// Takes out what [`remember`] stored under `key`, if the login didn't take too
+/// long. Nobody can take it again.
+pub async fn take(db: &D1Database, key: &str, now_ms: i64) -> worker::Result<Option<String>> {
+    db.prepare("DELETE FROM oauth_states WHERE key = ?1 AND expires_at > ?2 RETURNING data")
+        .bind(&[key.into(), (now_ms as f64).into()])?
+        .first(Some("data"))
+        .await
+}
+
+/// atrium's login states in the `oauth_states` table.
 pub struct D1StateStore {
     // TODO(atrium): atrium-oauth requires `Send + Sync` stores even on
     // wasm32, and a D1 handle is neither. A Worker isolate runs on one
@@ -71,21 +95,7 @@ impl Store<String, InternalStateData> for D1StateStore {
 
     async fn set(&self, key: String, value: InternalStateData) -> Result<(), StoreError> {
         let data = serde_json::to_string(&value)?;
-        let now = (self.now_ms as f64).into();
-        let expires_at = ((self.now_ms + STATE_TTL_MS) as f64).into();
-        // Logins that were never finished leave their state behind. Each new
-        // login clears the expired ones, reading them from the expiry index.
-        self.db
-            .batch(vec![
-                self.db
-                    .prepare("DELETE FROM oauth_states WHERE expires_at <= ?1")
-                    .bind(&[now])?,
-                self.db
-                    .prepare("INSERT INTO oauth_states (key, data, expires_at) VALUES (?1, ?2, ?3)")
-                    .bind(&[key.into(), data.into(), expires_at])?,
-            ])
-            .await?;
-        Ok(())
+        Ok(remember(&self.db, &key, &data, self.now_ms).await?)
     }
 
     async fn del(&self, key: &String) -> Result<(), StoreError> {

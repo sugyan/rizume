@@ -1,5 +1,14 @@
-import { useState } from "react";
-import { accountName, blueskyAccount, logOut, loginPath } from "../account";
+import { useEffect, useState } from "react";
+import {
+  accountName,
+  blueskyAccount,
+  hasGoogleAccount,
+  isLoggedIn,
+  logOut,
+  loginPath,
+  parseLoginSearch,
+  type Me,
+} from "../account";
 import { APPEARANCES, pickAppearance, useAppearance } from "../appearance";
 import { look } from "../bluesky";
 import {
@@ -9,14 +18,19 @@ import {
   useLanguage,
   useText,
 } from "../i18n/language";
+import { BlueskyForm, GoogleForm, LoginFailed } from "../LoginForms";
 import { ReplayChoice } from "../ReplayChoice";
 import { NameChoice } from "../SeenAs";
 import { useMe } from "../use-account";
 import { useProfiles } from "../use-profiles";
 
+const LINK =
+  "text-blue-600 underline hover:text-blue-800 dark:text-blue-400 dark:hover:text-blue-300";
 const NOTE = "text-sm text-gray-600 dark:text-slate-400";
 const BUTTON =
   "shrink-0 cursor-pointer rounded-lg border border-gray-300 px-3 py-1.5 text-sm font-medium text-gray-800 hover:border-gray-400 hover:bg-gray-50 dark:border-slate-600 dark:text-slate-100 dark:hover:border-slate-500 dark:hover:bg-slate-800";
+
+const ROW = "mt-2 flex items-center justify-between gap-4";
 
 /**
  * The visitor's settings, at /settings: the ones this browser keeps, then what
@@ -114,8 +128,8 @@ function Choice<T extends string>({
 }
 
 /**
- * How others see a visitor who logged in: by their name and icon, or as
- * Anonymous (docs/design.md, 6.7).
+ * How others see a visitor who logged in: by their name and icon on Bluesky, or
+ * as Anonymous (docs/design.md, 6.7). Google gives the site no name to show.
  */
 function NameSetting() {
   const t = useText();
@@ -124,13 +138,32 @@ function NameSetting() {
   const account = me && blueskyAccount(me);
   const profiles = useProfiles(account === null ? [] : [account.subject]);
 
-  if (me === null || account === null) return null;
+  if (me === null || !isLoggedIn(me)) return null;
+  const heading = (
+    <h2 id="seen-as" className="mb-3 font-semibold">
+      {t.settings.seenAs}
+    </h2>
+  );
+  if (account === null) {
+    return (
+      <section aria-labelledby="seen-as">
+        {heading}
+        <p className={NOTE}>
+          {t.names.seenAs(t.names.anonymous)}
+          {t.common.sentenceGap}
+          {t.settings.noName(
+            <a href="#account" className={LINK}>
+              {t.settings.addBluesky}
+            </a>,
+          )}
+        </p>
+      </section>
+    );
+  }
   const { handle } = look(account, profiles);
   return (
     <section aria-labelledby="seen-as">
-      <h2 id="seen-as" className="mb-3 font-semibold">
-        {t.settings.seenAs}
-      </h2>
+      {heading}
       <NameChoice me={me} markId={me.uid} picked={me.showName === true} />
       <p className={`mt-2 ${NOTE}`}>
         {handle === null ? t.settings.noHandle : t.settings.seenAsNote}
@@ -165,56 +198,98 @@ function ReplaySetting() {
 }
 
 /**
- * Who the visitor is logged in as, with a button to log out, or a link to log
- * in. Shows nothing until the Worker has said who they are.
+ * How the visitor can log in, with a button to log out and a way to add another
+ * login, or a link to log in. Shows nothing until the Worker has said who they
+ * are.
  */
 function Account() {
   const t = useText();
   const state = useMe();
-  const [logOutFailed, setLogOutFailed] = useState(false);
 
-  if (state.status === "loading") return null;
-  const name = state.status === "ok" ? accountName(state.me) : null;
+  // The browser looks for the part that an address names while the page loads,
+  // which is before this one is there.
+  const loading = state.status === "loading";
+  useEffect(() => {
+    if (!loading && window.location.hash === "#account") {
+      document.getElementById("account")?.scrollIntoView();
+    }
+  }, [loading]);
+
+  if (loading) return null;
+  const me = state.status === "ok" && isLoggedIn(state.me) ? state.me : null;
 
   return (
     <section aria-labelledby="account">
       <h2 id="account" className="font-semibold">
         {t.settings.account}
       </h2>
-      <div className="mt-2 flex items-center justify-between gap-4">
-        {name === null ? (
-          <>
-            <p className={NOTE}>{t.settings.loggedOut}</p>
-            <a href={loginPath("/settings")} className={BUTTON}>
-              {t.common.logIn}
-            </a>
-          </>
-        ) : (
-          <>
-            <p className={`min-w-0 break-words ${NOTE}`}>
-              {t.settings.loggedIn(name)}
-            </p>
-            <button
-              type="button"
-              onClick={() => {
-                setLogOutFailed(false);
-                logOut().then(
-                  () => window.location.reload(),
-                  () => setLogOutFailed(true),
-                );
-              }}
-              className={BUTTON}
-            >
-              {t.settings.logOut}
-            </button>
-          </>
-        )}
+      {me === null ? (
+        <div className={ROW}>
+          <p className={NOTE}>{t.settings.loggedOut}</p>
+          <a href={loginPath("/settings")} className={BUTTON}>
+            {t.common.logIn}
+          </a>
+        </div>
+      ) : (
+        <>
+          <LoggedIn me={me} />
+          <AddLogin me={me} />
+        </>
+      )}
+    </section>
+  );
+}
+
+/** What the visitor can log in with, and a button to log out. */
+function LoggedIn({ me }: { me: Me }) {
+  const t = useText();
+  const [logOutFailed, setLogOutFailed] = useState(false);
+  return (
+    <>
+      <div className={ROW}>
+        <p className={`min-w-0 break-words ${NOTE}`}>
+          {t.settings.loggedIn(accountName(me), hasGoogleAccount(me))}
+        </p>
+        <button
+          type="button"
+          onClick={() => {
+            setLogOutFailed(false);
+            logOut().then(
+              () => window.location.reload(),
+              () => setLogOutFailed(true),
+            );
+          }}
+          className={BUTTON}
+        >
+          {t.settings.logOut}
+        </button>
       </div>
       {logOutFailed && (
         <p role="alert" className="mt-2 text-sm text-red-700 dark:text-red-400">
           {t.settings.logOutFailed}
         </p>
       )}
-    </section>
+    </>
+  );
+}
+
+/**
+ * A form for the login that the visitor lacks, to add it to those they have
+ * (docs/design.md, 4.4). The Worker sends the browser back here, with
+ * `?error=…` if that didn't work.
+ */
+function AddLogin({ me }: { me: Me }) {
+  const t = useText();
+  const hasGoogle = hasGoogleAccount(me);
+  if (hasGoogle && blueskyAccount(me) !== null) return null;
+  const { error, handle } = parseLoginSearch(window.location.search);
+  return (
+    <div className="mt-6 space-y-3">
+      {error !== null && <LoginFailed error={error} />}
+      <p className={NOTE}>
+        {hasGoogle ? t.settings.addBlueskyNote : t.settings.addGoogleNote}
+      </p>
+      {hasGoogle ? <BlueskyForm handle={handle} /> : <GoogleForm />}
+    </div>
   );
 }

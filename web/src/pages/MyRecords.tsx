@@ -1,4 +1,5 @@
 import { Fragment } from "react";
+import { isLoggedIn } from "../account";
 import { useText } from "../i18n/language";
 import type { Records as RecordsOfVisitor } from "../plays";
 import RecordsView from "../records/RecordsView";
@@ -39,7 +40,7 @@ function WhoSees() {
   const t = useText();
   const state = useMe();
   if (state.status === "loading") return null;
-  if (state.status === "error" || state.me.identities.length === 0) {
+  if (state.status === "error" || !isLoggedIn(state.me)) {
     return t.records.kept;
   }
   const { showName, publicId } = state.me;

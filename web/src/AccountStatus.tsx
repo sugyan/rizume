@@ -1,4 +1,4 @@
-import { accountName, loginPath } from "./account";
+import { accountName, isLoggedIn, loginPath } from "./account";
 import { useText } from "./i18n/language";
 import { GearIcon } from "./icons";
 import { useMe } from "./use-account";
@@ -14,15 +14,19 @@ function here(): string {
 
 /**
  * The visitor's account, at the top of each page: links to their records and
- * settings, and the account's name or a link to log in. Shows nothing until
- * the Worker has said who the visitor is.
+ * settings, and the account's name or a link to log in. An account without a
+ * name says only that it is there. Shows nothing until the Worker has said who
+ * the visitor is.
  */
 export default function AccountStatus() {
   const t = useText();
   const state = useMe();
 
   if (state.status === "loading") return null;
-  const name = state.status === "ok" ? accountName(state.me) : null;
+  const name =
+    state.status === "ok" && isLoggedIn(state.me)
+      ? (accountName(state.me) ?? t.common.loggedIn)
+      : null;
 
   return (
     <div className="flex min-w-0 items-center gap-3 text-sm sm:gap-4">

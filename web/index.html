@@ -38,6 +38,25 @@
     class="bg-white dark:bg-slate-900 text-gray-900 dark:text-slate-200 min-h-screen"
   >
     <div id="root"></div>
+    <!-- For a browser that runs no scripts. Google's check of the site may not run
+         them either, and it looks for what the site is and for the link to the
+         privacy policy (docs/design.md, 4.6). -->
+    <noscript>
+      <main class="mx-auto max-w-2xl space-y-4 px-5 py-10">
+        <h1 class="text-3xl font-bold">Rizume</h1>
+        <p>
+          Daily puzzles, solved by pure logic. Everyone gets the same ones, so
+          you can compare times and watch how others solved them. You can play
+          without an account. Logging in with Google or Bluesky keeps your
+          records on every device.
+        </p>
+        <p>To play, turn on JavaScript in your browser.</p>
+        <p>
+          <a href="/privacy" class="underline">Privacy policy</a> ·
+          <a href="/terms" class="underline">Terms of use</a>
+        </p>
+      </main>
+    </noscript>
     <script type="module" src="/src/main.tsx"></script>
   </body>
 </html>

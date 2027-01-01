@@ -15,6 +15,7 @@ export const pages: Translation<Dictionary> = {
     settings: "設定",
     language: "言語",
     logIn: "ログイン",
+    loggedIn: "ログイン中",
     howToPlay: "遊び方",
     notReady:
       "今日の問題はまだ準備中です。しばらくしてから、もう一度開いてください。",
@@ -106,7 +107,7 @@ export const pages: Translation<Dictionary> = {
       "どの問題も答えは1つだけで、考えるだけで必ず解けます。行き詰まったら、ヒントが次の一手を説明します。",
     records: "連続日数を伸ばそう",
     recordsText:
-      "アカウントがなくても遊べます。Blueskyでログインすると、どの端末でも同じ記録が見られます。",
+      "アカウントがなくても遊べます。GoogleかBlueskyでログインすると、どの端末でも同じ記録が見られます。",
     compare: "みんなのタイム",
     compareText:
       "問題を解くと、ほかの人のタイムが見られます。公開されているリプレイで、解き方も見比べられます。",
@@ -222,7 +223,7 @@ export const pages: Translation<Dictionary> = {
     change: "変更",
     logIn: (logIn) => (
       <>
-        ほかの人には「匿名」と表示されます。{logIn}
+        ほかの人には「匿名」と表示されます。Blueskyで{logIn}
         すると、名前とアイコンを出せます。
       </>
     ),
@@ -281,7 +282,7 @@ export const pages: Translation<Dictionary> = {
 
   records: {
     heading: "あなたの記録",
-    kept: "このブラウザの記録です。ログインすると、Blueskyのアカウントの記録になります。",
+    kept: "このブラウザの記録です。ログインすると、アカウントの記録になります。",
     shown: (yourPage) => <>ほかの人も{yourPage}で見られます。</>,
     yourPage: "あなたのページ",
     loading: "記録を読み込んでいます…",
@@ -331,28 +332,48 @@ export const pages: Translation<Dictionary> = {
       "Blueskyの設定で、ログインしていない人にはプロフィールを見せないようにしているため、ここにはアイコンが出ません。",
     noHandle:
       "いまはBlueskyでハンドルを確認できないため、出せる名前がありません。",
+    noName: (addBluesky) => (
+      <>名前とアイコンを出したいときは、{addBluesky}してください。</>
+    ),
+    addBluesky: "Blueskyのアカウントを追加",
     replays: "リプレイの公開範囲",
     replaysNote: "これまでに解いた問題のリプレイも、同じ範囲になります。",
     account: "アカウント",
-    loggedIn: (name) => `Blueskyの「${name}」でログインしています。`,
+    loggedIn: (bluesky, google) => {
+      if (bluesky === null) return "Googleでログインしています。";
+      return google
+        ? `Googleでも、Blueskyの「${bluesky}」でもログインできます。`
+        : `Blueskyの「${bluesky}」でログインしています。`;
+    },
     loggedOut:
-      "Blueskyでログインすると、どの端末でも同じ記録が見られます。ランキングに名前を出すこともできます。",
+      "ログインすると、どの端末でも同じ記録が見られます。Blueskyなら、ランキングに名前を出すこともできます。",
+    addGoogleNote:
+      "Googleのアカウントを追加すると、どちらでもログインできるようになります。",
+    addBlueskyNote:
+      "Blueskyのアカウントを追加すると、ほかの人に名前とアイコンを見せられます。ログインは、どちらでもできるようになります。",
     logOut: "ログアウト",
     logOutFailed: "ログアウトできませんでした。もう一度試してください。",
   },
 
   login: {
     intro:
-      "Blueskyのアカウントでログインします。ログインしなくても、すべての問題を遊べます。",
+      "ログインすると、どの端末でも同じ記録が見られます。前にログインしたことがあれば、同じアカウントを使ってください。",
     errors: {
       handle:
         "そのハンドルのBlueskyアカウントは見つかりませんでした。つづりを確かめるか、空欄のままbsky.socialでログインしてください。",
       cancelled: "ログインはキャンセルされました。",
+      taken:
+        "そのアカウントには別の記録があるため、追加できません。その記録を見るには、ログアウトしてから、そのアカウントでログインしてください。",
       failed: "ログインできませんでした。もう一度試してください。",
     },
+    google: "Googleでログイン",
+    googleNote:
+      "Rizumeは、Googleから名前やメールアドレスを受け取りません。ほかの人には「匿名」と表示されます。",
+    or: "または",
     handle: "Blueskyのハンドル",
     handleHint: "空欄にすると、bsky.socialでログインします。",
-    submit: "Blueskyでログイン",
+    bluesky: "Blueskyでログイン",
+    blueskyNote: "ほかの人に、Blueskyの名前とアイコンを見せることもできます。",
     agree: (terms, privacy) => (
       <>
         ログインすると、{terms}
@@ -362,7 +383,8 @@ export const pages: Translation<Dictionary> = {
     ),
     terms: "利用規約",
     privacy: "プライバシーポリシー",
-    back: "ログインせずに戻る",
+    optional: "ログインしなくても、すべての問題を遊べます。",
+    back: "戻る",
   },
 
   policies: {

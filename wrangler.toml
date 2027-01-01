@@ -29,12 +29,12 @@ run_worker_first = ["/api/*", "/oauth/*"]
 binding = "DB"
 database_name = "daily-puzzles"
 
-# Bluesky login (docs/design.md, sections 4.3 and 9). PUBLIC_URL is the
-# site's origin: the OAuth client id and redirect URI are built from it. For
-# `wrangler dev`, .dev.vars overrides both, with
+# Login (docs/design.md, sections 4.3, 4.6 and 9). PUBLIC_URL is the site's
+# origin: the client id at Bluesky and the addresses that logins come back to
+# are built from it. For `wrangler dev`, .dev.vars overrides both, with
 # PUBLIC_URL=http://127.0.0.1:8787 and OAUTH_CLIENT_MODE=loopback. The
-# secrets OAUTH_PRIVATE_JWK and SESSION_SECRET are set with
-# `wrangler secret put`, never here.
+# secrets OAUTH_PRIVATE_JWK, SESSION_SECRET, GOOGLE_CLIENT_ID and
+# GOOGLE_CLIENT_SECRET are set with `wrangler secret put`, never here.
 #
 # ADMIN_DIDS has the accounts that can open /admin, which shows how the site is
 # used (section 6.8): the owner's, @sugyan.com.
@@ -47,7 +47,8 @@ ADMIN_DIDS = "did:plc:4ee6oesrsbtmuln4gqsqf6fp"
 # before merging (docs/design.md, section 9.1). A preview gets none of the vars,
 # the database or the secrets above. It gets what stands here, and what
 # .github/workflows/preview.yml makes for each pull request: a database, a
-# PUBLIC_URL and login secrets of its own.
+# PUBLIC_URL and login secrets of its own. Its client at Google is one that all
+# previews share.
 [previews.vars]
 OAUTH_CLIENT_MODE = "confidential"
 ADMIN_DIDS = "did:plc:4ee6oesrsbtmuln4gqsqf6fp"
