@@ -69,7 +69,14 @@ export const privacy = {
           between them and the breaks you took, and make up the replay.
         </li>
       </ul>
-      <p>What you do in free play isn't recorded.</p>
+      <h3>When you play in free play</h3>
+      <p>
+        Nothing so far. In January 2027, Rizume will begin to keep the puzzles
+        you solve there, with your time, how often you used Check and Hint, and
+        when you finished, but not your moves. Others will see your times, as
+        they do for daily puzzles, and can play the puzzles that were new when
+        you solved them.
+      </p>
       <h3>When you log in with Bluesky</h3>
       <ul>
         <li>
