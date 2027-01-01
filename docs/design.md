@@ -93,19 +93,20 @@ languages other than English and Japanese.
    │
    │  /api/*, /oauth/*
    ▼
- Worker (Rust, workers-rs) ──► D1: users, identities, oauth_states, daily_puzzles, plays
+ Worker (Rust, workers-rs) ──► D1: users, logins, puzzles and plays (section 7)
    │                       ──► Secrets: OAuth private JWK, session key
    └──────────────────────────► Bluesky: authorization server, PLC directory, DoH
 
- GitHub Actions (daily) ── daily-gen (native Rust) ──► D1: daily_puzzles, 7 days ahead
+ GitHub Actions (daily) ── daily-gen (native Rust) ──► D1: daily puzzles, 7 days ahead;
+                                                           free play's, checked (3.4)
 ```
 
 | Part                       | Runs on                          | Responsibility                                                                                 |
 | -------------------------- | -------------------------------- | ---------------------------------------------------------------------------------------------- |
-| Frontend (`web/`)          | Browser                          | Play UI (each genre's player), hints and checks (its engine's wasm), timer, move recording, replays, free play |
-| daily-server (`crates/server`) | Cloudflare Workers           | Sessions, Bluesky login, serving puzzles on or after their date, storing plays, leaderboard and replay API |
-| daily-core (`crates/core`) | Inside the Worker; native tests  | Pure logic: cookie signing, login rules, day boundary, play validation, ranks, streaks         |
-| daily-gen (`crates/gen`)   | GitHub Actions                   | Generating and selecting daily puzzles, emitting SQL                                           |
+| Frontend (`web/`)          | Browser                          | Play UI (each genre's player), hints and checks (its engine's wasm), timer, move recording, replays, new puzzles for free play |
+| daily-server (`crates/server`) | Cloudflare Workers           | Sessions, Bluesky login, serving daily puzzles on or after their date and those of free play, storing plays, leaderboard and replay API |
+| daily-core (`crates/core`) | Inside the Worker; native tests  | Pure logic: cookie signing, login rules, day boundary, play validation, free play's limits, ranks, streaks |
+| daily-gen (`crates/gen`)   | GitHub Actions                   | Generating and selecting daily puzzles, checking those of free play, emitting SQL              |
 | D1                         | Cloudflare                       | All persistent data                                                                            |
 
 Routing (Proposed): `wrangler.toml` serves `web/dist` with
@@ -188,12 +189,12 @@ Rules for page URLs (Proposed):
 - Pages that belong to a genre live under its id, so links that have been
   shared keep working as genres are added.
 - The path names the page. The query string carries only what the page shows
-  inside it, such as free play's puzzle.
+  inside it, such as a new puzzle of free play.
 - The URL never names a language: a link shows each reader the page in their
   own language (3.5).
-- A link to a puzzle shows the same puzzle for as long as the site exists.
-  Daily puzzles meet this, because the stored puzzle is canonical (5.2). Free
-  play's links will, once it stores its puzzles (3.4).
+- A link to a puzzle shows the same puzzle for as long as the site exists,
+  because the stored puzzle is canonical (3.4, 5.2). Only the `?seed=` link of a
+  new puzzle in free play can lead to another one, after a change to its engine.
 - Share texts link to a dated page, such as `/skyscrapers/{date}/{tier}`,
   never to today's page, whose puzzles change every day.
 - A path that may have been shared keeps working. A page that moves leaves a
@@ -207,10 +208,10 @@ Rules for page URLs (Proposed):
 | `/{genre}/{date}/{tier}`                      | One daily puzzle: play it, then see the result, the leaderboard and replays     | 2–4   |
 | `/{genre}/{date}/{tier}/replays/{playId}`     | One play's replay                                                               | 4     |
 | `/{genre}/archive`                            | Past days, played or not, 14 a page, newest first; `?to={date}` starts back     | 4     |
-| `/skyscrapers/free`                           | Free play, with the puzzle in the query string: `?n=7&seed=123&difficulty=hard` | 0     |
+| `/skyscrapers/free`                           | Free play (3.4): its form, or a new puzzle, which the query string names: `?n=7&seed=123&difficulty=hard` | 0     |
 | `/zebra-loop/free`                            | The same: `?n=8&seed=123&difficulty=hard`                                       | –     |
 | `/guchopa-2/free`, `/guchopa-3/free`          | The same: `?size=6&difficulty=hard&style=mixed&seed=123`                        | –     |
-| `/{genre}/puzzles/{id}`                       | One puzzle of free play: play it, then see everyone's times (3.4; not built yet) | –     |
+| `/{genre}/puzzles/{id}`                       | One puzzle of free play: play it, then see everyone's times (3.4)               | –     |
 | `/login`                                      | Log in with Bluesky. A login that doesn't finish comes back here (4.3)          | 1     |
 | `/me`                                         | The visitor's records (below), from `GET /api/me/records`                       | 3     |
 | `/players/{id}`                               | A player's records, as others see them, if the player shows their name (6.7)    | 4     |
@@ -222,9 +223,8 @@ Rules for page URLs (Proposed):
   that its puzzles aren't out yet; the API doesn't serve them (5.4).
 - `/{genre}` puts today's dated path in the address bar, so a link copied from
   it stays on that day.
-- The genres share these pages, and a daily puzzle's page takes its board from
-  the genre's own player (`web/src/DailyPlay.tsx`). Free play is each player's
-  own app.
+- The genres share these pages, and a puzzle's page takes its board from the
+  genre's own player (`web/src/TimedPlay.tsx`).
 - **Decided (owner, 2026-12-29):** free play recommends a beginner, an
   intermediate and an advanced puzzle, with the sizes and difficulties of the
   daily tiers (section 2). All others are behind a button, for those who look
@@ -239,11 +239,12 @@ things (`web/src/records/`), side by side on a wide screen.
 
 - **What the plays add up to:** the puzzles solved, the streak and the longest
   one so far (6.4), as three numbers of one size. Below them, the puzzles
-  solved, with a row for each genre and a column for each tier.
-- **The plays, day by day,** on one card for each of the latest 30 days with
-  any. It is laid out like the top page's stamp card, with a row for each genre
-  the player solved that day, so a day stays together however many genres there
-  are. Each time leads to its puzzle.
+  solved, with a row for each genre, a column for each tier and one for free
+  play (3.4).
+- **The plays of daily puzzles, day by day,** on one card for each of the latest
+  30 days with any. It is laid out like the top page's stamp card, with a row for
+  each genre the player solved that day, so a day stays together however many
+  genres there are. Each time leads to its puzzle.
 
 Past days (Proposed, built in Phase 4): any past day's puzzles are a few taps
 away, whether or not the player played them.
@@ -309,20 +310,20 @@ watch your replays and Log out; each other setting comes with what it changes.
   (4.4), keeping records in the PDS (4.2), and deleting the account with its
   records, which the owner does by hand until then (3.6).
 
-### 3.4 Puzzles of free play (Decided, owner, 2027-01-01)
+### 3.4 Puzzles of free play (Decided, owner, 2027-01-01; built)
 
-Free play will store the puzzles that players solve, and give each a page of its
-own with everyone's times. Until that is built, it stores nothing, and a `?seed=`
-link may show another puzzle once an engine changes (5.2).
+Free play stores the puzzles that players solve, and gives each a page of its own
+with everyone's times.
 
 - **Players get each other's puzzles first.** For the size and the difficulty
-  that a player picks, the site gives a puzzle that somebody has solved and the
-  player hasn't. The browser makes a new one, as it does now, if none is left,
-  and if the player asks for a new one or types a seed.
+  that a player picks, Play leads to a puzzle that somebody has solved and the
+  player hasn't. The browser makes a new one if none is left, and if the player
+  asks for a new one or types a seed. The result of a play offers the next puzzle
+  in the same way.
 - **A new puzzle is stored the moment it is solved,** together with the play. Its
   page is at `/{genre}/puzzles/{id}` from then on. The stored puzzle is
   canonical, as a daily one is, so this link never changes. A puzzle that nobody
-  has solved has only its `?seed=` link.
+  has solved has only its `?seed=` link (3.3).
 - **Nobody can guess an id,** or tell from it how many puzzles there are. It is
   the first half of the SHA-256 hash of the genre and the puzzle, in the form of
   the site's other ids (Proposed). So a puzzle has one page, also when two
@@ -340,8 +341,8 @@ A new puzzle comes from a browser, and the Worker can't solve it in its 10 ms to
 see whether it is a good one. The Daily puzzles workflow (5.2) does that within a
 day: the puzzle has to have one solution, the stored one, and the engine rates
 it. Only then does the site give it to other players. One that fails keeps its
-page, but the site gives it to nobody. After an engine changes, the workflow
-rates the stored puzzles again (Proposed).
+page, but the site gives it to nobody. After a change to an engine, the workflow
+rates that engine's puzzles again (Proposed).
 
 Each day of the site (5.3) has a limit on what free play stores. Past it, every
 puzzle can still be played, and the page says that the result isn't recorded.
@@ -606,8 +607,8 @@ decide what happens (`daily_core::login::login`):
 
 When the browser becomes another user, and the user it leaves never logged
 in, the plays of the user it leaves move over, except where the other user
-already has a play for the same date, genre and tier; those are dropped with
-their logs, and so is the row of the user it leaves. What that user chose about
+already has a play of the same puzzle; those are dropped with their logs, and so
+is the row of the user it leaves. What that user chose about
 their replays (6.7) moves too, unless the other user has chosen, and so do
 their visits and starts (6.8). A user who had logged in keeps their plays. The
 same move happens when two browsers log in with a new identity at once and the
@@ -684,6 +685,10 @@ agrees about them.
   database unavailable while it runs.
 - CI runs the same SQL against a local D1 with every migration applied, so a
   schema change that breaks it fails in the pull request.
+- After that, the workflow checks the puzzles of free play that are due (3.4).
+  `scripts/check-free-puzzles.sh` has wrangler read them and daily-gen rate them,
+  at most 1,000 in a run. Its log doesn't say how many there are, since everyone
+  can read it (6.8). CI runs it on the sample data.
 - Secrecy: the workflow must not print puzzles, seeds or solutions, and must
   not upload them as artifacts. daily-gen writes the SQL to a file in the
   runner's temporary directory and prints only a count, and wrangler's JSON
@@ -817,6 +822,8 @@ and daily-gen. `Date::at(now)` gives the date at a moment. `Date::at` and
     plays (archive) are kept but not ranked. An official play is ranked only
     when it used no help (6.3).
 - A visitor's first play creates their `users` row, logged in or not.
+- A play of free play (3.4) is sent and checked in the same way, without a date
+  or a log, to endpoints of its own (section 8).
 
 ### 6.2 Replay log format (Proposed, built in Phase 3)
 
@@ -865,8 +872,9 @@ and daily-gen. `Date::at(now)` gives the date at a moment. `Date::at` and
   genre's whole day together. The result offers the first, and the second too
   once all of that day's puzzles are solved. The day's page offers the second.
   The text shows the help level's color (6.5) and, on the puzzle's own date, the
-  streak. A phone opens its share sheet. Elsewhere the page shows the text, to
-  copy or to post on X or Bluesky.
+  streak. For a puzzle of free play, it has the size and the difficulty in place
+  of the date and the tier. A phone opens its share sheet. Elsewhere the page
+  shows the text, to copy or to post on X or Bluesky.
 - The site celebrates a solved puzzle itself, in the same way for every genre,
   as the owner suggested (2026-12-23): a puzzle need not have a grid, and a new
   genre needs no celebration of its own. The players turn the finished board
@@ -882,8 +890,7 @@ and daily-gen. `Date::at(now)` gives the date at a moment. `Date::at` and
   (2026-12-24). Few people outside East Asia know the seal that signs a paper
   (判子) or can read 理, but the date and SOLVED say what the stamp means, and 理
   is a picture to them. For visitors whose system asks for less motion, it is
-  there without coming down. In free play, where no result follows, it has
-  today's date and goes away by itself.
+  there without coming down. In free play, it has today's date.
 - The site's mark (`web/src/Logo.tsx`) is the same 理 on a square with round
   corners. A circle, like the stamp's, leaves 理 too small to read well in a
   browser's tab (owner, 2026-12-26).
@@ -912,6 +919,8 @@ list has to read well even with one player on it:
   with a few of their icons and marks. It leaves out their times, so that
   nobody starts in a hurry.
 - A long list folds to its top and the rows around the player's own.
+- A puzzle of free play (3.4) has the same list, without the usual time and the
+  replays. Since it has no date, every play without help is ranked.
 
 `GET /api/leaderboard/{genre}/{date}/{tier}` answers everyone alike, and the
 page finds the visitor's play by its id. The Worker lists 100 plays at most,
@@ -1242,8 +1251,10 @@ afterwards.
   without cookies send nothing.
 - Without a login, a person is a browser: whoever plays on a phone and on a
   computer counts twice, as in the plays.
-- Free play and the pages that a visitor sees are not recorded, and neither is
-  anything about their device.
+- The pages that a visitor sees and the puzzles that they start in free play are
+  not recorded, and neither is anything about their device.
+- The page leaves out free play. What that stored on each day is in `free_days`
+  (section 7).
 - The privacy policy says what the site records (3.6).
 
 The page reads the rows of its 30 days when the owner opens it, and never on
@@ -1276,6 +1287,10 @@ new one. Built so far:
 | `play_logs`     | `play_id`                                      | Replay log of a play (6.2), apart so ranking queries never read it | 0004      |
 | `visits`        | `user_id, date`                                | Visitor and day on which they opened the site, with where they came from (6.8) | 0011      |
 | `starts`        | `user_id, date, genre, tier`                   | Daily puzzle that a visitor started, solved or not (6.8)           | 0011      |
+| `free_puzzles`  | `id`                                           | Puzzle of free play that somebody has solved, with its solution, and the commit of the engine that last checked it (3.4) | 0016 |
+| `free_plays`    | `user_id, puzzle_id`                           | A player's first completion of such a puzzle                       | 0016      |
+| `free_totals`   | `user_id, genre`                               | How many of them a player has solved in a genre                    | 0016      |
+| `free_days`     | `date`                                         | How many puzzles and plays free play stored on a day               | 0016      |
 
 Why it looks this way:
 
@@ -1309,6 +1324,14 @@ Why it looks this way:
 - `plays.n` repeats the board size of the play's puzzle, which the usual time
   needs (6.3). Joining `daily_puzzles` for it would double the rows that a
   player's list of plays reads (section 11).
+- Free play has tables of its own, because its puzzles have no date and no tier,
+  which the keys of `plays` are made of.
+- `free_totals` and `free_days` are counts that each play moves along. So the
+  records (3.3) and the limits of a day (3.4) don't read a player's plays, of
+  which there can be thousands.
+- The index `free_puzzles_offered` has the checked puzzles of each kind by their
+  ids. Those are spread evenly, so the first ones from a random id on are as good
+  as drawn at random, and finding one doesn't read them all.
 - `n`, `difficulty`, `seed` and `generator_rev` describe a generated,
   solver-rated puzzle on a square board, as both genres have. Whether a later
   genre fills them or needs other columns is settled when that genre is chosen
@@ -1333,12 +1356,17 @@ All of these endpoints are built.
 | `POST /api/plays`                            | yes     | Submit a completed play (6.1): `{ play, streak }`                               | 3     |
 | `GET /api/me/plays`                          | yes     | My latest 100 plays, newest first, and my streak: `{ plays, streak }`           | 3     |
 | `GET /api/me/plays?from={date}&to={date}`    | yes     | My plays of the dates from `from` to `to`, for the archive, and my streak       | 4     |
-| `GET /api/me/records`                        | yes     | My records, for `/me`: `{ streak, longestStreak, totals, plays }`               | 4     |
+| `GET /api/me/records`                        | yes     | My records, for `/me`: `{ streak, longestStreak, totals, free, plays }`         | 4     |
 | `GET /api/me/daily/{date}`                   | yes     | My plays of that date's puzzles, and my streak: `{ date, plays, streak }`       | 3     |
 | `GET /api/leaderboard/{genre}/{date}/{tier}` | –       | Everyone who solved a puzzle, up to 100 plays (6.3): `{ entries, more }`        | 4     |
 | `GET /api/plays/{id}/replay`                 | yes     | A play and its move log, for those who can watch it (6.3): `{ play, player, mine, solved, log }` | 4     |
 | `POST /api/me/settings`                      | yes     | Change a setting kept with the account: `{ showName }` or `{ showReplays }` (6.7) | 4     |
 | `GET /api/players/{id}`                      | –       | A player's page: `{ player, showReplays }` and their records; 404 while they hide their name | 4     |
+| `GET /api/puzzles/next?…`                    | yes     | A puzzle of free play that I haven't solved (3.4): `{ id }`, or null            | –     |
+| `GET /api/puzzles/{id}`                      | yes     | A puzzle of free play, and my play of it or null                                | –     |
+| `POST /api/puzzles`                          | yes     | Submit a completed play of a new puzzle, and the puzzle: `{ id, play }`         | –     |
+| `POST /api/puzzles/{id}/plays`               | yes     | Submit a completed play of a stored puzzle: `{ id, play }`                      | –     |
+| `GET /api/puzzles/{id}/leaderboard`          | –       | Everyone who solved it, as for a daily puzzle                                   | –     |
 | `POST /api/visits`                           | yes     | Record that the visitor opened the site: `{ referrer }`, a host or null (6.8)   | –     |
 | `POST /api/starts`                           | yes     | Record that the visitor started a puzzle: `{ date, genre, tier }` (6.8)         | –     |
 | `GET /api/admin/stats`                       | yes     | How many people come and play, for the owner (6.8); 404 for anyone else         | –     |
@@ -1370,8 +1398,8 @@ dates, newest first, from the `UNIQUE` index of `plays`, as the streak does
 
 Records (3.3) are the same for the visitor and for other players. `totals` is
 how many puzzles the player has solved, by genre and tier, and leaves out those
-with none. `plays` are the plays of the latest 30 days with any, newest first
-and without `createdAt`.
+with none. `free` is the same for free play, by genre. `plays` are the plays of
+the latest 30 days with any, newest first and without `createdAt`.
 
 Paths that name one puzzle put the genre first, as page URLs do (3.3).
 
@@ -1393,6 +1421,16 @@ Anonymous. `id` is their public id, and the rest is the login that names them,
 as `GET /api/me` lists it, so another provider's names need no new shape.
 `GET /api/players/{id}` answers 404 (`not_found`) alike for an id never issued
 and for a player who hides their name.
+
+`GET /api/puzzles/next` takes the kind of puzzle that the player picks: `genre`,
+`n`, `style` in guchopa's genres, and `difficulty`, which is left out for any.
+`not` is the id of the puzzle that they are leaving.
+
+A play of free play is `{ id, timeMs, hintsUsed, checksUsed, createdAt }`. To
+submit one takes `{ timeMs, hintsUsed, checksUsed, finalBoard }`, and for a new
+puzzle also `{ genre, n, style, difficulty, puzzle }`, in at most 4 KiB. The answer
+is as that of `POST /api/plays`, or 429 (`limit_reached`) once the site stores no
+more that day.
 
 `POST /api/visits` and `POST /api/starts` answer 204, whether or not they
 stored anything: the first visit of a day and the first start of a puzzle stand,
@@ -1459,8 +1497,9 @@ in open beta (since September 2026).
   starts with a new database, and any other push keeps what is there.
 - **Data to look at:** daily-gen makes puzzles for the preview alone, so it
   can't give away the real ones (5.4). `scripts/sample-data.sql` adds past
-  days and made-up players, or the archive and the leaderboards would be
-  empty.
+  days, made-up players and puzzles of free play, or the archive, the
+  leaderboards and free play would be empty. No workflow checks the puzzles that
+  somebody makes there (3.4), so nobody else gets them.
 - **Bluesky login works,** with keys the workflow makes at the first deploy:
   the client id and redirect are built from the preview's own `PUBLIC_URL`.
   Bluesky has to be able to read the client metadata, so Cloudflare Access
@@ -1473,9 +1512,9 @@ in open beta (since September 2026).
   their databases read and write. On 2026-12-26, eleven pushes read 8.3 million
   rows to fill them, and D1 refused the real site's queries for the rest of the
   day. So `scripts/sample-data.sql` has to read and write little. Filling a new
-  database reads about 55,000 rows and writes 4,600, so the limit on writes
-  allows about 21 new ones a day. A later push on the same day reads about
-  3,700 rows and writes none.
+  database reads about 63,000 rows and writes 5,000, so the limit on writes
+  allows about 20 new ones a day. A later push on the same day reads about
+  4,300 rows and writes none.
 
 Pull requests from forks have no preview, since GitHub keeps the Cloudflare
 token from them. Neither do those that change only documentation.
@@ -1522,13 +1561,18 @@ free plan stops being enough.
 A full database refuses every write, not only logs: logins, plays and the
 daily puzzles would all stop. Replay logs are most of what it holds.
 
-Free play (3.4) will add about 1.4 KB for each new puzzle with its first play,
-and 0.3 KB for each play after that. A year of 100 players a day, who solve four
-or five puzzles each, makes about 160,000 puzzles if every one is new. It makes
+Free play (3.4) adds about 1.4 KB for each new puzzle with its first play, and
+0.3 KB for each play after that. A year of 100 players a day, who solve four or
+five puzzles each, makes about 160,000 puzzles if every one is new. It makes
 about 5,000 if players get each other's first, and 16,000 if they ask for a new
 one every tenth time (a simulation). With 500 new ones every day, which is the
 limit, free play would add 260 MB a year, and the warning below would come after
 14 months.
+
+A new puzzle of free play writes 8 rows, those of its first play and its check
+included, and every other play 4. So the limits of a day keep free play to 22,000
+rows, and 2 more for each new player. Each run of the check reads every stored
+puzzle, and writes up to 2,000 rows after a change to an engine.
 
 **Decided (owner, 2026-12-18):** logs stay in D1, and the database's size is
 watched. Even 100 players a day would add only about 0.7 MB a day: two years
@@ -1550,8 +1594,8 @@ upgrading, or another platform. Logs could also move out of the main database:
 Each phase ends with a deploy and a check on the live site.
 Phases 0–3 are built and deployed. Phase 4 is under way: the leaderboard, with
 the names and icons of players who show them, those players' pages (6.7),
-replays (6.3) and the archive of past days (3.3) are built. The puzzles of free
-play (3.4) are next.
+replays (6.3), the archive of past days (3.3) and the puzzles of free play (3.4)
+are built.
 
 | Phase                      | Done when                                                                                                     | Decide first                           |
 | -------------------------- | ------------------------------------------------------------------------------------------------------------- | -------------------------------------- |

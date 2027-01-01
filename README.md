@@ -56,7 +56,8 @@ that wins.
   played back. Players choose whether others can watch theirs.
 - **Free play** on 7×7 and 8×8 Skyscrapers boards, on Zebra Loop boards from
   6×6 to 10×10, on Guchopa 2 boards from 4×4 to 12×12, and on 6×6 and 9×9
-  Guchopa 3 boards.
+  Guchopa 3 boards. A puzzle that somebody has solved there gets a page of its
+  own, with everyone's times, and others can play it too.
 - **Bluesky login** to keep your records across devices. Playing doesn't
   require an account.
 

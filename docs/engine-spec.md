@@ -70,8 +70,8 @@ which says whether that is the difficulty asked for, or else a `GenerateError`.
   WebAssembly, for as long as the site stays on one commit of the engine.
 - Another commit may make another puzzle of a seed. That needs no version
   number: the engine's pull request says so (2). The site stores the daily
-  puzzles themselves, so only links to free play lead to other puzzles then
-  (design.md, 3.4).
+  puzzles and those that somebody has solved in free play, so only links with a
+  seed lead to other puzzles then (design.md, 3.3).
 - A puzzle has exactly one solution, and the logic solver finds it without
   guessing. The hardest step on its way is the puzzle's difficulty. (Whether a
   genre without such a solver can join is open: design.md, 13.)
@@ -87,9 +87,13 @@ which says whether that is the difficulty asked for, or else a `GenerateError`.
 ## 5. Solver and hints
 
 - The solver finds the solution from the puzzle alone, and returns one only if
-  there is exactly one. The site sends a daily puzzle without its solution, and
-  the page works it out as it loads, so on daily boards that takes a few
+  there is exactly one. The site sends a puzzle without its solution, and the
+  page works it out as it loads, so on daily boards that takes a few
   milliseconds.
+- Natively, the logic solver rates any puzzle and not only those of `generate`.
+  daily-gen rates the puzzles of free play with it, which come from players'
+  browsers and may be anything (design.md, 3.4). So it is quick with every
+  puzzle, and what breaks the rules is an error and never a panic.
 - There is a hint for every board that somebody can make until the puzzle is
   solved. If entries are wrong, it names them and nothing else. Otherwise it is
   the logic solver's next step on the board as it is, or one entry of the
@@ -118,13 +122,13 @@ and nothing else is needed for that. It has these functions:
 
 1. The owner settles the id.
 2. The engine comes first, in its own repository. Zebra Loop's comes closest to
-   all of this, and makes a good example. Until daily puzzles, it can do
-   without `solve_puzzle`.
+   all of this, and makes a good example.
 3. Free play comes next, with the genre's
-   [player](../web/players/README.md). It stores nothing, so everything can
-   still change.
-4. Then come the daily puzzles and their replays. From the first stored puzzle
-   on, its JSON stays as it is (3).
+   [player](../web/players/README.md). From the first puzzle that somebody solves
+   there on, the site stores them (design.md, 3.4), and their JSON stays as it is
+   (3). While it may still change, the page can be the player's own `PuzzleApp`,
+   which stores no puzzles.
+4. Then come the daily puzzles and their replays.
 
 ## 8. Where the engines stand
 

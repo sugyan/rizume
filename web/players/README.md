@@ -41,11 +41,11 @@ promise, so they can call a web worker instead, as those of the site's free play
 do ([worker.ts](../src/engine/worker.ts)). The one that makes a puzzle gets a
 signal as well, which aborts when somebody cancels.
 
-`PuzzleApp` is all of free play: the form for a new puzzle, the game and the
-rules. `Player` is the game alone, for a puzzle that the page has: another
-puzzle starts another game, and an equal one in a new object doesn't.
-`PuzzleGrid`, `Board` in guchopa, is a board to look at. Their types say what
-they take, and the type of `wasmEngine` what it calls of the WebAssembly.
+`PuzzleApp` is free play on a page that stores no puzzles: the form for a new one,
+the game and the rules. `Player` is the game alone, for a puzzle that the page
+has: another puzzle starts another game, and an equal one in a new object
+doesn't. `PuzzleGrid`, `Board` in guchopa, is a board to look at. Their types say
+what they take, and the type of `wasmEngine` what it calls of the WebAssembly.
 
 The stylesheets are finished ones:
 
@@ -87,9 +87,9 @@ as the site does.
   that does it on the board ([HintPanel.tsx](shared/HintPanel.tsx)). The board
   marks in yellow what a part is about.
 - **A solved board is told in one way.** The board turns green, and the same place
-  says so. In free play a button beside it asks for the next puzzle, with the same
-  settings and another seed ([Solved.tsx](shared/Solved.tsx)). The page stays where
-  it is.
+  says so. In `PuzzleApp` a button beside it asks for the next puzzle, with the
+  same settings and another seed ([Solved.tsx](shared/Solved.tsx)). The page stays
+  where it is.
 - **It can be played by keyboard alone.** The board is one stop for Tab, and the
   arrow keys move on it. The keys work only while the focus is in the player, so
   the rest of the page keeps its own. What takes the focus for a player has the
@@ -108,7 +108,9 @@ as the site does.
   genre asks for, then the difficulty, with all options in sight. It is open from
   the start where none of the three is picked. A puzzle that takes longer than a
   second can be cancelled, unless the engine holds up the page
-  ([use-generator.ts](shared/use-generator.ts)).
+  ([use-generator.ts](shared/use-generator.ts)). The form of a page that has
+  puzzles already, as the site's free play does, has a button for one of them
+  (`ready`).
 - **It says what puzzle it is in one way.** Over the board stand its name, as the
   heading of the page, the difficulty, "?" for the rules and "New puzzle". Under a
   puzzle of the form stands what gives it again: what was chosen, and the seed

@@ -27,7 +27,8 @@ for the Worker, "Origin and OAuth client id" below says why.
   every fourth day, 6×6, 6×6 and 8×8 for `guchopa-2`, and always 9×9 for
   `guchopa-3`. Everyone gets the same puzzle for a given date, genre and tier.
 - Free play for 7×7 and 8×8 Skyscrapers, for Zebra Loop and for both games of
-  guchopa.
+  guchopa. Each puzzle that somebody solves there is stored, with everyone's
+  times, and other players get it too (docs/design.md, 3.4).
 - Players can see other people's times and replay how they solved a puzzle.
 - Anti-cheat is deliberately minimal. Getting more people to play every day
   matters more than a perfectly fair leaderboard.
@@ -92,8 +93,9 @@ If the tree and this section disagree, fix this section in the same PR.
 │   │                    validation, ranks, streaks). Builds for native and
 │   │                    wasm32
 │   ├── server/          daily-server: the Worker (routing, D1, OAuth). wasm32 only
-│   └── gen/             daily-gen: native CLI that generates daily puzzles
-│                        and emits SQL for D1. tiers.toml lists the tiers
+│   └── gen/             daily-gen: native CLI that generates daily puzzles,
+│                        checks those of free play and emits SQL for D1.
+│                        tiers.toml lists the tiers
 ├── web/                 Frontend (Vite + React). web/vendor/ holds the
 │   │                    engines' wasm that scripts/ builds (gitignored)
 │   ├── src/             The site
@@ -103,8 +105,10 @@ If the tree and this section disagree, fix this section in the same PR.
 │                        install as a package. README.md says what each keeps to
 ├── migrations/          D1 migrations (`wrangler d1 migrations`)
 ├── scripts/             build-engine-wasm.sh: builds each genre's engine wasm
-│                        from its pinned commit. sample-data.sql: past days
-│                        and made-up players, to try the site with
+│                        from its pinned commit. sample-data.sql: past days,
+│                        made-up players and puzzles of free play, to try the
+│                        site with. check-free-puzzles.sh: has daily-gen rate
+│                        the new puzzles of free play
 ├── package.json         Pins wrangler for the repo root
 ├── wrangler.toml        Worker config: assets, D1 binding, vars, previews
 └── .github/workflows/   ci, browser-tests, preview, deploy, daily-gen, players
@@ -177,7 +181,7 @@ npm --prefix web ci
 npx wrangler d1 migrations apply DB --local
 cargo run -p daily-gen -- /tmp/daily-puzzles.sql    # puzzles for today and the next 7 days
 npx wrangler d1 execute DB --local --file /tmp/daily-puzzles.sql
-npx wrangler d1 execute DB --local --file scripts/sample-data.sql    # optional: past days and made-up players
+npx wrangler d1 execute DB --local --file scripts/sample-data.sql    # optional: past days, made-up players, free play
 npm --prefix web run build                # or `npm --prefix web run dev`, which proxies /api and /oauth
 npx wrangler dev                          # Worker + web/dist + local D1 on http://127.0.0.1:8787
 ```
