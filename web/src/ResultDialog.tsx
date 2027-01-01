@@ -82,10 +82,12 @@ export default function ResultDialog({
       aria-labelledby="result"
       className="m-auto max-h-[calc(100dvh-2rem)] w-[calc(100%-2.5rem)] max-w-sm overflow-y-auto overscroll-contain rounded-xl border border-gray-200 bg-white text-inherit shadow-xl outline-none backdrop:bg-white/40 backdrop:backdrop-blur-[6px] dark:border-slate-600 dark:bg-slate-800 dark:backdrop:bg-slate-900/40"
     >
-      <div className="relative px-5 pt-6 pb-4 text-center">
+      <div className="relative isolate px-5 pt-6 pb-4 text-center">
+        {/* Behind the heading, whose time reaches the stamp when it is long.
+            The heading isn't raised over it: it would cover the × too. */}
         <Stamp
           date={date}
-          className="absolute top-3 left-3 w-15 -rotate-8 animate-[stamp_380ms_160ms_both] text-seal-500 motion-reduce:animate-none min-[360px]:w-19 dark:text-seal-400"
+          className="absolute top-3 left-3 -z-1 w-15 -rotate-8 animate-[stamp_380ms_160ms_both] text-seal-500 motion-reduce:animate-none min-[360px]:w-19 dark:text-seal-400"
         />
         <button
           type="button"
@@ -95,8 +97,7 @@ export default function ResultDialog({
         >
           ×
         </button>
-        {/* Over the stamp, which a long time reaches. */}
-        <h2 id="result" className="relative">
+        <h2 id="result">
           <span className="block text-lg font-semibold text-green-700 dark:text-green-400">
             {t.daily.solvedTitle}
           </span>{" "}
