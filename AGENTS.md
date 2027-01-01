@@ -230,8 +230,9 @@ into a local D1 with the migrations applied.
 
 Daily puzzles: `.github/workflows/daily-gen.yml` runs daily-gen every day,
 after every deploy and by hand, and inserts the puzzles that are missing for
-today and the next 7 days into the remote D1, with the same secrets. Its log
-shows only counts.
+today and the next 7 days into the remote D1, with the same secrets. It also
+rates the new puzzles of free play, before other players get them. Its log shows
+only counts, and none that tells how much people play.
 
 Players: `.github/workflows/players.yml` publishes `web/players/` for the demo
 pages in the engines' repositories. Each change on `main` becomes a build with
