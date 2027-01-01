@@ -223,6 +223,18 @@ interface GenerateFormProps {
   problem: string | null;
   /** Asks for a puzzle, with a seed drawn at random where there is none. */
   onGenerate: (seed: bigint | null) => void;
+  /**
+   * For a host that has puzzles already: a button that gives one of them comes
+   * first, and the one that generates a puzzle second.
+   */
+  ready?: {
+    /** What the button says. */
+    label: string;
+    /** Stands under the two, and tells them apart. */
+    note: string;
+    /** Called unless there is a seed, which names a puzzle to generate. */
+    onPlay: () => void;
+  };
   onShowHowToPlay: () => void;
   /**
    * The choices: `PresetChoice`, and in it `SizeChoice`, those of the genre's own and
@@ -244,6 +256,7 @@ export function GenerateForm({
   generator: { request, slow, stop },
   problem,
   onGenerate,
+  ready,
   onShowHowToPlay,
   children,
 }: GenerateFormProps) {
@@ -251,21 +264,28 @@ export function GenerateForm({
   const [seed, setSeed] = useState("");
   const [seedInvalid, setSeedInvalid] = useState(false);
   const seedRef = useRef<HTMLInputElement>(null);
-  const generateRef = useRef<HTMLButtonElement>(null);
+  /** Which button was pressed last. */
+  const [pressed, setPressed] = useState<"play" | "generate">("generate");
   const busy = request !== null;
   const wrong = seedInvalid ? form.seedInvalid : problem;
 
-  const submit = () => {
+  const submit = (button: typeof pressed) => {
     if (busy) return;
+    setPressed(button);
     const asked = seed.trim() === "" ? null : parseSeed(seed);
     if (asked === null && seed.trim() !== "") {
       setSeedInvalid(true);
       seedRef.current?.focus();
+    } else if (ready && button === "play" && asked === null) {
+      ready.onPlay();
     } else {
       onGenerate(asked);
     }
   };
 
+  /** What a button has while the request that it made goes on. */
+  const waiting = (button: typeof pressed) =>
+    busy && pressed === button && { slow, label: form.generating };
   return (
     <form
       aria-labelledby={`${id}-title`}
@@ -307,7 +327,7 @@ export function GenerateForm({
           onKeyDown={(event) => {
             if (event.key !== "Enter" || event.nativeEvent.isComposing) return;
             event.preventDefault();
-            submit();
+            submit(ready ? "play" : "generate");
           }}
           className="m-0 block min-h-11 w-full appearance-none rounded-md border border-gray-400 bg-white px-3 text-base text-gray-900 tabular-nums placeholder:text-gray-500 focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-blue-600 aria-invalid:border-red-700 dark:border-slate-600 dark:bg-slate-900 dark:text-slate-100 dark:placeholder:text-slate-400 dark:focus-visible:outline-blue-400 dark:aria-invalid:border-red-400"
         />
@@ -329,27 +349,31 @@ export function GenerateForm({
           )}
         </div>
       </div>
-      <div className="flex gap-2">
-        <PressButton
-          ref={generateRef}
-          aria-disabled={busy || undefined}
-          aria-busy={busy || undefined}
-          className="min-h-12 flex-1 cursor-pointer touch-manipulation rounded-md border border-transparent bg-blue-600 px-4 text-base font-semibold text-white select-none not-aria-disabled:hover:bg-blue-700 aria-disabled:cursor-progress aria-disabled:opacity-60"
-          onPress={submit}
-        >
-          {busy ? form.generating : form.generate}
-        </PressButton>
-        {slow && (
-          <PressButton
-            className={plainButton}
-            onPress={() => {
-              stop();
-              // This button goes away, and the focus with it.
-              generateRef.current?.focus({ preventScroll: true });
-            }}
-          >
-            {cancel}
-          </PressButton>
+      <div className="grid gap-2">
+        {ready && (
+          <SubmitButton
+            label={ready.label}
+            first
+            busy={busy}
+            waiting={waiting("play")}
+            cancel={cancel}
+            onCancel={stop}
+            onPress={() => submit("play")}
+          />
+        )}
+        <SubmitButton
+          label={form.generate}
+          first={!ready}
+          busy={busy}
+          waiting={waiting("generate")}
+          cancel={cancel}
+          onCancel={stop}
+          onPress={() => submit("generate")}
+        />
+        {ready && (
+          <p className="m-0 text-xs leading-4.5 text-gray-600 dark:text-slate-400">
+            {ready.note}
+          </p>
         )}
         {/* Always there, so that a text that comes into it is announced. */}
         <p role="status" className="sr-only">
@@ -357,6 +381,61 @@ export function GenerateForm({
         </p>
       </div>
     </form>
+  );
+}
+
+/** A button that asks for a puzzle, and beside it the way out while that takes long. */
+function SubmitButton({
+  label,
+  first,
+  busy,
+  waiting,
+  cancel,
+  onCancel,
+  onPress,
+}: {
+  label: string;
+  /** Whether it is the form's first choice. */
+  first: boolean;
+  /** Whether the engine works, for this button or another one. */
+  busy: boolean;
+  /** Its label while the engine works for it, and whether that takes long. */
+  waiting: { label: string; slow: boolean } | false;
+  /** What the way out says. */
+  cancel: string;
+  onCancel: () => void;
+  onPress: () => void;
+}) {
+  const ref = useRef<HTMLButtonElement>(null);
+  return (
+    <div className="flex gap-2">
+      <PressButton
+        ref={ref}
+        aria-disabled={busy || undefined}
+        aria-busy={waiting !== false || undefined}
+        className={
+          "min-h-12 flex-1 cursor-pointer touch-manipulation rounded-md border px-4 text-base font-semibold select-none aria-disabled:cursor-progress aria-disabled:opacity-60 " +
+          (first
+            ? "border-transparent bg-blue-600 text-white not-aria-disabled:hover:bg-blue-700"
+            : "border-gray-400 bg-white text-gray-900 not-aria-disabled:hover:bg-gray-200 dark:border-slate-500 dark:bg-slate-800 dark:text-slate-100 dark:not-aria-disabled:hover:bg-slate-700")
+        }
+        onPress={onPress}
+      >
+        {waiting ? waiting.label : label}
+      </PressButton>
+      {waiting && waiting.slow && (
+        <PressButton
+          className={plainButton}
+          onPress={() => {
+            onCancel();
+            // This button goes away, and the focus with it.
+            ref.current?.focus({ preventScroll: true });
+          }}
+        >
+          {cancel}
+        </PressButton>
+      )}
+    </div>
   );
 }
 

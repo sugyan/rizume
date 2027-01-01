@@ -28,6 +28,8 @@ interface Asked {
   size: number;
   difficulty: Difficulty | null;
   seed: bigint | null;
+  /** Whether it is for one of the host's own puzzles. */
+  own?: true;
 }
 
 /** An engine that answers when the test says so. */
@@ -49,12 +51,15 @@ function Start({
   form = formMessages,
   presets = [],
   first = 4,
+  own,
 }: {
   onShowHowToPlay?: () => void;
   form?: FormMessages;
   presets?: readonly Preset[];
   /** The size that is picked at first. */
   first?: number;
+  /** What the form of a host with puzzles of its own says of them. */
+  own?: { label: string; note: string };
 }) {
   const [size, setSize] = useState(first);
   const [difficulty, setDifficulty] = useState<Difficulty | null>("easy");
@@ -66,6 +71,13 @@ function Start({
       generator={generator}
       problem={generator.failed && form.failed}
       onGenerate={(seed) => generator.start({ size, difficulty, seed })}
+      ready={
+        own && {
+          ...own,
+          onPlay: () =>
+            generator.start({ size, difficulty, seed: null, own: true }),
+        }
+      }
       onShowHowToPlay={onShowHowToPlay}
     >
       <PresetChoice
@@ -384,6 +396,45 @@ describe("while the engine works", () => {
     expect(button("Generate")).not.toHaveAttribute("aria-busy");
     await userEvent.click(button("Generate"));
     expect(asked).toHaveLength(2);
+  });
+});
+
+describe("the button for a puzzle that the host has already", () => {
+  const own = { label: "Play", note: "Play gives a puzzle that is there." };
+
+  it("comes before the one that generates a puzzle, and is what Enter presses", async () => {
+    start({ own });
+    expect(screen.getByText(own.note)).toBeVisible();
+    const buttons = screen.getAllByRole("button");
+    expect(buttons.slice(-2)).toEqual([button("Play"), button("Generate")]);
+
+    await userEvent.click(button("Play"));
+    await answer();
+    await userEvent.type(seedField(), "{Enter}");
+    await answer();
+    await userEvent.click(button("Generate"));
+    expect(asked.map(({ own }) => own)).toEqual([true, true, undefined]);
+  });
+
+  it("generates the puzzle of a seed", async () => {
+    start({ own });
+    await type("7");
+    await userEvent.click(button("Play"));
+    expect(asked).toEqual([{ size: 4, difficulty: "easy", seed: 7n }]);
+  });
+
+  it.each([
+    ["Play", "Generate"],
+    ["Generate", "Play"],
+  ])("leaves it to %s to say that it is busy", async (pressed, other) => {
+    start({ own });
+    await userEvent.click(button(pressed));
+    expect(button("Generating…")).toHaveAttribute("aria-busy", "true");
+    expect(button("Generating…")).toHaveFocus();
+    expect(button(other)).not.toHaveAttribute("aria-busy");
+    expect(button(other)).toHaveAttribute("aria-disabled", "true");
+    await userEvent.click(button(other));
+    expect(asked).toHaveLength(1);
   });
 });
 
