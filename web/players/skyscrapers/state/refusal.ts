@@ -1,4 +1,4 @@
-import { markRefusal, type MarkRefusal } from "../utils/candidates";
+import { noteRefusal, type NoteRefusal } from "../utils/candidates";
 import type { GameState } from "./types";
 
 /** Why a key or a button does nothing to the selected cell. */
@@ -10,7 +10,7 @@ export type EntryRefusal =
   /** Only an empty cell takes notes. */
   | "filled"
   | "nothing-to-erase"
-  | MarkRefusal;
+  | NoteRefusal;
 
 /**
  * Why a number can't go into the selected cell, or with `noting` into its notes, and for
@@ -31,5 +31,5 @@ export function entryRefusal(
     return isEmpty && cell.candidates.size === 0 ? "nothing-to-erase" : null;
   }
   if (!noting) return null;
-  return isEmpty ? markRefusal(state, row, col, value) : "filled";
+  return isEmpty ? noteRefusal(state, row, col, value) : "filled";
 }

@@ -1,11 +1,11 @@
 /*
  * What an empty cell can still take.
  *
- * - Its *marks*, `BoardCell.candidates`, are what the player and the accepted hints
+ * - Its *notes*, `BoardCell.candidates`, are what the player and the accepted hints
  *   have written there. Undo and Redo bring them back.
  * - *Automatic candidates*, `GameState.autoCandidates`, is a switch. While it is on, an
- *   empty cell shows its marks, or every number if it has none, without the numbers of
- *   its row and column. The marks stay as they are, so a number that was only ruled out
+ *   empty cell shows its notes, or every number if it has none, without the numbers of
+ *   its row and column. The notes stay as they are, so a number that was only ruled out
  *   comes back when the cell that ruled it out is emptied.
  *
  * The clues play no part in it: what follows from them is for the player to find.
@@ -14,16 +14,16 @@ import type { BoardCell, GameState } from "../state/types";
 import { blockedValuesAt } from "./board";
 
 /** The parts of a game that decide what its cells show. */
-type Marked = Pick<GameState, "board" | "autoCandidates">;
+type Noted = Pick<GameState, "board" | "autoCandidates">;
 
-/** The marks of a cell, or every number if it has none. */
-function held({ board }: Marked, row: number, col: number): Set<number> {
+/** The notes of a cell, or every number if it has none. */
+function held({ board }: Noted, row: number, col: number): Set<number> {
   const { candidates } = board[row][col];
   return candidates.size > 0 ? candidates : new Set(board.map((_, i) => i + 1));
 }
 
 /** What an empty cell shows with automatic candidates. */
-function candidatesAt(state: Marked, row: number, col: number): Set<number> {
+function candidatesAt(state: Noted, row: number, col: number): Set<number> {
   const blocked = blockedValuesAt(state.board, row, col);
   return new Set([...held(state, row, col)].filter((v) => !blocked.has(v)));
 }
@@ -32,7 +32,7 @@ function candidatesAt(state: Marked, row: number, col: number): Set<number> {
  * The board as its cells show it, for `<PuzzleGrid>`. Without automatic candidates that
  * is the board itself.
  */
-export function shownBoard(state: Marked): BoardCell[][] {
+export function shownBoard(state: Noted): BoardCell[][] {
   if (!state.autoCandidates) return state.board;
   return state.board.map((row, r) =>
     row.map((cell, c) =>
@@ -43,20 +43,20 @@ export function shownBoard(state: Marked): BoardCell[][] {
   );
 }
 
-/** Why a number can neither be added to the marks of an empty cell nor taken out. */
-export type MarkRefusal =
-  /** Its row or column has the number, so no mark brings it back. */
+/** Why a number can neither be added to the notes of an empty cell nor taken out. */
+export type NoteRefusal =
+  /** Its row or column has the number, so no note brings it back. */
   | "ruled-out"
   /** It is the only automatic candidate, and a cell keeps at least one. */
   | "last-candidate";
 
-/** Why `toggledMarks` leaves the marks of an empty cell as they are, if it does. */
-export function markRefusal(
-  state: Marked,
+/** Why `toggledNotes` leaves the notes of an empty cell as they are, if it does. */
+export function noteRefusal(
+  state: Noted,
   row: number,
   col: number,
   value: number,
-): MarkRefusal | null {
+): NoteRefusal | null {
   if (!state.autoCandidates) return null;
   if (blockedValuesAt(state.board, row, col).has(value)) return "ruled-out";
   const shown = candidatesAt(state, row, col);
@@ -64,45 +64,45 @@ export function markRefusal(
 }
 
 /**
- * Marks to keep with automatic candidates. Those of every number strike out none and are
- * kept as no marks, so that the cell is as it was before, also when the switch goes off.
+ * Notes to keep with automatic candidates. Those of every number strike out none and are
+ * kept as no notes, so that the cell is as it was before, also when the switch goes off.
  */
-function kept(marks: Set<number>, { board }: Marked): Set<number> {
-  return marks.size === board.length ? new Set() : marks;
+function kept(notes: Set<number>, { board }: Noted): Set<number> {
+  return notes.size === board.length ? new Set() : notes;
 }
 
 /**
- * The marks of an empty cell after a number is toggled there: one that the cell shows is
- * taken out, and another one is added, unless `markRefusal` has a reason against it.
+ * The notes of an empty cell after a number is toggled there: one that the cell shows is
+ * taken out, and another one is added, unless `noteRefusal` has a reason against it.
  */
-export function toggledMarks(
-  state: Marked,
+export function toggledNotes(
+  state: Noted,
   row: number,
   col: number,
   value: number,
 ): Set<number> {
   const { candidates } = state.board[row][col];
-  if (markRefusal(state, row, col, value) !== null) return candidates;
-  const marks = new Set(
+  if (noteRefusal(state, row, col, value) !== null) return candidates;
+  const notes = new Set(
     state.autoCandidates ? held(state, row, col) : candidates,
   );
-  if (!marks.delete(value)) marks.add(value);
-  return state.autoCandidates ? kept(marks, state) : marks;
+  if (!notes.delete(value)) notes.add(value);
+  return state.autoCandidates ? kept(notes, state) : notes;
 }
 
 /**
- * The marks of an empty cell once a hint has shown what is `left` for it. With automatic
+ * The notes of an empty cell once a hint has shown what is `left` for it. With automatic
  * candidates, a number that only its row or column rules out is not struck out by that.
  */
-export function marksLeft(
-  state: Marked,
+export function notesLeft(
+  state: Noted,
   row: number,
   col: number,
   left: readonly number[],
 ): Set<number> {
-  const marks = new Set(left);
-  if (!state.autoCandidates) return marks;
+  const notes = new Set(left);
+  if (!state.autoCandidates) return notes;
   const blocked = blockedValuesAt(state.board, row, col);
-  for (const v of held(state, row, col)) if (blocked.has(v)) marks.add(v);
-  return kept(marks, state);
+  for (const v of held(state, row, col)) if (blocked.has(v)) notes.add(v);
+  return kept(notes, state);
 }

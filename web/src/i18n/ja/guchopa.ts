@@ -798,7 +798,7 @@ const help: Translation<HelpMessages> = {
       (hand, index) => `${hand}は${places[index] ?? ""}`,
     );
     return (
-      `その下の小さい手では、空きマスにまだ入る手を、メモとして書きとめられます。` +
+      `小さい手の段では、空きマスにまだ入る手を、メモとして書きとめられます。` +
       `メモの手は、それぞれ決まった場所に出ます：${placed.join("、")}です。`
     );
   },

@@ -328,7 +328,7 @@ export const defaultMessages = {
       "The small numbers below write down which numbers an empty cell can still take.",
       "Turn Auto on to see in every empty cell the numbers that are not in its row or column yet. What follows from the clues is for you to find: with the small numbers, you can strike out more.",
       "When one number is left in a cell, double-tap or double-click the cell to put it there.",
-      "The buttons above the numbers highlight one on the board, and so does a tap on a number there. Their bars show how many of each are still missing.",
+      "The buttons above the numbers highlight a number on the board, and so does a tap on it there. The bars on a button show how many of its number are still missing.",
     ] as ReactNode[],
     keyboard: "Keyboard",
     keyboardText:

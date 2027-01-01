@@ -97,7 +97,7 @@
           }
         },
         {
-          "what": "turns to memo marks",
+          "what": "turns to notes",
           "action": { "type": "SET_INPUT_MODE", "mode": "candidate" },
           "after": {
             "board": [". . . .", ". . . 2", ". . . .", ". . . ."],
@@ -107,7 +107,7 @@
           }
         },
         {
-          "what": "sets a mark",
+          "what": "sets a note",
           "action": { "type": "TOGGLE_CANDIDATE", "value": 1 },
           "after": {
             "board": [". . . .", "(1) . . 2", ". . . .", ". . . ."],
@@ -137,7 +137,7 @@
           }
         },
         {
-          "what": "takes all marks of the cell away",
+          "what": "takes all notes of the cell away",
           "action": { "type": "CLEAR_CANDIDATES" },
           "after": {
             "board": [". . . .", ". . . 2", ". . . .", ". . . ."],
@@ -147,7 +147,7 @@
           }
         },
         {
-          "what": "no marks to take away, which is no step",
+          "what": "no notes to take away, which is no step",
           "action": { "type": "CLEAR_CANDIDATES" },
           "after": {
             "board": [". . . .", ". . . 2", ". . . .", ". . . ."],
@@ -177,7 +177,7 @@
           }
         },
         {
-          "what": "a value that the row has already, in place of the mark",
+          "what": "a value that the row has already, in place of the note",
           "action": { "type": "SET_VALUE", "value": 2 },
           "after": {
             "board": [". . . .", "2 . . 2", ". . . .", ". . . ."],
@@ -187,7 +187,7 @@
           }
         },
         {
-          "what": "a filled cell takes no mark",
+          "what": "a filled cell takes no note",
           "action": { "type": "TOGGLE_CANDIDATE", "value": 1 },
           "after": {
             "board": [". . . .", "2 . . 2", ". . . .", ". . . ."],
@@ -237,7 +237,7 @@
           }
         },
         {
-          "what": "undoes the first value, and the mark is back",
+          "what": "undoes the first value, and the note is back",
           "action": { "type": "UNDO" },
           "after": {
             "board": [". . . .", "(3) . . 2", ". . . .", ". . . ."],
@@ -307,7 +307,7 @@
           }
         },
         {
-          "what": "fills in the marks of every empty cell",
+          "what": "fills in the notes of every empty cell",
           "action": { "type": "FILL_ALL_CANDIDATES" },
           "after": {
             "board": [
@@ -322,7 +322,7 @@
           }
         },
         {
-          "what": "no cell without a mark is left, so this is no step",
+          "what": "no cell without a note is left, so this is no step",
           "action": { "type": "FILL_ALL_CANDIDATES" },
           "after": {
             "board": [
@@ -337,7 +337,7 @@
           }
         },
         {
-          "what": "undoes the marks",
+          "what": "undoes the notes",
           "action": { "type": "UNDO" },
           "after": {
             "board": [". . . .", "3 . . 2", ". . . .", ". . . ."],
@@ -357,7 +357,7 @@
           }
         },
         {
-          "what": "marks it",
+          "what": "writes a note there",
           "action": { "type": "TOGGLE_CANDIDATE", "value": 2 },
           "after": {
             "board": ["(2) . . .", "3 . . 2", ". . . .", ". . . ."],
@@ -367,7 +367,7 @@
           }
         },
         {
-          "what": "fills in the marks of the other cells",
+          "what": "fills in the notes of the other cells",
           "action": { "type": "FILL_ALL_CANDIDATES" },
           "after": {
             "board": [
@@ -382,7 +382,7 @@
           }
         },
         {
-          "what": "selects a cell with marks",
+          "what": "selects a cell with notes",
           "action": { "type": "SELECT_CELL", "row": 0, "col": 2 },
           "after": {
             "board": [
@@ -457,7 +457,7 @@
           }
         },
         {
-          "what": "a hint puts in a value, and sets the marks of the cells that it is about",
+          "what": "a hint puts in a value, and sets the notes of the cells that it is about",
           "action": {
             "type": "APPLY_HINT",
             "actions": [{ "kind": "place", "row": 0, "col": 2, "value": 4 }],
@@ -498,7 +498,7 @@
           }
         },
         {
-          "what": "a hint takes a mark away",
+          "what": "a hint takes a note away",
           "action": {
             "type": "APPLY_HINT",
             "actions": [{ "kind": "eliminate", "row": 1, "col": 2, "value": 4 }]
@@ -706,7 +706,7 @@
           }
         },
         {
-          "what": "sets a mark",
+          "what": "sets a note",
           "action": { "type": "TOGGLE_CANDIDATE", "value": 3 },
           "after": {
             "board": [". . . .", "(3) . . 2", ". . . .", ". . . ."],
@@ -716,7 +716,7 @@
           }
         },
         {
-          "what": "a value that the row has already, in place of the mark",
+          "what": "a value that the row has already, in place of the note",
           "action": { "type": "SET_VALUE", "value": 2 },
           "after": {
             "board": [". . . .", "2 . . 2", ". . . .", ". . . ."],
@@ -736,7 +736,7 @@
           }
         },
         {
-          "what": "undoes the mark",
+          "what": "undoes the note",
           "action": { "type": "UNDO" },
           "after": {
             "board": [". . . .", ". . . 2", ". . . .", ". . . ."],
@@ -756,7 +756,7 @@
           }
         },
         {
-          "what": "redoes the mark",
+          "what": "redoes the note",
           "action": { "type": "REDO" },
           "after": {
             "board": [". . . .", "(3) . . 2", ". . . .", ". . . ."],
@@ -776,7 +776,7 @@
           }
         },
         {
-          "what": "turns to memo marks, which leaves it as well",
+          "what": "turns to notes, which leaves it as well",
           "action": { "type": "SET_INPUT_MODE", "mode": "candidate" },
           "after": {
             "board": [". . . .", "(3) . . 2", ". . . .", ". . . ."],
@@ -816,7 +816,7 @@
           }
         },
         {
-          "what": "marks another cell, so the value can't be redone",
+          "what": "notes another cell, so the value can't be redone",
           "action": { "type": "TOGGLE_CANDIDATE", "value": 4 },
           "after": {
             "board": [". . (4) .", "(3) . . 2", ". . . .", ". . . ."],
@@ -986,7 +986,7 @@
           }
         },
         {
-          "what": "fills in the marks of the other empty cells",
+          "what": "fills in the notes of the other empty cells",
           "action": { "type": "FILL_ALL_CANDIDATES" },
           "after": {
             "board": [
@@ -1034,7 +1034,7 @@
           }
         },
         {
-          "what": "undoes the marks",
+          "what": "undoes the notes",
           "action": { "type": "UNDO" },
           "after": {
             "board": [". . . .", "(3) . . 2", ". . . .", ". . . ."],
@@ -1044,7 +1044,7 @@
           }
         },
         {
-          "what": "redoes the marks",
+          "what": "redoes the notes",
           "action": { "type": "REDO" },
           "after": {
             "board": [
@@ -1368,7 +1368,7 @@
           }
         },
         {
-          "what": "shows the marks only, and there are none",
+          "what": "shows the notes only, and there are none",
           "action": { "type": "SET_AUTO_CANDIDATES", "on": false },
           "after": {
             "board": [". . . .", ". . . 2", ". . . .", ". . . ."],
@@ -1378,7 +1378,7 @@
           }
         },
         {
-          "what": "marks a value",
+          "what": "notes a value",
           "action": { "type": "TOGGLE_CANDIDATE", "value": 3 },
           "after": {
             "board": [". . . (3)", ". . . 2", ". . . .", ". . . ."],
@@ -1388,7 +1388,7 @@
           }
         },
         {
-          "what": "marks one that the column rules out",
+          "what": "notes one that the column rules out",
           "action": { "type": "TOGGLE_CANDIDATE", "value": 2 },
           "after": {
             "board": [". . . (23)", ". . . 2", ". . . .", ". . . ."],
@@ -1398,7 +1398,7 @@
           }
         },
         {
-          "what": "shows the candidates of the marks",
+          "what": "shows the candidates of the notes",
           "action": { "type": "SET_AUTO_CANDIDATES", "on": true },
           "after": {
             "board": [
@@ -1488,7 +1488,7 @@
           }
         },
         {
-          "what": "takes all marks away",
+          "what": "takes all notes away",
           "action": { "type": "CLEAR_CANDIDATES" },
           "after": {
             "board": [
@@ -1577,7 +1577,7 @@
           }
         },
         {
-          "what": "shows the marks, with the value that the column rules out",
+          "what": "shows the notes, with the value that the column rules out",
           "action": { "type": "SET_AUTO_CANDIDATES", "on": false },
           "after": {
             "board": [". . . (123)", ". . . 2", ". . . .", ". . . ."],
@@ -1637,7 +1637,7 @@
           }
         },
         {
-          "what": "shows the marks only, and that cell has none",
+          "what": "shows the notes only, and that cell has none",
           "action": { "type": "SET_AUTO_CANDIDATES", "on": false },
           "after": {
             "board": [". . . (123)", ". . . 2", ". . . 1", ". . . ."],
@@ -1677,7 +1677,7 @@
           }
         },
         {
-          "what": "shows the marks only",
+          "what": "shows the notes only",
           "action": { "type": "SET_AUTO_CANDIDATES", "on": false },
           "after": {
             "board": [". . . .", ". . . 2", ". . . .", ". . . ."],

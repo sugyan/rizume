@@ -1702,7 +1702,7 @@ const help: HelpMessages = {
     const places = ["on the left", "in the middle", "on the right"];
     const placed = hands.map((hand, index) => `${hand} ${places[index] ?? ""}`);
     return (
-      `The small hands below write down which hands an empty cell can still take. ` +
+      `The row of small hands writes down which hands an empty cell can still take. ` +
       `In the cell, each has its own place: ${listed(placed)}.`
     );
   },

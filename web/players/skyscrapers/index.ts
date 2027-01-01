@@ -51,8 +51,8 @@ export type { PuzzleResult } from "./engine/puzzle-result";
 export { convertPuzzleResult } from "./engine/puzzle-result";
 export { computeRowColValues } from "./utils/board";
 
-// What the cells of a game show, which are not its memo marks while automatic
-// candidates are on. It is what `<PuzzleGrid>` takes as `board`.
+// The board as its cells show it, with automatic candidates if they are on. It is
+// what `<PuzzleGrid>` takes as `board`.
 export { shownBoard } from "./utils/candidates";
 
 // Domain types consumers may need for constructing or inspecting puzzles.

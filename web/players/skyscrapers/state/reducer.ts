@@ -7,7 +7,7 @@ import type {
 } from "./types";
 import { validateBoard } from "../utils/validation";
 import { withAllCandidatesFilled } from "../utils/board";
-import { markRefusal, marksLeft, toggledMarks } from "../utils/candidates";
+import { noteRefusal, notesLeft, toggledNotes } from "../utils/candidates";
 
 const MAX_HISTORY = 100;
 
@@ -120,9 +120,9 @@ export function gameReducer(state: GameState, action: GameAction): GameState {
       const [r, c] = state.selectedCell;
       const cell = state.board[r][c];
       if (cell.given || cell.value !== null) return state;
-      if (markRefusal(state, r, c, action.value) !== null) return state;
+      if (noteRefusal(state, r, c, action.value) !== null) return state;
       const newBoard = deepCopyBoard(state.board);
-      newBoard[r][c].candidates = toggledMarks(state, r, c, action.value);
+      newBoard[r][c].candidates = toggledNotes(state, r, c, action.value);
       return { ...state, board: newBoard, ...recorded(state) };
     }
 
@@ -194,7 +194,7 @@ export function gameReducer(state: GameState, action: GameAction): GameState {
         for (const [r, c] of action.sync.cells) {
           const cell = newBoard[r][c];
           if (cell.given || cell.value !== null) continue;
-          cell.candidates = marksLeft(
+          cell.candidates = notesLeft(
             state,
             r,
             c,

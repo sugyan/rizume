@@ -14,7 +14,7 @@ export interface Puzzle {
 export interface BoardCell {
   value: number | null;
   given: boolean;
-  /** The memo marks. What an empty cell shows can be other numbers (`shownBoard`). */
+  /** The notes. What an empty cell shows can be other numbers (`shownBoard`). */
   candidates: Set<number>;
 }
 
