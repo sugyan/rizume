@@ -41,21 +41,26 @@ const call = callWorker<Served>(
 );
 
 /** The engine in a web worker, for free play, whose puzzles can take it long. */
-const freePlayEngine = wasmEngine(async () => ({
+export const guchopaFreePlayEngine = wasmEngine(async () => ({
   info: () => call("info", []),
   generate: (request, signal) => call("generate", [request], signal),
   hint: (request) => call("hint", [request]),
 }));
 
+/** `solveGuchopa` in that worker, for the stored puzzles of free play. */
+export async function solveFreeGuchopa(puzzle: Puzzle): Promise<Hand[][]> {
+  return (await call("solve", [{ puzzle }])) as Hand[][];
+}
+
 /** What the engine offers to the free play of a genre: puzzles of its game. */
 async function offered(genre: GuchopaGenre): Promise<EngineInfo> {
-  const { games, ...rest } = await freePlayEngine.info();
+  const { games, ...rest } = await guchopaFreePlayEngine.info();
   const { hands } = GUCHOPA_RULES[genre];
   return { ...rest, games: games.filter(({ rules }) => rules.hands === hands) };
 }
 
 /** The engine as each genre's free play has it. */
 export const guchopaEngines: Record<GuchopaGenre, Engine> = {
-  "guchopa-2": { ...freePlayEngine, info: () => offered("guchopa-2") },
-  "guchopa-3": { ...freePlayEngine, info: () => offered("guchopa-3") },
+  "guchopa-2": { ...guchopaFreePlayEngine, info: () => offered("guchopa-2") },
+  "guchopa-3": { ...guchopaFreePlayEngine, info: () => offered("guchopa-3") },
 };

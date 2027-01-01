@@ -1,37 +1,46 @@
 import { useEffect, useRef, type ReactNode } from "react";
-import type { Finish, NextUp } from "./DailyPlay";
 import { useText } from "./i18n/language";
 import { formatTime } from "./plays";
+import ShareButtons, { type Shared } from "./ShareButtons";
 import Stamp from "./Stamp";
 
 const LINK =
   "text-blue-600 underline hover:text-blue-800 dark:text-blue-400 dark:hover:text-blue-300";
 const NOTE = "text-sm text-gray-600 dark:text-slate-400";
 
+/** What comes after a completed play. */
+export interface NextUp {
+  /** Such as "Next: Advanced", or that the day has no more puzzles. */
+  text: string;
+  /** The next puzzle's page. Null when there is none. */
+  href: string | null;
+}
+
 /**
  * The result of a play completed on this visit, in a dialog over the page: its
- * time, the streak it keeps, a way to share it, everyone's times and what is
- * next. Closing it shows the finished board (docs/design.md, 6.3).
+ * time, what it means, a way to share it, everyone's times and what is next.
+ * Closing it shows the finished board (docs/design.md, 6.3).
  */
 export default function ResultDialog({
   date,
-  finish: { timeMs, save },
+  timeMs,
+  outcome,
   share,
-  leaderboard,
+  times,
   next,
-  onRetry,
   onClose,
 }: {
-  /** The puzzle's date, for the stamp. */
+  /** The date on the stamp. */
   date: string;
-  finish: Finish;
-  /** The buttons that share it, once the play is saved. */
-  share: ReactNode;
+  timeMs: number;
+  /** Whether the play was saved, and what that means, such as for a streak. */
+  outcome: ReactNode;
+  /** What the player can share, once the play is saved. */
+  share: readonly Shared[] | null;
   /** Everyone's times, once the play is saved. */
-  leaderboard: ReactNode;
-  /** Null until the play is saved. */
+  times: ReactNode;
+  /** Null until it is known. */
   next: NextUp | null;
-  onRetry: () => void;
   onClose: () => void;
 }) {
   const t = useText();
@@ -44,31 +53,6 @@ export default function ResultDialog({
     dialog.current.focus();
   }, []);
   const close = () => dialog.current?.close();
-
-  let outcome;
-  if (save.status === "saving") {
-    outcome = t.daily.saving;
-  } else if (save.status === "error") {
-    outcome = (
-      <span className="text-red-700 dark:text-red-400">
-        {t.daily.notSaved(save.message)}
-        {t.common.sentenceGap}
-        {save.retry && (
-          <button
-            type="button"
-            onClick={onRetry}
-            className={`cursor-pointer ${LINK}`}
-          >
-            {t.daily.tryAgain}
-          </button>
-        )}
-      </span>
-    );
-  } else if (save.status === "earlier") {
-    outcome = t.daily.earlier(formatTime(save.play.timeMs));
-  } else {
-    outcome = save.play.official ? t.daily.streak(save.streak) : t.daily.late;
-  }
 
   return (
     <dialog
@@ -108,11 +92,11 @@ export default function ResultDialog({
         <p role="status" className={`mt-2 ${NOTE}`}>
           {outcome}
         </p>
-        {share}
+        {share && <ShareButtons texts={share} className="mt-4" />}
       </div>
-      {leaderboard && (
+      {times && (
         <div className="border-t border-gray-200 px-2 dark:border-slate-600">
-          {leaderboard}
+          {times}
         </div>
       )}
       {/* Stays in sight while the times above it scroll. */}

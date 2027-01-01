@@ -8,14 +8,17 @@ import type { Dictionary } from "./i18n/en";
 import { formatTime, helpNotes, type PublicPlay } from "./plays";
 import { dailyPath, dayPath } from "./routes";
 
+/** A play of any kind of puzzle. */
+type AnyPlay = Pick<PublicPlay, "timeMs" | "hintsUsed" | "checksUsed">;
+
 /** A play's help level, as a color (docs/design.md, 6.5). */
-function helpColor({ hintsUsed, checksUsed }: PublicPlay): string {
+function helpColor({ hintsUsed, checksUsed }: AnyPlay): string {
   if (hintsUsed > 0) return "🟠";
   return checksUsed > 0 ? "🟡" : "🟢";
 }
 
 /** A play's line, such as "🟡 Advanced 3:49 (1 check)" for `puzzle` "Advanced". */
-function playLine(puzzle: string, play: PublicPlay, t: Dictionary): string {
+function playLine(puzzle: string, play: AnyPlay, t: Dictionary): string {
   const notes = helpNotes(play, t);
   const help = notes.length > 0 ? t.share.help(notes) : "";
   return `${helpColor(play)} ${puzzle} ${formatTime(play.timeMs)}${help}`;
@@ -61,5 +64,22 @@ export function dayText(
     ...plays.map((play) => playLine(tierName(play.tier, t), play, t)),
     ...streakLines(streak, t),
     origin + dayPath(genre, date),
+  ].join("\n");
+}
+
+/**
+ * The result of a stored puzzle of free play, which is at `url`. `puzzle` names
+ * its genre and its kind.
+ */
+export function freePlayText(
+  puzzle: string,
+  play: AnyPlay,
+  url: string,
+  t: Dictionary,
+): string {
+  return [
+    `💮 Rizume ${t.common.freePlay}`,
+    playLine(puzzle, play, t),
+    url,
   ].join("\n");
 }

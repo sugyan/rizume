@@ -14,6 +14,7 @@ const RECORDS: PlayerRecords = {
   streak: 1,
   longestStreak: 4,
   totals: [{ genre: "skyscrapers", tier: "beginner", solved: 1 }],
+  free: [{ genre: "zebra-loop", solved: 2 }],
   plays: [
     {
       id: "play",

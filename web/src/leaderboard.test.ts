@@ -1,6 +1,8 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
 import {
+  dailyLeaderboard,
   fetchLeaderboard,
+  freeLeaderboard,
   leaderboardRows,
   usualTime,
   type Entry,
@@ -79,15 +81,20 @@ describe("fetchLeaderboard", () => {
     return fetch;
   }
 
-  it("fetches the puzzle's plays", async () => {
+  it.each([
+    [
+      dailyLeaderboard("skyscrapers", DATE, "beginner"),
+      "/api/leaderboard/skyscrapers/2026-12-17/beginner",
+    ],
+    [
+      freeLeaderboard("0123456789abcdef0123456789abcdef"),
+      "/api/puzzles/0123456789abcdef0123456789abcdef/leaderboard",
+    ],
+  ])("fetches the puzzle's plays from %s", async (path, url) => {
     const plays = leaderboard(play(60));
     const fetch = respond(200, plays);
-    expect(await fetchLeaderboard("skyscrapers", DATE, "beginner")).toEqual(
-      plays,
-    );
-    expect(fetch.mock.calls[0][0]).toBe(
-      "/api/leaderboard/skyscrapers/2026-12-17/beginner",
-    );
+    expect(await fetchLeaderboard(path)).toEqual(plays);
+    expect(fetch.mock.calls[0][0]).toBe(url);
   });
 
   it("rejects on an error", async () => {
@@ -95,7 +102,7 @@ describe("fetchLeaderboard", () => {
       error: { code: "internal", message: "Something went wrong" },
     });
     await expect(
-      fetchLeaderboard("skyscrapers", DATE, "beginner"),
+      fetchLeaderboard(dailyLeaderboard("skyscrapers", DATE, "beginner")),
     ).rejects.toThrow("Something went wrong");
   });
 });

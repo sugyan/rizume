@@ -15,18 +15,21 @@ const NOTE = "text-sm text-gray-600 dark:text-slate-400";
 /**
  * What others see of the visitor, at the foot of a leaderboard with their play
  * on it (docs/design.md, 6.7): who they are, and whether their replays are
- * open. The visitor is asked about one and then the other, until they answer:
- * about their name only after they logged in, once their play is ranked.
- * `markId` picks the mark beside their play.
+ * open, where the plays have any. The visitor is asked about one and then the
+ * other, until they answer: about their name only after they logged in, once
+ * their play is ranked. `markId` picks the mark beside their play.
  */
 export function SeenAs({
   me,
   ranked,
   markId,
+  replays: hasReplays,
 }: {
   me: Me;
   ranked: boolean;
   markId: string;
+  /** Whether the leaderboard's plays have replays. */
+  replays: boolean;
 }) {
   const t = useText();
   const { handle } = useMyLook(me.showName === false ? null : me);
@@ -63,7 +66,11 @@ export function SeenAs({
       );
     }
     const replays =
-      me.showReplays === null ? null : t.replays.whoCan(me.showReplays);
+      hasReplays && me.showReplays !== null
+        ? t.replays.whoCan(me.showReplays)
+        : null;
+    const askReplays = hasReplays && me.showReplays === null;
+    if (name === null && replays === null && !askReplays) return null;
     content = (
       <>
         {(name !== null || replays !== null) && (
@@ -79,7 +86,7 @@ export function SeenAs({
             )}
           </p>
         )}
-        {replays === null && <AskReplays />}
+        {askReplays && <AskReplays />}
       </>
     );
   }

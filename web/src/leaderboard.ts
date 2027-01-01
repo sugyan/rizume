@@ -1,5 +1,5 @@
 /**
- * Everyone who solved a daily puzzle, and their times (docs/design.md, 6.3).
+ * Everyone who solved a puzzle, and their times (docs/design.md, 6.3).
  */
 import type { Player } from "./player";
 import { apiError, usedHelp, type Play } from "./plays";
@@ -23,7 +23,7 @@ export interface Entry {
   replay: boolean;
 }
 
-/** `GET /api/leaderboard/{genre}/{date}/{tier}`. */
+/** What the API answers at `dailyLeaderboard` and `freeLeaderboard`. */
 export interface Leaderboard {
   /**
    * The plays of everyone who solved the puzzle: the ranked ones first,
@@ -34,16 +34,29 @@ export interface Leaderboard {
   more: boolean;
 }
 
-/** Fetches a puzzle's leaderboard. Rejects on an HTTP or network error. */
-export async function fetchLeaderboard(
+/** Where the API has the leaderboard of a daily puzzle. */
+export function dailyLeaderboard(
   genre: string,
   date: string,
   tier: string,
+): string {
+  return `/api/leaderboard/${genre}/${date}/${tier}`;
+}
+
+/** Where it has that of a stored puzzle of free play. */
+export function freeLeaderboard(puzzle: string): string {
+  return `/api/puzzles/${puzzle}/leaderboard`;
+}
+
+/**
+ * Fetches the leaderboard at a path of the API. Rejects on an HTTP or network
+ * error.
+ */
+export async function fetchLeaderboard(
+  path: string,
   signal?: AbortSignal,
 ): Promise<Leaderboard> {
-  const response = await fetch(`/api/leaderboard/${genre}/${date}/${tier}`, {
-    signal,
-  });
+  const response = await fetch(path, { signal });
   if (!response.ok) throw new Error((await apiError(response)).message);
   return (await response.json()) as Leaderboard;
 }
@@ -79,6 +92,12 @@ export function usualTime(plays: readonly Play[], mine: Play): number | null {
     : (times[middle - 1] + times[middle]) / 2;
 }
 
+/** The player's own play of the puzzle, as its leaderboard needs it. */
+export type Mine = Pick<
+  Entry,
+  "id" | "timeMs" | "hintsUsed" | "checksUsed" | "official"
+>;
+
 /** A line of a leaderboard. */
 export type Row =
   | { kind: "play"; entry: Entry; mine: boolean }
@@ -108,7 +127,7 @@ const TOP_ROWS = 5;
  */
 export function leaderboardRows(
   { entries }: Leaderboard,
-  mine: Play,
+  mine: Mine,
   usualMs: number | null,
   all: boolean,
 ): Rows {

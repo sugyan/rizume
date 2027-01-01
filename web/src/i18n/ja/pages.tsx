@@ -40,6 +40,7 @@ export const pages: Translation<Dictionary> = {
     daily: (genre, date, tier) => `${genre}（${date} ${tier}）`,
     archive: (genre) => `${genre}の過去の問題`,
     freePlay: (genre) => `${genre}のフリープレイ`,
+    freePuzzle: (genre) => `${genre}の問題`,
     player: (name) => `${name}の記録`,
     replay: (puzzle) => `${puzzle}のリプレイ`,
   },
@@ -183,6 +184,25 @@ export const pages: Translation<Dictionary> = {
     allThisDay: "この日の問題はこれで全部です。",
   },
 
+  free: {
+    form: "問題を選ぶ",
+    play: "遊ぶ",
+    make: "新しく作る",
+    buttons:
+      "「遊ぶ」では、ほかの人が解いた問題のうち、あなたがまだ解いていないものが出ます。なければ新しく作ります。",
+
+    fresh:
+      "新しく作った問題です。解くとこの問題のページができて、ほかの人も遊べるようになります。",
+    otherDifficulty: (asked, got) =>
+      `「${asked}」の問題が見つからなかったため、「${got}」の問題です。`,
+
+    saved: "タイムを保存しました。",
+    savedNew: "タイムを保存し、この問題のページを作りました。",
+    limit:
+      "フリープレイで1日に保存できる数の上限に達したため、この結果は残りません。問題はこのまま遊べます。",
+    next: "次の問題",
+  },
+
   share: {
     result: "結果をシェア",
     results: "結果をシェア",
@@ -209,6 +229,7 @@ export const pages: Translation<Dictionary> = {
     you: "あなた",
     usual: "いつものタイム",
     others: "ヒントやチェックを使った人と、後日に解いた人",
+    helped: "ヒントやチェックを使った人",
     showMore: "もっと見る",
     error: (message) => `みんなのタイムを読み込めませんでした（${message}）。`,
   },

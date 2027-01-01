@@ -18,7 +18,7 @@ export interface LinkCard {
   puzzle: { genre: Genre; tier: Tier | null; sizes: number[] } | null;
   /**
    * The paths of its pages, as `_redirects` takes them. Every other page has
-   * the site's card. No path may fit two of them, of whatever cards: where one
+   * the site's card. No page may fit two of them, of whatever cards: where one
    * did, `wrangler dev` took the first of the two, and Cloudflare the last.
    */
   paths: string[];
@@ -95,8 +95,9 @@ function genreCards(genre: Genre): LinkCard[] {
         tier: null,
         sizes: [...new Set(tiers.flatMap((tier) => sizes[tier]))],
       },
-      // Today's puzzles, and those of a date, the archive and free play.
-      paths: [`/${genre}`, `/${genre}/:page`],
+      // Today's puzzles, those of a date, the archive, and free play with the
+      // puzzles that it stores.
+      paths: [`/${genre}`, `/${genre}/:page`, `/${genre}/puzzles/:puzzle`],
     },
   ];
 }

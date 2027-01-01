@@ -1,37 +1,60 @@
-import { useState } from "react";
-import { PuzzleApp } from "../../players/zebra-loop";
-import { zebraLoopFreePlayEngine } from "../engine/zebra-loop";
-import { parseZebraLoopSearch, zebraLoopSearch } from "../free-play-url";
-import { usePlayerText } from "../i18n/language";
-import SolvedStamp from "../SolvedStamp";
-import { pushSearch, useFreePlayEntry } from "../use-free-play";
+import type { ComponentProps } from "react";
+import { PUZZLE_SIZES } from "../../players/zebra-loop";
+import { PRESETS } from "../../players/zebra-loop/types";
+import {
+  solveFreeZebraLoop,
+  zebraLoopFreePlayEngine,
+} from "../engine/zebra-loop";
+import FreePlay from "../free/FreePlay";
+import FreePuzzle from "../free/FreePuzzle";
+import { settleAmong } from "../free/kind";
+import { useKeptSwitch } from "../kept";
+import ZebraLoopHowToPlay from "../ZebraLoopHowToPlay";
+import ZebraLoopPlayer from "../ZebraLoopPlayer";
+
+const settle = settleAmong(PUZZLE_SIZES, PRESETS);
 
 /**
- * Zebra Loop free play, at /zebra-loop/free: the player's `<PuzzleApp>` with
- * the WebAssembly engine. The current puzzle's parameters live in the URL's
- * query string.
+ * Zebra Loop free play: its form and new puzzles, at /zebra-loop/free, or the
+ * stored puzzle with the id `puzzle`, at /zebra-loop/puzzles/{id}.
  */
-export default function ZebraLoopFreePlay() {
-  const entry = useFreePlayEntry(parseZebraLoopSearch);
-  const [solved, setSolved] = useState(0);
+export default function ZebraLoopFreePlay({
+  puzzle,
+}: {
+  puzzle: string | null;
+}) {
+  const genre = {
+    genre: "zebra-loop",
+    Board,
+    HowToPlay: ZebraLoopHowToPlay,
+  } as const;
+  return puzzle === null ? (
+    <FreePlay
+      {...genre}
+      settle={settle}
+      make={({ n, difficulty }, seed, signal) =>
+        zebraLoopFreePlayEngine.generatePuzzle(
+          n,
+          seed,
+          difficulty ?? undefined,
+          { signal },
+        )
+      }
+    />
+  ) : (
+    <FreePuzzle {...genre} id={puzzle} solve={solveFreeZebraLoop} />
+  );
+}
+
+/** The player, whose automatic crosses stay on or off from puzzle to puzzle. */
+function Board(props: Omit<ComponentProps<typeof ZebraLoopPlayer>, "engine">) {
+  const [auto, turn] = useKeptSwitch("zebra-loop-auto-crosses", true);
   return (
-    <main className="mx-auto max-w-2xl px-5 pt-5 pb-10 sm:pt-8">
-      <PuzzleApp
-        key={entry.key}
-        engine={zebraLoopFreePlayEngine}
-        {...usePlayerText("zebra-loop")}
-        initialRequest={entry.request}
-        onGenerated={(n, seed, difficulty) => {
-          setSolved(0);
-          pushSearch(zebraLoopSearch(n, seed, difficulty));
-        }}
-        onCleared={() => {
-          setSolved(0);
-          pushSearch("");
-        }}
-        onComplete={() => setSolved(solved + 1)}
-      />
-      {solved > 0 && <SolvedStamp key={solved} />}
-    </main>
+    <ZebraLoopPlayer
+      engine={zebraLoopFreePlayEngine}
+      autoCrosses={auto}
+      onAutoCrossesChange={turn}
+      {...props}
+    />
   );
 }

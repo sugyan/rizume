@@ -9,9 +9,9 @@ export type Genre = (typeof GENRES)[number];
 
 /**
  * The site's pages and their paths (docs/design.md, section 3). Each page is
- * its own document: links between pages load a new page, and free play
- * changes only the query string, so the path is read once, when the page
- * loads.
+ * its own document: links between pages load a new page, so the path is read
+ * once, when the page loads. Only free play changes the address of a loaded page
+ * (src/free/use-entry.ts).
  */
 export type Route =
   | { page: "home" }
@@ -24,6 +24,8 @@ export type Route =
   /** Past days' puzzles of a genre. The query string says from which day. */
   | { page: "archive"; genre: Genre }
   | { page: "free-play"; genre: Genre }
+  /** A stored puzzle of free play. */
+  | { page: "free-puzzle"; genre: Genre; id: string }
   /** Logging in with Bluesky. The Worker's paths are under /oauth. */
   | { page: "login" }
   /** The visitor's records: their streak and latest plays. */
@@ -76,7 +78,7 @@ export function isDate(text: string): boolean {
   );
 }
 
-/** Whether `text` can be the id of a tier, a player or a play. */
+/** Whether `text` can be the id of a tier, a puzzle, a player or a play. */
 function isSlug(text: string): boolean {
   return /^[a-z0-9-]+$/.test(text);
 }
@@ -104,6 +106,11 @@ function match(path: string): Route | null {
   }
   if (rest.length === 1 && rest[0] === "archive") {
     return { page: "archive", genre };
+  }
+  if (rest[0] === "puzzles") {
+    return rest.length === 2 && isSlug(rest[1])
+      ? { page: "free-puzzle", genre, id: rest[1] }
+      : null;
   }
   const [date, tier, ...more] = rest;
   if (!isDate(date)) return null;
@@ -171,6 +178,16 @@ export function replayPath({
  */
 export function archivePath(genre: string, to?: string): string {
   return `/${genre}/archive${to === undefined ? "" : `?to=${to}`}`;
+}
+
+/** The path of a genre's free play. */
+export function freePlayPath(genre: string): string {
+  return `/${genre}/free`;
+}
+
+/** The path of a stored puzzle of free play. */
+export function puzzlePath(genre: string, id: string): string {
+  return `/${genre}/puzzles/${id}`;
 }
 
 /** The path of a player's page. `id` is the id others know the player by. */

@@ -1,15 +1,9 @@
-import { useMemo } from "react";
-import {
-  convertPuzzleResult,
-  Player,
-  type GameAction,
-  type PuzzleResult,
-} from "../../players/skyscrapers";
-import DailyPlay, { type DailyBoardProps } from "../DailyPlay";
+import type { ComponentProps } from "react";
+import DailyPlay from "../DailyPlay";
 import { skyscrapersEngine, solveSkyscrapers } from "../engine/skyscrapers";
-import { usePlayerText } from "../i18n/language";
 import { skyscrapersCodes } from "../replay/skyscrapers";
 import SkyscrapersHowToPlay from "../SkyscrapersHowToPlay";
+import SkyscrapersPlayer from "../SkyscrapersPlayer";
 
 /** One daily Skyscrapers puzzle, at /skyscrapers/{date}/{tier}. */
 export default function SkyscrapersDaily(props: {
@@ -28,29 +22,8 @@ export default function SkyscrapersDaily(props: {
   );
 }
 
-function Board({
-  puzzle,
-  solution,
-  difficulty,
-  ...handlers
-}: DailyBoardProps<
-  PuzzleResult["puzzle"],
-  PuzzleResult["solution"],
-  GameAction
->) {
-  const game = useMemo(
-    () => convertPuzzleResult({ puzzle, solution, difficulty }),
-    [puzzle, solution, difficulty],
-  );
-  return (
-    <Player
-      puzzle={game.puzzle}
-      solution={game.solution}
-      engine={skyscrapersEngine}
-      difficulty={game.difficulty}
-      {...usePlayerText("skyscrapers")}
-      celebrate={false}
-      {...handlers}
-    />
-  );
+function Board(
+  props: Omit<ComponentProps<typeof SkyscrapersPlayer>, "engine">,
+) {
+  return <SkyscrapersPlayer engine={skyscrapersEngine} {...props} />;
 }
