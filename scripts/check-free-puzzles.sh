@@ -7,7 +7,7 @@
 #        scripts/check-free-puzzles.sh --local     the one of `wrangler dev`
 #
 # DAILY_GEN is the command that runs daily-gen, if it is built already. Prints
-# only counts.
+# neither the puzzles nor how many there are.
 set -euo pipefail
 
 case "${1-}" in

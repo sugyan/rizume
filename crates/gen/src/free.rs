@@ -48,7 +48,9 @@ pub fn query(engines: &Engines) -> String {
 }
 
 /// Checks the puzzles in `answers`, which `query` gave, and returns the SQL that
-/// stores what came of it, and a summary that names no puzzle.
+/// stores what came of it, and a summary. That one names no puzzle and doesn't say
+/// how many there are: everyone can read it in the workflow's log, and how much
+/// people play is for the owner alone (section 6.8).
 ///
 /// A puzzle that isn't fit for other players has no difficulty from then on, and
 /// they only get puzzles that have one.
@@ -59,7 +61,7 @@ pub fn check(answers: &str, engines: &Engines) -> Result<(String, String), Strin
 
     // One statement for all puzzles with the same outcome.
     let mut outcomes = BTreeMap::<(&str, Option<String>), Vec<String>>::new();
-    let mut unfit = 0;
+    let mut unfit = false;
     for row in &rows {
         let Some((_, rev)) = engines
             .by_genre()
@@ -69,7 +71,7 @@ pub fn check(answers: &str, engines: &Engines) -> Result<(String, String), Strin
             return Err(format!("no engine for the genre {:?}", row.genre));
         };
         let difficulty = rate(row);
-        unfit += usize::from(difficulty.is_none());
+        unfit |= difficulty.is_none();
         outcomes
             .entry((rev, difficulty))
             .or_default()
@@ -86,10 +88,13 @@ pub fn check(answers: &str, engines: &Engines) -> Result<(String, String), Strin
             )
         })
         .collect();
-    let summary = format!(
-        "checked {} puzzles of free play, {unfit} of them not fit for other players",
-        rows.len()
-    );
+    let mut summary = "checked the puzzles of free play that were due".to_owned();
+    if unfit {
+        summary += "; some of them aren't fit for other players";
+    }
+    if rows.len() == MAX_PUZZLES {
+        summary += "; the next run goes on with the rest";
+    }
     Ok((sql, summary))
 }
 
@@ -303,7 +308,8 @@ mod tests {
         );
         assert_eq!(
             summary,
-            "checked 3 puzzles of free play, 1 of them not fit for other players"
+            "checked the puzzles of free play that were due; \
+             some of them aren't fit for other players"
         );
     }
 
