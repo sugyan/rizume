@@ -70,13 +70,13 @@ export const privacy = {
         </li>
       </ul>
       <h3>When you play in free play</h3>
-      <p>
-        Nothing so far. In January 2027, Rizume will begin to keep the puzzles
-        you solve there, with your time, how often you used Check and Hint, and
-        when you finished, but not your moves. Others will see your times, as
-        they do for daily puzzles, and can play the puzzles that were new when
-        you solved them.
-      </p>
+      <ul>
+        <li>
+          For each puzzle you solved: your time, how often you used Check and
+          Hint, and when you finished. Your moves aren't kept.
+        </li>
+        <li>Each new puzzle you solved, which others can then play too.</li>
+      </ul>
       <h3>When you log in with Bluesky</h3>
       <ul>
         <li>
@@ -106,6 +106,10 @@ export const privacy = {
           Rizume.
         </li>
         <li>The last day on which you came, so that each day counts once.</li>
+        <li>
+          What you last picked in free play, such as the size and the
+          difficulty, until you close the tab.
+        </li>
       </ul>
 
       <h2 id="use">What it is used for</h2>
