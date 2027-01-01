@@ -1,5 +1,6 @@
-//! A daily puzzle's leaderboard (docs/design.md, section 6.3):
-//! `GET /api/leaderboard/{genre}/{date}/{tier}`.
+//! The leaderboards (docs/design.md, section 6.3) of a daily puzzle,
+//! `GET /api/leaderboard/{genre}/{date}/{tier}`, and of one of free play,
+//! `GET /api/puzzles/{id}/leaderboard`.
 //!
 //! The response is the same for everyone. It says who played only for the
 //! players who chose to show their name (6.7). A page finds the visitor's own
@@ -17,9 +18,9 @@ use crate::users::ATPROTO;
 /// How many plays a leaderboard lists.
 const LIST_LIMIT: usize = 100;
 
-/// A row of `plays`, as a leaderboard lists it, with what its player shows
-/// others. The columns of the login that names them are NULL for a player who
-/// doesn't show their name.
+/// A row of `plays` or `free_plays`, as a leaderboard lists it, with what its
+/// player shows others. The columns of the login that names them are NULL for a
+/// player who doesn't show their name.
 #[derive(Deserialize)]
 struct EntryRow {
     id: String,
@@ -70,7 +71,7 @@ pub async fn leaderboard(
     // Reads the index plays_ranking in its own order, and stops at the limit.
     // The row past the list only tells that there are more. The last join
     // matches only for a player who shows their name.
-    let mut rows: Vec<EntryRow> = env
+    let rows = env
         .d1("DB")?
         .prepare(format!(
             "SELECT plays.id, time_ms, hints_used, checks_used, official, help, \
@@ -92,6 +93,36 @@ pub async fn leaderboard(
         .all()
         .await?
         .results()?;
+    list(rows)
+}
+
+/// Everyone who solved a puzzle of free play, as for a daily one. It has no
+/// date, so each play without help is ranked. There are no replays to watch.
+pub async fn free(env: &Env, puzzle: &str) -> Result<Response> {
+    // As above, with the index free_plays_ranking.
+    let rows = env
+        .d1("DB")?
+        .prepare(format!(
+            "SELECT free_plays.id, time_ms, hints_used, checks_used, 1 AS official, help, \
+             NULL AS show_replays, public_id, provider, subject, handle \
+             FROM free_plays \
+             LEFT JOIN users ON users.id = free_plays.user_id \
+             LEFT JOIN identities ON identities.user_id = users.id \
+             AND provider = ?2 AND show_name = 1 \
+             WHERE puzzle_id = ?1 \
+             ORDER BY help, time_ms LIMIT {}",
+            LIST_LIMIT + 1
+        ))
+        .bind(&[puzzle.into(), ATPROTO.into()])?
+        .all()
+        .await?
+        .results()?;
+    list(rows)
+}
+
+/// The response with these plays, in their order. They are one more than
+/// `LIST_LIMIT` if there are more.
+fn list(mut rows: Vec<EntryRow>) -> Result<Response> {
     let more = rows.len() > LIST_LIMIT;
     rows.truncate(LIST_LIMIT);
 
