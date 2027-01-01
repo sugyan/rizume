@@ -316,10 +316,6 @@ different puzzle, and nothing tells the player. Decide before free play gets a
 share button (Phase 5):
 
 - Keep seed links, and accept that they can change.
-- Add the engine version to the link. The page can then say that a link comes
-  from another version, but it still can't show the old puzzle. The engines of
-  guchopa and Zebra Loop have a number for this, which goes up only when seeds
-  change their puzzles.
 - Put the puzzle itself in the link, in the player's compact encoding (78
   digits for 7×7, 97 for 8×8), which no engine change can alter. The page can
   compute the solution with the generator WebAssembly's `solve_puzzle`, as
@@ -1552,7 +1548,7 @@ the genres after Skyscrapers (section 2).
 | Anti-cheat beyond keeping the solution out of the API, such as confirming on the server that a puzzle was solved step by step by replaying its move log (5.4, 6.1) | Separate work |
 | Whether the advanced tier may include Master (5.1). Until then, Expert only    | Before the launch (Phase 5)         |
 | Tier filters for extreme puzzles (5.1). Until then, only Zebra Loop's          | Before the launch (Phase 5)         |
-| Free play links: seed links, the engine version or the puzzle in the link (3.4) | Phase 5, before free play sharing   |
+| Free play links: seed links or the puzzle in the link (3.4)                    | Phase 5, before free play sharing   |
 | Whether a puzzle that is over gets a walkthrough of its solution. On hold (owner, 2026-12-28): there is more than one way to solve a puzzle, so one of them may not help much | Not needed for the launch |
 | Whether some pages get Japanese URLs for search engines (3.5)                  | When searches in Japanese matter    |
 | When to offer keeping records in the player's PDS, and its lexicon (4.2)       | After Phase 3                       |
@@ -1748,6 +1744,10 @@ the genres after Skyscrapers (section 2).
   would be seen before Start (6.1).
 - **A row of bars in the share text** (2026-12-30; 6.3), for when in a play its
   moves came: the owner chose the shorter text.
+- **A version number for each engine's generator** (until 2027-01-01; 3.4),
+  which goes up when a seed makes another puzzle: it can tell that a free play
+  link has another puzzle now, but can't bring the old one back. Daily puzzles
+  and their replays don't need it, since the puzzles themselves are stored.
 - **Players in the genres' own repositories** (until 2026-12-27; 3.2): each
   need of the site took a change, a build and a new pin for every genre, and the
   players still drifted apart. They had little to do with the engines next to

@@ -67,11 +67,11 @@ the rules of its puzzle, its techniques, and how its code is laid out.
 which says whether that is the difficulty asked for, or else a `GenerateError`.
 
 - The same seed, size and difficulty make the same puzzle, natively and in
-  WebAssembly. The site makes the daily puzzles natively, and a link to a
-  puzzle in free play has only these three.
-- `GENERATOR_VERSION`, a `u32`, goes up whenever a seed makes another puzzle,
-  since shared links then lead to another one. Tests pin the puzzles of a few
-  seeds, in WebAssembly too, so that it can't happen unnoticed.
+  WebAssembly, for as long as the site stays on one commit of the engine.
+- Another commit may make another puzzle of a seed. That needs no version
+  number: the engine's pull request says so (2). The site stores the daily
+  puzzles themselves, so only links to free play lead to other puzzles then
+  (design.md, 3.4).
 - A puzzle has exactly one solution, and the logic solver finds it without
   guessing. The hardest step on its way is the puzzle's difficulty. (Whether a
   genre without such a solver can join is open: design.md, 13.)
@@ -108,7 +108,6 @@ and nothing else is needed for that. It has these functions:
 | `generate_puzzle(n, seed, difficulty?)` | `{ puzzle, solution, difficulty, exact }`                      |
 | `solve_puzzle(puzzle)`                  | `{ status, solution? }`, with `solution` if it is the only one |
 | `next_hint(puzzle, solution, board)`    | The hint                                                       |
-| `generator_version()`                   | The `GENERATOR_VERSION`                                        |
 
 - They take and return JSON text, but for `n`, the seed, which is a `bigint`,
   and the difficulty.
@@ -134,7 +133,6 @@ to date.
 
 **Skyscrapers** lacks:
 
-- `GENERATOR_VERSION`, and tests of what a seed makes (4).
 - A hint for every board. Without a difficulty, `generate` also makes puzzles
   that the logic solver can't solve, about 2% on 6×6 and 9% on 7×7, and hints
   run out there (4, 5).
