@@ -131,7 +131,7 @@ export const pages: Translation<Dictionary> = {
     more: (freePlay) => (
       <>
         もっと解きたくなったら、{freePlay}
-        へ。好きなサイズの問題をいつでも作れます。
+        へ。好きなサイズの問題をいつでも遊べます。
       </>
     ),
   },
@@ -308,13 +308,15 @@ export const pages: Translation<Dictionary> = {
     loading: "記録を読み込んでいます…",
     error: (message) =>
       `記録を読み込めませんでした（${message}）。ページを読み込み直してください。`,
-    none: "毎日の問題は、まだ1つも解いていません。",
+    none: "まだ1問も解いていません。",
     solved: "解いた問題",
     streak: "連続日数",
     longest: "最長",
     puzzles: (large) => <>{large}問</>,
     days: (_days, large) => <>{large}日</>,
+    free: "フリー",
     byDay: "日ごとの記録",
+    noneDaily: "毎日の問題は、まだ1つも解いていません。",
     missed: "解きそびれた日の問題も、まだ解けます：",
     hints: (n) => `ヒント${n}回`,
     checks: (n) => `チェック${n}回`,
@@ -329,7 +331,7 @@ export const pages: Translation<Dictionary> = {
       `プレイヤーの記録を読み込めませんでした（${message}）。ページを読み込み直してください。`,
     profile: "Blueskyのプロフィール",
     yours: "ほかの人に見えるあなたの記録です。",
-    none: "毎日の問題は、まだ1つも解いていません。",
+    none: "まだ1問も解いていません。",
     notFound: "プレイヤーが見つかりません",
     notFoundNote:
       "プレイヤーが名前を出すのをやめたか、アドレスが間違っているのかもしれません。",

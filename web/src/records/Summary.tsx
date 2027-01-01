@@ -2,25 +2,25 @@ import type { ReactNode } from "react";
 import { allGenres, allTiers, genreName, tierName } from "../daily";
 import { useText } from "../i18n/language";
 import { FlameIcon } from "../icons";
-import { sumOf, type Records } from "../plays";
+import { solvedIn, sumOf, type Records } from "../plays";
 
 const NOTE = "text-gray-600 dark:text-slate-400";
 const LINE = "border-gray-200 dark:border-slate-700";
 
 /**
  * What a player's plays add up to: the puzzles solved and the streaks
- * (docs/design.md, 6.4), then the puzzles of each genre, all of them and by
- * tier, in rows and columns like those of the days.
+ * (docs/design.md, 6.4), then the puzzles of each genre, all of them, by tier
+ * and in free play, in rows and columns like those of the days.
  */
 export default function Summary({ records }: { records: Records }) {
   const t = useText();
-  const { streak, longestStreak, totals } = records;
+  const { streak, longestStreak, totals, free } = records;
   const tiers = allTiers(totals);
   return (
     <section className="overflow-hidden rounded-2xl border border-gray-300 bg-white shadow-xs dark:border-slate-600 dark:bg-slate-800/60">
       <dl className="grid grid-cols-3 pt-2.5 pb-2">
         <Figure name={t.records.solved}>
-          {t.records.puzzles(<Large>{sumOf(totals)}</Large>)}
+          {t.records.puzzles(<Large>{solvedIn(records)}</Large>)}
         </Figure>
         <Figure name={t.records.streak}>
           <FlameIcon
@@ -33,28 +33,36 @@ export default function Summary({ records }: { records: Records }) {
         </Figure>
       </dl>
       <table
-        className={`w-full table-fixed border-t text-sm tabular-nums max-[380px]:text-[13px] max-[360px]:text-xs ${LINE}`}
+        className={`w-full border-t text-sm tabular-nums max-[380px]:text-[13px] max-[360px]:text-xs ${LINE}`}
       >
         <thead>
           <tr className="bg-gray-50 dark:bg-slate-800">
-            <td className="w-[29%]" />
-            <th scope="col" className="w-[13%]">
+            <td />
+            <th scope="col">
               <span className="sr-only">{t.records.solved}</span>
             </th>
-            {tiers.map((tier) => (
-              <th
-                key={tier}
-                scope="col"
-                className="py-1.5 text-[11px] font-semibold text-gray-600 max-[380px]:text-[10px] max-[360px]:text-[9px] dark:text-slate-300"
-              >
-                {tierName(tier, t)}
-              </th>
-            ))}
+            {[...tiers.map((tier) => tierName(tier, t)), t.records.free].map(
+              (name) => (
+                <th
+                  key={name}
+                  scope="col"
+                  className="w-[14%] px-0.5 py-1.5 text-[11px] font-semibold tracking-tight text-gray-600 max-[380px]:text-[10px] max-[360px]:text-[9px] dark:text-slate-300"
+                >
+                  {name}
+                </th>
+              ),
+            )}
           </tr>
         </thead>
         <tbody>
-          {allGenres(totals).map((genre) => {
-            const ofGenre = totals.filter((total) => total.genre === genre);
+          {allGenres([...totals, ...free]).map((genre) => {
+            const daily = totals.filter((total) => total.genre === genre);
+            const counts = [
+              ...tiers.map((tier) =>
+                sumOf(daily.filter((total) => total.tier === tier)),
+              ),
+              sumOf(free.filter((total) => total.genre === genre)),
+            ];
             return (
               <tr key={genre} className={`border-t ${LINE}`}>
                 <th
@@ -63,10 +71,12 @@ export default function Summary({ records }: { records: Records }) {
                 >
                   {genreName(genre, t)}
                 </th>
-                <td className="pr-2 text-right font-bold">{sumOf(ofGenre)}</td>
-                {tiers.map((tier) => (
-                  <td key={tier} className={`border-l text-center ${LINE}`}>
-                    {sumOf(ofGenre.filter((total) => total.tier === tier))}
+                <td className="px-1.5 text-right font-bold">
+                  {counts.reduce((sum, count) => sum + count)}
+                </td>
+                {counts.map((count, i) => (
+                  <td key={i} className={`border-l text-center ${LINE}`}>
+                    {count}
                   </td>
                 ))}
               </tr>

@@ -1,6 +1,6 @@
 import { Fragment } from "react";
 import { useText } from "../i18n/language";
-import type { Records as RecordsOfVisitor } from "../plays";
+import { solvedIn, type Records as RecordsOfVisitor } from "../plays";
 import RecordsView from "../records/RecordsView";
 import { archivePath, GENRES, playerPath } from "../routes";
 import { useMe } from "../use-account";
@@ -77,7 +77,7 @@ function Records({ records }: { records: RecordsOfVisitor }) {
       ))}
     </p>
   );
-  if (records.plays.length === 0) {
+  if (solvedIn(records) === 0) {
     return (
       <>
         <p className="mt-6">

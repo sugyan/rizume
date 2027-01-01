@@ -27,6 +27,9 @@ export default function RecordsView({
       </div>
       <section className="mt-8 lg:mt-0">
         <h2 className="text-lg font-bold">{t.records.byDay}</h2>
+        {records.plays.length === 0 && (
+          <p className="mt-2">{t.records.noneDaily}</p>
+        )}
         {children}
         <PlayDays plays={records.plays} replays={replays} />
         {records.plays.length < sumOf(records.totals) && (

@@ -132,7 +132,8 @@ assuming a value is 仮定, as in Zebra Loop's hints.
 | How to play         | 遊び方                   | ルール           | |
 | Got it              | わかりました             |                  | Closes How to play. |
 | New puzzle          | 新しい問題               |                  | Its dialog, on a board with something on it: 「新しい問題に移りますか？」 「この盤面に入力した数字とメモは失われます。」 The button there: 新しい問題へ. |
-| Generate            | 問題を作る               | 生成             | Free play's form. |
+| Generate            | 問題を作る               | 生成             | The players' own form. Free play's has the two buttons below in its place. |
+| Play, Make a new one | 遊ぶ, 新しく作る        | 問題を出す, 新規作成 | Free play's form, 「問題を選ぶ」 (Choose a puzzle): a puzzle that someone else has solved, or a new one (docs/design.md, 3.4). |
 | Recommended         | おすすめ                 |                  | What the form offers first: a beginner, an intermediate and an advanced puzzle, by the names of the daily tiers. |
 | Choose size and difficulty | サイズや難易度を自分で選ぶ | 詳しく選ぶ, カスタム | The button under them. |
 | Size, Difficulty    | サイズ, 難易度           |                  | |
@@ -159,6 +160,7 @@ assuming a value is 仮定, as in Zebra Loop's hints.
 | longest streak              | 最長                               | 自己最長         | In the records, beside the streak: 「最長 12日」. |
 | Records (`/me`)             | 記録                               |                  | |
 | Solved (how many puzzles)   | 解いた問題                         | クリアした問題   | In the records, counted in 問: 「94問」. |
+| Free (puzzles solved in free play) | フリー                      | フリープレイ     | A column of the records, beside 初級, 中級 and 上級, with no room for the whole word. |
 | Day by day                  | 日ごとの記録                       | 最近の記録       | The plays in the records. |
 | Log in, Log out             | ログイン, ログアウト               |                  | |
 | Settings                    | 設定                               |                  | `/settings` (docs/design.md, section 3) |

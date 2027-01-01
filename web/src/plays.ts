@@ -228,6 +228,11 @@ export function sumOf(totals: readonly { solved: number }[]): number {
   return totals.reduce((sum, { solved }) => sum + solved, 0);
 }
 
+/** How many puzzles a player has solved, daily ones and those of free play. */
+export function solvedIn({ totals, free }: Records): number {
+  return sumOf([...totals, ...free]);
+}
+
 /** Whether a play used a hint or a check, and so can't be ranked (6.3). */
 export function usedHelp(
   play: Pick<Play, "hintsUsed" | "checksUsed">,

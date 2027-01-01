@@ -386,7 +386,7 @@ export const en = {
     loading: "Loading your records…",
     error: (message: string) =>
       `Couldn't load your records (${message}). Try reloading the page.`,
-    none: "You haven't solved a daily puzzle yet.",
+    none: "You haven't solved a puzzle yet.",
     solved: "Solved",
     streak: "Streak",
     /** The longest streak, beside the current one. */
@@ -398,7 +398,11 @@ export const en = {
         {large} {days === 1 ? "day" : "days"}
       </>
     ),
+    /** Heads the column of the puzzles solved in free play. */
+    free: "Free",
     byDay: "Day by day",
+    /** For a player who has only solved puzzles in free play. */
+    noneDaily: "No daily puzzles solved yet.",
     /** Before a link for each genre. */
     missed: "Missed a day? Past puzzles are still there to solve:",
     hints: (n: number) => count(n, "hint"),
@@ -415,7 +419,7 @@ export const en = {
       `Couldn't load this player's records (${message}). Try reloading the page.`,
     profile: "Bluesky profile",
     yours: "This is your page, as others see it.",
-    none: "No daily puzzles solved yet.",
+    none: "No puzzles solved yet.",
     notFound: "There is no player's page here.",
     notFoundNote:
       "The player may have hidden their name, or the address may be wrong.",

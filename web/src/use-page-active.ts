@@ -1,8 +1,8 @@
 import { useSyncExternalStore } from "react";
 
 /**
- * Whether the page is shown and has focus. A daily play's timer runs only
- * then (docs/design.md, 6.1).
+ * Whether the page is shown and has focus. A play's timer runs only then
+ * (docs/design.md, 6.1).
  */
 function isActive(): boolean {
   return document.visibilityState === "visible" && document.hasFocus();

@@ -7,14 +7,12 @@ import {
   formatTime,
   playNotes,
   playOf,
+  solvedIn,
   submitPlay,
-  sumOf,
   usedHelp,
-  type FreeTotal,
   type Play,
   type Records,
   type Submission,
-  type Total,
 } from "./plays";
 import { en } from "./i18n/en";
 
@@ -211,15 +209,24 @@ describe("byDay", () => {
   });
 });
 
-describe("sumOf", () => {
-  it("adds up what a player has solved", () => {
-    const daily: Total[] = [
+describe("solvedIn", () => {
+  const records: Records = {
+    streak: 0,
+    longestStreak: 0,
+    totals: [],
+    free: [],
+    plays: [],
+  };
+
+  it("adds up what a player has solved, in free play too", () => {
+    expect(solvedIn(records)).toBe(0);
+    const totals = [
       { genre: "skyscrapers", tier: "beginner", solved: 12 },
       { genre: "guchopa-2", tier: "beginner", solved: 3 },
     ];
-    const free: FreeTotal[] = [{ genre: "skyscrapers", solved: 5 }];
-    expect(sumOf([])).toBe(0);
-    expect(sumOf([...daily, ...free])).toBe(20);
+    const free = [{ genre: "skyscrapers", solved: 5 }];
+    expect(solvedIn({ ...records, totals })).toBe(15);
+    expect(solvedIn({ ...records, totals, free })).toBe(20);
   });
 });
 
