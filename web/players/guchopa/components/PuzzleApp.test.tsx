@@ -215,7 +215,7 @@ describe("the form", () => {
     expect(radio("Easy")).toBeChecked();
     expect(seedField()).toHaveValue("");
     expect(seedField()).toHaveAccessibleDescription(
-      "Optional. The same seed and settings always give the same puzzle.",
+      "Optional. The same seed and settings give the same puzzle, though an update may change it.",
     );
     expect(screen.queryByRole("grid")).toBeNull();
   });

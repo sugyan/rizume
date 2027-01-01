@@ -171,7 +171,8 @@ export const formMessages: FormMessages = {
   anyDifficulty: "Any",
   seed: "Seed",
   seedRandom: "random",
-  seedHelp: "Optional. The same seed and settings always give the same puzzle.",
+  seedHelp:
+    "Optional. The same seed and settings give the same puzzle, though an update may change it.",
   seedInvalid: "A seed is a whole number from 0 to 18446744073709551615.",
   generate: "Generate",
   generating: "Generating…",
