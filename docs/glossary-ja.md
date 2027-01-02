@@ -89,7 +89,7 @@ read in a sentence is there, too.
 | Medium       | 普通     | ふつう, Medium   | |
 | Hard         | 難しい   | むずかしい, Hard | |
 | Expert       | 激ムズ   | 至難, 超難, エキスパート | Not 超級: beside the tier, 上級 6×6 · 超級 has 級 twice. |
-| Master       | 極限     | 規格外, 人外, マスター | Only free play has puzzles this hard, and few people get through one without a computer. Not 達人級, which says that an expert can. |
+| Master       | 極限     | 規格外, 人外, マスター | Only free play has puzzles this hard: they need suppositions (仮定), and few people get through the hardest without a computer. Not 達人級, which says that an expert can. |
 
 ## Skyscrapers' techniques
 
